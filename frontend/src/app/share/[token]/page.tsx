@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Download, FileText } from "lucide-react";
 import { ResumePaper } from "@/components/preview/resume-paper";
 import { Button } from "@/components/ui/button";
-import { exportSnapshotPdfApiExportPdfPost } from "@/services/api/openApiExport";
-import { getSharedResumeApiShareShareTokenGet } from "@/services/api/share";
+import { exportSnapshotPdfApiExportPdfPost } from "@/api/openApiExport";
+import { getSharedResumeApiShareShareTokenGet } from "@/api/share";
 import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
 
 interface SharePageProps {

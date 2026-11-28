@@ -49,14 +49,14 @@ import {
   getStoredAuthSession,
   type AuthSession,
 } from "@/lib/request";
-import { exportSnapshotPdfApiExportPdfPost } from "@/services/api/openApiExport";
+import { exportSnapshotPdfApiExportPdfPost } from "@/api/openApiExport";
 import {
   claimGuestDraftApiResumesClaimPost,
   getResumeDetailApiResumesResumeIdGet,
   saveResumeApiResumesResumeIdPut,
   toggleShareApiResumesResumeIdSharePatch,
-} from "@/services/api/resumes";
-import { uploadAvatarApiUploadsAvatarPost } from "@/services/api/uploads";
+} from "@/api/resumes";
+import { uploadAvatarApiUploadsAvatarPost } from "@/api/uploads";
 import {
   CVORY_CONTRACT_VERSION,
   createEmptyResumeContent,

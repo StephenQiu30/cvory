@@ -4,6 +4,6 @@ const schemaPath = process.env.OPENAPI_SCHEMA_URL ?? "http://127.0.0.1:3001/api/
 
 await generateService({
   schemaPath,
-  serversPath: "./src/services",
+  serversPath: "./src",
   requestLibPath: 'import { request } from "@/lib/request"',
 });

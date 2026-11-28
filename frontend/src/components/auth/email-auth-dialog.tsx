@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import {
   sendOtpApiAuthOtpSendPost,
   verifyOtpApiAuthOtpVerifyPost,
-} from "@/services/api/auth";
+} from "@/api/auth";
 import { setStoredAuthSession, type AuthSession } from "@/lib/request";
 
 interface EmailAuthDialogProps {
