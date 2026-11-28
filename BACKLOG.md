@@ -15,7 +15,7 @@
    - **第 5 步（`T-CV-09`）**：完善模块显隐/排序（含 `@dnd-kit` 拖拽）、条目排序与五类 `style_overrides` 逐项继承/恢复默认，并将 `ResumePaper` 数据层与模板皮肤层解耦。
    - **第 6 步（`T-CV-05`）**：补齐 `/share/[token]` 只读分享页与 `/print/[id]` 纯净打印页，接通纸面点击定位、打印 CSS 隔离与三款共六份 A4 PDF 下载核对。
 3. **M3 · 账号同步、岗位多稿与发布联验**
-   - **第 7 步（`T-CV-07`）**：运行 `pnpm openapi:gen` 生成 `frontend/src/services/`，联调 163 邮箱 OTP 登录、JWT 自动续期、防抖保存与 `409 Conflict` 乐观锁冲突弹窗（覆盖云端 / 拉取最新版 / 另存副本）。
+   - **第 7 步（`T-CV-07`）**：运行 `pnpm openapi:gen` 生成 `frontend/src/api/`（基于 `src/lib/request.ts`），联调 163 邮箱 OTP 登录、JWT 自动续期、防抖保存与 `409 Conflict` 乐观锁冲突弹窗（覆盖云端 / 拉取最新版 / 另存副本）。
    - **第 8 步（`T-CV-08`）**：完善 `/resumes` 账号多稿管理、游客单稿幂等认领（`ResumeClaim`）、复制/改名/只读分享开关与删除确认。
    - **第 9 步（`T-CV-06`）**：在 Docker Compose 候选环境执行全量 11 项 `CASE-CV-01` ~ `CASE-CV-11` 验收、真机中文复制与账号隔离评审。
 

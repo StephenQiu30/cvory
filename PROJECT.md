@@ -53,7 +53,7 @@ frontend/
 │   │   ├── preview/           # 唯一纸面模板组件（同时服务实时预览、分享页与 Playwright 打印页）
 │   │   ├── templates/         # 模板对比卡、放大 Dialog、多稿管理列表
 │   │   └── auth/              # 邮箱验证码 Dialog 与游客单稿认领
-│   ├── services/              # @umijs/openapi 自动生成的 API 客户端（禁止手工修改）
+│   ├── api/                   # @umijs/openapi 自动生成的接口与类型（禁止手工修改）
 │   ├── lib/
 │   │   ├── request.ts         # Axios 实例、JWT Access/Refresh 自动续期与 409 拦截器（供 @umijs/openapi 调用）
 │   │   ├── contract/          # 单一现行简历 JSON 契约（含扩展预设模块与自定义模块）
@@ -70,7 +70,12 @@ frontend/
 ### 前端工程约定
 1. **一套模板驱动预览与导出**：`components/preview/` 为唯一纸面真相源，编辑实时预览、只读分享页与后端 Playwright 打印页完全复用同一套 React/Tailwind 组件，保证所见即所得 100% 一致。
 2. **Vercel 设计与工程规范**：高对比克制层级、无边框画布、4px 网格、蓝色键盘焦点，基础控件统一取自 `components/ui/`（shadcn/ui Radix）。
-3. **接口生成目录只读**：`src/services/` 仅由 `pnpm openapi:gen` 根据后端 Swagger/OpenAPI（`/api/openapi.json`）自动生成；Axios 统一封装与 JWT 续期、错误处理收口在 `src/lib/request.ts`。
+3. **接口生成目录只读**：`src/api/` 直接维护在 `src/` 下（不额外套 `services/` 目录），仅由 `pnpm openapi:gen` 根据后端 Swagger/OpenAPI（`/api/openapi.json`）自动生成；Axios 统一封装与 JWT 续期、错误处理收口在 `src/lib/request.ts`。
+4. **Git 提交规范（Conventional Commits）**：
+   - 格式：`<type>(<scope>): <subject>`（祈使句小写英文或简洁中文摘要，不加句号）。
+   - 允许的 `type`：`feat`（新功能）、`fix`（缺陷修复）、`docs`（文档/知识库治理）、`refactor`（重构）、`style`（格式/样式调整）、`test`（测试）、`chore`（构建/依赖/配置）。
+   - 推荐 `scope`：`frontend`、`backend`、`workspace`、`infra`、`contract`。
+   - 提交前必须通过对应端检查（前端：`pnpm types:check && pnpm lint && pnpm build`；后端：`uv run ruff check app tests && uv run pyright && uv run pytest`）。
 
 ---
 
