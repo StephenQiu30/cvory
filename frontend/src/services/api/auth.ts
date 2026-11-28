@@ -1,6 +1,6 @@
 // @ts-ignore
 /* eslint-disable */
-import { httpRequest as request } from "@/lib/api/http"
+import { request } from "@/lib/request"
 
 /** 退出登录并拉黑当前 JWT Revokes current access token and optional refresh token in Redis. POST /api/auth/logout */
 export async function logoutApiAuthLogoutPost(body: API.LogoutRequest,

@@ -1,6 +1,6 @@
 // @ts-ignore
 /* eslint-disable */
-import { httpRequest as request } from "@/lib/api/http"
+import { request } from "@/lib/request"
 
 /** 上传简历头像（Pillow 校验压缩为 WebP 并存入 S3 兼容存储） Processes and uploads an avatar image to S3-compatible object storage. POST /api/uploads/avatar */
 export async function uploadAvatarApiUploadsAvatarPost(body: API.BodyUploadAvatarApiUploadsAvatarPost,

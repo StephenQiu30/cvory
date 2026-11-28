@@ -46,15 +46,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   VersionConflictError,
-  claimDraftToCloud,
-  downloadSnapshotPdf,
-  fetchCloudResume,
   getStoredAuthSession,
-  saveCloudResume,
-  toggleCloudShare,
-  uploadAvatarToS3,
   type AuthSession,
-} from "@/lib/api/http";
+} from "@/lib/request";
+import { exportSnapshotPdfApiExportPdfPost } from "@/services/api/openApiExport";
+import {
+  claimGuestDraftApiResumesClaimPost,
+  getResumeDetailApiResumesResumeIdGet,
+  saveResumeApiResumesResumeIdPut,
+  toggleShareApiResumesResumeIdSharePatch,
+} from "@/services/api/resumes";
+import { uploadAvatarApiUploadsAvatarPost } from "@/services/api/uploads";
 import {
   CVORY_CONTRACT_VERSION,
   createEmptyResumeContent,
@@ -163,7 +165,16 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       }
       const remoteId = next.remote_id;
       saveTimerRef.current = setTimeout(() => {
-        void saveCloudResume(remoteId, next)
+        void saveResumeApiResumesResumeIdPut(
+          { resume_id: remoteId },
+          {
+            title: next.title,
+            template_id: next.template_id,
+            contract_version: next.contract_version,
+            expected_version: next.version,
+            content: next.content as unknown as API.ResumeContent,
+          }
+        )
           .then((saved) => {
             saveLocalDraft({
               ...next,
@@ -195,10 +206,16 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     }
     setIsResolvingConflict(true);
     try {
-      const saved = await saveCloudResume(doc.remote_id, {
-        ...doc,
-        version: conflictState.currentVersion,
-      });
+      const saved = await saveResumeApiResumesResumeIdPut(
+        { resume_id: doc.remote_id },
+        {
+          title: doc.title,
+          template_id: doc.template_id,
+          contract_version: doc.contract_version,
+          expected_version: conflictState.currentVersion,
+          content: doc.content as unknown as API.ResumeContent,
+        }
+      );
       saveLocalDraft({
         ...doc,
         version: saved.version,
@@ -226,17 +243,17 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     }
     setIsResolvingConflict(true);
     try {
-      const latest = await fetchCloudResume(doc.remote_id);
+      const latest = await getResumeDetailApiResumesResumeIdGet({ resume_id: doc.remote_id });
       saveLocalDraft({
         ...doc,
         title: latest.title,
-        template_id: latest.template_id,
-        contract_version: latest.contract_version,
+        template_id: latest.template_id as LocalResumeDocument["template_id"],
+        contract_version: latest.contract_version as 1,
         version: latest.version,
         share_enabled: latest.share_enabled,
-        share_token: latest.share_token,
+        share_token: latest.share_token ?? null,
         updated_at: latest.updated_at,
-        content: latest.content,
+        content: latest.content as unknown as LocalResumeDocument["content"],
       });
       setConflictState(null);
       setCloudSyncState("synced");
@@ -368,7 +385,7 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     setIsUploadingAvatar(true);
     setNotice(null);
     try {
-      const res = await uploadAvatarToS3(file);
+      const res = await uploadAvatarApiUploadsAvatarPost({ file: file as unknown as string });
       updateBasics({ avatar_url: res.url });
       setNotice("头像已压缩并上传成功。");
     } catch {
@@ -386,7 +403,13 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     }
     setCloudSyncState("saving");
     try {
-      const claimed = await claimDraftToCloud(doc);
+      const claimed = await claimGuestDraftApiResumesClaimPost({
+        client_draft_id: doc.id,
+        title: doc.title,
+        template_id: doc.template_id,
+        contract_version: doc.contract_version,
+        content: doc.content as unknown as API.ResumeContent,
+      });
       const updated: LocalResumeDocument = {
         ...doc,
         remote_id: claimed.resume.id,
@@ -416,10 +439,19 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     try {
       let remoteId = doc.remote_id;
       if (!remoteId) {
-        const claimed = await claimDraftToCloud(doc);
+        const claimed = await claimGuestDraftApiResumesClaimPost({
+          client_draft_id: doc.id,
+          title: doc.title,
+          template_id: doc.template_id,
+          contract_version: doc.contract_version,
+          content: doc.content as unknown as API.ResumeContent,
+        });
         remoteId = claimed.resume.id;
       }
-      const res = await toggleCloudShare(remoteId, enabled);
+      const res = await toggleShareApiResumesResumeIdSharePatch(
+        { resume_id: remoteId },
+        { enabled }
+      );
       const updated: LocalResumeDocument = {
         ...doc,
         remote_id: remoteId,
@@ -460,7 +492,15 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     setIsExportingPdf(true);
     setNotice(null);
     try {
-      const pdfBlob = await downloadSnapshotPdf(doc);
+      const pdfBlob = (await exportSnapshotPdfApiExportPdfPost(
+        {
+          title: doc.title,
+          template_id: doc.template_id,
+          contract_version: doc.contract_version,
+          content: doc.content as unknown as API.ResumeContent,
+        },
+        { responseType: "blob" }
+      )) as Blob;
       const url = URL.createObjectURL(pdfBlob);
       const a = document.createElement("a");
       a.href = url;

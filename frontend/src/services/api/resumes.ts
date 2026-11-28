@@ -1,6 +1,6 @@
 // @ts-ignore
 /* eslint-disable */
-import { httpRequest as request } from "@/lib/api/http"
+import { request } from "@/lib/request"
 
 /** 获取当前账号下的活跃岗位简历列表 Lists active resumes for the authenticated user ordered by recent edit. GET /api/resumes */
 export async function listResumesApiResumesGet(

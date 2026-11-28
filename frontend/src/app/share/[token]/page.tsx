@@ -5,12 +5,9 @@ import Link from "next/link";
 import { Download, FileText } from "lucide-react";
 import { ResumePaper } from "@/components/preview/resume-paper";
 import { Button } from "@/components/ui/button";
-import {
-  downloadSnapshotPdf,
-  fetchPublicSharedResume,
-  type PublicSharedResume,
-} from "@/lib/api/http";
-import type { LocalResumeDocument } from "@/lib/contract/contract";
+import { exportSnapshotPdfApiExportPdfPost } from "@/services/api/openApiExport";
+import { getSharedResumeApiShareShareTokenGet } from "@/services/api/share";
+import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
 
 interface SharePageProps {
   readonly params: Promise<{ readonly token: string }>;
@@ -18,7 +15,7 @@ interface SharePageProps {
 
 export default function SharePage({ params }: SharePageProps) {
   const { token } = use(params);
-  const [resume, setResume] = useState<PublicSharedResume | null>(null);
+  const [resume, setResume] = useState<API.PublicSharedResumeResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
@@ -26,7 +23,7 @@ export default function SharePage({ params }: SharePageProps) {
   useEffect(() => {
     let cancelled = false;
 
-    fetchPublicSharedResume(token)
+    getSharedResumeApiShareShareTokenGet({ share_token: token })
       .then((data) => {
         if (!cancelled) {
           setResume(data);
@@ -56,16 +53,15 @@ export default function SharePage({ params }: SharePageProps) {
     }
     setIsExporting(true);
     try {
-      const snapshotDoc: LocalResumeDocument = {
-        id: `share-${token}`,
-        title: resume.title,
-        template_id: resume.template_id,
-        contract_version: resume.contract_version,
-        version: 1,
-        updated_at: resume.updated_at,
-        content: resume.content,
-      };
-      const blob = await downloadSnapshotPdf(snapshotDoc);
+      const blob = (await exportSnapshotPdfApiExportPdfPost(
+        {
+          title: resume.title,
+          template_id: resume.template_id,
+          contract_version: resume.contract_version,
+          content: resume.content,
+        },
+        { responseType: "blob" }
+      )) as Blob;
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -114,7 +110,10 @@ export default function SharePage({ params }: SharePageProps) {
           </div>
         ) : (
           <div className="w-full max-w-[794px]">
-            <ResumePaper templateId={resume.template_id} content={resume.content} />
+            <ResumePaper
+              templateId={resume.template_id as SupportedTemplateId}
+              content={resume.content as unknown as ResumeContent}
+            />
           </div>
         )}
       </main>

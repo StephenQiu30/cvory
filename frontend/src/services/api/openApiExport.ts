@@ -1,6 +1,6 @@
 // @ts-ignore
 /* eslint-disable */
-import { httpRequest as request } from "@/lib/api/http"
+import { request } from "@/lib/request"
 
 /** 导出任意前端简历快照为与预览 100% 一致的 A4 PDF（支持游客直接导出） Renders a submitted current-contract resume snapshot to A4 PDF via Playwright. POST /api/export/pdf */
 export async function exportSnapshotPdfApiExportPdfPost(body: API.ExportSnapshotPdfRequest,

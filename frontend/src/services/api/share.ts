@@ -1,6 +1,6 @@
 // @ts-ignore
 /* eslint-disable */
-import { httpRequest as request } from "@/lib/api/http"
+import { request } from "@/lib/request"
 
 /** 通过只读分享 Token 获取公开简历 Returns a read-only shared resume when sharing is enabled and not deleted. GET /api/share/${param0} */
 export async function getSharedResumeApiShareShareTokenGet(

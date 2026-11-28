@@ -12,7 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { sendOtpEmail, verifyOtpEmail, type AuthSession } from "@/lib/api/http";
+import {
+  sendOtpApiAuthOtpSendPost,
+  verifyOtpApiAuthOtpVerifyPost,
+} from "@/services/api/auth";
+import { setStoredAuthSession, type AuthSession } from "@/lib/request";
 
 interface EmailAuthDialogProps {
   readonly open: boolean;
@@ -31,7 +35,7 @@ export function EmailAuthDialog({ open, onOpenChange, onAuthenticated }: EmailAu
     setError(null);
     setLoading(true);
     try {
-      await sendOtpEmail(email.trim());
+      await sendOtpApiAuthOtpSendPost({ email: email.trim() });
       setSent(true);
     } catch {
       setError("验证码发送失败，请检查邮箱格式或稍后重试。");
@@ -44,7 +48,11 @@ export function EmailAuthDialog({ open, onOpenChange, onAuthenticated }: EmailAu
     setError(null);
     setLoading(true);
     try {
-      const session = await verifyOtpEmail(email.trim(), code.trim());
+      const session = await verifyOtpApiAuthOtpVerifyPost({
+        email: email.trim(),
+        code: code.trim(),
+      });
+      setStoredAuthSession(session);
       onAuthenticated(session);
       onOpenChange(false);
     } catch {

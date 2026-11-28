@@ -1,6 +1,6 @@
 // @ts-ignore
 /* eslint-disable */
-import { httpRequest as request } from "@/lib/api/http"
+import { request } from "@/lib/request"
 
 /** Service liveness check Returns static liveness status and active contract version. GET /api/health */
 export async function getHealthApiHealthGet(

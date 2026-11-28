@@ -55,7 +55,7 @@ frontend/
 │   │   └── auth/              # 邮箱验证码 Dialog 与游客单稿认领
 │   ├── services/              # @umijs/openapi 自动生成的 API 客户端（禁止手工修改）
 │   ├── lib/
-│   │   ├── api/               # Axios 实例、JWT Access/Refresh 自动续期拦截器
+│   │   ├── request.ts         # Axios 实例、JWT Access/Refresh 自动续期与 409 拦截器（供 @umijs/openapi 调用）
 │   │   ├── contract/          # 单一现行简历 JSON 契约（含扩展预设模块与自定义模块）
 │   │   ├── storage/           # 游客本机草稿缓存与防抖自动保存状态机
 │   │   └── utils.ts           # 通用工具函数
@@ -70,7 +70,7 @@ frontend/
 ### 前端工程约定
 1. **一套模板驱动预览与导出**：`components/preview/` 为唯一纸面真相源，编辑实时预览、只读分享页与后端 Playwright 打印页完全复用同一套 React/Tailwind 组件，保证所见即所得 100% 一致。
 2. **Vercel 设计与工程规范**：高对比克制层级、无边框画布、4px 网格、蓝色键盘焦点，基础控件统一取自 `components/ui/`（shadcn/ui Radix）。
-3. **接口生成目录只读**：`src/services/` 仅由 `pnpm openapi:gen` 生成；JWT 续期与错误处理收口在 `src/lib/api/`。
+3. **接口生成目录只读**：`src/services/` 仅由 `pnpm openapi:gen` 根据后端 Swagger/OpenAPI（`/api/openapi.json`）自动生成；Axios 统一封装与 JWT 续期、错误处理收口在 `src/lib/request.ts`。
 
 ---
 
