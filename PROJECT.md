@@ -112,7 +112,7 @@ backend/
 
 ### 后端工程约定
 1. **Google Python Style Guide**：严格遵循 Google Python 风格，使用 `ruff check` / `ruff format` 与 `pyright` 做静态检查，所有路由、服务与依赖均须完整类型标注。
-2. **零向后兼容与无迁移文件**：不创建 `alembic/` 迁移目录；`app/models/` 为唯一真相源，启动或命令按现行模型直接建表。
+2. **纯 ORM 访问与无迁移文件**：所有数据库读写统一使用 **SQLAlchemy 2.0 Async ORM**（`Mapped` / `select()` / `AsyncSession`），**严禁手写原始 SQL（如 `text()` 拼接）**；不创建 `alembic/` 迁移目录，`app/models/` 为唯一真相源，启动按现行模型直接建表。
 3. **强并发与安全防护**：
    - OTP 验证码加盐哈希落 Redis，同时限制邮箱冷却（60s）、邮箱每小时上限与 IP 每小时上限，5 次验证失败即作废；
    - 简历保存携带 `version` 乐观锁，避免多设备旧标签静默覆盖新内容；

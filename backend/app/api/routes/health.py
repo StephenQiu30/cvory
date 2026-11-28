@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db_session, get_redis
@@ -32,7 +32,7 @@ async def get_readiness(
 ) -> ReadinessResponse | JSONResponse:
     """Probes host PostgreSQL and Redis reachability."""
     try:
-        await db.execute(text("SELECT 1"))
+        await db.execute(select(1))
         pg_up = True
     except Exception:
         pg_up = False
