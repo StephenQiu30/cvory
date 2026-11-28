@@ -48,6 +48,46 @@ export const httpClient = axios.create({
   timeout: 30_000,
 });
 
+export class VersionConflictError extends Error {
+  readonly currentVersion: number;
+  readonly updatedAt: string;
+
+  constructor(message: string, currentVersion: number, updatedAt: string) {
+    super(message);
+    this.name = "VersionConflictError";
+    this.currentVersion = currentVersion;
+    this.updatedAt = updatedAt;
+  }
+}
+
+let refreshInFlight: Promise<AuthSession | null> | null = null;
+
+async function refreshAuthSession(): Promise<AuthSession | null> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+  const current = getStoredAuthSession();
+  if (!current?.refresh_token) {
+    return null;
+  }
+  refreshInFlight = axios
+    .post<AuthSession>(`${apiBaseUrl}/auth/refresh`, {
+      refresh_token: current.refresh_token,
+    })
+    .then((res) => {
+      setStoredAuthSession(res.data);
+      return res.data;
+    })
+    .catch(() => {
+      setStoredAuthSession(null);
+      return null;
+    })
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
+
 httpClient.interceptors.request.use((config) => {
   const session = getStoredAuthSession();
   if (session?.access_token) {
@@ -56,12 +96,42 @@ httpClient.interceptors.request.use((config) => {
   return config;
 });
 
+httpClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalConfig = error?.config as
+      | (AxiosRequestConfig & { _retried?: boolean })
+      | undefined;
+    const statusCode = error?.response?.status as number | undefined;
+    const url = originalConfig?.url ?? "";
+
+    if (
+      statusCode === 401 &&
+      originalConfig &&
+      !originalConfig._retried &&
+      !url.includes("/auth/refresh") &&
+      !url.includes("/auth/otp/")
+    ) {
+      originalConfig._retried = true;
+      const nextSession = await refreshAuthSession();
+      if (nextSession?.access_token) {
+        originalConfig.headers = {
+          ...originalConfig.headers,
+          Authorization: `Bearer ${nextSession.access_token}`,
+        };
+        return httpClient.request(originalConfig);
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 /**
  * Adapter used by @umijs/openapi generated service clients.
  */
 export async function httpRequest<TResponse>(
   url: string,
-  config?: AxiosRequestConfig
+  config?: AxiosRequestConfig & { requestType?: "form" | "json" }
 ): Promise<TResponse> {
   const response = await httpClient.request<TResponse>({
     url,
@@ -133,20 +203,38 @@ export async function claimDraftToCloud(
   });
 }
 
+export async function fetchCloudResume(remoteId: string): Promise<RemoteResumeDetail> {
+  return httpRequest(`/resumes/${remoteId}`, { method: "GET" });
+}
+
 export async function saveCloudResume(
   remoteId: string,
   doc: LocalResumeDocument
 ): Promise<RemoteResumeDetail> {
-  return httpRequest(`/resumes/${remoteId}`, {
-    method: "PUT",
-    data: {
-      title: doc.title,
-      template_id: doc.template_id,
-      contract_version: doc.contract_version,
-      expected_version: doc.version,
-      content: doc.content,
-    },
-  });
+  try {
+    return await httpRequest(`/resumes/${remoteId}`, {
+      method: "PUT",
+      data: {
+        title: doc.title,
+        template_id: doc.template_id,
+        contract_version: doc.contract_version,
+        expected_version: doc.version,
+        content: doc.content,
+      },
+    });
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 409) {
+      const detail = (error.response.data as {
+        detail?: { message?: string; current_version?: number; updated_at?: string };
+      })?.detail;
+      throw new VersionConflictError(
+        detail?.message ?? "该简历已在另一台设备更新，请先拉取最新版本",
+        detail?.current_version ?? doc.version + 1,
+        detail?.updated_at ?? new Date().toISOString()
+      );
+    }
+    throw error;
+  }
 }
 
 export async function toggleCloudShare(

@@ -45,8 +45,10 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  VersionConflictError,
   claimDraftToCloud,
   downloadSnapshotPdf,
+  fetchCloudResume,
   getStoredAuthSession,
   saveCloudResume,
   toggleCloudShare,
@@ -138,6 +140,11 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
   const [cloudSyncState, setCloudSyncState] = useState<"local" | "saving" | "synced" | "conflict">(
     () => (storedDoc?.remote_id ? "synced" : "local")
   );
+  const [conflictState, setConflictState] = useState<{
+    readonly currentVersion: number;
+    readonly updatedAt: string;
+  } | null>(null);
+  const [isResolvingConflict, setIsResolvingConflict] = useState(false);
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -163,14 +170,99 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
               version: saved.version,
               updated_at: saved.updated_at,
             });
+            setConflictState(null);
             setCloudSyncState("synced");
           })
-          .catch(() => {
+          .catch((error: unknown) => {
             setCloudSyncState("conflict");
-            setNotice("云端保存冲突或网络异常（已保留本机最新内容），请检查后重试。");
+            if (error instanceof VersionConflictError) {
+              setConflictState({
+                currentVersion: error.currentVersion,
+                updatedAt: error.updatedAt,
+              });
+              setNotice("检测到云端版本更新，请选择如何处理冲突。");
+            } else {
+              setNotice("云端保存失败或网络异常（已保留本机最新内容），请检查后重试。");
+            }
           });
       }, 800);
     }
+  };
+
+  const handleOverwriteCloud = async () => {
+    if (!doc.remote_id || !conflictState || isResolvingConflict) {
+      return;
+    }
+    setIsResolvingConflict(true);
+    try {
+      const saved = await saveCloudResume(doc.remote_id, {
+        ...doc,
+        version: conflictState.currentVersion,
+      });
+      saveLocalDraft({
+        ...doc,
+        version: saved.version,
+        updated_at: saved.updated_at,
+      });
+      setConflictState(null);
+      setCloudSyncState("synced");
+      setNotice("已使用本地内容覆盖云端最新版本。");
+    } catch (error) {
+      if (error instanceof VersionConflictError) {
+        setConflictState({
+          currentVersion: error.currentVersion,
+          updatedAt: error.updatedAt,
+        });
+      }
+      setNotice("覆盖云端失败，请稍后重试。");
+    } finally {
+      setIsResolvingConflict(false);
+    }
+  };
+
+  const handlePullLatestFromCloud = async () => {
+    if (!doc.remote_id || isResolvingConflict) {
+      return;
+    }
+    setIsResolvingConflict(true);
+    try {
+      const latest = await fetchCloudResume(doc.remote_id);
+      saveLocalDraft({
+        ...doc,
+        title: latest.title,
+        template_id: latest.template_id,
+        contract_version: latest.contract_version,
+        version: latest.version,
+        share_enabled: latest.share_enabled,
+        share_token: latest.share_token,
+        updated_at: latest.updated_at,
+        content: latest.content,
+      });
+      setConflictState(null);
+      setCloudSyncState("synced");
+      setNotice("已拉取云端最新版本到本地。");
+    } catch {
+      setNotice("拉取云端最新版失败，请检查网络后重试。");
+    } finally {
+      setIsResolvingConflict(false);
+    }
+  };
+
+  const handleSaveConflictAsNewCopy = () => {
+    const copyId = generateStableId("draft");
+    const copyDoc: LocalResumeDocument = {
+      ...doc,
+      id: copyId,
+      title: `${doc.title}（冲突副本）`,
+      remote_id: undefined,
+      share_enabled: false,
+      share_token: null,
+      version: 1,
+      updated_at: new Date().toISOString(),
+    };
+    saveLocalDraft(copyDoc);
+    setConflictState(null);
+    setNotice("已将本地修改另存为独立副本，可在「我的简历」中查看或认领。");
   };
 
   const updateBasics = (patch: Partial<BasicsSection>) => {
@@ -1328,6 +1420,50 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog
+        open={conflictState !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConflictState(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>检测到云端版本冲突（409）</DialogTitle>
+            <DialogDescription>
+              该简历已在另一台设备更新（云端版本 v{conflictState?.currentVersion ?? "-"}）。
+              为避免静默覆盖，请选择如何处理当前本地修改：
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isResolvingConflict}
+              onClick={handleSaveConflictAsNewCopy}
+            >
+              另存为新副本
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isResolvingConflict}
+              onClick={() => void handlePullLatestFromCloud()}
+            >
+              拉取云端最新版
+            </Button>
+            <Button
+              type="button"
+              disabled={isResolvingConflict}
+              onClick={() => void handleOverwriteCloud()}
+            >
+              {isResolvingConflict ? "处理中..." : "覆盖云端"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
