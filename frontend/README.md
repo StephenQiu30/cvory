@@ -10,4 +10,4 @@
 
 公开问答写在 `src/lib/site/content.ts`，模板名和场景取自 `src/lib/templates/presets.ts`。修改示例内容或模板排版后，使用示例稿和三款模板各导出一页 PNG，更新 `public/templates` 中的 WebP 缩略图及 `public/brand/share.png`。详情页放大纸样和编辑器共用实时纸面组件。
 
-启动服务后运行 `node --test e2e/public-site.test.mjs` 可验收公开目录、分享卡和禁止索引规则。测试其他端口用 `TEST_BASE_URL`，验证正式配置时同时传入 `TEST_CANONICAL_ORIGIN` 与 `TEST_INDEXABLE=true`。
+改动公开页面时，在本机核对首页和模板详情的标题、规范网址与分享图，确认站点地图仅列出公开页面，个人稿件及分享、打印入口均返回禁止索引指令。

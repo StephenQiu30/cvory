@@ -12,6 +12,8 @@
 ├── backend/             # 产品后端（Python FastAPI + uv + SQLAlchemy 2.0 + Pydantic v2 + Redis + S3 + Playwright）
 ├── workspace/           # 项目知识库（Fumadocs，独立构建与运行）
 ├── docker-compose.yml   # 仅编排 frontend / backend / workspace 三个业务容器
+├── CONTRIBUTING.md      # 协作流程、提交规范与验证命令
+├── LICENSE              # MIT 开源协议
 ├── PROJECT.md           # 本文档：目录规范与服务架构设计
 ├── BACKLOG.md           # 产品工作项实施状态
 └── README.md            # 仓库入口说明
@@ -59,7 +61,6 @@ frontend/
 │   │   ├── contract/          # 单一现行简历 JSON 契约（含扩展预设模块与自定义模块）
 │   │   ├── storage/           # 游客本机草稿缓存与防抖自动保存状态机
 │   │   └── utils.ts           # 通用工具函数
-├── e2e/                       # Playwright 端到端测试
 ├── openapi.config.ts          # @umijs/openapi 生成配置（指向 http://127.0.0.1:3001/api/openapi.json）
 ├── components.json            # shadcn/ui Radix 配置
 ├── next.config.ts             # Next.js 配置（standalone 输出）
@@ -71,11 +72,7 @@ frontend/
 1. **一套模板驱动预览与导出**：`components/preview/` 为唯一纸面真相源，编辑实时预览、只读分享页与后端 Playwright 打印页完全复用同一套 React/Tailwind 组件，PDF 由这份 A4 纸面打印，PNG 从 PDF 逐页生成，Word 从纸面转换为可编辑的文档元素。三种成品共用字段顺序、显隐、头像和样式来源。
 2. **Vercel 设计与工程规范**：页面布局与无障碍交互参考 Vercel。产品控件执行下方「产品界面组件规范」。
 3. **接口生成目录只读**：`src/api/` 直接维护在 `src/` 下（不额外套 `services/` 目录），仅由 `pnpm openapi:gen` 根据后端 Swagger/OpenAPI（`/api/openapi.json`）自动生成；Axios 统一封装与 JWT 续期、错误处理收口在 `src/lib/request.ts`。
-4. **Git 提交规范（Conventional Commits）**：
-   - 格式：`<type>(<scope>): <subject>`（祈使句小写英文或简洁中文摘要，不加句号）。
-   - 允许的 `type`：`feat`（新功能）、`fix`（缺陷修复）、`docs`（文档/知识库治理）、`refactor`（重构）、`style`（格式/样式调整）、`test`（测试）、`chore`（构建/依赖/配置）。
-   - 推荐 `scope`：`frontend`、`backend`、`workspace`、`infra`、`contract`。
-   - 提交前必须通过对应端检查（前端：`pnpm types:check && pnpm lint && pnpm build`；后端：`uv run ruff check app tests && uv run pyright && uv run pytest`）。
+4. **提交与验收**遵循仓库统一的[贡献指南](CONTRIBUTING.md)。
 
 ### 产品界面组件规范
 

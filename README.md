@@ -4,6 +4,16 @@
 
 [进入项目知识库](workspace/content/index.mdx) · [阅读已确认需求](workspace/content/requirement/01-极简简历制作需求.md)
 
+## 参与贡献
+
+欢迎通过 Issue 反馈使用问题，通过 Pull Request 贡献代码与文档。
+
+[贡献指南](CONTRIBUTING.md) · [开发与服务规范](PROJECT.md) · [产品前端运行说明](frontend/README.md)
+
+## 开源协议
+
+简序的原创代码与文档采用 [MIT License](LICENSE)。第三方依赖、引用的截图与素材保留各自的版权与许可条款。
+
 ## 运行知识库
 
 ```sh
