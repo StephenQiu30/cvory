@@ -11,7 +11,7 @@
 ├── frontend/            # 产品前端（Next.js + shadcn/ui Radix + Tailwind CSS + Axios + @umijs/openapi + Tiptap）
 ├── backend/             # 产品后端（Python FastAPI + uv + SQLAlchemy 2.0 + Pydantic v2 + Redis + S3 + Playwright）
 ├── workspace/           # 项目知识库（Fumadocs，独立构建与运行）
-├── docker-compose.yml   # 仅编排 frontend / backend / workspace 三个业务容器
+├── docker-compose.yml   # 编排简序前端、后端与知识库
 ├── CONTRIBUTING.md      # 协作流程、提交规范与验证命令
 ├── LICENSE              # MIT 开源协议
 ├── PROJECT.md           # 本文档：目录规范与服务架构设计
@@ -143,11 +143,11 @@ backend/
 
 Docker Compose **仅编排业务容器**，**PostgreSQL、Redis 与 S3 兼容对象存储（MinIO / 阿里云 OSS / R2）直接复用宿主机或外部已有服务**：
 
-| 服务名 | 运行方式 | 端口 | 职责 |
+| 服务名 | 运行方式 | 宿主机端口 | 职责 |
 | --- | --- | --- | --- |
-| `frontend` | Docker Compose（`./frontend/Dockerfile`） | `3000` | Next.js 产品应用、实时预览、只读分享页与 `/print/:id` 纯净打印页 |
-| `backend` | Docker Compose（`./backend/Dockerfile`） | `3001` | Python FastAPI REST API（`/api/*`）、OpenAPI（`/api/openapi.json`）与 Playwright PDF 导出服务 |
-| `workspace` | Docker Compose（`./workspace/Dockerfile`） | `1230` | 独立 Fumadocs 项目知识库 |
+| `cvory-frontend` | Docker Compose（`./frontend/Dockerfile`） | `4399` | Next.js 产品应用、实时预览、只读分享页与 `/print/:id` 纯净打印页 |
+| `cvory-backend` | Docker Compose（`./backend/Dockerfile`） | `4400` | Python FastAPI REST API（`/api/*`）、OpenAPI（`/api/openapi.json`）与 Playwright PDF 导出服务 |
+| `cvory-workspace` | Docker Compose（`./workspace/Dockerfile`） | `4401` | 独立 Fumadocs 项目知识库 |
 | PostgreSQL | **复用宿主机已有服务** | `5432` | 存储用户、简历元数据、JSONB 文档内容、乐观锁版本号、认领幂等表与分享 Token |
 | Redis | **复用宿主机已有服务** | `6379` | 存储 OTP 哈希、邮箱/IP 双维度限频与 JWT 登出黑名单 |
 | S3 兼容对象存储 | **复用宿主机 MinIO 或外部 OSS / R2** | 环境变量配置 | 存储经过 Pillow 压缩校验的用户简历头像 |
@@ -158,9 +158,9 @@ flowchart TB
   Client["用户浏览器（桌面 / 手机）"]
 
   subgraph Compose["Docker Compose 业务容器"]
-    FE["frontend · Next.js :3000（编辑 / 分享 / 打印页）"]
-    BE["backend · Python FastAPI + Playwright :3001"]
-    WS["workspace · 知识库 :1230"]
+    FE["cvory-frontend · Next.js :3000（宿主机 :4399）"]
+    BE["cvory-backend · Python FastAPI + Playwright :3001（宿主机 :4400）"]
+    WS["cvory-workspace · 知识库 :3000（宿主机 :4401）"]
   end
 
   subgraph HostInfra["复用已有基础服务（host.docker.internal / 外部云）"]

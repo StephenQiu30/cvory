@@ -7,10 +7,10 @@
 在仓库根目录启动：
 
 ```sh
-docker compose up -d --build --wait workspace
+docker compose up -d --build --wait cvory-workspace
 ```
 
-[知识库首页](http://127.0.0.1:1230/docs) 默认仅在本机开放。需要更换端口时，可在命令前设置 `WORKSPACE_PORT`。对外使用其他阅读地址时，构建前设置 `WORKSPACE_PUBLIC_URL`，页面分享预览图将使用该地址。更新正文后用同一条命令重新构建。
+[知识库首页](http://127.0.0.1:4401/docs) 默认仅在本机开放。需要更换端口时，可在命令前设置 `WORKSPACE_PORT`。对外使用其他阅读地址时，构建前设置 `WORKSPACE_PUBLIC_URL`，页面分享预览图将使用该地址。更新正文后用同一条命令重新构建。
 
 ## 开发与验证
 

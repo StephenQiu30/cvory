@@ -14,10 +14,24 @@
 
 简序的原创代码与文档采用 [MIT License](LICENSE)。第三方依赖、引用的截图与素材保留各自的版权与许可条款。
 
-## 运行知识库
+## 使用 Docker Compose
+
+从仓库根目录运行。先参考 [环境变量示例](.env.example) 配置所用的 PostgreSQL、Redis、SMTP 与对象存储。
 
 ```sh
-docker compose up -d --build --wait workspace
+docker compose up -d --build --wait
 ```
 
-[打开本机知识库](http://127.0.0.1:1230/docs) · [服务与开发说明](workspace/README.md)
+| 服务 | 本机入口 |
+| --- | --- |
+| `cvory-frontend` | [简序产品](http://127.0.0.1:4399/) |
+| `cvory-backend` | [API 文档](http://127.0.0.1:4400/api/docs) |
+| `cvory-workspace` | [知识库](http://127.0.0.1:4401/docs) |
+
+仅启动知识库时使用以下命令。
+
+```sh
+docker compose up -d --build --wait cvory-workspace
+```
+
+[打开本机知识库](http://127.0.0.1:4401/docs) · [服务与开发说明](workspace/README.md)
