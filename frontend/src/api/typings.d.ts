@@ -36,6 +36,8 @@ declare namespace API {
   
         type BasicsSection =
           {
+              /** Visible Optional Fields */
+                'visible_optional_fields'?: ("gender" | "age" | "github" | "wechat" | "degree" | "website" | "location" | "expected_salary" | "work_years")[] | null;
               /** Full Name */
                 'full_name'?: string;
               /** Phone */
@@ -45,7 +47,7 @@ declare namespace API {
               /** Avatar Url */
                 'avatar_url'?: string;
               /** Avatar Alignment */
-                'avatar_alignment'?: "left" | "right" | "hidden";
+                'avatar_alignment'?: "template" | "left" | "right" | "hidden";
               /** Gender */
                 'gender'?: string;
               /** Age */
@@ -163,12 +165,24 @@ declare namespace API {
           }
         
   
+        type exportSavedResumeDocxApiResumesResumeIdExportDocxPostParams =
+          {
+                'resume_id': string;
+          }
+
+
         type exportSavedResumePdfApiResumesResumeIdExportPdfPostParams =
           {
                 'resume_id': string;
           }
         
   
+        type exportSavedResumePngApiResumesResumeIdExportPngPostParams =
+          {
+                'resume_id': string;
+          }
+
+
         type ExportSnapshotPdfRequest =
           {
               /** Title */

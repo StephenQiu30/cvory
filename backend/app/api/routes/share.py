@@ -41,6 +41,6 @@ async def get_shared_resume(
         title=resume.title,
         template_id=cast(SupportedTemplateId, resume.template_id),
         contract_version=resume.contract_version,
-        content=ResumeContent.model_validate(resume.content),
+        content=ResumeContent.model_validate(resume.content).for_public_view(),
         updated_at=resume.updated_at,
     )

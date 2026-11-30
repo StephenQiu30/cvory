@@ -51,7 +51,7 @@ frontend/
 │   │   ├── ui/                # shadcn/ui (Radix Primitives) 基础组件，严禁混入业务逻辑
 │   │   ├── editor/            # 模块管理栏、结构化表单、头像上传裁剪、Tiptap 富文本、Markdown 互转、排版工具栏
 │   │   ├── preview/           # 唯一纸面模板组件（同时服务实时预览、分享页与 Playwright 打印页）
-│   │   ├── templates/         # 模板对比卡、放大 Dialog、多稿管理列表
+│   │   ├── templates/         # 无边框纸样网格、模板详情的选用入口、多稿管理列表
 │   │   └── auth/              # 邮箱验证码 Dialog 与游客单稿认领
 │   ├── api/                   # @umijs/openapi 自动生成的接口与类型（禁止手工修改）
 │   ├── lib/
@@ -68,14 +68,27 @@ frontend/
 ```
 
 ### 前端工程约定
-1. **一套模板驱动预览与导出**：`components/preview/` 为唯一纸面真相源，编辑实时预览、只读分享页与后端 Playwright 打印页完全复用同一套 React/Tailwind 组件，保证所见即所得 100% 一致。
-2. **Vercel 设计与工程规范**：高对比克制层级、无边框画布、4px 网格、蓝色键盘焦点，基础控件统一取自 `components/ui/`（shadcn/ui Radix）。
+1. **一套模板驱动预览与导出**：`components/preview/` 为唯一纸面真相源，编辑实时预览、只读分享页与后端 Playwright 打印页完全复用同一套 React/Tailwind 组件，PDF 由这份 A4 纸面打印，PNG 从 PDF 逐页生成，Word 从纸面转换为可编辑的文档元素。三种成品共用字段顺序、显隐、头像和样式来源。
+2. **Vercel 设计与工程规范**：页面布局与无障碍交互参考 Vercel。产品控件执行下方「产品界面组件规范」。
 3. **接口生成目录只读**：`src/api/` 直接维护在 `src/` 下（不额外套 `services/` 目录），仅由 `pnpm openapi:gen` 根据后端 Swagger/OpenAPI（`/api/openapi.json`）自动生成；Axios 统一封装与 JWT 续期、错误处理收口在 `src/lib/request.ts`。
 4. **Git 提交规范（Conventional Commits）**：
    - 格式：`<type>(<scope>): <subject>`（祈使句小写英文或简洁中文摘要，不加句号）。
    - 允许的 `type`：`feat`（新功能）、`fix`（缺陷修复）、`docs`（文档/知识库治理）、`refactor`（重构）、`style`（格式/样式调整）、`test`（测试）、`chore`（构建/依赖/配置）。
    - 推荐 `scope`：`frontend`、`backend`、`workspace`、`infra`、`contract`。
    - 提交前必须通过对应端检查（前端：`pnpm types:check && pnpm lint && pnpm build`；后端：`uv run ruff check app tests && uv run pyright && uv run pytest`）。
+
+### 产品界面组件规范
+
+产品界面采用 `frontend/components.json` 中的 **shadcn/ui Radix Nova、Neutral、Lucide**。浅色与深色主题由 `src/app/globals.css` 的预设语义变量提供。Vercel 首页用于参考信息层级、网格、留白和响应式布局。[shadcn/ui 主题](https://ui.shadcn.com/docs/theming) · [Vercel 界面指南](https://vercel.com/design/guidelines)
+
+- 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循预设。业务页面通过官方 `variant`、`size` 和状态属性选择外观，`className` 用于位置、列宽、排列、滚动及响应式布局。
+- 浏览页共用 `BasicLayout` 和 `PageHeader`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。模板库用语义化 `article` 排列纸样、模板说明和操作，`/templates/[id]` 提供独立详情页。屏幕纸样统一用 `PaperPreview` 等比缩放 `ResumePaper`，岗位列表使用 `Table` 的表头、表体、行、单元格和说明。操作列组合 `DropdownMenu` 与图标按钮，删除使用 destructive 变体。从 768px 起显示完整五列表格；更窄时将模板、保存状态与最近编辑时间排在稿名下方，右侧保留操作菜单。长稿名最多显示两行。[Radix Table](https://ui.shadcn.com/docs/components/radix/table)
+- 表单组合 `Field`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。错误通过 `aria-invalid`、`aria-describedby` 关联。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，富文本输入区组合 `InputGroup` 与 Tiptap。对话、确认、侧栏和视图切换分别用 `Dialog`、`AlertDialog`、`Sheet`、`Tabs`。反馈使用 `Badge`、`Alert`、`Empty`、`Skeleton`、`Spinner`。
+- 模板列表和表单章节以标题和留白分组。编辑器在文档顶栏、桌面分栏、预览工具栏及纸张边缘使用一条 `border-border` 分隔，预览画布使用 `bg-muted`。输入框、选择器、富文本输入组和表格保留 Radix Nova 的默认边框与状态。
+- 编辑器两端共用一份字段与操作实现。先填写姓名、电话、邮箱，再设置头像和已选个人资料。「求职意向」集中提供当前状态、职位名称和期望工作地。「其他信息」提供学历、网站及按需增减的字段。隐藏保留私稿原值，公开分享响应和导出文件只携带可见内容。桌面从 1280px 起显示章节、填写和纸面三栏，桌面侧栏直接启停模块，手机「管理章节」复用同一份清单。手机顶栏首行提供返回、稿名和下载，次行提供保存状态、同步、分享、排版和更多操作。
+- 编辑器与有效分享页复用 `ResumeExportButton`，使用 shadcn ButtonGroup 和 DropdownMenu。主按钮直接下载 PDF，下拉项依次提供 PDF、可编辑 Word 与 PNG。多页 PNG 作为一个 ZIP 下载。
+- 桌面纸面上方提供字体、字号、行距与主题色四个直接控件。手机通过「排版」打开同一组控件。每项支持跟随模板，用户修改写入本稿的 `content.style_overrides`。富文本和照片使用共享纸面组件，预览、分享与 PDF 读取同一份稿件。照片属于个人稿，图框尺寸、形状与默认侧别由模板预设统一维护。手动对齐和隐藏随稿保留。空稿的照片栏收起，示例照仅用于公开模板纸样。[三款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
+- 评审核对桌面和手机、键盘操作、弹层回焦、字段标签与错误。Figma 在组件页维护母版，页面复用实例。组件更新时以项目预设的 registry 实现为准，同时核对设计稿。A4 文档由 `ResumePaper` 及模板预设统一控制，字号、页边距和主题色随当前稿件，编辑预览、分享和打印共用同一实现。编辑时默认显示到正文末尾，小于 640px 时正文按屏宽换行；「整页预览」恢复 A4 行宽和纸高。
 
 ---
 
@@ -108,7 +121,7 @@ backend/
 │   │       ├── resumes.py     # /api/resumes/*（多稿 CRUD、版本号乐观锁自动保存、幂等认领、复制、JSON 导入导出、分享开关）
 │   │       ├── share.py       # /api/share/{token}（公开只读分享获取）
 │   │       ├── uploads.py     # /api/uploads/avatar（Pillow 压缩校验 + S3 兼容存储上传）
-│   │       └── export.py      # /api/resumes/{id}/export/pdf & /api/export/pdf（Playwright 100% 同源 A4 PDF）
+│   │       └── export.py      # /api/resumes/{id}/export/{format} 与 /api/export/{format}（pdf、docx、png）
 ├── tests/                     # pytest + httpx 异步集成测试
 ├── pyproject.toml             # uv 依赖、ruff（Google Python 规范）、pyright 与 pytest 配置
 ├── Dockerfile                 # 基于 Python 3.12 + uv + Playwright Chromium

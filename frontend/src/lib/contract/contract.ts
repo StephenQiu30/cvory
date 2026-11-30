@@ -29,7 +29,7 @@ export const RESUME_SECTION_TYPES = [
 ] as const;
 
 export type ResumeSectionType = (typeof RESUME_SECTION_TYPES)[number];
-export type AvatarAlignment = "left" | "right" | "hidden";
+export type AvatarAlignment = "template" | "left" | "right" | "hidden";
 export type ResumeFontFamily = "sans" | "serif";
 export type ResumeSpacingPreset = "compact" | "standard" | "relaxed";
 
@@ -40,7 +40,22 @@ export interface CustomFieldItem {
   readonly visible: boolean;
 }
 
+export const OPTIONAL_BASIC_FIELDS = [
+  "gender",
+  "age",
+  "github",
+  "wechat",
+  "degree",
+  "website",
+  "location",
+  "expected_salary",
+  "work_years",
+] as const;
+export type OptionalBasicField = (typeof OPTIONAL_BASIC_FIELDS)[number];
+
 export interface BasicsSection {
+  /** Older v1 documents infer selected fields from their existing values. */
+  readonly visible_optional_fields?: readonly OptionalBasicField[] | null;
   readonly full_name: string;
   readonly phone: string;
   readonly email: string;
@@ -111,6 +126,7 @@ export interface LocalResumeDocument {
   readonly template_id: SupportedTemplateId;
   readonly version: number;
   readonly remote_id?: string;
+  readonly pending_sync?: string;
   readonly share_enabled?: boolean;
   readonly share_token?: string | null;
   readonly content: ResumeContent;
@@ -123,11 +139,12 @@ export const resumeJsonBackupSchema = z.object({
   template_id: z.enum(SUPPORTED_TEMPLATE_IDS),
   content: z.object({
     basics: z.object({
+      visible_optional_fields: z.array(z.enum(OPTIONAL_BASIC_FIELDS)).nullish(),
       full_name: z.string().default(""),
       phone: z.string().default(""),
       email: z.string().default(""),
       avatar_url: z.string().default(""),
-      avatar_alignment: z.enum(["left", "right", "hidden"]).default("right"),
+      avatar_alignment: z.enum(["template", "left", "right", "hidden"]).default("right"),
       gender: z.string().default(""),
       age: z.string().default(""),
       location: z.string().default(""),
@@ -220,31 +237,87 @@ export function stripHtmlToText(html: string): string {
     .trim();
 }
 
+export function getVisibleOptionalFields(basics: BasicsSection): readonly OptionalBasicField[] {
+  return (
+    basics.visible_optional_fields ??
+    OPTIONAL_BASIC_FIELDS.filter(
+      (key) => key === "degree" || key === "website" || Boolean(basics[key]?.trim())
+    )
+  );
+}
+
+function profileLink(text: string): { text: string; href?: string } {
+  // Bare domains are common in imported résumés. Other input stays readable as text.
+  const candidate = /^https?:\/\//i.test(text)
+    ? text
+    : /^[\p{L}\d-]+(?:\.[\p{L}\d-]+)+(?::\d+)?(?:[/?#]|$)/u.test(text)
+      ? `https://${text}`
+      : "";
+  if (!candidate || /\s/.test(candidate)) return { text };
+  try {
+    const url = new URL(candidate);
+    return url.username || url.password ? { text } : { text, href: url.href };
+  } catch {
+    return { text };
+  }
+}
+
+export function visibleAvatarUrl(basics: BasicsSection): string {
+  return basics.avatar_alignment === "hidden" ? "" : (basics.avatar_url?.trim() ?? "");
+}
+
+/** One public header for the editor preview, PDF, read-only share and Markdown. */
+export function getBasicHeader(b: BasicsSection) {
+  const enabled = new Set(getVisibleOptionalFields(b));
+  const value = (key: OptionalBasicField) => (enabled.has(key) ? b[key]?.trim() || "" : "");
+  const name = b.full_name.trim();
+  const avatarUrl = visibleAvatarUrl(b);
+  const age = value("age");
+  const wechat = value("wechat");
+  const contacts = [
+    b.phone.trim(),
+    b.email.trim(),
+    value("gender"),
+    age ? `${age}岁` : "",
+    value("degree"),
+    value("work_years"),
+  ].filter(Boolean);
+  const links: { text: string; href?: string }[] = [
+    profileLink(value("github")),
+    { text: wechat ? `微信：${wechat}` : "" },
+    profileLink(value("website")),
+    { text: value("location") },
+    ...b.custom_fields
+      .filter((f) => f.visible && f.value.trim())
+      .map((f) => ({ text: `${f.label}：${f.value.trim()}` })),
+  ].filter((part) => part.text);
+  const intention = [
+    b.job_status.trim(),
+    b.target_role.trim(),
+    b.expected_city.trim(),
+    value("expected_salary"),
+  ].filter(Boolean);
+  const hasContent = Boolean(
+    name || avatarUrl || contacts.length || links.length || intention.length
+  );
+  return { name, avatarUrl, contacts, links, intention, hasContent };
+}
+
+export function hasPrintableItemContent(item: ResumeSectionItem): boolean {
+  return Boolean(item.title.trim() || item.subtitle.trim() || stripHtmlToText(item.content_html));
+}
+
 export function hasVisibleResumeContent(content: ResumeContent): boolean {
-  const b = content.basics;
-  if (
-    b.full_name.trim() ||
-    b.phone.trim() ||
-    b.email.trim() ||
-    b.target_role.trim() ||
-    b.custom_fields.some((f) => f.visible && f.value.trim())
-  ) {
-    return true;
-  }
-  for (const sec of content.sections) {
-    if (!sec.visible) {
-      continue;
-    }
-    if (stripHtmlToText(sec.rich_text_html)) {
-      return true;
-    }
-    for (const item of sec.items) {
-      if (item.title.trim() || item.subtitle.trim() || stripHtmlToText(item.content_html)) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return (
+    getBasicHeader(content.basics).hasContent ||
+    content.sections.some(
+      (section) =>
+        section.visible &&
+        (isRichTextOnlySection(section.type)
+          ? Boolean(stripHtmlToText(section.rich_text_html))
+          : section.items.some(hasPrintableItemContent))
+    )
+  );
 }
 
 export function createEmptyBasics(): BasicsSection {
@@ -253,7 +326,7 @@ export function createEmptyBasics(): BasicsSection {
     phone: "",
     email: "",
     avatar_url: "",
-    avatar_alignment: "right",
+    avatar_alignment: "template",
     gender: "",
     age: "",
     location: "",
@@ -273,22 +346,6 @@ export function createEmptyBasics(): BasicsSection {
 export function createDefaultSections(): readonly ResumeSection[] {
   return [
     {
-      id: "sec-education",
-      type: "education",
-      title: "教育经历",
-      visible: true,
-      items: [],
-      rich_text_html: "",
-    },
-    {
-      id: "sec-skills",
-      type: "skills",
-      title: "专业技能",
-      visible: true,
-      items: [],
-      rich_text_html: "",
-    },
-    {
       id: "sec-work",
       type: "work",
       title: "工作经历",
@@ -300,6 +357,22 @@ export function createDefaultSections(): readonly ResumeSection[] {
       id: "sec-projects",
       type: "projects",
       title: "项目经历",
+      visible: true,
+      items: [],
+      rich_text_html: "",
+    },
+    {
+      id: "sec-education",
+      type: "education",
+      title: "教育经历",
+      visible: true,
+      items: [],
+      rich_text_html: "",
+    },
+    {
+      id: "sec-skills",
+      type: "skills",
+      title: "专业技能",
       visible: true,
       items: [],
       rich_text_html: "",

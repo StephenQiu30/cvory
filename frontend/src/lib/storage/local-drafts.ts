@@ -1,12 +1,14 @@
 import {
   CVORY_CONTRACT_VERSION,
   createEmptyResumeContent,
+  getBasicHeader,
   isRichTextOnlySection,
   resumeJsonBackupSchema,
   stripHtmlToText,
   type LocalResumeDocument,
   type ResumeContent,
   type ResumeSection,
+  type ResumeSectionItem,
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 
@@ -179,18 +181,10 @@ export function importDraftFromJson(rawJson: string): LocalResumeDocument {
  */
 export function resumeToMarkdown(doc: LocalResumeDocument): string {
   const lines: string[] = [];
-  const b = doc.content.basics;
-  lines.push(`# ${b.full_name || doc.title}`);
-  const meta = [
-    b.target_role,
-    b.phone,
-    b.email,
-    b.location || b.expected_city,
-    b.github,
-    b.wechat ? `微信: ${b.wechat}` : "",
-  ].filter(Boolean);
-  if (meta.length > 0) {
-    lines.push(meta.join(" | "));
+  const header = getBasicHeader(doc.content.basics);
+  lines.push(`# ${header.name}`);
+  for (const row of [header.contacts, header.links.map((link) => link.text), header.intention]) {
+    if (row.length) lines.push(row.join(" | "));
   }
   lines.push("");
 
@@ -198,29 +192,12 @@ export function resumeToMarkdown(doc: LocalResumeDocument): string {
     if (!sec.visible) {
       continue;
     }
-    lines.push(`## ${sec.title}`);
-    if (isRichTextOnlySection(sec.type)) {
-      const text = stripHtmlToText(sec.rich_text_html);
-      if (text) {
-        lines.push(text);
-      }
-      lines.push("");
-      continue;
+    const row = markdownSection(sec);
+    lines.push(`## ${row.heading}`, ...row.lines);
+    for (const item of row.items) {
+      lines.push(`### ${item.heading}`, ...item.lines, "");
     }
-    for (const item of sec.items) {
-      const dateRange = item.is_current
-        ? `${item.start_month} - 至今`
-        : [item.start_month, item.end_month].filter(Boolean).join(" - ");
-      const header = [item.title, item.subtitle, dateRange].filter(Boolean).join(" | ");
-      if (header) {
-        lines.push(`### ${header}`);
-      }
-      const body = stripHtmlToText(item.content_html);
-      if (body) {
-        lines.push(`- ${body}`);
-      }
-      lines.push("");
-    }
+    if (!row.items.length) lines.push("");
   }
   return lines.join("\n").trim() + "\n";
 }
@@ -244,122 +221,176 @@ function linesToHtml(lines: readonly string[]): string {
   return lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
 }
 
-/**
- * Parses Markdown back into the structured resume document while preserving template & styling.
- */
+function itemHeading(item: ResumeSectionItem): string {
+  const end = item.is_current ? "至今" : item.end_month;
+  const dateRange = end ? `${item.start_month} - ${end}` : item.start_month;
+  // Keep empty columns so an end-only date or missing role survives editing.
+  const columns = [item.title, item.subtitle, dateRange];
+  while (columns.length > 1 && !columns[columns.length - 1]) columns.pop();
+  return columns.join(" | ").trim();
+}
+
+interface MarkdownEntry {
+  heading: string;
+  lines: string[];
+}
+
+interface MarkdownSection extends MarkdownEntry {
+  items: MarkdownEntry[];
+}
+
+function markdownItem(item: ResumeSectionItem): MarkdownEntry {
+  const body = stripHtmlToText(item.content_html);
+  return { heading: itemHeading(item), lines: body ? [`- ${body}`] : [] };
+}
+
+function markdownSection(section: ResumeSection): MarkdownSection {
+  const richOnly = isRichTextOnlySection(section.type);
+  const body = richOnly ? stripHtmlToText(section.rich_text_html) : "";
+  return {
+    heading: section.title,
+    items: richOnly ? [] : section.items.map(markdownItem),
+    lines: body ? [body] : [],
+  };
+}
+
+/** Reserve exact matches before matching edited headings, including repeated names. */
+function matchHeadings<T>(
+  rows: readonly MarkdownEntry[],
+  existing: readonly T[],
+  project: (row: T) => MarkdownEntry
+): (T | undefined)[] {
+  const available = existing.map((item) => {
+    const row = project(item);
+    return { item, title: row.heading, markdown: JSON.stringify(row) };
+  });
+  const matches = rows.map((row) => {
+    const markdown = JSON.stringify(row);
+    const index = available.findIndex((entry) => entry.markdown === markdown);
+    return index < 0 ? undefined : available.splice(index, 1)[0].item;
+  });
+  const named = matches.map((item, index) => {
+    if (item) return item;
+    const match = available.findIndex((entry) => entry.title === rows[index].heading);
+    return match < 0 ? undefined : available.splice(match, 1)[0].item;
+  });
+  // With the same row count, unmatched headings can be renamed in place.
+  return rows.length === existing.length
+    ? named.map((match) => match ?? available.shift()?.item)
+    : named;
+}
+
+function matchSessionRows<T extends { readonly id: string }>(
+  rows: readonly MarkdownEntry[],
+  baseline: readonly T[],
+  current: readonly T[],
+  project: (row: T) => MarkdownEntry
+): (T | undefined)[] {
+  const matches = matchHeadings(rows, baseline, project);
+  const baselineIds = new Set(baseline.map((row) => row.id));
+  // Rows created in this editing session already have IDs after the first keystroke.
+  const additions = matchHeadings(
+    rows.filter((_, index) => !matches[index]),
+    current.filter((row) => !baselineIds.has(row.id)),
+    project
+  );
+  let index = 0;
+  return matches.map((match) => match ?? additions[index++]);
+}
+
+function parseItem(entry: MarkdownEntry, original?: ResumeSectionItem): ResumeSectionItem {
+  const originalBody = original && markdownItem(original).lines.join("\n");
+  const contentHtml =
+    original && originalBody === entry.lines.join("\n")
+      ? original.content_html
+      : linesToHtml(entry.lines);
+  if (original && entry.heading === itemHeading(original)) {
+    return { ...original, content_html: contentHtml };
+  }
+  const [title = "", subtitle = "", date = ""] = entry.heading
+    .split("|")
+    .map((part) => part.trim());
+  const range = /^(\d{4}-\d{2})?(?:\s*[-–~]\s*(\d{4}-\d{2}|至今)?)?$/.exec(date);
+  return {
+    id: original?.id ?? generateStableId("item"),
+    title,
+    subtitle,
+    start_month: range?.[1] ?? "",
+    end_month: range?.[2] === "至今" ? "" : (range?.[2] ?? ""),
+    is_current: range?.[2] === "至今" || date === "至今",
+    location: original?.location ?? "",
+    link: original?.link ?? "",
+    content_html: contentHtml,
+  };
+}
+
+/** Keep hidden chapters in their original slots while respecting Markdown's visible order. */
 export function applyMarkdownToResume(
   current: LocalResumeDocument,
-  markdown: string
+  markdown: string,
+  baseline: readonly ResumeSection[] = current.content.sections
 ): LocalResumeDocument {
-  const lines = markdown.split(/\r?\n/);
   let fullName = current.content.basics.full_name;
-  const parsedSections: ResumeSection[] = [];
-  let activeSection: {
-    id: string;
-    type: ResumeSection["type"];
-    title: string;
-    items: {
-      id: string;
-      title: string;
-      subtitle: string;
-      start_month: string;
-      end_month: string;
-      is_current: boolean;
-      lines: string[];
-    }[];
-    bodyLines: string[];
-  } | null = null;
-
-  const flushSection = () => {
-    if (!activeSection) {
-      return;
-    }
-    const richOnly = isRichTextOnlySection(activeSection.type) && activeSection.items.length === 0;
-    parsedSections.push({
-      id: activeSection.id,
-      type: activeSection.type,
-      title: activeSection.title,
-      visible: true,
-      rich_text_html: richOnly ? linesToHtml(activeSection.bodyLines) : "",
-      items: activeSection.items.map((it) => ({
-        id: it.id,
-        title: it.title,
-        subtitle: it.subtitle,
-        start_month: it.start_month,
-        end_month: it.end_month,
-        is_current: it.is_current,
-        location: "",
-        link: "",
-        content_html: linesToHtml(it.lines),
-      })),
-    });
-    activeSection = null;
-  };
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) {
-      continue;
-    }
-    if (line.startsWith("# ")) {
-      fullName = line.slice(2).trim();
-      continue;
-    }
-    if (line.startsWith("## ")) {
-      flushSection();
-      const title = line.slice(3).trim();
-      const matched = current.content.sections.find((s) => s.title === title);
-      activeSection = {
-        id: matched?.id ?? generateStableId("sec"),
-        type: matched?.type ?? "custom",
-        title,
-        items: [],
-        bodyLines: [],
-      };
-      continue;
-    }
-    if (line.startsWith("### ") && activeSection) {
-      const parts = line
-        .slice(4)
-        .split("|")
-        .map((p) => p.trim());
-      const datePart = parts[2] ?? "";
-      const [start = "", end = ""] = datePart.split("-").map((p) => p.trim());
-      activeSection.items.push({
-        id: generateStableId("item"),
-        title: parts[0] ?? "",
-        subtitle: parts[1] ?? "",
-        start_month: start,
-        end_month: end === "至今" ? "" : end,
-        is_current: end === "至今",
-        lines: [],
-      });
-      continue;
-    }
-    if (activeSection) {
-      if (activeSection.items.length > 0) {
-        activeSection.items[activeSection.items.length - 1].lines.push(line);
-      } else {
-        activeSection.bodyLines.push(line);
-      }
+  const rows: MarkdownSection[] = [];
+  let section: MarkdownSection | undefined;
+  let item: MarkdownEntry | undefined;
+  for (const raw of markdown.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === "#" || line.startsWith("# ")) {
+      fullName = line.slice(1).trim();
+    } else if (line.startsWith("## ")) {
+      section = { heading: line.slice(3).trim(), items: [], lines: [] };
+      rows.push(section);
+      item = undefined;
+    } else if (section && (line === "###" || line.startsWith("### "))) {
+      item = { heading: line.slice(3).trim(), lines: [] };
+      section.items.push(item);
+    } else if (line && section) {
+      (item ?? section).lines.push(line);
     }
   }
-  flushSection();
 
-  const visibleIds = new Set(parsedSections.map((s) => s.id));
-  const hiddenPreserved = current.content.sections
-    .filter((s) => !visibleIds.has(s.id))
-    .map((s) => ({ ...s, visible: false }));
+  const sources = matchSessionRows(
+    rows,
+    baseline.filter((sec) => sec.visible),
+    current.content.sections.filter((sec) => sec.visible),
+    markdownSection
+  );
+  const matchedIds = new Set<string>();
+  const parsed = rows.map((row, index): ResumeSection => {
+    const previous = sources[index];
+    if (previous) matchedIds.add(previous.id);
+    const type = previous?.type ?? "custom";
+    const previousItems = previous?.items ?? [];
+    const recentItems =
+      current.content.sections.find((sec) => sec.id === previous?.id)?.items ?? [];
+    const items = matchSessionRows(row.items, previousItems, recentItems, markdownItem);
+    const previousHtml = previous?.rich_text_html ?? "";
+    const richText =
+      isRichTextOnlySection(type) && row.lines.join("\n") !== stripHtmlToText(previousHtml)
+        ? linesToHtml(row.lines)
+        : previousHtml;
+    return {
+      id: previous?.id ?? generateStableId("sec"),
+      type,
+      title: row.heading,
+      visible: true,
+      rich_text_html: richText,
+      items: row.items.map((entry, index) => parseItem(entry, items[index])),
+    };
+  });
 
+  let visibleIndex = 0;
+  const sections = baseline.map((original) => {
+    if (matchedIds.has(original.id)) return parsed[visibleIndex++];
+    return original.visible ? { ...original, visible: false } : original;
+  });
   return {
     ...current,
     content: {
       ...current.content,
-      basics: {
-        ...current.content.basics,
-        full_name: fullName,
-      },
-      sections: [...parsedSections, ...hiddenPreserved],
+      basics: { ...current.content.basics, full_name: fullName },
+      sections: [...sections, ...parsed.slice(visibleIndex)],
     },
     updated_at: new Date().toISOString(),
   };

@@ -2,10 +2,19 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, FileText } from "lucide-react";
-import { ResumePaper } from "@/components/preview/resume-paper";
+import { ResumeExportButton } from "@/components/export/resume-export-button";
+import { BrandLink } from "@/components/layout/basic-layout";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PaperPreview } from "@/components/preview/paper-preview";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { exportSnapshotPdfApiExportPdfPost } from "@/api/openApiExport";
 import { getSharedResumeApiShareShareTokenGet } from "@/api/share";
 import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
 
@@ -15,10 +24,14 @@ interface SharePageProps {
 
 export default function SharePage({ params }: SharePageProps) {
   const { token } = use(params);
+  return <SharedResume key={token} token={token} />;
+}
+
+function SharedResume({ token }: { token: string }) {
   const [resume, setResume] = useState<API.PublicSharedResumeResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isExporting, setIsExporting] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,70 +60,54 @@ export default function SharePage({ params }: SharePageProps) {
     };
   }, [token]);
 
-  async function handleDownloadPdf() {
-    if (!resume || isExporting) {
-      return;
-    }
-    setIsExporting(true);
-    try {
-      const blob = (await exportSnapshotPdfApiExportPdfPost(
-        {
-          title: resume.title,
-          template_id: resume.template_id,
-          contract_version: resume.contract_version,
-          content: resume.content,
-        },
-        { responseType: "blob" }
-      )) as Blob;
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${resume.title || "cvory-resume"}.pdf`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-    } finally {
-      setIsExporting(false);
-    }
-  }
-
   return (
-    <div className="bg-canvas flex min-h-screen flex-col">
-      <header className="bg-background/95 border-border sticky top-0 z-20 border-b backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1152px] items-center justify-between px-4 sm:px-6">
-          <Link
-            href="/"
-            className="text-foreground flex items-center gap-2 text-sm font-semibold tracking-tight"
-          >
-            <FileText className="size-4" />
-            <span>简序 CVory</span>
-          </Link>
+    <div className="bg-background flex min-h-screen flex-col">
+      <header className="bg-background sticky top-0 z-20">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
+          <BrandLink />
           {resume ? (
-            <Button size="sm" onClick={handleDownloadPdf} disabled={isExporting}>
-              <Download className="mr-1.5 size-4" />
-              {isExporting ? "导出中..." : "下载 PDF"}
-            </Button>
+            <ResumeExportButton
+              size="sm"
+              snapshot={{
+                title: resume.title,
+                template_id: resume.template_id,
+                contract_version: resume.contract_version,
+                content: resume.content,
+              }}
+              onError={setDownloadError}
+            />
           ) : null}
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1152px] flex-1 flex-col items-center px-4 py-8 sm:px-6">
+      <main className="mx-auto flex w-full max-w-[1152px] flex-1 flex-col items-center px-5 py-7 md:py-12">
+        {downloadError && (
+          <Alert variant="destructive">
+            <AlertDescription>{downloadError}</AlertDescription>
+          </Alert>
+        )}
         {isLoading ? (
-          <div className="text-muted-foreground py-20 text-sm">正在加载只读简历...</div>
-        ) : errorMessage || !resume ? (
-          <div className="bg-background border-border flex max-w-md flex-col items-center gap-4 rounded-lg border p-8 text-center">
-            <p className="text-foreground text-base font-medium">无法访问该分享链接</p>
-            <p className="text-muted-foreground text-sm">
-              {errorMessage ?? "分享链接已失效，请联系简历所有者重新开启分享。"}
-            </p>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/">浏览免费简历模板</Link>
-            </Button>
+          <div role="status" className="w-full max-w-3xl">
+            <span className="sr-only">正在加载只读简历</span>
+            <Skeleton className="aspect-[210/297] w-full" />
           </div>
+        ) : errorMessage || !resume ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>无法访问该分享链接</EmptyTitle>
+              <EmptyDescription>
+                {errorMessage ?? "分享链接已失效，请联系简历所有者重新开启分享。"}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/">浏览免费简历模板</Link>
+              </Button>
+            </EmptyContent>
+          </Empty>
         ) : (
-          <div className="w-full max-w-[794px]">
-            <ResumePaper
+          <div className="w-full max-w-[526px]">
+            <PaperPreview
               templateId={resume.template_id as SupportedTemplateId}
               content={resume.content as unknown as ResumeContent}
             />
@@ -118,9 +115,7 @@ export default function SharePage({ params }: SharePageProps) {
         )}
       </main>
 
-      <footer className="border-border text-muted-foreground border-t py-6 text-center text-xs">
-        由简序 CVory 提供只读在线简历展示
-      </footer>
+      <footer className="text-muted-foreground py-6 text-center text-xs">由简序提供只读展示</footer>
     </div>
   );
 }

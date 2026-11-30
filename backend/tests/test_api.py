@@ -1,10 +1,16 @@
 """End-to-end async integration tests for the CVory FastAPI backend."""
 
+import asyncio
+import base64
 import io
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
+from urllib.parse import quote
+from zipfile import ZipFile
 
 import pytest
+from docx import Document
 from httpx import ASGITransport, AsyncClient
 from PIL import Image
 
@@ -93,24 +99,36 @@ class FakeAvatarStorage:
 
 
 class FakePdfRenderer:
-    """Records rendered payload and returns a valid minimal PDF header."""
+    """Records the public snapshot and produces small, real binary documents."""
 
     def __init__(self) -> None:
         self.last_payload: dict[str, Any] | None = None
+        self.page_colors = ["red"]
 
     async def render_resume_pdf(self, *, payload: dict[str, Any]) -> bytes:
         self.last_payload = payload
-        return b"%PDF-1.4\n%CVory test pdf\n%%EOF"
+        pages = [Image.new("RGB", (72, 72), color=color) for color in self.page_colors]
+        with io.BytesIO() as buffer:
+            pages[0].save(buffer, "PDF", save_all=True, append_images=pages[1:], resolution=72)
+            return buffer.getvalue()
+
+    async def render_resume_docx(self, *, payload: dict[str, Any]) -> bytes:
+        self.last_payload = payload
+        with io.BytesIO() as buffer:
+            Document().save(buffer)
+            return buffer.getvalue()
 
     async def close(self) -> None:
         return None
 
 
 @pytest.fixture
-async def test_env() -> AsyncIterator[tuple[AsyncClient, FakeMailProvider, FakePdfRenderer]]:
+async def test_env(
+    tmp_path: Path,
+) -> AsyncIterator[tuple[AsyncClient, FakeMailProvider, FakePdfRenderer]]:
     settings = Settings(
         app_env="test",
-        database_url="sqlite+aiosqlite:///:memory:",
+        database_url=f"sqlite+aiosqlite:///{tmp_path / 'cvory.sqlite3'}",
         jwt_access_secret="test-access-secret-min-32-chars!!",
         jwt_refresh_secret="test-refresh-secret-min-32-chars!",
     )
@@ -150,12 +168,17 @@ def _sample_content() -> dict[str, Any]:
             "full_name": "林叙白",
             "phone": "13800001234",
             "email": "lin@example.com",
-            "avatar_alignment": "right",
+            "avatar_alignment": "hidden",
+            "avatar_url": "https://example.com/private-portrait",
+            "visible_optional_fields": ["degree"],
+            "degree": "本科",
+            "wechat": "private-contact",
             "target_role": "AI 应用开发工程师",
             "expected_city": "上海",
             "job_status": "在职-月内到岗",
             "custom_fields": [
-                {"id": "cf-1", "label": "GitHub", "value": "github.com/sample", "visible": True}
+                {"id": "cf-1", "label": "GitHub", "value": "github.com/sample", "visible": True},
+                {"id": "cf-2", "label": "私有字段", "value": "private-value", "visible": False},
             ],
         },
         "style_overrides": {"font_size_pt": 11, "accent_color": "#171717"},
@@ -191,6 +214,72 @@ async def test_health_and_openapi(
     openapi = await client.get("/api/openapi.json")
     assert openapi.status_code == 200
     assert "/api/resumes/claim" in openapi.json()["paths"]
+
+
+async def test_guest_export_filenames_and_complete_png_pagination(
+    test_env: tuple[AsyncClient, FakeMailProvider, FakePdfRenderer],
+) -> None:
+    client, _, renderer = test_env
+    snapshot = {
+        "title": "项目/简历",
+        "template_id": "classic-single",
+        "contract_version": CVORY_CONTRACT_VERSION,
+        "content": _sample_content(),
+    }
+    for extension, mime in [
+        ("pdf", "application/pdf"),
+        ("png", "image/png"),
+        ("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+    ]:
+        result = await client.post(f"/api/export/{extension}", json=snapshot)
+        assert result.status_code == 200
+        assert result.headers["content-type"] == mime
+        assert result.headers["cache-control"] == "no-store"
+        assert result.headers["content-disposition"].endswith(quote(f"项目_简历.{extension}"))
+        assert renderer.last_payload
+        assert "private-" not in str(renderer.last_payload["content"])
+        if extension == "png":
+            with Image.open(io.BytesIO(result.content)) as image:
+                assert (image.format, image.size) == ("PNG", (144, 144))
+
+    renderer.page_colors = ["red", "blue"]
+    multi = await client.post("/api/export/png", json=snapshot)
+    assert multi.status_code == 200
+    assert multi.headers["content-type"] == "application/zip"
+    assert multi.headers["content-disposition"].endswith(quote("项目_简历.zip"))
+    with ZipFile(io.BytesIO(multi.content)) as archive:
+        assert archive.namelist() == ["page-01.png", "page-02.png"]
+        for name, channel in zip(archive.namelist(), (0, 2), strict=True):
+            with archive.open(name) as entry, Image.open(entry) as image:
+                assert image.format == "PNG"
+                pixel = image.getpixel((75, 75))
+                assert isinstance(pixel, tuple) and pixel[channel] > 245
+
+
+async def test_export_rejects_incompatible_snapshot_and_failed_rasterization(
+    test_env: tuple[AsyncClient, FakeMailProvider, FakePdfRenderer],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _, renderer = test_env
+    snapshot = {
+        "title": "草稿",
+        "contract_version": 99,
+        "template_id": "classic-single",
+        "content": _sample_content(),
+    }
+    for ext in ("pdf", "png", "docx"):
+        response = await client.post(f"/api/export/{ext}", json=snapshot)
+        assert response.status_code == 400
+        assert renderer.last_payload is None
+
+    async def invalid_pdf(**_) -> bytes:
+        return b"invalid PDF"
+
+    monkeypatch.setattr(renderer, "render_resume_pdf", invalid_pdf)
+    snapshot["contract_version"] = CVORY_CONTRACT_VERSION
+    response = await client.post("/api/export/png", json=snapshot)
+    assert response.status_code == 500
+    assert response.json()["detail"] == "PNG 转换失败，请重试"
 
 
 async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
@@ -277,6 +366,10 @@ async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
 
     exported_json = await client.get(f"/api/resumes/{resume_id}/export/json", headers=alice_headers)
     assert exported_json.status_code == 200
+    owner_basics = exported_json.json()["content"]["basics"]
+    assert owner_basics["visible_optional_fields"] == ["degree"]
+    assert owner_basics["wechat"] == "private-contact"
+    assert owner_basics["custom_fields"][1]["value"] == "private-value"
     imported = await client.post(
         "/api/resumes/import",
         headers=alice_headers,
@@ -297,6 +390,11 @@ async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
     public_resp = await client.get(f"/api/share/{share_token}")
     assert public_resp.status_code == 200
     assert public_resp.json()["title"] == "AI 应用开发工程师 · 终稿"
+    public_basics = public_resp.json()["content"]["basics"]
+    assert public_basics["degree"] == "本科"
+    assert public_basics["wechat"] == public_basics["avatar_url"] == ""
+    assert [item["id"] for item in public_basics["custom_fields"]] == ["cf-1"]
+    assert "private-" not in public_resp.text
 
     # 8. Avatar upload (real Pillow PNG -> WebP).
     img_buf = io.BytesIO()
@@ -316,12 +414,15 @@ async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
     )
     assert upload_bad.status_code == 400
 
-    # 9. Playwright PDF export (guest snapshot + saved resume).
-    pdf_resp = await client.post(f"/api/resumes/{resume_id}/export/pdf", headers=alice_headers)
-    assert pdf_resp.status_code == 200
-    assert pdf_resp.headers["content-type"] == "application/pdf"
-    assert pdf_resp.content.startswith(b"%PDF-")
-    assert pdf_renderer.last_payload is not None
+    # 9. Saved exports require ownership and omit hidden fields in every format.
+    for ext, header in [("pdf", b"%PDF-"), ("png", b"\x89PNG"), ("docx", b"PK")]:
+        url = f"/api/resumes/{resume_id}/export/{ext}"
+        assert (await client.post(url, headers=bob_headers)).status_code == 403
+        result = await client.post(url, headers=alice_headers)
+        assert result.status_code == 200
+        assert result.content.startswith(header)
+        assert pdf_renderer.last_payload is not None
+        assert pdf_renderer.last_payload["content"]["basics"] == public_basics
 
     # 10. Soft-delete invalidates share link and returns 410 Gone on re-read.
     del_resp = await client.delete(f"/api/resumes/{resume_id}", headers=alice_headers)
@@ -340,3 +441,44 @@ async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
     assert (
         await client.post("/api/auth/refresh", json={"refresh_token": alice["refresh_token"]})
     ).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_concurrent_style_edits_preserve_winner_and_local_portrait(
+    test_env: tuple[AsyncClient, FakeMailProvider, FakePdfRenderer],
+) -> None:
+    """Independent devices saving the same base version must receive one acknowledgement."""
+    client, mail, _ = test_env
+    session = await _login(client, mail, "editor@example.com")
+    headers = {"Authorization": f"Bearer {session['access_token']}"}
+    photo = io.BytesIO()
+    Image.new("RGB", (80, 96), "#375341").save(photo, format="JPEG")
+    avatar = "data:image/jpeg;base64," + base64.b64encode(photo.getvalue()).decode()
+    content = _sample_content()
+    content["basics"].update(avatar_url=avatar, avatar_alignment="left")
+    payload = {
+        "title": "格式验收",
+        "contract_version": 1,
+        "template_id": "classic-single",
+        "content": content,
+    }
+    created = await client.post("/api/resumes", headers=headers, json=payload)
+    assert created.status_code == 201
+    url = f"/api/resumes/{created.json()['id']}"
+    change = {**payload, "expected_version": created.json()["version"]}
+    replies = await asyncio.gather(
+        *[
+            client.put(
+                url,
+                headers=headers,
+                json={**change, "content": {**content, "style_overrides": {"font_size_pt": size}}},
+            )
+            for size in (9, 12)
+        ]
+    )
+    assert sorted(reply.status_code for reply in replies) == [200, 409]
+    winner = next(reply.json() for reply in replies if reply.status_code == 200)
+    latest = (await client.get(url, headers=headers)).json()
+    assert latest["version"] == winner["version"] == 2
+    assert latest["content"]["style_overrides"] == winner["content"]["style_overrides"]
+    assert latest["content"]["basics"]["avatar_url"] == avatar

@@ -2,7 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 import { ResumePaper } from "@/components/preview/resume-paper";
-import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
+import {
+  getBasicHeader,
+  type ResumeContent,
+  type SupportedTemplateId,
+} from "@/lib/contract/contract";
 
 interface PrintPayload {
   readonly title: string;
@@ -28,13 +32,17 @@ export default function PrintRenderPage() {
   const payload = useSyncExternalStore(subscribeNoop, getPayloadSnapshot, getServerSnapshot);
 
   if (!payload) {
-    return <main className="p-8 text-sm text-neutral-400">Waiting for print payload...</main>;
+    return <main className="text-muted-foreground p-8 text-sm">Waiting for print payload...</main>;
   }
 
   return (
-    <main className="mx-auto min-h-screen w-[210mm] bg-white">
+    <main
+      className="mx-auto min-h-screen w-[210mm] bg-white"
+      data-print-paper
+      data-expects-avatar={Boolean(getBasicHeader(payload.content.basics).avatarUrl)}
+    >
       <style>{`@page { size: A4; margin: 0; } body { margin: 0; background: #ffffff; }`}</style>
-      <ResumePaper templateId={payload.template_id} content={payload.content} printMode />
+      <ResumePaper templateId={payload.template_id} content={payload.content} />
     </main>
   );
 }

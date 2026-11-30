@@ -58,6 +58,12 @@ export const httpClient = axios.create({
   timeout: 30_000,
 });
 
+export function getExportErrorMessage(error: unknown): string {
+  return axios.isAxiosError(error) && error.response?.status === 424
+    ? "当前头像无法载入。请稍后重试，或由简历作者更换头像后导出。"
+    : "简历暂时无法导出，请稍后重试。";
+}
+
 let refreshInFlight: Promise<AuthSession | null> | null = null;
 
 async function refreshAuthSession(): Promise<AuthSession | null> {

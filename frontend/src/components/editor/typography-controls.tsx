@@ -1,0 +1,158 @@
+"use client";
+
+import { useId, useRef } from "react";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import { ACCENT_COLOR_PRESETS } from "@/lib/templates/presets";
+import type { ResumeStyleSettings, StyleOverrides } from "@/lib/contract/contract";
+
+export type UpdateStyle = <K extends keyof StyleOverrides>(
+  key: K,
+  value: StyleOverrides[K]
+) => void;
+interface TypographyControlsProps {
+  style: ResumeStyleSettings;
+  overrides: StyleOverrides;
+  onUpdate: UpdateStyle;
+  compact?: boolean;
+}
+
+const choices = {
+  font_family: [
+    ["sans", "思源黑体"],
+    ["serif", "思源宋体"],
+  ],
+  font_size_pt: [9, 10, 11, 12].map((n) => [String(n), n + " pt"]),
+  line_height: [1.25, 1.4, 1.5, 1.65].map((n) => [String(n), n + " 倍"]),
+};
+const labels = { font_family: "字体", font_size_pt: "字号", line_height: "行距" };
+const inherit = "template";
+
+export function TypographyControls({
+  style,
+  overrides,
+  onUpdate,
+  compact = false,
+}: TypographyControlsProps) {
+  const id = useId();
+  const picker = useRef<HTMLInputElement>(null);
+  const color = style.accent_color;
+  const swatchName =
+    ACCENT_COLOR_PRESETS.find((s) => s.value.toLowerCase() === color.toLowerCase())?.name ?? color;
+  return (
+    <div
+      role="group"
+      aria-label="纸面排版"
+      className={compact ? "hidden grid-cols-4 gap-3 xl:grid" : "grid grid-cols-2 gap-4"}
+    >
+      {(["font_family", "font_size_pt", "line_height"] as const).map((key) => {
+        const selected = String(style[key]);
+        const options = choices[key].some(([v]) => v === selected)
+          ? choices[key]
+          : [...choices[key], [selected, selected + " 倍"]];
+        const name = labels[key];
+        return (
+          <div key={key} className="grid min-w-0 gap-1.5">
+            <Label htmlFor={id + key}>{name}</Label>
+            <Select
+              value={String(overrides[key] ?? inherit)}
+              onValueChange={(v) => {
+                if (v === inherit) onUpdate(key, null);
+                else if (key === "font_family") onUpdate(key, v === "serif" ? "serif" : "sans");
+                else if (key === "font_size_pt")
+                  onUpdate(key, Number(v) as ResumeStyleSettings["font_size_pt"]);
+                else onUpdate(key, Number(v));
+              }}
+            >
+              <SelectTrigger id={id + key} className="w-full">
+                <SelectValue>{options.find(([v]) => v === selected)?.[1]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value={inherit}>跟随模板</SelectItem>
+                  {options.map(([v, name]) => (
+                    <SelectItem key={v} value={v}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+        );
+      })}
+      <div className="grid min-w-0 gap-1.5">
+        <Label htmlFor={id + "color"}>主题色</Label>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              id={id + "color"}
+              variant="outline"
+              className="w-full justify-between"
+              aria-label={`主题色，当前为${swatchName}`}
+            >
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className="size-3 shrink-0 rounded-sm"
+                  style={{ backgroundColor: color }}
+                />
+                <span className="truncate">{swatchName}</span>
+              </span>
+              <ChevronDown data-icon="inline-end" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuRadioGroup
+              value={overrides.accent_color ?? inherit}
+              onValueChange={(v) => onUpdate("accent_color", v === inherit ? null : v)}
+            >
+              <DropdownMenuRadioItem value={inherit}>跟随模板</DropdownMenuRadioItem>
+              {ACCENT_COLOR_PRESETS.map((c) => (
+                <DropdownMenuRadioItem key={c.value} value={c.value}>
+                  <span
+                    aria-hidden
+                    className="size-3 rounded-sm"
+                    style={{ backgroundColor: c.value }}
+                  />
+                  {c.name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => picker.current?.click()}>
+              自定义颜色…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <input
+          ref={picker}
+          type="color"
+          tabIndex={-1}
+          aria-label="自定义主题色"
+          className="sr-only"
+          value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#171717"}
+          onChange={(e) => onUpdate("accent_color", e.target.value)}
+        />
+      </div>
+    </div>
+  );
+}

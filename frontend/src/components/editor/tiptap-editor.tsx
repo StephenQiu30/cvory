@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useId } from "react";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import LinkExtension from "@tiptap/extension-link";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Underline from "@tiptap/extension-underline";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
@@ -18,7 +18,27 @@ import {
   Palette,
   Underline as UnderlineIcon,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 interface TiptapEditorProps {
   readonly value: string;
@@ -27,14 +47,36 @@ interface TiptapEditorProps {
   readonly onChange: (html: string) => void;
 }
 
-const TEXT_COLOR_SWATCHES = ["#171717", "#1e3a5f", "#1f4d3a", "#991b1b"] as const;
+const TEXT_COLOR_SWATCHES = [
+  ["", "跟随正文"],
+  ["#1e3a5f", "石板蓝"],
+  ["#1f4d3a", "深松绿"],
+  ["#991b1b", "暗红"],
+] as const;
 
 export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: TiptapEditorProps) {
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  const linkId = useId();
   const isComposingRef = useRef(false);
   const lastEmittedRef = useRef(value);
 
+  const latestChange = useRef(onChange);
+  const activeEditor = useRef<Editor | null>(null);
+  useLayoutEffect(() => {
+    latestChange.current = onChange;
+  }, [onChange]);
+  function publish(current: Editor) {
+    const html = current.getHTML();
+    if (lastEmittedRef.current !== html) {
+      lastEmittedRef.current = html;
+      latestChange.current(html);
+    }
+  }
+
   const editor = useEditor({
     immediatelyRender: false,
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({
         heading: false,
@@ -60,19 +102,23 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
     editorProps: {
       attributes: {
         "aria-label": ariaLabel,
+        role: "textbox",
+        "aria-multiline": "true",
+        "data-slot": "input-group-control",
         class:
-          "min-h-[96px] w-full rounded-b-md bg-muted px-3 py-2.5 text-[16px] leading-relaxed text-foreground outline-none focus:bg-muted focus:ring-2 focus:ring-ring md:text-[14px] [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5",
+          "min-h-24 w-full px-2.5 py-2 text-base outline-none md:text-sm [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5",
       },
       handleDOMEvents: {
         compositionstart: () => {
           isComposingRef.current = true;
           return false;
         },
-        compositionend: (view) => {
+        compositionend: () => {
           isComposingRef.current = false;
-          const html = view.dom.innerHTML;
-          lastEmittedRef.current = html;
-          onChange(html);
+          requestAnimationFrame(() => {
+            const current = activeEditor.current;
+            if (current && !current.isDestroyed && !isComposingRef.current) publish(current);
+          });
           return false;
         },
       },
@@ -81,14 +127,16 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
       if (isComposingRef.current) {
         return;
       }
-      const html = currentEditor.getHTML();
-      if (html !== lastEmittedRef.current) {
-        lastEmittedRef.current = html;
-        onChange(html);
-      }
+      publish(currentEditor);
     },
   });
 
+  useLayoutEffect(() => {
+    activeEditor.current = editor;
+    return () => {
+      activeEditor.current = null;
+    };
+  }, [editor]);
   useEffect(() => {
     if (!editor || isComposingRef.current) {
       return;
@@ -101,18 +149,16 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
 
   if (!editor) {
     return (
-      <div className="bg-muted text-muted-foreground min-h-[128px] w-full rounded-md px-3 py-2.5 text-sm">
-        {placeholder ?? "正在加载富文本编辑器..."}
-      </div>
+      <Skeleton
+        className="h-32 w-full"
+        role="status"
+        aria-label={placeholder ?? "正在加载富文本编辑器"}
+      />
     );
   }
 
-  const handleToggleLink = () => {
-    const previousUrl = String(editor.getAttributes("link").href ?? "");
-    const url = window.prompt("输入链接地址（留空则移除链接）", previousUrl);
-    if (url === null) {
-      return;
-    }
+  const applyLink = () => {
+    setLinkOpen(false);
     const trimmed = url.trim();
     if (!trimmed) {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
@@ -122,111 +168,150 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
     editor.chain().focus().extendMarkRange("link").setLink({ href: normalized }).run();
   };
 
-  const handleCycleColor = () => {
-    const current = String(editor.getAttributes("textStyle").color ?? "");
-    const idx = TEXT_COLOR_SWATCHES.indexOf(current as (typeof TEXT_COLOR_SWATCHES)[number]);
-    const next = TEXT_COLOR_SWATCHES[(idx + 1) % TEXT_COLOR_SWATCHES.length];
-    if (next === "#171717") {
-      editor.chain().focus().unsetColor().run();
-    } else {
-      editor.chain().focus().setColor(next).run();
-    }
-  };
-
-  const toolbarBtnClass = (active: boolean) =>
-    cn(
-      "inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-      active && "bg-accent text-foreground"
-    );
-
+  const marks = [
+    {
+      label: "加粗",
+      mark: "bold",
+      Icon: Bold,
+      run: () => editor.chain().focus().toggleBold().run(),
+    },
+    {
+      label: "斜体",
+      mark: "italic",
+      Icon: Italic,
+      run: () => editor.chain().focus().toggleItalic().run(),
+    },
+    {
+      label: "下划线",
+      mark: "underline",
+      Icon: UnderlineIcon,
+      run: () => editor.chain().focus().toggleUnderline().run(),
+    },
+    {
+      label: "无序列表",
+      mark: "bulletList",
+      Icon: List,
+      run: () => editor.chain().focus().toggleBulletList().run(),
+    },
+    {
+      label: "有序列表",
+      mark: "orderedList",
+      Icon: ListOrdered,
+      run: () => editor.chain().focus().toggleOrderedList().run(),
+    },
+    {
+      label: "局部高亮",
+      mark: "highlight",
+      Icon: Highlighter,
+      run: () => editor.chain().focus().toggleHighlight({ color: "#fef08a" }).run(),
+    },
+  ];
   return (
-    <div className="w-full">
-      <div
-        role="toolbar"
-        aria-label={`${ariaLabel}格式工具栏`}
-        className="bg-muted flex flex-wrap items-center gap-0.5 rounded-t-md px-1.5 py-1"
-      >
-        <button
-          type="button"
-          title="加粗"
-          aria-label="加粗"
-          aria-pressed={editor.isActive("bold")}
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          className={toolbarBtnClass(editor.isActive("bold"))}
+    <>
+      <InputGroup aria-label={ariaLabel}>
+        <InputGroupAddon align="block-start">
+          <div
+            aria-label={`${ariaLabel}格式工具栏`}
+            role="group"
+            className="flex flex-wrap items-center gap-1"
+          >
+            {marks.map(({ label, mark, Icon, run }) => (
+              <Toggle
+                key={mark}
+                size="sm"
+                aria-label={label}
+                title={label}
+                pressed={editor.isActive(mark)}
+                onPressedChange={run}
+              >
+                <Icon />
+              </Toggle>
+            ))}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="插入或移除链接"
+              title="插入或移除链接"
+              onClick={() => {
+                setUrl(String(editor.getAttributes("link").href ?? ""));
+                setLinkOpen(true);
+              }}
+            >
+              <Link2 />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" title="文字颜色" aria-label="文字颜色">
+                  <Palette />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault();
+                  editor.commands.focus();
+                }}
+              >
+                <DropdownMenuRadioGroup
+                  value={editor.getAttributes("textStyle").color ?? ""}
+                  onValueChange={(v) => {
+                    const command = editor.chain().focus();
+                    if (v) command.setColor(v).run();
+                    else command.unsetColor().run();
+                  }}
+                >
+                  {TEXT_COLOR_SWATCHES.map(([v, name]) => (
+                    <DropdownMenuRadioItem key={name} value={v}>
+                      <span
+                        aria-hidden
+                        className="size-3 rounded-sm"
+                        style={{ backgroundColor: v || "currentColor" }}
+                      />
+                      {name}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </InputGroupAddon>
+        <EditorContent editor={editor} className="w-full" />
+      </InputGroup>
+      <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
+        <DialogContent
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            editor.commands.focus();
+          }}
         >
-          <Bold className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          title="斜体"
-          aria-label="斜体"
-          aria-pressed={editor.isActive("italic")}
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          className={toolbarBtnClass(editor.isActive("italic"))}
-        >
-          <Italic className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          title="下划线"
-          aria-label="下划线"
-          aria-pressed={editor.isActive("underline")}
-          onClick={() => editor.chain().focus().toggleUnderline().run()}
-          className={toolbarBtnClass(editor.isActive("underline"))}
-        >
-          <UnderlineIcon className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          title="无序列表"
-          aria-label="无序列表"
-          aria-pressed={editor.isActive("bulletList")}
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          className={toolbarBtnClass(editor.isActive("bulletList"))}
-        >
-          <List className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          title="有序列表"
-          aria-label="有序列表"
-          aria-pressed={editor.isActive("orderedList")}
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          className={toolbarBtnClass(editor.isActive("orderedList"))}
-        >
-          <ListOrdered className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          title="插入或移除链接"
-          aria-label="插入或移除链接"
-          aria-pressed={editor.isActive("link")}
-          onClick={handleToggleLink}
-          className={toolbarBtnClass(editor.isActive("link"))}
-        >
-          <Link2 className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          title="切换文字颜色"
-          aria-label="切换文字颜色"
-          onClick={handleCycleColor}
-          className={toolbarBtnClass(Boolean(editor.getAttributes("textStyle").color))}
-        >
-          <Palette className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          title="局部高亮"
-          aria-label="局部高亮"
-          aria-pressed={editor.isActive("highlight")}
-          onClick={() => editor.chain().focus().toggleHighlight({ color: "#fef08a" }).run()}
-          className={toolbarBtnClass(editor.isActive("highlight"))}
-        >
-          <Highlighter className="h-3.5 w-3.5" />
-        </button>
-      </div>
-      <EditorContent editor={editor} />
-    </div>
+          <DialogHeader>
+            <DialogTitle>编辑链接</DialogTitle>
+            <DialogDescription>输入网址，或清空地址以移除链接。</DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              applyLink();
+            }}
+            className="space-y-4"
+          >
+            <Field>
+              <FieldLabel htmlFor={linkId}>链接地址</FieldLabel>
+              <Input
+                id={linkId}
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                inputMode="url"
+              />
+            </Field>
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={() => setLinkOpen(false)}>
+                取消
+              </Button>
+              <Button type="submit">保存</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

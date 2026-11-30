@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db_session
@@ -158,9 +158,26 @@ async def save_resume(
 ) -> ResumeDetailResponse:
     """Saves resume content atomically if expected_version matches current version."""
     _assert_contract_version(body.contract_version)
-    resume = await _get_owned_active_resume(db, current_user.user_id, resume_id)
-
-    if body.expected_version != resume.version:
+    result = await db.execute(
+        update(Resume)
+        .where(
+            Resume.id == resume_id,
+            Resume.user_id == current_user.user_id,
+            Resume.deleted_at.is_(None),
+            Resume.version == body.expected_version,
+        )
+        .values(
+            title=body.title.strip(),
+            template_id=body.template_id,
+            content=body.content.model_dump(mode="json"),
+            version=Resume.version + 1,
+            updated_at=datetime.now(UTC),
+        )
+        .returning(Resume)
+    )
+    saved = result.scalar_one_or_none()
+    if saved is None:
+        resume = await _get_owned_active_resume(db, current_user.user_id, resume_id)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
@@ -171,15 +188,9 @@ async def save_resume(
             },
         )
 
-    resume.title = body.title.strip()
-    resume.template_id = body.template_id
-    resume.content = body.content.model_dump(mode="json")
-    resume.version += 1
-    resume.updated_at = datetime.now(UTC)
-
+    response = _to_detail(saved)
     await db.commit()
-    await db.refresh(resume)
-    return _to_detail(resume)
+    return response
 
 
 @router.post(

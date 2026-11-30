@@ -1,0 +1,175 @@
+import { useState } from "react";
+import { ArrowDown, ArrowUp, Check, Ellipsis, Pencil, Trash2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
+import { createDefaultSections, type ResumeSection } from "@/lib/contract/contract";
+
+/** Imported and earlier documents may contain only the sections their author used. */
+export function getSelectableSections(
+  sections: readonly ResumeSection[]
+): readonly ResumeSection[] {
+  const missing = createDefaultSections().filter(
+    (preset) => !sections.some((section) => section.type === preset.type)
+  );
+  const takenIds = new Set(sections.map((section) => section.id));
+  return [
+    ...sections,
+    ...missing.map((preset) => {
+      let id = preset.id;
+      while (takenIds.has(id)) id += "-preset";
+      takenIds.add(id);
+      return { ...preset, id, visible: false };
+    }),
+  ];
+}
+
+interface SectionActions {
+  rename: (id: string, title: string) => void;
+  move: (id: string, direction: -1 | 1) => void;
+  remove: (section: ResumeSection) => void;
+}
+
+export function SectionList({
+  sections,
+  activeId,
+  onSelect,
+  onVisibilityChange,
+  actions,
+}: {
+  readonly sections: readonly ResumeSection[];
+  readonly activeId: string;
+  readonly onSelect: (id: string) => void;
+  readonly onVisibilityChange: (id: string, visible: boolean) => void;
+  readonly actions?: SectionActions;
+}) {
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
+  const finishRename = (id: string) => {
+    setRenaming(null);
+    requestAnimationFrame(() => document.getElementById(`manage-section-${id}`)?.focus());
+  };
+  const rows = [
+    { id: "basics", title: "基本信息", visible: true, section: null },
+    ...sections.map((section) => ({ ...section, section })),
+  ];
+  return (
+    <ul aria-label="章节列表" className="grid w-full min-w-0 gap-1">
+      {rows.map(({ id, title, visible, section }, index) => (
+        <li key={id} className="flex min-w-0 items-center gap-2">
+          {actions && renaming?.id === id ? (
+            <form
+              className="flex w-full items-center gap-1"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!renaming.title.trim()) return;
+                actions.rename(id, renaming.title.trim());
+                finishRename(id);
+              }}
+            >
+              <Input
+                autoFocus
+                aria-label="章节名称"
+                value={renaming.title}
+                onChange={(event) => setRenaming({ id, title: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    finishRename(id);
+                  }
+                }}
+              />
+              <Button
+                type="submit"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="保存章节名称"
+                disabled={!renaming.title.trim()}
+              >
+                <Check />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="取消重命名"
+                onClick={() => {
+                  finishRename(id);
+                }}
+              >
+                <X />
+              </Button>
+            </form>
+          ) : (
+            <>
+              <Button
+                variant={activeId === id ? "secondary" : "ghost"}
+                className="min-w-0 flex-1 justify-start"
+                aria-current={activeId === id ? "location" : undefined}
+                disabled={!visible}
+                title={title}
+                onClick={() => onSelect(id)}
+              >
+                <span className="truncate">{title}</span>
+              </Button>
+              <Switch
+                aria-label={`显示${title}`}
+                disabled={!section}
+                checked={visible}
+                onCheckedChange={(checked) => onVisibilityChange(id, checked)}
+              />
+              {actions && section && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      id={`manage-section-${id}`}
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`管理${title}`}
+                    >
+                      <Ellipsis />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem onSelect={() => setRenaming({ id, title })}>
+                        <Pencil /> 重命名
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={index === 1}
+                        onSelect={() => actions.move(id, -1)}
+                      >
+                        <ArrowUp /> 上移
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={index === rows.length - 1}
+                        onSelect={() => actions.move(id, 1)}
+                      >
+                        <ArrowDown /> 下移
+                      </DropdownMenuItem>
+                      {section.type === "custom" && (
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onSelect={() => actions.remove(section)}
+                        >
+                          <Trash2 /> 删除章节
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

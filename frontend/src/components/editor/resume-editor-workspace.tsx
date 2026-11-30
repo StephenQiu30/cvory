@@ -1,25 +1,40 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  Cloud,
+  Ellipsis,
   Code2,
-  Download,
+  ChevronDown,
   FileJson,
-  ImagePlus,
   Plus,
-  Share2,
-  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
 import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
-import { StyleSettingsSheet } from "@/components/editor/style-settings-sheet";
+import {
+  StyleSettingsSheet,
+  type StyleSettingsView,
+} from "@/components/editor/style-settings-sheet";
+import { TypographyControls, type UpdateStyle } from "./typography-controls";
 import { TiptapEditor } from "@/components/editor/tiptap-editor";
-import { ResumePaper } from "@/components/preview/resume-paper";
+import { PaperPreview } from "@/components/preview/paper-preview";
+import { LabeledInput } from "./labeled-input";
+import { BasicInfoEditor } from "./basic-info-editor";
+import { ExperienceDialog, newExperience, withExperience } from "./experience-dialog";
+import { getSelectableSections, SectionList } from "./section-list";
+import { SectionDisclosure } from "./section-disclosure";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { getTemplatePreset, resolveEffectiveStyle } from "@/lib/templates/presets";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,6 +45,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useOverlayFocus } from "@/hooks/use-overlay-focus";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,20 +56,28 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+import { FieldLabel } from "@/components/ui/field";
+import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import {
-  VersionConflictError,
-  getStoredAuthSession,
-  type AuthSession,
-} from "@/lib/request";
-import { exportSnapshotPdfApiExportPdfPost } from "@/api/openApiExport";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuGroup,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
+import { EditorLayout } from "@/components/layout/editor-layout";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { prepareDraftAvatar } from "@/lib/storage/avatar";
+import { flushPendingDraft } from "@/lib/storage/sync-draft";
+import { VersionConflictError, getStoredAuthSession, type AuthSession } from "@/lib/request";
+import { ResumeExportButton } from "@/components/export/resume-export-button";
 import {
   claimGuestDraftApiResumesClaimPost,
   getResumeDetailApiResumesResumeIdGet,
-  saveResumeApiResumesResumeIdPut,
   toggleShareApiResumesResumeIdSharePatch,
 } from "@/api/resumes";
 import { uploadAvatarApiUploadsAvatarPost } from "@/api/uploads";
@@ -64,7 +88,6 @@ import {
   isDateRangeInverted,
   isRichTextOnlySection,
   stripHtmlToText,
-  type AvatarAlignment,
   type BasicsSection,
   type LocalResumeDocument,
   type ResumeSection,
@@ -80,7 +103,6 @@ import {
   saveLocalDraft,
   subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
-import { cn } from "@/lib/utils";
 
 interface ResumeEditorWorkspaceProps {
   readonly docId: string;
@@ -91,9 +113,6 @@ interface PendingDelete {
   readonly itemId?: string;
   readonly label: string;
 }
-
-const FIELD_INPUT_CLASS =
-  "h-10 rounded-md border-0 bg-neutral-100/80 px-3 text-[15px] text-neutral-950 shadow-none placeholder:text-neutral-400 focus-visible:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-blue-600 md:h-9 md:text-[13.5px]";
 
 function formatTime(iso: string): string {
   try {
@@ -108,6 +127,7 @@ function formatTime(iso: string): string {
 }
 
 export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
+  const { rememberTrigger, restoreFocus } = useOverlayFocus();
   const allDrafts = useSyncExternalStore(
     subscribeLocalDrafts,
     getLocalDraftsSnapshot,
@@ -127,18 +147,36 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
 
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
-  const [styleSheetOpen, setStyleSheetOpen] = useState(false);
+  const [styleView, setStyleView] = useState<StyleSettingsView>(null);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [addModuleDialogOpen, setAddModuleDialogOpen] = useState(false);
   const [newModuleTitle, setNewModuleTitle] = useState("");
   const [editorMode, setEditorMode] = useState<"form" | "markdown">("form");
   const [markdownDraft, setMarkdownDraft] = useState("");
+  const markdownBaseline = useRef<readonly ResumeSection[]>([]);
+  const [entry, setEntry] = useState<{
+    sectionId: string;
+    itemId?: string;
+    draft: ResumeSectionItem;
+    focusEnd?: boolean;
+  } | null>(null);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [fullPagePreview, setFullPagePreview] = useState(false);
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
   const [activeSectionId, setActiveSectionId] = useState<string>("basics");
+  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<string>>(new Set());
+  const locationAfterSheet = useRef<string | null>(null);
+  const locationAfterNaming = useRef<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const avatarRevision = useRef(0);
+  useEffect(
+    () => () => {
+      avatarRevision.current++;
+    },
+    [docId]
+  );
   const [cloudSyncState, setCloudSyncState] = useState<"local" | "saving" | "synced" | "conflict">(
     () => (storedDoc?.remote_id ? "synced" : "local")
   );
@@ -148,56 +186,50 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
   } | null>(null);
   const [isResolvingConflict, setIsResolvingConflict] = useState(false);
 
-  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const persistUpdate = (updater: (prev: LocalResumeDocument) => LocalResumeDocument) => {
-    const next: LocalResumeDocument = {
-      ...updater(doc),
-      updated_at: new Date().toISOString(),
-    };
-    saveLocalDraft(next);
-
-    if (next.remote_id && authSession) {
-      setCloudSyncState("saving");
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
-      const remoteId = next.remote_id;
-      saveTimerRef.current = setTimeout(() => {
-        void saveResumeApiResumesResumeIdPut(
-          { resume_id: remoteId },
-          {
-            title: next.title,
-            template_id: next.template_id,
-            contract_version: next.contract_version,
-            expected_version: next.version,
-            content: next.content as unknown as API.ResumeContent,
-          }
-        )
-          .then((saved) => {
-            saveLocalDraft({
-              ...next,
-              version: saved.version,
-              updated_at: saved.updated_at,
-            });
-            setConflictState(null);
-            setCloudSyncState("synced");
-          })
-          .catch((error: unknown) => {
-            setCloudSyncState("conflict");
-            if (error instanceof VersionConflictError) {
-              setConflictState({
-                currentVersion: error.currentVersion,
-                updatedAt: error.updatedAt,
-              });
-              setNotice("检测到云端版本更新，请选择如何处理冲突。");
-            } else {
-              setNotice("云端保存失败或网络异常（已保留本机最新内容），请检查后重试。");
-            }
-          });
-      }, 800);
+  const readDraft = () => getLocalDraftsSnapshot().find((draft) => draft.id === docId);
+  const syncPending = useCallback(async () => {
+    setCloudSyncState("saving");
+    try {
+      await flushPendingDraft(docId);
+      setConflictState(null);
+      setCloudSyncState("synced");
+    } catch (error) {
+      setCloudSyncState("conflict");
+      if (error instanceof VersionConflictError) {
+        setConflictState({ currentVersion: error.currentVersion, updatedAt: error.updatedAt });
+        setNotice("检测到云端版本更新，请选择如何处理冲突。");
+      } else setNotice("本机已保存，云端同步失败。可点击同步云端重试。");
     }
+  }, [docId, setCloudSyncState, setConflictState, setNotice]);
+  useEffect(() => {
+    const resume = () => {
+      if (authSession && getLocalDraftsSnapshot().find((d) => d.id === docId)?.pending_sync)
+        void syncPending();
+    };
+    resume();
+    window.addEventListener("online", resume);
+    return () => window.removeEventListener("online", resume);
+  }, [authSession, docId, syncPending]);
+
+  const persistUpdate = (updater: (prev: LocalResumeDocument) => LocalResumeDocument) => {
+    const changed = updater(readDraft() ?? doc);
+    const next = {
+      ...changed,
+      updated_at: new Date().toISOString(),
+      pending_sync: changed.remote_id ? generateStableId("edit") : undefined,
+    };
+    if (!saveLocalDraft(next)) {
+      setNotice("本机存储空间不足，修改未保存。请备份并清理草稿后重试。");
+      return false;
+    }
+    if (next.remote_id && authSession && !conflictState) {
+      setCloudSyncState("saving");
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => void syncPending(), 800);
+    }
+    return true;
   };
 
   const handleOverwriteCloud = async () => {
@@ -206,21 +238,13 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     }
     setIsResolvingConflict(true);
     try {
-      const saved = await saveResumeApiResumesResumeIdPut(
-        { resume_id: doc.remote_id },
-        {
-          title: doc.title,
-          template_id: doc.template_id,
-          contract_version: doc.contract_version,
-          expected_version: conflictState.currentVersion,
-          content: doc.content as unknown as API.ResumeContent,
-        }
-      );
+      const latest = readDraft() ?? doc;
       saveLocalDraft({
-        ...doc,
-        version: saved.version,
-        updated_at: saved.updated_at,
+        ...latest,
+        version: conflictState.currentVersion,
+        pending_sync: generateStableId("edit"),
       });
+      await flushPendingDraft(docId);
       setConflictState(null);
       setCloudSyncState("synced");
       setNotice("已使用本地内容覆盖云端最新版本。");
@@ -241,11 +265,22 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     if (!doc.remote_id || isResolvingConflict) {
       return;
     }
+    const requested = readDraft() ?? doc;
     setIsResolvingConflict(true);
     try {
       const latest = await getResumeDetailApiResumesResumeIdGet({ resume_id: doc.remote_id });
+      const local = readDraft();
+      if (
+        !local ||
+        local.pending_sync !== requested.pending_sync ||
+        local.updated_at !== requested.updated_at
+      ) {
+        setNotice("读取云端期间本机稿已有变化，已保留最新编辑。");
+        return;
+      }
       saveLocalDraft({
-        ...doc,
+        ...local,
+        pending_sync: undefined,
         title: latest.title,
         template_id: latest.template_id as LocalResumeDocument["template_id"],
         contract_version: latest.contract_version as 1,
@@ -272,6 +307,7 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       id: copyId,
       title: `${doc.title}（冲突副本）`,
       remote_id: undefined,
+      pending_sync: undefined,
       share_enabled: false,
       share_token: null,
       version: 1,
@@ -292,36 +328,46 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     }));
   };
 
-  const updateSection = (sectionId: string, updater: (sec: ResumeSection) => ResumeSection) => {
-    persistUpdate((prev) => ({
-      ...prev,
-      content: {
-        ...prev.content,
-        sections: prev.content.sections.map((sec) => (sec.id === sectionId ? updater(sec) : sec)),
-      },
-    }));
+  const updateSections = (
+    apply: (sections: readonly ResumeSection[]) => readonly ResumeSection[]
+  ) => {
+    persistUpdate((prev) => {
+      const next = {
+        ...prev,
+        content: { ...prev.content, sections: apply(prev.content.sections) },
+      };
+      if (editorMode === "markdown") {
+        markdownBaseline.current = next.content.sections;
+        setMarkdownDraft(resumeToMarkdown(next));
+      }
+      return next;
+    });
   };
 
-  const reorderSections = (fromIdx: number, toIdx: number) => {
-    persistUpdate((prev) => {
-      const list = [...prev.content.sections];
-      if (fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) {
-        return prev;
-      }
-      const [moved] = list.splice(fromIdx, 1);
-      list.splice(toIdx, 0, moved);
-      return {
-        ...prev,
-        content: { ...prev.content, sections: list },
-      };
+  const updateSection = (sectionId: string, updater: (sec: ResumeSection) => ResumeSection) => {
+    updateSections((existing) => {
+      const sections = existing.some((sec) => sec.id === sectionId)
+        ? existing
+        : getSelectableSections(existing);
+      return sections.map((sec) => (sec.id === sectionId ? updater(sec) : sec));
+    });
+  };
+
+  const reorderSections = (sectionId: string, direction: -1 | 1) => {
+    updateSections((existing) => {
+      const sections = [...getSelectableSections(existing)];
+      const from = sections.findIndex((section) => section.id === sectionId);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= sections.length) return existing;
+      const [moved] = sections.splice(from, 1);
+      sections.splice(to, 0, moved);
+      return sections;
     });
   };
 
   const handleAddCustomSection = () => {
     const title = newModuleTitle.trim();
-    if (!title) {
-      return;
-    }
+    if (!title) return;
     const newSec: ResumeSection = {
       id: generateStableId("sec-custom"),
       type: "custom",
@@ -330,37 +376,60 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       items: [],
       rich_text_html: "",
     };
-    persistUpdate((prev) => ({
-      ...prev,
-      content: {
-        ...prev.content,
-        sections: [...prev.content.sections, newSec],
-      },
-    }));
+    updateSections((sections) => [...sections, newSec]);
     setNewModuleTitle("");
+    locationAfterNaming.current = newSec.id;
     setAddModuleDialogOpen(false);
-    setActiveSectionId(newSec.id);
-    scrollToDomId(`section-${newSec.id}`);
+  };
+
+  const toggleSectionCollapsed = (sectionId: string) => {
+    setCollapsedSections((current) => {
+      const next = new Set(current);
+      if (!next.delete(sectionId)) next.add(sectionId);
+      return next;
+    });
   };
 
   const scrollToDomId = (domId: string) => {
     window.requestAnimationFrame(() => {
       const el = document.getElementById(domId);
       if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        const focusable = el.querySelector<HTMLElement>(
-          "input, textarea, [contenteditable='true'], button"
-        );
-        focusable?.focus();
+        el.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+          block: el.tagName === "SECTION" ? "start" : "center",
+        });
+        const focusable = el.matches("input, textarea, button")
+          ? el
+          : el.querySelector<HTMLElement>("input, textarea, [contenteditable='true'], button");
+        focusable?.focus({ preventScroll: true });
       }
     });
   };
 
-  const handleLocateFromPaper = (sectionId: string, itemId?: string) => {
+  const openExperience = (sectionId: string, itemId?: string, focusEnd = false) => {
+    const item = doc.content.sections
+      .find((sec) => sec.id === sectionId)
+      ?.items.find((it) => it.id === itemId);
+    setEntry({ sectionId, itemId, focusEnd, draft: item ?? newExperience() });
+  };
+
+  const handleLocateFromPaper = (sectionId: string, itemId?: string, focusEnd = false) => {
     setEditorMode("form");
     setActiveSectionId(sectionId);
     setMobileTab("edit");
-    scrollToDomId(itemId ? `item-${itemId}` : `section-${sectionId}`);
+    setCollapsedSections((current) => {
+      if (!current.has(sectionId)) return current;
+      const next = new Set(current);
+      next.delete(sectionId);
+      return next;
+    });
+    if (itemId) {
+      openExperience(sectionId, itemId, focusEnd);
+      return;
+    }
+    scrollToDomId(sectionId === "basics" ? "basics-name" : `section-${sectionId}`);
   };
 
   const handleToggleMarkdownMode = () => {
@@ -368,31 +437,92 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       return;
     }
     if (editorMode === "form") {
+      markdownBaseline.current = doc.content.sections;
       setMarkdownDraft(resumeToMarkdown(doc));
       setEditorMode("markdown");
     } else {
-      persistUpdate((prev) => applyMarkdownToResume(prev, markdownDraft));
       setEditorMode("form");
     }
   };
 
+  const removeAvatar = () => {
+    avatarRevision.current++;
+    setIsUploadingAvatar(false);
+    updateBasics({ avatar_url: "" });
+  };
+
   const handleAvatarUpload = async (file: File) => {
-    if (!authSession) {
-      setAuthDialogOpen(true);
-      setNotice("上传头像至对象存储需要先完成邮箱验证登录。");
-      return;
-    }
+    const revision = ++avatarRevision.current;
+    const initialDraft = readDraft();
+    const initialPhoto = initialDraft?.content.basics.avatar_url ?? "";
     setIsUploadingAvatar(true);
-    setNotice(null);
     try {
-      const res = await uploadAvatarApiUploadsAvatarPost({ file: file as unknown as string });
-      updateBasics({ avatar_url: res.url });
-      setNotice("头像已压缩并上传成功。");
-    } catch {
-      setNotice("头像上传失败：请确保文件为 5MB 以内的 PNG/JPEG/WebP 且后端 S3 已配置。");
+      const photo = await prepareDraftAvatar(file);
+      const latest = readDraft();
+      if (
+        avatarRevision.current !== revision ||
+        (initialDraft && !latest) ||
+        (latest?.content.basics.avatar_url ?? "") !== initialPhoto
+      )
+        return;
+      const stored = persistUpdate((prev) => ({
+        ...prev,
+        content: { ...prev.content, basics: { ...prev.content.basics, avatar_url: photo } },
+      }));
+      if (!stored) return;
+      setNotice(null);
+      if (authSession) {
+        try {
+          const res = await uploadAvatarApiUploadsAvatarPost({ file: file as unknown as string });
+          const hostedImage = new Image();
+          hostedImage.src = res.url;
+          await hostedImage.decode();
+          if (
+            avatarRevision.current === revision &&
+            readDraft()?.content.basics.avatar_url === photo
+          )
+            updateBasics({ avatar_url: res.url });
+        } catch {
+          if (
+            avatarRevision.current === revision &&
+            readDraft()?.content.basics.avatar_url === photo
+          )
+            setNotice("头像已随简历保存，当前使用本机压缩的照片。");
+        }
+      }
+    } catch (error) {
+      if (avatarRevision.current === revision)
+        setNotice(error instanceof Error ? error.message : "头像处理失败，请重新选择图片。");
     } finally {
-      setIsUploadingAvatar(false);
+      if (avatarRevision.current === revision) setIsUploadingAvatar(false);
     }
+  };
+
+  const ensureRemoteDraft = async () => {
+    const snapshot = readDraft() ?? doc;
+    if (snapshot.remote_id) return snapshot.remote_id;
+    const claimed = await claimGuestDraftApiResumesClaimPost({
+      client_draft_id: snapshot.id,
+      title: snapshot.title,
+      template_id: snapshot.template_id,
+      contract_version: snapshot.contract_version,
+      content: snapshot.content as unknown as API.ResumeContent,
+    });
+    const latest = readDraft() ?? snapshot;
+    const updated: LocalResumeDocument = {
+      ...latest,
+      remote_id: claimed.resume.id,
+      pending_sync:
+        latest.updated_at !== snapshot.updated_at ? generateStableId("edit") : undefined,
+      version: claimed.resume.version,
+      share_enabled: claimed.resume.share_enabled,
+      share_token: claimed.resume.share_token,
+      updated_at:
+        latest.updated_at !== snapshot.updated_at ? latest.updated_at : claimed.resume.updated_at,
+    };
+    saveLocalDraft(updated);
+    if (updated.pending_sync) await flushPendingDraft(docId);
+    return claimed.resume.id;
   };
 
   const handleClaimOrSyncCloud = async (sessionOverride?: AuthSession) => {
@@ -401,24 +531,15 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       setAuthDialogOpen(true);
       return;
     }
+    if (doc.remote_id) {
+      if (conflictState) return;
+      if (readDraft()?.pending_sync) await syncPending();
+      else await handlePullLatestFromCloud();
+      return;
+    }
     setCloudSyncState("saving");
     try {
-      const claimed = await claimGuestDraftApiResumesClaimPost({
-        client_draft_id: doc.id,
-        title: doc.title,
-        template_id: doc.template_id,
-        contract_version: doc.contract_version,
-        content: doc.content as unknown as API.ResumeContent,
-      });
-      const updated: LocalResumeDocument = {
-        ...doc,
-        remote_id: claimed.resume.id,
-        version: claimed.resume.version,
-        share_enabled: claimed.resume.share_enabled,
-        share_token: claimed.resume.share_token,
-        updated_at: claimed.resume.updated_at,
-      };
-      saveLocalDraft(updated);
+      await ensureRemoteDraft();
       setCloudSyncState("synced");
       setNotice("已开启云端保存，后续编辑将自动防抖同步。");
     } catch {
@@ -437,23 +558,14 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       return;
     }
     try {
-      let remoteId = doc.remote_id;
-      if (!remoteId) {
-        const claimed = await claimGuestDraftApiResumesClaimPost({
-          client_draft_id: doc.id,
-          title: doc.title,
-          template_id: doc.template_id,
-          contract_version: doc.contract_version,
-          content: doc.content as unknown as API.ResumeContent,
-        });
-        remoteId = claimed.resume.id;
-      }
+      const remoteId = await ensureRemoteDraft();
+      if (enabled) await flushPendingDraft(docId);
       const res = await toggleShareApiResumesResumeIdSharePatch(
         { resume_id: remoteId },
         { enabled }
       );
       const updated: LocalResumeDocument = {
-        ...doc,
+        ...(readDraft() ?? doc),
         remote_id: remoteId,
         share_enabled: res.share_enabled,
         share_token: res.share_token,
@@ -464,15 +576,14 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     }
   };
 
-  const handleExportPdf = async () => {
+  const validateExport = () => {
     if (!doc) {
-      return;
+      return false;
     }
     if (!hasVisibleResumeContent(doc.content)) {
-      setNotice("请至少填写一项可见内容后再导出 PDF。");
-      setMobileTab("edit");
-      scrollToDomId("section-basics");
-      return;
+      setNotice("请至少填写一项可见内容后再导出。");
+      handleLocateFromPaper("basics");
+      return false;
     }
     for (const sec of doc.content.sections) {
       if (!sec.visible) {
@@ -481,37 +592,13 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       for (const item of sec.items) {
         if (isDateRangeInverted(item.start_month, item.end_month, item.is_current)) {
           setNotice("检测到起止月份倒序，已定位到对应日期字段。");
-          setEditorMode("form");
-          setMobileTab("edit");
-          scrollToDomId(`date-end-${item.id}`);
-          return;
+          handleLocateFromPaper(sec.id, item.id, true);
+          return false;
         }
       }
     }
 
-    setIsExportingPdf(true);
-    setNotice(null);
-    try {
-      const pdfBlob = (await exportSnapshotPdfApiExportPdfPost(
-        {
-          title: doc.title,
-          template_id: doc.template_id,
-          contract_version: doc.contract_version,
-          content: doc.content as unknown as API.ResumeContent,
-        },
-        { responseType: "blob" }
-      )) as Blob;
-      const url = URL.createObjectURL(pdfBlob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${doc.title || "cvory-resume"}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setNotice("PDF 导出失败：请确认 FastAPI 后端（Playwright 引擎）正在运行。");
-    } finally {
-      setIsExportingPdf(false);
-    }
+    return true;
   };
 
   const handleExportJson = () => {
@@ -539,21 +626,15 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       }));
     } else {
       const targetSectionId = pendingDelete.sectionId;
-      persistUpdate((prev) => ({
-        ...prev,
-        content: {
-          ...prev.content,
-          sections: prev.content.sections.filter((sec) => sec.id !== targetSectionId),
-        },
-      }));
+      updateSections((sections) => sections.filter((sec) => sec.id !== targetSectionId));
     }
     setPendingDelete(null);
   };
 
   if (!doc) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fafafa] text-sm text-neutral-500">
-        正在加载简历工作台...
+      <div className="bg-background text-muted-foreground flex min-h-screen items-center justify-center gap-2 text-sm">
+        <Spinner /> 正在加载简历工作台…
       </div>
     );
   }
@@ -563,296 +644,50 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       ? `${window.location.origin}/share/${doc.share_token}`
       : null;
 
-  const renderFormColumn = () => {
-    if (editorMode === "markdown") {
-      return (
-        <div className="space-y-3 pb-20">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-neutral-500">
-              Markdown 编辑模式（`# 姓名`、`## 模块名`、`### 标题 | 副标题 | 起止时间`）
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleToggleMarkdownMode}
-              className="h-8 text-xs"
-            >
-              返回表单模式
-            </Button>
-          </div>
-          <Textarea
-            aria-label="Markdown 简历内容"
-            value={markdownDraft}
-            onChange={(e) => {
-              const nextMd = e.target.value;
-              setMarkdownDraft(nextMd);
-              persistUpdate((prev) => applyMarkdownToResume(prev, nextMd));
-            }}
-            className="min-h-[640px] rounded-md border-0 bg-white p-4 font-mono text-[13px] leading-6 shadow-none focus-visible:ring-2 focus-visible:ring-blue-600"
-          />
+  function moveItem(sectionId: string, index: number, direction: -1 | 1) {
+    updateSection(sectionId, (current) => {
+      const items = [...current.items];
+      const target = index + direction;
+      if (target < 0 || target >= items.length) return current;
+      [items[index], items[target]] = [items[target], items[index]];
+      return { ...current, items };
+    });
+  }
+  const entrySection = doc.content.sections.find((section) => section.id === entry?.sectionId);
+  const form =
+    editorMode === "markdown" ? (
+      <div className="space-y-3 pb-20">
+        <div className="flex items-center justify-between">
+          <p className="text-muted-foreground text-sm">
+            Markdown 编辑模式（`# 姓名`、`## 模块名`、`### 标题 | 副标题 | 起止时间`）
+          </p>
+          <Button type="button" variant="secondary" size="sm" onClick={handleToggleMarkdownMode}>
+            返回表单模式
+          </Button>
         </div>
-      );
-    }
-
-    const b = doc.content.basics;
-
-    return (
+        <Textarea
+          aria-label="Markdown 简历内容"
+          value={markdownDraft}
+          onChange={(e) => {
+            const nextMd = e.target.value;
+            setMarkdownDraft(nextMd);
+            persistUpdate((prev) => applyMarkdownToResume(prev, nextMd, markdownBaseline.current));
+          }}
+          className="min-h-[32rem]"
+        />
+      </div>
+    ) : (
       <div className="space-y-8 pb-20">
-        {/* 基本信息（对标老鱼简历：头像+对齐、核心信息、求职意向、动态自定义字段） */}
-        <section id="section-basics" className="scroll-mt-20 space-y-4 rounded-md bg-white p-5">
-          <h2 className="text-[16px] font-semibold tracking-tight text-neutral-950">基本信息</h2>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex h-20 w-16 items-center justify-center overflow-hidden rounded bg-neutral-100 text-xs text-neutral-400">
-              {b.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={b.avatar_url} alt="头像预览" className="h-full w-full object-cover" />
-              ) : (
-                "头像"
-              )}
-            </div>
-            <div className="space-y-2">
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    void handleAvatarUpload(file);
-                    e.target.value = "";
-                  }
-                }}
-              />
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isUploadingAvatar}
-                  onClick={() => avatarInputRef.current?.click()}
-                  className="h-8 text-xs"
-                >
-                  <ImagePlus className="mr-1.5 h-3.5 w-3.5" />
-                  {isUploadingAvatar ? "上传中..." : "上传头像"}
-                </Button>
-                {(["left", "right", "hidden"] as const).map((align: AvatarAlignment) => (
-                  <Button
-                    key={align}
-                    type="button"
-                    variant={b.avatar_alignment === align ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => updateBasics({ avatar_alignment: align })}
-                    className="h-8 px-2.5 text-xs"
-                  >
-                    {align === "left" ? "左对齐" : align === "right" ? "右对齐" : "隐藏"}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <Label htmlFor="basics-name" className="text-xs text-neutral-600">
-                姓名
-              </Label>
-              <Input
-                id="basics-name"
-                value={b.full_name}
-                onChange={(e) => updateBasics({ full_name: e.target.value })}
-                placeholder="你的姓名"
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="basics-phone" className="text-xs text-neutral-600">
-                电话
-              </Label>
-              <Input
-                id="basics-phone"
-                value={b.phone}
-                onChange={(e) => updateBasics({ phone: e.target.value })}
-                placeholder="手机号码"
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="basics-email" className="text-xs text-neutral-600">
-                邮箱
-              </Label>
-              <Input
-                id="basics-email"
-                type="email"
-                value={b.email}
-                onChange={(e) => updateBasics({ email: e.target.value })}
-                placeholder="name@example.com"
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="basics-gender" className="text-xs text-neutral-600">
-                性别
-              </Label>
-              <Input
-                id="basics-gender"
-                value={b.gender}
-                onChange={(e) => updateBasics({ gender: e.target.value })}
-                placeholder="男 / 女"
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="basics-age" className="text-xs text-neutral-600">
-                年龄
-              </Label>
-              <Input
-                id="basics-age"
-                value={b.age}
-                onChange={(e) => updateBasics({ age: e.target.value })}
-                placeholder="例如：24"
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="basics-wechat" className="text-xs text-neutral-600">
-                微信号
-              </Label>
-              <Input
-                id="basics-wechat"
-                value={b.wechat}
-                onChange={(e) => updateBasics({ wechat: e.target.value })}
-                placeholder="微信号"
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-            <div className="space-y-1 sm:col-span-2">
-              <Label htmlFor="basics-github" className="text-xs text-neutral-600">
-                GitHub / 个人主页
-              </Label>
-              <Input
-                id="basics-github"
-                value={b.github}
-                onChange={(e) => updateBasics({ github: e.target.value })}
-                placeholder="https://github.com/..."
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="basics-degree" className="text-xs text-neutral-600">
-                学历
-              </Label>
-              <Input
-                id="basics-degree"
-                value={b.degree}
-                onChange={(e) => updateBasics({ degree: e.target.value })}
-                placeholder="本科 / 硕士"
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2 pt-2">
-            <p className="text-xs font-medium text-neutral-700">求职意向</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Input
-                aria-label="当前状态"
-                value={b.job_status}
-                onChange={(e) => updateBasics({ job_status: e.target.value })}
-                placeholder="当前状态（如：在职-月内到岗）"
-                className={FIELD_INPUT_CLASS}
-              />
-              <Input
-                aria-label="职位名称"
-                value={b.target_role}
-                onChange={(e) => updateBasics({ target_role: e.target.value })}
-                placeholder="意向岗位（如：AI 应用开发）"
-                className={FIELD_INPUT_CLASS}
-              />
-              <Input
-                aria-label="期望工作地"
-                value={b.expected_city}
-                onChange={(e) => updateBasics({ expected_city: e.target.value })}
-                placeholder="期望工作地（如：上海）"
-                className={FIELD_INPUT_CLASS}
-              />
-            </div>
-          </div>
-
-          {/* 动态自定义字段 */}
-          <div className="space-y-2 pt-2">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-neutral-700">自定义扩展字段</p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  updateBasics({
-                    custom_fields: [
-                      ...b.custom_fields,
-                      {
-                        id: generateStableId("cf"),
-                        label: "自定义项",
-                        value: "",
-                        visible: true,
-                      },
-                    ],
-                  })
-                }
-                className="h-7 px-2 text-xs text-neutral-600"
-              >
-                <Plus className="mr-1 h-3 w-3" />
-                添加字段
-              </Button>
-            </div>
-            {b.custom_fields.map((field) => (
-              <div key={field.id} className="grid grid-cols-[120px_1fr_auto] items-center gap-2">
-                <Input
-                  aria-label="字段名"
-                  value={field.label}
-                  onChange={(e) =>
-                    updateBasics({
-                      custom_fields: b.custom_fields.map((f) =>
-                        f.id === field.id ? { ...f, label: e.target.value } : f
-                      ),
-                    })
-                  }
-                  className={FIELD_INPUT_CLASS}
-                />
-                <Input
-                  aria-label="字段值"
-                  value={field.value}
-                  onChange={(e) =>
-                    updateBasics({
-                      custom_fields: b.custom_fields.map((f) =>
-                        f.id === field.id ? { ...f, value: e.target.value } : f
-                      ),
-                    })
-                  }
-                  placeholder="输入内容"
-                  className={FIELD_INPUT_CLASS}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="删除自定义字段"
-                  onClick={() =>
-                    updateBasics({
-                      custom_fields: b.custom_fields.filter((f) => f.id !== field.id),
-                    })
-                  }
-                  className="h-8 w-8 text-neutral-400 hover:text-red-600"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        </section>
+        <BasicInfoEditor
+          portrait={getTemplatePreset(doc.template_id).portrait}
+          basics={doc.content.basics}
+          onUpdate={updateBasics}
+          onUpload={handleAvatarUpload}
+          onRemoveAvatar={removeAvatar}
+          uploading={isUploadingAvatar}
+          expanded={!collapsedSections.has("basics")}
+          onToggle={() => toggleSectionCollapsed("basics")}
+        />
 
         {/* 全部启用中的预设与自定义模块 */}
         {doc.content.sections
@@ -861,497 +696,460 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
             <section
               key={section.id}
               id={`section-${section.id}`}
-              className="scroll-mt-20 space-y-4 rounded-md bg-white p-5"
+              className="scroll-mt-[calc(var(--editor-sticky-height)+1rem)] space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <Input
-                  aria-label="模块标题"
-                  value={section.title}
-                  onChange={(e) =>
-                    updateSection(section.id, (s) => ({ ...s, title: e.target.value }))
-                  }
-                  className="h-8 max-w-[220px] border-0 bg-transparent px-1 text-[16px] font-semibold shadow-none hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-blue-600"
-                />
-                {section.type === "custom" ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setPendingDelete({ sectionId: section.id, label: `模块「${section.title}」` })
-                    }
-                    className="h-8 text-xs text-neutral-400 hover:text-red-600"
-                  >
-                    <Trash2 className="mr-1 h-3.5 w-3.5" />
-                    删除模块
-                  </Button>
-                ) : null}
+                <h2 className="text-xl font-semibold">{section.title}</h2>
+                <div className="flex items-center gap-1">
+                  {!collapsedSections.has(section.id) && !isRichTextOnlySection(section.type) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`添加${section.title}`}
+                      onClick={() => openExperience(section.id)}
+                    >
+                      <Plus data-icon="inline-start" />
+                      添加经历
+                    </Button>
+                  )}
+                  <SectionDisclosure
+                    title={section.title}
+                    expanded={!collapsedSections.has(section.id)}
+                    controls={`section-body-${section.id}`}
+                    onToggle={() => toggleSectionCollapsed(section.id)}
+                  />
+                </div>
               </div>
-
-              {isRichTextOnlySection(section.type) ? (
-                <TiptapEditor
-                  ariaLabel={section.title}
-                  value={section.rich_text_html}
-                  onChange={(html) =>
-                    updateSection(section.id, (s) => ({ ...s, rich_text_html: html }))
-                  }
-                />
-              ) : (
-                <div className="space-y-4">
-                  {section.items.map((item, idx) => {
-                    const inverted = isDateRangeInverted(
-                      item.start_month,
-                      item.end_month,
-                      item.is_current
-                    );
-                    const patchItem = (patch: Partial<ResumeSectionItem>) =>
-                      updateSection(section.id, (s) => ({
-                        ...s,
-                        items: s.items.map((it) => (it.id === item.id ? { ...it, ...patch } : it)),
-                      }));
-
-                    return (
-                      <div
-                        key={item.id}
-                        id={`item-${item.id}`}
-                        className="space-y-3 rounded-md bg-neutral-50/70 p-4"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-medium text-neutral-500">
-                            {section.title} #{idx + 1}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              aria-label="上移条目"
-                              disabled={idx === 0}
-                              onClick={() =>
-                                updateSection(section.id, (s) => {
-                                  const next = [...s.items];
-                                  const [m] = next.splice(idx, 1);
-                                  next.splice(idx - 1, 0, m);
-                                  return { ...s, items: next };
-                                })
-                              }
-                              className="h-7 w-7"
-                            >
-                              <ArrowUp className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              aria-label="下移条目"
-                              disabled={idx === section.items.length - 1}
-                              onClick={() =>
-                                updateSection(section.id, (s) => {
-                                  const next = [...s.items];
-                                  const [m] = next.splice(idx, 1);
-                                  next.splice(idx + 1, 0, m);
-                                  return { ...s, items: next };
-                                })
-                              }
-                              className="h-7 w-7"
-                            >
-                              <ArrowDown className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              aria-label="删除条目"
-                              onClick={() => {
-                                const hasData = Boolean(
-                                  item.title.trim() ||
-                                  item.subtitle.trim() ||
-                                  stripHtmlToText(item.content_html)
-                                );
-                                if (!hasData) {
-                                  updateSection(section.id, (s) => ({
-                                    ...s,
-                                    items: s.items.filter((it) => it.id !== item.id),
-                                  }));
-                                } else {
-                                  setPendingDelete({
-                                    sectionId: section.id,
-                                    itemId: item.id,
-                                    label: item.title.trim() || `${section.title}条目`,
-                                  });
-                                }
-                              }}
-                              className="h-7 w-7 text-neutral-400 hover:text-red-600"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <Input
-                            aria-label="主标题"
-                            value={item.title}
-                            onChange={(e) => patchItem({ title: e.target.value })}
-                            placeholder={
-                              section.type === "education"
-                                ? "学校名称"
-                                : section.type === "work"
-                                  ? "公司名称"
-                                  : "标题 / 名称"
-                            }
-                            className={FIELD_INPUT_CLASS}
-                          />
-                          <Input
-                            aria-label="副标题"
-                            value={item.subtitle}
-                            onChange={(e) => patchItem({ subtitle: e.target.value })}
-                            placeholder={
-                              section.type === "education"
-                                ? "专业与学历"
-                                : section.type === "work"
-                                  ? "岗位名称"
-                                  : "角色 / 补充说明"
-                            }
-                            className={FIELD_INPUT_CLASS}
-                          />
-                          <Input
-                            id={`date-start-${item.id}`}
-                            aria-label="开始月份"
-                            type="month"
-                            value={item.start_month}
-                            onChange={(e) => patchItem({ start_month: e.target.value })}
-                            className={FIELD_INPUT_CLASS}
-                          />
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <Input
-                                id={`date-end-${item.id}`}
-                                aria-label="结束月份"
-                                type="month"
-                                disabled={item.is_current}
-                                aria-invalid={inverted}
-                                value={item.end_month}
-                                onChange={(e) => patchItem({ end_month: e.target.value })}
-                                className={cn(FIELD_INPUT_CLASS, inverted && "ring-2 ring-red-500")}
-                              />
-                              <label className="flex shrink-0 items-center gap-1 text-xs text-neutral-500">
-                                <Switch
-                                  checked={item.is_current}
-                                  onCheckedChange={(checked) =>
-                                    patchItem({
-                                      is_current: checked,
-                                      end_month: checked ? "" : item.end_month,
+              <div
+                id={`section-body-${section.id}`}
+                hidden={collapsedSections.has(section.id)}
+                className="space-y-4"
+              >
+                {isRichTextOnlySection(section.type) ? (
+                  <TiptapEditor
+                    ariaLabel={section.title}
+                    value={section.rich_text_html}
+                    onChange={(html) =>
+                      updateSection(section.id, (current) => ({ ...current, rich_text_html: html }))
+                    }
+                  />
+                ) : (
+                  section.items.map((item, idx) => (
+                    <article key={item.id} id={`item-${item.id}`} className="grid gap-1">
+                      <div className="flex min-w-0 items-center justify-between gap-2">
+                        <h3 className="min-w-0 font-medium break-words">
+                          {item.title || section.title}
+                        </h3>
+                        <div className="flex items-center">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`编辑${item.title || section.title}`}
+                            onClick={() => openExperience(section.id, item.id)}
+                          >
+                            编辑
+                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={`更多条目操作：${item.title || section.title}`}
+                              >
+                                <Ellipsis />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuGroup>
+                                <DropdownMenuItem
+                                  disabled={idx === 0}
+                                  onSelect={() => moveItem(section.id, idx, -1)}
+                                >
+                                  <ArrowUp />
+                                  上移
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  disabled={idx === section.items.length - 1}
+                                  onSelect={() => moveItem(section.id, idx, 1)}
+                                >
+                                  <ArrowDown />
+                                  下移
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onSelect={() =>
+                                    setPendingDelete({
+                                      sectionId: section.id,
+                                      itemId: item.id,
+                                      label: item.title || section.title,
                                     })
                                   }
-                                />
-                                至今
-                              </label>
-                            </div>
-                            {inverted ? (
-                              <p role="alert" className="text-xs text-red-600">
-                                结束月份不能早于开始月份
-                              </p>
-                            ) : null}
-                          </div>
+                                >
+                                  <Trash2 />
+                                  删除条目
+                                </DropdownMenuItem>
+                              </DropdownMenuGroup>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
-
-                        <TiptapEditor
-                          ariaLabel={`${section.title}详情`}
-                          value={item.content_html}
-                          onChange={(html) => patchItem({ content_html: html })}
-                        />
                       </div>
-                    );
-                  })}
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      updateSection(section.id, (s) => ({
-                        ...s,
-                        items: [
-                          ...s.items,
-                          {
-                            id: generateStableId("item"),
-                            title: "",
-                            subtitle: "",
-                            start_month: "",
-                            end_month: "",
-                            is_current: false,
-                            location: "",
-                            link: "",
-                            content_html: "",
-                          },
-                        ],
-                      }))
-                    }
-                    className="h-9 text-[13px] text-neutral-700 hover:bg-neutral-100"
-                  >
-                    <Plus className="mr-1.5 h-3.5 w-3.5" />
-                    添加{section.title}
-                  </Button>
-                </div>
-              )}
+                      <p className="text-muted-foreground text-sm">
+                        {[
+                          item.subtitle,
+                          [item.start_month, item.is_current ? "至今" : item.end_month]
+                            .filter(Boolean)
+                            .join(" – "),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      {stripHtmlToText(item.content_html) && (
+                        <p className="line-clamp-3 text-sm leading-relaxed">
+                          {stripHtmlToText(item.content_html)}
+                        </p>
+                      )}
+                    </article>
+                  ))
+                )}
+              </div>
             </section>
           ))}
       </div>
     );
+
+  const openSection = (id: string) => {
+    if (sectionsOpen) {
+      locationAfterSheet.current = id;
+      setSectionsOpen(false);
+      return;
+    }
+    handleLocateFromPaper(id);
   };
-
+  const openAddSection = () => {
+    setNewModuleTitle("");
+    setSectionsOpen(false);
+    setAddModuleDialogOpen(true);
+  };
+  const updateStyle: UpdateStyle = (key, value) =>
+    persistUpdate((prev) => ({
+      ...prev,
+      content: {
+        ...prev.content,
+        style_overrides: { ...prev.content.style_overrides, [key]: value },
+      },
+    }));
+  const paperStyle = resolveEffectiveStyle(doc.template_id, doc.content.style_overrides);
+  const previewContent = entry
+    ? {
+        ...doc.content,
+        sections: doc.content.sections.map((section) =>
+          section.id === entry.sectionId ? withExperience(section, entry.draft) : section
+        ),
+      }
+    : doc.content;
+  const hasPreview = hasVisibleResumeContent(previewContent);
+  const sectionListProps = {
+    sections: getSelectableSections(doc.content.sections),
+    activeId: doc.content.sections.some((sec) => sec.id === activeSectionId && sec.visible)
+      ? activeSectionId
+      : "basics",
+    onSelect: openSection,
+    onVisibilityChange: (id: string, visible: boolean) => {
+      updateSection(id, (sec) => ({ ...sec, visible }));
+      if (!visible && id === activeSectionId) setActiveSectionId("basics");
+    },
+  };
+  const addSectionButton = (
+    <Button variant="secondary" size="sm" onClick={openAddSection}>
+      <Plus data-icon="inline-start" /> 添加模块
+    </Button>
+  );
+  const navigation = (
+    <nav aria-label="章节导航" className="grid w-full min-w-0 gap-3">
+      <p className="px-2 text-sm font-medium">模块选择</p>
+      <SectionList {...sectionListProps} />
+      {addSectionButton}
+    </nav>
+  );
+  const manage = (
+    <Button variant="ghost" size="sm" onClick={() => setSectionsOpen(true)}>
+      管理章节
+    </Button>
+  );
   return (
-    <div className="min-h-screen bg-[#fafafa] text-neutral-950">
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 bg-[#fafafa]/95 px-4 backdrop-blur sm:px-6">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button asChild variant="ghost" size="icon" aria-label="返回我的简历" className="h-9 w-9">
-            <Link href="/resumes">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <Input
-            aria-label="简历名称"
-            value={doc.title}
-            onChange={(e) => persistUpdate((prev) => ({ ...prev, title: e.target.value }))}
-            className="h-8 max-w-[160px] border-0 bg-transparent px-1.5 text-sm font-medium shadow-none hover:bg-neutral-100 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-blue-600 sm:max-w-[240px]"
-          />
-          <span className="hidden text-xs text-neutral-500 md:inline">
-            {cloudSyncState === "saving"
-              ? "云端保存中..."
-              : cloudSyncState === "synced"
-                ? `已同步 v${doc.version} · ${formatTime(doc.updated_at)}`
-                : `已保存 ${formatTime(doc.updated_at)}`}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => void handleClaimOrSyncCloud()}
-            className="hidden h-9 text-xs text-neutral-600 sm:inline-flex"
-          >
-            <Cloud className="mr-1.5 h-3.5 w-3.5" />
-            {authSession ? (doc.remote_id ? "已连云端" : "同步云端") : "登录同步"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleToggleMarkdownMode}
-            className="hidden h-9 text-xs text-neutral-600 lg:inline-flex"
-          >
-            <Code2 className="mr-1.5 h-3.5 w-3.5" />
-            {editorMode === "form" ? "切 Markdown" : "切表单"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleExportJson}
-            className="hidden h-9 text-xs text-neutral-600 lg:inline-flex"
-          >
-            <FileJson className="mr-1.5 h-3.5 w-3.5" />
-            备份 JSON
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setShareDialogOpen(true)}
-            className="h-9 text-xs text-neutral-700"
-          >
-            <Share2 className="mr-1 h-3.5 w-3.5" />
-            分享
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setStyleSheetOpen(true)}
-            className="h-9 text-xs text-neutral-700"
-          >
-            <SlidersHorizontal className="mr-1 h-3.5 w-3.5" />
-            排版
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={isExportingPdf}
-            onClick={() => void handleExportPdf()}
-            className="h-9 bg-neutral-950 px-3.5 text-xs text-white hover:bg-neutral-800"
-          >
-            <Download className="mr-1.5 h-3.5 w-3.5" />
-            {isExportingPdf ? "导出中..." : "导出 PDF"}
-          </Button>
-        </div>
-      </header>
-
-      {notice ? (
-        <div
-          role="status"
-          className="mx-auto flex max-w-[1480px] items-center justify-between bg-neutral-100 px-4 py-2 text-xs text-neutral-700 sm:px-6"
-        >
-          <span>{notice}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            className="ml-4 text-neutral-500 hover:text-neutral-950"
-          >
-            关闭
-          </button>
-        </div>
-      ) : null}
-
-      {/* Desktop three-column layout (老鱼式左栏模块选择 + 中栏表单 + 右栏实时预览) */}
-      <div className="mx-auto hidden max-w-[1480px] grid-cols-[204px_minmax(440px,1fr)_minmax(440px,1fr)] gap-6 px-6 pt-5 xl:grid">
-        <aside aria-label="模块选择" className="sticky top-20 space-y-1.5 self-start">
-          <p className="px-2 pb-1 text-xs font-medium text-neutral-400">模块选择</p>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSectionId("basics");
-              scrollToDomId("section-basics");
-            }}
-            className={cn(
-              "flex w-full items-center justify-between rounded-md px-2.5 py-2 text-[13px] transition-colors",
-              activeSectionId === "basics"
-                ? "bg-neutral-200/70 font-medium text-neutral-950"
-                : "text-neutral-600 hover:bg-neutral-100"
-            )}
-          >
-            <span>基本信息</span>
-          </button>
-
-          {doc.content.sections.map((sec, idx) => (
-            <div
-              key={sec.id}
-              className={cn(
-                "group flex items-center justify-between gap-1 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
-                activeSectionId === sec.id
-                  ? "bg-neutral-200/70 font-medium text-neutral-950"
-                  : "text-neutral-600 hover:bg-neutral-100"
-              )}
+    <>
+      <EditorLayout
+        onFocusCapture={rememberTrigger}
+        tab={mobileTab}
+        onTabChange={setMobileTab}
+        manage={manage}
+        toolbar={{
+          identity: (
+            <>
+              <Button asChild variant="ghost" size="icon" className="[grid-area:back]">
+                <Link href="/resumes" aria-label="返回我的简历">
+                  <ArrowLeft />
+                </Link>
+              </Button>
+              <Input
+                aria-label="简历名称"
+                maxLength={120}
+                className="[grid-area:name]"
+                value={doc.title}
+                onChange={(e) => persistUpdate((prev) => ({ ...prev, title: e.target.value }))}
+              />
+            </>
+          ),
+          status: (
+            <span
+              role="status"
+              className="text-muted-foreground truncate text-xs [grid-area:status]"
+              title={formatTime(doc.updated_at)}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSectionId(sec.id);
-                  if (sec.visible) {
-                    scrollToDomId(`section-${sec.id}`);
-                  }
-                }}
-                className={cn("min-w-0 flex-1 truncate text-left", !sec.visible && "opacity-55")}
+              {cloudSyncState === "saving"
+                ? "云端保存中…"
+                : cloudSyncState === "synced"
+                  ? "已同步到云端"
+                  : cloudSyncState === "conflict"
+                    ? "待同步"
+                    : "已保存到本机"}
+            </span>
+          ),
+          actions: (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="[grid-area:sync]"
+                onClick={() => void handleClaimOrSyncCloud()}
               >
-                {sec.title}
-              </button>
-              <div className="flex items-center gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-                <button
-                  type="button"
-                  aria-label={`上移${sec.title}`}
-                  disabled={idx === 0}
-                  onClick={() => reorderSections(idx, idx - 1)}
-                  className="rounded p-0.5 hover:bg-neutral-200 disabled:opacity-30"
-                >
-                  <ArrowUp className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={`下移${sec.title}`}
-                  disabled={idx === doc.content.sections.length - 1}
-                  onClick={() => reorderSections(idx, idx + 1)}
-                  className="rounded p-0.5 hover:bg-neutral-200 disabled:opacity-30"
-                >
-                  <ArrowDown className="h-3 w-3" />
-                </button>
-              </div>
-              <Switch
-                aria-label={`开关${sec.title}`}
-                checked={sec.visible}
-                onCheckedChange={(checked) =>
-                  updateSection(sec.id, (s) => ({ ...s, visible: checked }))
-                }
-              />
-            </div>
-          ))}
+                {authSession ? "同步云端" : "登录同步"}
+              </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setAddModuleDialogOpen(true)}
-            className="mt-3 h-9 w-full text-xs"
-          >
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
-            添加自定义模块
-          </Button>
-        </aside>
-
-        <main aria-label="简历填写区">{renderFormColumn()}</main>
-
-        <aside aria-label="实时纸面预览" className="sticky top-20 self-start pb-12">
-          <p className="mb-2 text-xs text-neutral-400">
-            实时纸面预览（与 Playwright 导出 A4 PDF 100% 同源，点击条目可定位表单）
-          </p>
-          <div className="max-h-[calc(100vh-7rem)] overflow-y-auto bg-neutral-100/80 p-4">
-            <ResumePaper
-              templateId={doc.template_id}
-              content={doc.content}
-              interactive
-              onLocateSection={handleLocateFromPaper}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="[grid-area:share]"
+                onClick={() => setShareDialogOpen(true)}
+              >
+                分享
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="[grid-area:style]"
+                onClick={() => setStyleView("typography")}
+              >
+                排版
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="[grid-area:more]"
+                    aria-label="更多文档操作"
+                  >
+                    <Ellipsis />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem onSelect={handleToggleMarkdownMode}>
+                      <Code2 />
+                      {editorMode === "form" ? "切换到 Markdown" : "切换到表单"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleExportJson}>
+                      <FileJson />
+                      备份 JSON
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ),
+          download: (
+            <ResumeExportButton
+              className="justify-self-end [grid-area:pdf]"
+              snapshot={{
+                title: doc.title.trim().slice(0, 120) || "未命名简历",
+                template_id: doc.template_id,
+                contract_version: doc.contract_version,
+                content: doc.content as unknown as API.ResumeContent,
+              }}
+              beforeExport={validateExport}
+              onError={setNotice}
             />
-          </div>
-        </aside>
-      </div>
-
-      {/* Mobile / Narrow viewport (< 1200px) */}
-      <div className="px-4 pt-3 xl:hidden">
-        <Tabs
-          value={mobileTab}
-          onValueChange={(v) => setMobileTab(v as "edit" | "preview")}
-          className="w-full"
-        >
-          <TabsList className="mb-4 grid w-full grid-cols-2">
-            <TabsTrigger value="edit" className="h-10 text-sm">
-              填写
-            </TabsTrigger>
-            <TabsTrigger value="preview" className="h-10 text-sm">
-              预览
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="edit">{renderFormColumn()}</TabsContent>
-          <TabsContent value="preview" className="pb-16">
-            <div className="bg-neutral-100/80 p-2">
-              <ResumePaper
-                templateId={doc.template_id}
-                content={doc.content}
-                interactive
-                onLocateSection={handleLocateFromPaper}
+          ),
+        }}
+        notice={
+          notice && (
+            <Alert role="status">
+              <AlertDescription>{notice}</AlertDescription>
+              <AlertAction>
+                <Button variant="ghost" size="xs" onClick={() => setNotice(null)}>
+                  关闭
+                </Button>
+              </AlertAction>
+            </Alert>
+          )
+        }
+        navigation={navigation}
+        form={form}
+        preview={
+          <>
+            <div className="bg-background grid shrink-0 gap-3 border-b px-3 py-2 sm:px-5 xl:static xl:pb-3">
+              <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-medium">纸面预览</h2>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={`切换模板，当前为${getTemplatePreset(doc.template_id).name}`}
+                    aria-haspopup="dialog"
+                    onClick={() => setStyleView("template")}
+                  >
+                    {getTemplatePreset(doc.template_id).name} · A4
+                    <ChevronDown data-icon="inline-end" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="hidden xl:inline-flex"
+                    aria-label="间距与排版设置"
+                    aria-haspopup="dialog"
+                    onClick={() => setStyleView("typography")}
+                  >
+                    间距与排版
+                  </Button>
+                </div>
+                {hasPreview && (
+                  <Label htmlFor="full-page-preview" className="min-h-8">
+                    整页预览
+                    <Switch
+                      id="full-page-preview"
+                      checked={fullPagePreview}
+                      onCheckedChange={setFullPagePreview}
+                    />
+                  </Label>
+                )}
+              </div>
+              <TypographyControls
+                compact
+                style={paperStyle}
+                overrides={doc.content.style_overrides}
+                onUpdate={updateStyle}
               />
             </div>
-          </TabsContent>
-        </Tabs>
-      </div>
+            <div className="px-3 py-3 sm:p-5 xl:[container-type:size] xl:min-h-0 xl:flex-1 xl:overflow-auto">
+              {hasPreview ? (
+                <div
+                  className={cn(
+                    "mx-auto w-full max-w-[210mm] border bg-white",
+                    fullPagePreview && "xl:max-w-[min(210mm,calc((100cqh-2px)*210/297))]"
+                  )}
+                >
+                  <PaperPreview
+                    templateId={doc.template_id}
+                    content={previewContent}
+                    fullPage={fullPagePreview}
+                    interactive
+                    onLocateSection={handleLocateFromPaper}
+                  />
+                </div>
+              ) : (
+                <div className="bg-background mx-auto max-w-[210mm] border">
+                  <Empty>
+                    <EmptyHeader>
+                      <EmptyTitle>还没有可预览的内容</EmptyTitle>
+                      <EmptyDescription>
+                        填写姓名或添加一段经历后，预览会自动更新。
+                      </EmptyDescription>
+                    </EmptyHeader>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleLocateFromPaper("basics")}
+                    >
+                      填写基本信息
+                    </Button>
+                  </Empty>
+                </div>
+              )}
+            </div>
+          </>
+        }
+      />
+
+      <Sheet open={sectionsOpen} onOpenChange={setSectionsOpen}>
+        <SheetContent
+          side="left"
+          className="overflow-y-auto"
+          onCloseAutoFocus={(event) => {
+            const id = locationAfterSheet.current;
+            locationAfterSheet.current = null;
+            if (id) {
+              event.preventDefault();
+              handleLocateFromPaper(id);
+            } else if (addModuleDialogOpen || pendingDelete) {
+              event.preventDefault();
+            } else {
+              restoreFocus(event);
+            }
+          }}
+        >
+          <SheetHeader>
+            <SheetTitle>管理章节</SheetTitle>
+            <SheetDescription>调整章节名称、顺序和可见性。</SheetDescription>
+          </SheetHeader>
+          <div className="grid gap-3 px-4 pb-4">
+            <SectionList
+              {...sectionListProps}
+              actions={{
+                rename: (id, title) => updateSection(id, (section) => ({ ...section, title })),
+                move: reorderSections,
+                remove: (sec) => {
+                  setSectionsOpen(false);
+                  setPendingDelete({ sectionId: sec.id, label: sec.title });
+                },
+              }}
+            />
+            {addSectionButton}
+            <Button onClick={() => setSectionsOpen(false)}>完成</Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+      {entry && entrySection && (
+        <ExperienceDialog
+          key={entry.itemId ?? entry.sectionId}
+          section={entrySection}
+          editing={Boolean(entry.itemId)}
+          draft={entry.draft}
+          onPatch={(change) =>
+            setEntry((current) =>
+              current ? { ...current, draft: { ...current.draft, ...change } } : null
+            )
+          }
+          focusEnd={entry.focusEnd}
+          onClose={() => setEntry(null)}
+          onCloseAutoFocus={restoreFocus}
+          onSave={(value) => {
+            updateSection(entrySection.id, (current) => withExperience(current, value));
+            setEntry(null);
+          }}
+        />
+      )}
 
       <StyleSettingsSheet
-        open={styleSheetOpen}
-        onOpenChange={setStyleSheetOpen}
+        onCloseAutoFocus={restoreFocus}
+        view={styleView}
+        onViewChange={setStyleView}
         templateId={doc.template_id}
         overrides={doc.content.style_overrides}
         onChangeTemplate={(templateId) =>
           persistUpdate((prev) => ({ ...prev, template_id: templateId }))
         }
-        onUpdateOverride={(key, value) =>
-          persistUpdate((prev) => ({
-            ...prev,
-            content: {
-              ...prev.content,
-              style_overrides: { ...prev.content.style_overrides, [key]: value },
-            },
-          }))
-        }
+        onUpdateOverride={updateStyle}
         onResetDefaults={() =>
           persistUpdate((prev) => ({
             ...prev,
@@ -1361,6 +1159,7 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       />
 
       <EmailAuthDialog
+        onCloseAutoFocus={restoreFocus}
         open={authDialogOpen}
         onOpenChange={setAuthDialogOpen}
         onAuthenticated={(session) => {
@@ -1369,22 +1168,30 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
         }}
       />
 
-      {/* 添加自定义模块 Dialog */}
       <Dialog open={addModuleDialogOpen} onOpenChange={setAddModuleDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            const id = locationAfterNaming.current;
+            locationAfterNaming.current = null;
+            if (id) {
+              event.preventDefault();
+              handleLocateFromPaper(id);
+            } else {
+              restoreFocus(event);
+            }
+          }}
+          className="sm:max-w-md"
+        >
           <DialogHeader>
-            <DialogTitle className="text-base">添加自定义模块</DialogTitle>
-            <DialogDescription className="text-xs text-neutral-500">
-              可新增如「开源贡献」「发表论文」「专利软著」「志愿者经历」等任意模块。
-            </DialogDescription>
+            <DialogTitle>添加自定义模块</DialogTitle>
+            <DialogDescription>可新增开源贡献、发表论文或志愿者经历等模块。</DialogDescription>
           </DialogHeader>
-          <Input
+          <LabeledInput
+            label="模块名称"
             value={newModuleTitle}
             onChange={(e) => setNewModuleTitle(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                handleAddCustomSection();
-              }
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) handleAddCustomSection();
             }}
             placeholder="输入模块名称"
           />
@@ -1392,7 +1199,11 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
             <Button type="button" variant="ghost" onClick={() => setAddModuleDialogOpen(false)}>
               取消
             </Button>
-            <Button type="button" onClick={handleAddCustomSection}>
+            <Button
+              type="button"
+              disabled={!newModuleTitle.trim()}
+              onClick={handleAddCustomSection}
+            >
               确认添加
             </Button>
           </DialogFooter>
@@ -1401,27 +1212,28 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
 
       {/* 在线只读分享 Dialog */}
       <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent onCloseAutoFocus={restoreFocus} className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base">在线只读分享</DialogTitle>
-            <DialogDescription className="text-xs text-neutral-500">
+            <DialogTitle>在线只读分享</DialogTitle>
+            <DialogDescription>
               开启后任何拥有链接的人均可只读查看本简历，可随时关闭链接使其立即失效。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">启用只读分享链接</span>
+              <FieldLabel htmlFor="share-enabled">启用只读分享链接</FieldLabel>
               <Switch
+                id="share-enabled"
                 checked={Boolean(doc.share_enabled)}
                 onCheckedChange={(checked) => void handleToggleShare(checked)}
               />
             </div>
             {shareUrl ? (
               <div className="flex items-center gap-2">
-                <Input readOnly value={shareUrl} className="text-xs" />
+                <Input readOnly value={shareUrl} aria-label="只读分享链接" />
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     void navigator.clipboard.writeText(shareUrl);
@@ -1444,17 +1256,14 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
           }
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={restoreFocus}>
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除「{pendingDelete?.label}」？</AlertDialogTitle>
             <AlertDialogDescription>删除后该内容将从当前简历移除。</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              className="bg-red-600 text-white hover:bg-red-700"
-            >
+            <AlertDialogAction onClick={confirmDelete} variant="destructive">
               确认删除
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -1469,7 +1278,7 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
           }
         }}
       >
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={restoreFocus}>
           <DialogHeader>
             <DialogTitle>检测到云端版本冲突（409）</DialogTitle>
             <DialogDescription>
@@ -1480,7 +1289,7 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
           <DialogFooter className="flex-col gap-2 sm:flex-row">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={isResolvingConflict}
               onClick={handleSaveConflictAsNewCopy}
             >
@@ -1488,7 +1297,7 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={isResolvingConflict}
               onClick={() => void handlePullLatestFromCloud()}
             >
@@ -1504,6 +1313,6 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

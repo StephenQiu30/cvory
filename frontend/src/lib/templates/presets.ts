@@ -6,12 +6,20 @@ import {
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 
+export interface PortraitLayout {
+  readonly side: "left" | "right";
+  readonly width: number;
+  readonly height: number;
+  readonly shape: "rectangle" | "circle";
+}
+
 export interface ResumeTemplatePreset {
   readonly id: SupportedTemplateId;
   readonly name: string;
   readonly tagline: string;
   readonly scenario: string;
   readonly defaults: ResumeStyleSettings;
+  readonly portrait: PortraitLayout;
 }
 
 export const ACCENT_COLOR_PRESETS = [
@@ -26,6 +34,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
   {
     id: "classic-single",
     name: "经典单栏",
+    portrait: { side: "right", width: 80, height: 96, shape: "rectangle" },
     tagline: "左对齐姓名，靠字重区分章节，标准留白",
     scenario: "通用履历 · 清晰耐看",
     defaults: {
@@ -39,6 +48,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
   {
     id: "compact-single",
     name: "紧凑单栏",
+    portrait: { side: "left", width: 60, height: 72, shape: "rectangle" },
     tagline: "日期靠右，短分隔线，收紧条目间距",
     scenario: "工作或项目条目较多",
     defaults: {
@@ -52,6 +62,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
   {
     id: "chinese-letter",
     name: "中文书简",
+    portrait: { side: "right", width: 72, height: 72, shape: "circle" },
     tagline: "黑体标题、宋体正文，宽松留白",
     scenario: "重视连续中文阅读体验",
     defaults: {
@@ -96,8 +107,8 @@ export const FICTIONAL_SAMPLE_RESUME: LocalResumeDocument = {
       full_name: "林叙白",
       phone: "138-0000-0192",
       email: "linxubai.sample@example.com",
-      avatar_url: "",
-      avatar_alignment: "right",
+      avatar_url: "/templates/sample-portrait.jpg",
+      avatar_alignment: "template",
       gender: "男",
       age: "25",
       location: "上海",
@@ -114,35 +125,6 @@ export const FICTIONAL_SAMPLE_RESUME: LocalResumeDocument = {
     },
     style_overrides: {},
     sections: [
-      {
-        id: "sample-edu",
-        type: "education",
-        title: "教育经历",
-        visible: true,
-        rich_text_html: "",
-        items: [
-          {
-            id: "sample-edu-1",
-            title: "华东理工大学",
-            subtitle: "软件工程 · 本科",
-            start_month: "2018-09",
-            end_month: "2022-06",
-            is_current: false,
-            location: "上海",
-            link: "",
-            content_html: "<p>主修数据结构、操作系统与分布式系统，连续两年获校级二等奖学金。</p>",
-          },
-        ],
-      },
-      {
-        id: "sample-skills",
-        type: "skills",
-        title: "专业技能",
-        visible: true,
-        items: [],
-        rich_text_html:
-          "<ul><li><strong>前端栈：</strong>TypeScript、React、Next.js、Tailwind CSS、Radix UI、Tiptap</li><li><strong>后端与工程：</strong>Python FastAPI、PostgreSQL、Redis、Playwright、Docker 容器化部署</li></ul>",
-      },
       {
         id: "sample-work",
         type: "work",
@@ -184,6 +166,35 @@ export const FICTIONAL_SAMPLE_RESUME: LocalResumeDocument = {
               "<p>支持动态自定义模块、头像上传压缩、Markdown 互转与在线只读分享，个人简历从挑选模板到导出 PDF 全流程 5 分钟内完成。</p>",
           },
         ],
+      },
+      {
+        id: "sample-edu",
+        type: "education",
+        title: "教育经历",
+        visible: true,
+        rich_text_html: "",
+        items: [
+          {
+            id: "sample-edu-1",
+            title: "华东理工大学",
+            subtitle: "软件工程 · 本科",
+            start_month: "2018-09",
+            end_month: "2022-06",
+            is_current: false,
+            location: "上海",
+            link: "",
+            content_html: "<p>主修数据结构、操作系统与分布式系统，连续两年获校级二等奖学金。</p>",
+          },
+        ],
+      },
+      {
+        id: "sample-skills",
+        type: "skills",
+        title: "专业技能",
+        visible: true,
+        items: [],
+        rich_text_html:
+          "<ul><li><strong>前端栈：</strong>TypeScript、React、Next.js、Tailwind CSS、Radix UI、Tiptap</li><li><strong>后端与工程：</strong>Python FastAPI、PostgreSQL、Redis、Playwright、Docker 容器化部署</li></ul>",
       },
     ],
   },

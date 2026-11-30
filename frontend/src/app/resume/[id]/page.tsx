@@ -6,5 +6,5 @@ interface ResumePageProps {
 
 export default async function ResumePage({ params }: ResumePageProps) {
   const { id } = await params;
-  return <ResumeEditorWorkspace docId={id} />;
+  return <ResumeEditorWorkspace key={id} docId={id} />;
 }

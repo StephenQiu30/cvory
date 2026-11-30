@@ -26,7 +26,7 @@ export default function PrintDraftPage({ params }: PrintPageProps) {
 
   if (!draft) {
     return (
-      <main className="p-8 text-sm text-neutral-500" data-testid="print-empty">
+      <main className="p-8 text-sm text-muted-foreground" data-testid="print-empty">
         未找到对应的本地简历草稿，请返回编辑页重试。
       </main>
     );
@@ -35,7 +35,7 @@ export default function PrintDraftPage({ params }: PrintPageProps) {
   return (
     <main className="mx-auto min-h-screen w-[210mm] bg-white print:min-h-0">
       <style>{`@page { size: A4; margin: 0; } body { margin: 0; background: #ffffff; }`}</style>
-      <ResumePaper templateId={draft.template_id} content={draft.content} printMode />
+      <ResumePaper templateId={draft.template_id} content={draft.content} />
     </main>
   );
 }

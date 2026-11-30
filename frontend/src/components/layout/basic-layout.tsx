@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
+import type { FocusEventHandler, ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronUp } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 const routes = [
   { href: "/", label: "模板库" },
@@ -14,55 +13,55 @@ type BrowseRoute = (typeof routes)[number]["href"];
 
 export function SkipToContent() {
   return (
-    <a
-      href="#main-content"
-      className="bg-background text-link focus-visible:outline-ring sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:px-3 focus:py-2 focus-visible:outline-2"
+    <Button
+      asChild
+      className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
     >
-      跳到主要内容
-    </a>
+      <a href="#main-content">跳到主要内容</a>
+    </Button>
+  );
+}
+
+export function BrandLink() {
+  return (
+    <Button asChild variant="ghost">
+      <Link href="/" aria-label="简序，返回模板库">
+        <Image src="/brand/cvory-mark.svg" alt="" width={19} height={19} unoptimized />
+        简序
+      </Link>
+    </Button>
   );
 }
 
 export function BasicLayout({
   currentPage,
   children,
+  onFocusCapture,
 }: {
   readonly currentPage: BrowseRoute;
+  readonly onFocusCapture?: FocusEventHandler<HTMLDivElement>;
   readonly children: ReactNode;
 }) {
   return (
-    <div className="bg-canvas text-foreground flex min-h-dvh flex-col">
+    <div
+      onFocusCapture={onFocusCapture}
+      className="bg-background text-foreground flex min-h-dvh flex-col"
+    >
       <SkipToContent />
-      <header id="page-top" tabIndex={-1} className="bg-background border-border border-b">
+      <header id="page-top" tabIndex={-1} className="bg-background">
         <nav
           aria-label="主导航"
           className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-4 px-4 md:h-16 md:gap-8 md:px-6"
         >
-          <Link
-            href="/"
-            aria-label="简序，返回模板库"
-            className="focus-visible:outline-ring inline-flex h-11 shrink-0 items-center gap-1.5 rounded-sm text-base font-bold focus-visible:outline-2"
-          >
-            <span className="grid size-[22px] place-items-center">
-              <Image src="/brand/cvory-mark.svg" alt="" width={19} height={19} unoptimized />
-            </span>
-            简序
-          </Link>
+          <BrandLink />
           <ul className="flex min-w-0 items-center gap-1 sm:gap-2">
             {routes.map(({ href, label }) => (
               <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={currentPage === href ? "page" : undefined}
-                  className={cn(
-                    "hover:text-foreground focus-visible:outline-ring inline-flex h-11 items-center border-b-2 px-2 text-[13px] leading-5 font-medium whitespace-nowrap focus-visible:outline-2 md:px-3",
-                    currentPage === href
-                      ? "border-foreground text-foreground"
-                      : "text-muted-foreground border-transparent"
-                  )}
-                >
-                  {label}
-                </Link>
+                <Button asChild variant={currentPage === href ? "secondary" : "ghost"}>
+                  <Link href={href} aria-current={currentPage === href ? "page" : undefined}>
+                    {label}
+                  </Link>
+                </Button>
               </li>
             ))}
           </ul>
@@ -77,13 +76,12 @@ export function BasicLayout({
         {children}
       </main>
 
-      <footer className="bg-background border-border border-t">
+      <footer className="bg-background">
         <div className="text-muted-foreground mx-auto flex min-h-[52px] w-full max-w-[1200px] items-center justify-between gap-3 px-4 text-xs md:min-h-14 md:px-6">
           <span>简序 CVory</span>
-          <Button asChild variant="ghost" className="min-h-11">
-            <a href="#page-top">
-              <ChevronUp data-icon="inline-start" />
-              返回顶部
+          <Button asChild variant="ghost" size="sm">
+            <a href="https://github.com/StephenQiu30/cvory">
+              GitHub <ArrowUpRight data-icon="inline-end" />
             </a>
           </Button>
         </div>
