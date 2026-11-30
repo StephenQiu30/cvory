@@ -911,7 +911,7 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
         form={form}
         preview={
           <>
-            <div className="bg-background grid shrink-0 gap-3 border-b px-3 py-2 sm:px-5 xl:static xl:pb-3">
+            <div className="grid shrink-0 gap-3 px-3 pt-4 sm:px-5 xl:pt-6">
               <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-sm font-medium">纸面预览</h2>
@@ -958,8 +958,8 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
               {hasPreview ? (
                 <div
                   className={cn(
-                    "mx-auto w-full max-w-[210mm] border bg-white",
-                    fullPagePreview && "xl:max-w-[min(210mm,calc((100cqh-2px)*210/297))]"
+                    "mx-auto w-full max-w-[210mm] bg-white shadow-sm",
+                    fullPagePreview && "xl:max-w-[min(210mm,calc(100cqh*210/297))]"
                   )}
                 >
                   <PaperPreview
@@ -971,7 +971,7 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
                   />
                 </div>
               ) : (
-                <div className="bg-background mx-auto max-w-[210mm] border">
+                <div className="mx-auto max-w-[210mm]">
                   <Empty>
                     <EmptyHeader>
                       <EmptyTitle>还没有可预览的内容</EmptyTitle>

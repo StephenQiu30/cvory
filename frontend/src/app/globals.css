@@ -132,9 +132,7 @@
 .editor-workspace {
   --document-primary-height: 3.25rem;
   --document-secondary-height: 2.5rem;
-  --document-header-height: calc(
-    var(--document-primary-height) + var(--document-secondary-height) + 1px
-  );
+  --document-header-height: calc(var(--document-primary-height) + var(--document-secondary-height));
   --editor-sticky-height: calc(var(--document-header-height) + 3rem);
 }
 
@@ -165,12 +163,4 @@
     column-gap: 0.75rem;
     padding-inline: 2rem;
   }
-}
-
-.specimen-board {
-  background-color: #f0f2f4;
-  background-image:
-    linear-gradient(to right, #dee2e6 1px, transparent 1px),
-    linear-gradient(to bottom, #dee2e6 1px, transparent 1px);
-  background-size: 24px 24px;
 }

@@ -63,8 +63,8 @@ export default async function TemplatePreview({ params }: TemplatePageProps) {
           </div>
           <UseTemplateButton templateId={preset.id} />
         </section>
-        <div className="bg-muted/65 p-4 md:p-6">
-          <div className="border" data-nosnippet>
+        <div className="bg-muted/60 rounded-lg p-4 md:p-6">
+          <div className="shadow-sm" data-nosnippet>
             <PaperPreview
               templateId={preset.id}
               content={FICTIONAL_SAMPLE_RESUME.content}

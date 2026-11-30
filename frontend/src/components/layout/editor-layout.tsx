@@ -56,7 +56,7 @@ export function EditorLayout({
       className="editor-workspace bg-background text-foreground min-h-dvh"
     >
       <SkipToContent />
-      <header className="bg-background sticky top-0 z-20 border-b">
+      <header className="bg-background sticky top-0 z-20">
         <h1 className="sr-only">编辑简历</h1>
         <div className="document-toolbar">
           {toolbar.identity}
@@ -72,7 +72,7 @@ export function EditorLayout({
           <div className="grid grid-cols-[14.3056%_38.0556%_minmax(0,1fr)] items-start">
             <aside
               aria-label="简历章节"
-              className="sticky top-[var(--document-header-height)] flex h-[calc(100dvh-var(--document-header-height))] flex-col items-start gap-7 overflow-y-auto border-r px-5 pt-6"
+              className="sticky top-[var(--document-header-height)] flex h-[calc(100dvh-var(--document-header-height))] flex-col items-start gap-7 overflow-y-auto px-5 pt-6"
             >
               {navigation}
               {manage}
@@ -82,7 +82,7 @@ export function EditorLayout({
             </div>
             <aside
               aria-label="实时纸面预览"
-              className="bg-muted sticky top-[var(--document-header-height)] flex h-[calc(100dvh-var(--document-header-height))] min-w-0 flex-col border-l"
+              className="bg-muted/60 sticky top-[var(--document-header-height)] flex h-[calc(100dvh-var(--document-header-height))] min-w-0 flex-col"
             >
               {preview}
             </aside>
@@ -93,7 +93,7 @@ export function EditorLayout({
             value={tab}
             onValueChange={(value) => switchTab(value as EditorTab)}
           >
-            <div className="bg-background sticky top-[var(--document-header-height)] z-10 flex h-12 shrink-0 items-center justify-between border-b px-4">
+            <div className="bg-background sticky top-[var(--document-header-height)] z-10 flex h-12 shrink-0 items-center justify-between px-4">
               <TabsList aria-label="工作台视图">
                 <TabsTrigger value="edit">填写</TabsTrigger>
                 <TabsTrigger value="preview">预览</TabsTrigger>
@@ -103,7 +103,7 @@ export function EditorLayout({
             <TabsContent value="edit" className="px-4 pt-3 sm:mx-auto sm:w-full sm:max-w-2xl">
               {form}
             </TabsContent>
-            <TabsContent value="preview" className="bg-muted min-w-0">
+            <TabsContent value="preview" className="bg-muted/60 min-w-0">
               {preview}
             </TabsContent>
           </Tabs>

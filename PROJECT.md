@@ -81,7 +81,7 @@ frontend/
 - 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循预设。业务页面通过官方 `variant`、`size` 和状态属性选择外观，`className` 用于位置、列宽、排列、滚动及响应式布局。
 - 浏览页共用 `BasicLayout` 和 `PageHeader`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。模板库用语义化 `article` 排列纸样、模板说明和操作，`/templates/[id]` 提供独立详情页。屏幕纸样统一用 `PaperPreview` 等比缩放 `ResumePaper`，岗位列表使用 `Table` 的表头、表体、行、单元格和说明。操作列组合 `DropdownMenu` 与图标按钮，删除使用 destructive 变体。从 768px 起显示完整五列表格；更窄时将模板、保存状态与最近编辑时间排在稿名下方，右侧保留操作菜单。长稿名最多显示两行。[Radix Table](https://ui.shadcn.com/docs/components/radix/table)
 - 表单组合 `Field`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。错误通过 `aria-invalid`、`aria-describedby` 关联。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，富文本输入区组合 `InputGroup` 与 Tiptap。对话、确认、侧栏和视图切换分别用 `Dialog`、`AlertDialog`、`Sheet`、`Tabs`。反馈使用 `Badge`、`Alert`、`Empty`、`Skeleton`、`Spinner`。
-- 模板列表和表单章节以标题和留白分组。编辑器在文档顶栏、桌面分栏、预览工具栏及纸张边缘使用一条 `border-border` 分隔，预览画布使用 `bg-muted`。输入框、选择器、富文本输入组和表格保留 Radix Nova 的默认边框与状态。
+- 首页、模板详情和编辑器用标题、留白与中性底色划分区域。预览采用浅灰画布与带轻阴影的白纸，页面外壳、工具栏和分栏采用无边框布局。输入框、选择器、富文本输入组和表格保留 Radix Nova 的默认边框与状态。
 - 编辑器两端共用一份字段与操作实现。先填写姓名、电话、邮箱，再设置头像和已选个人资料。「求职意向」集中提供当前状态、职位名称和期望工作地。「其他信息」提供学历、网站及按需增减的字段。隐藏保留私稿原值，公开分享响应和导出文件只携带可见内容。桌面从 1280px 起显示章节、填写和纸面三栏，桌面侧栏直接启停模块，手机「管理章节」复用同一份清单。手机顶栏首行提供返回、稿名和下载，次行提供保存状态、同步、分享、排版和更多操作。
 - 管理章节与经历条目复用 `SortableList`。两端支持拖拽、键盘及上移／下移，确认移动后按稳定 ID 更新当前稿的顺序，预览与 Markdown 读取同一份数据。
 - 「我的简历」按账号合并远端摘要与本机缓存。摘要中的头像遵循本稿可见设置。登录及退出后重新核对稿件归属；缺失或无权访问的稿件在编辑入口显示状态和返回操作。

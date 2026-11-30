@@ -42,7 +42,7 @@ export function TemplateGallery() {
     <section
       id="templates"
       aria-labelledby="template-heading"
-      className="scroll-mt-6 border-t py-8 md:py-12"
+      className="scroll-mt-6 py-8 md:py-12"
     >
       <h2 id="template-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">
         免费简历模板
@@ -56,9 +56,9 @@ export function TemplateGallery() {
               onNavigate={() => rememberTemplate(preset.id)}
               tabIndex={-1}
               aria-label={`放大${preset.name}纸样`}
-              className="bg-muted/65 outline-border block aspect-[7/5] overflow-hidden px-[8%] pt-[7%] group-has-[a:focus-visible]:outline group-has-[a:hover]:outline"
+              className="bg-muted/60 group-has-[a:hover]:bg-muted block aspect-[7/5] overflow-hidden rounded-lg px-[8%] pt-[7%] transition-colors"
             >
-              <div className="border bg-white">
+              <div className="bg-white shadow-sm">
                 <TemplateSample preset={preset} />
               </div>
             </Link>
