@@ -1,5 +1,5 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BasicLayout, PageHeader } from "@/components/layout/basic-layout";
@@ -19,6 +19,17 @@ export function TemplateGallery() {
     getLocalDraftsSnapshot,
     getLocalDraftsServerSnapshot
   );
+  useEffect(() => {
+    const link = document.getElementById(window.location.hash.slice(1));
+    if (link instanceof HTMLAnchorElement && link.closest("#templates")) {
+      link.focus();
+    }
+  }, []);
+
+  function rememberTemplate(id: string) {
+    window.history.replaceState(window.history.state, "", `#${id}`);
+  }
+
   return (
     <BasicLayout currentPage="/">
       <PageHeader
@@ -48,6 +59,7 @@ export function TemplateGallery() {
             </header>
             <Link
               href={`/templates/${preset.id}`}
+              onNavigate={() => rememberTemplate(preset.id)}
               tabIndex={-1}
               aria-label={`放大${preset.name}纸样`}
               className="bg-muted outline-border block p-4 -outline-offset-1 group-has-[a:focus-visible]:outline group-has-[a:hover]:outline"
@@ -61,7 +73,12 @@ export function TemplateGallery() {
             <div className="flex gap-2">
               <UseTemplateButton templateId={preset.id} />
               <Button asChild variant="ghost">
-                <Link href={`/templates/${preset.id}`} aria-label={`查看纸样：${preset.name}`}>
+                <Link
+                  id={preset.id}
+                  href={`/templates/${preset.id}`}
+                  onNavigate={() => rememberTemplate(preset.id)}
+                  aria-label={`查看纸样：${preset.name}`}
+                >
                   查看纸样
                 </Link>
               </Button>

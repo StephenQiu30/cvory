@@ -1,0 +1,147 @@
+"use client";
+
+import { useId, type ReactNode } from "react";
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  pointerWithin,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+interface ListItem {
+  readonly id: string;
+  readonly title: string;
+}
+
+// Resolve both positions against the latest draft, including after a concurrent edit.
+export function moveById<T extends ListItem>(
+  items: readonly T[],
+  fromId: string,
+  toId: string
+): readonly T[] {
+  const from = items.findIndex((item) => item.id === fromId);
+  const to = items.findIndex((item) => item.id === toId);
+  return from === -1 || to === -1 || from === to ? items : arrayMove([...items], from, to);
+}
+
+export function SortableList({
+  items,
+  move,
+  children,
+}: {
+  items: readonly ListItem[];
+  move: (from: string, to: string) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      scrollBehavior: "auto",
+    })
+  );
+  function position(key: string | number) {
+    return `第 ${items.findIndex((item) => item.id === key) + 1} 项，共 ${items.length} 项`;
+  }
+  return (
+    <DndContext
+      id={id}
+      sensors={sensors}
+      collisionDetection={(args) =>
+        args.pointerCoordinates ? pointerWithin(args) : closestCenter(args)
+      }
+      accessibility={{
+        screenReaderInstructions: {
+          draggable: "按空格开始排序，用上下方向键移动，再按空格确认或按 Escape 取消。",
+        },
+        announcements: {
+          onDragStart: ({ active }) => `开始排序，${position(active.id)}。`,
+          onDragOver: ({ over }) => (over ? `移动至${position(over.id)}。` : "已离开列表。"),
+          onDragEnd: ({ over }) => (over ? `已放置于${position(over.id)}。` : "已取消排序。"),
+          onDragCancel: () => "已取消排序。",
+        },
+      }}
+      onDragEnd={({ active, over }) => {
+        if (over && active.id !== over.id) move(String(active.id), String(over.id));
+      }}
+    >
+      <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
+        {children}
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+export function SortableRow({
+  as: Tag,
+  item,
+  disabled = false,
+  label,
+  className,
+  domId,
+  children,
+}: {
+  as: "li" | "article";
+  item: ListItem;
+  disabled?: boolean;
+  label: string;
+  className: string;
+  domId?: string;
+  children: (handle: ReactNode) => ReactNode;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id, disabled, attributes: { roleDescription: "排序手柄" } });
+  return (
+    <Tag
+      ref={setNodeRef}
+      data-sorting={isDragging || undefined}
+      id={domId}
+      className={className}
+      style={{
+        transform: CSS.Translate.toString(transform && { ...transform, x: 0 }),
+        transition,
+        position: isDragging ? "relative" : undefined,
+        zIndex: isDragging ? 1 : undefined,
+      }}
+    >
+      {children(
+        !disabled && (
+          <Button
+            type="button"
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            variant="ghost"
+            size="icon-sm"
+            className="cursor-grab touch-none active:cursor-grabbing"
+            aria-label={label}
+            title={label}
+          >
+            <GripVertical />
+          </Button>
+        )
+      )}
+    </Tag>
+  );
+}

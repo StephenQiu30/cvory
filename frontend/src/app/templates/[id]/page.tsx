@@ -16,7 +16,7 @@ export default async function TemplatePreview({ params }: PageProps<"/templates/
       <div className="grid gap-8 md:grid-cols-[2fr_3fr] md:items-start md:gap-12">
         <section className="flex flex-col items-start gap-5 md:sticky md:top-8">
           <Button asChild variant="ghost" size="sm">
-            <Link href="/#templates">
+            <Link href={`/#${preset.id}`}>
               <ArrowLeft data-icon="inline-start" />
               返回模板库
             </Link>

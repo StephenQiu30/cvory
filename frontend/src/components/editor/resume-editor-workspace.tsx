@@ -3,17 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowUp,
-  Ellipsis,
-  Code2,
-  ChevronDown,
-  FileJson,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, Ellipsis, Code2, ChevronDown, FileJson, Plus } from "lucide-react";
 import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
 import {
   StyleSettingsSheet,
@@ -26,6 +16,9 @@ import { LabeledInput } from "./labeled-input";
 import { BasicInfoEditor } from "./basic-info-editor";
 import { ExperienceDialog, newExperience, withExperience } from "./experience-dialog";
 import { getSelectableSections, SectionList } from "./section-list";
+import { moveById } from "./sortable-list";
+import { ExperienceList } from "./experience-list";
+import { ShareDialog } from "./share-dialog";
 import { SectionDisclosure } from "./section-disclosure";
 import {
   Sheet,
@@ -58,7 +51,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
-import { FieldLabel } from "@/components/ui/field";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import {
   DropdownMenu,
@@ -67,12 +59,13 @@ import {
   DropdownMenuGroup,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
 import { EditorLayout } from "@/components/layout/editor-layout";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { prepareDraftAvatar } from "@/lib/storage/avatar";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
+import { subscribeAuthSession, getServerAuthSession } from "@/lib/auth-session";
+import { assertAccount, matchesClaimReceipt } from "@/lib/storage/account-drafts";
 import { VersionConflictError, getStoredAuthSession, type AuthSession } from "@/lib/request";
 import { ResumeExportButton } from "@/components/export/resume-export-button";
 import {
@@ -82,12 +75,9 @@ import {
 } from "@/api/resumes";
 import { uploadAvatarApiUploadsAvatarPost } from "@/api/uploads";
 import {
-  CVORY_CONTRACT_VERSION,
-  createEmptyResumeContent,
   hasVisibleResumeContent,
   isDateRangeInverted,
   isRichTextOnlySection,
-  stripHtmlToText,
   type BasicsSection,
   type LocalResumeDocument,
   type ResumeSection,
@@ -96,16 +86,15 @@ import {
 import {
   applyMarkdownToResume,
   exportDraftToJson,
+  copyDraftTitle,
   generateStableId,
-  getLocalDraftsServerSnapshot,
   getLocalDraftsSnapshot,
   resumeToMarkdown,
   saveLocalDraft,
-  subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
 
 interface ResumeEditorWorkspaceProps {
-  readonly docId: string;
+  readonly doc: LocalResumeDocument;
 }
 
 interface PendingDelete {
@@ -126,28 +115,17 @@ function formatTime(iso: string): string {
   }
 }
 
-export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
+export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
+  const docId = doc.id;
   const { rememberTrigger, restoreFocus } = useOverlayFocus();
-  const allDrafts = useSyncExternalStore(
-    subscribeLocalDrafts,
-    getLocalDraftsSnapshot,
-    getLocalDraftsServerSnapshot
+  const authSession = useSyncExternalStore(
+    subscribeAuthSession,
+    getStoredAuthSession,
+    getServerAuthSession
   );
-  const storedDoc = allDrafts.find((item) => item.id === docId) ?? null;
-  const [fallbackDoc] = useState<LocalResumeDocument>(() => ({
-    id: docId,
-    contract_version: CVORY_CONTRACT_VERSION,
-    title: "未命名简历",
-    template_id: "classic-single",
-    version: 1,
-    content: createEmptyResumeContent(),
-    updated_at: "2026-11-26T00:00:00.000Z",
-  }));
-  const doc = storedDoc ?? fallbackDoc;
-
-  const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [styleView, setStyleView] = useState<StyleSettingsView>(null);
+  const returnToShare = useRef(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [addModuleDialogOpen, setAddModuleDialogOpen] = useState(false);
   const [newModuleTitle, setNewModuleTitle] = useState("");
@@ -178,7 +156,7 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     [docId]
   );
   const [cloudSyncState, setCloudSyncState] = useState<"local" | "saving" | "synced" | "conflict">(
-    () => (storedDoc?.remote_id ? "synced" : "local")
+    () => (doc.remote_id ? "synced" : "local")
   );
   const [conflictState, setConflictState] = useState<{
     readonly currentVersion: number;
@@ -305,15 +283,19 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     const copyDoc: LocalResumeDocument = {
       ...doc,
       id: copyId,
-      title: `${doc.title}（冲突副本）`,
+      title: copyDraftTitle(doc.title, "（冲突副本）"),
       remote_id: undefined,
+      owner_id: undefined,
       pending_sync: undefined,
       share_enabled: false,
       share_token: null,
       version: 1,
       updated_at: new Date().toISOString(),
     };
-    saveLocalDraft(copyDoc);
+    if (!saveLocalDraft(copyDoc)) {
+      setNotice("本机空间不足，无法保存副本。");
+      return;
+    }
     setConflictState(null);
     setNotice("已将本地修改另存为独立副本，可在「我的简历」中查看或认领。");
   };
@@ -353,16 +335,8 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     });
   };
 
-  const reorderSections = (sectionId: string, direction: -1 | 1) => {
-    updateSections((existing) => {
-      const sections = [...getSelectableSections(existing)];
-      const from = sections.findIndex((section) => section.id === sectionId);
-      const to = from + direction;
-      if (from < 0 || to < 0 || to >= sections.length) return existing;
-      const [moved] = sections.splice(from, 1);
-      sections.splice(to, 0, moved);
-      return sections;
-    });
+  const reorderSections = (sectionId: string, targetId: string) => {
+    updateSections((sections) => moveById(getSelectableSections(sections), sectionId, targetId));
   };
 
   const handleAddCustomSection = () => {
@@ -501,6 +475,8 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
   const ensureRemoteDraft = async () => {
     const snapshot = readDraft() ?? doc;
     if (snapshot.remote_id) return snapshot.remote_id;
+    const owner = getStoredAuthSession()?.user.id;
+    if (!owner) throw new Error("请先登录。");
     const claimed = await claimGuestDraftApiResumesClaimPost({
       client_draft_id: snapshot.id,
       title: snapshot.title,
@@ -508,20 +484,39 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       contract_version: snapshot.contract_version,
       content: snapshot.content as unknown as API.ResumeContent,
     });
-    const latest = readDraft() ?? snapshot;
+    assertAccount(owner);
+    const latest = readDraft();
+    if (!latest) throw new Error("草稿已删除。");
+    if (latest.remote_id) {
+      if (latest.owner_id !== owner || latest.remote_id !== claimed.resume.id)
+        throw new Error("稿件绑定已更改。");
+      if (latest.pending_sync) await flushPendingDraft(docId);
+      return latest.remote_id;
+    }
+    const acknowledged = matchesClaimReceipt(latest, claimed.resume);
     const updated: LocalResumeDocument = {
       ...latest,
       remote_id: claimed.resume.id,
-      pending_sync:
-        latest.updated_at !== snapshot.updated_at ? generateStableId("edit") : undefined,
-      version: claimed.resume.version,
+      owner_id: owner,
+      pending_sync: acknowledged ? undefined : generateStableId("edit"),
+      // A lost claim response confirms version 1. Later cloud edits require the usual conflict choice.
+      version: claimed.already_claimed && !acknowledged ? 1 : claimed.resume.version,
       share_enabled: claimed.resume.share_enabled,
       share_token: claimed.resume.share_token,
-      updated_at:
-        latest.updated_at !== snapshot.updated_at ? latest.updated_at : claimed.resume.updated_at,
+      updated_at: acknowledged ? claimed.resume.updated_at : latest.updated_at,
     };
-    saveLocalDraft(updated);
-    if (updated.pending_sync) await flushPendingDraft(docId);
+    if (!saveLocalDraft(updated)) throw new Error("无法保存认领状态。");
+    if (updated.pending_sync) {
+      try {
+        await flushPendingDraft(docId);
+      } catch (error) {
+        if (error instanceof VersionConflictError) {
+          setCloudSyncState("conflict");
+          setConflictState({ currentVersion: error.currentVersion, updatedAt: error.updatedAt });
+        }
+        throw error;
+      }
+    }
     return claimed.resume.id;
   };
 
@@ -542,37 +537,30 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       await ensureRemoteDraft();
       setCloudSyncState("synced");
       setNotice("已开启云端保存，后续编辑将自动防抖同步。");
-    } catch {
+    } catch (error) {
       setCloudSyncState("conflict");
-      setNotice("云端认领失败，请确认 FastAPI 服务可达后重试（本机内容已安全保留）。");
+      setNotice(
+        error instanceof VersionConflictError
+          ? "云端与本机均有修改，请选择保留的版本。"
+          : "云端同步失败，已保留本机修改。请检查网络后重试。"
+      );
     }
   };
 
   const handleToggleShare = async (enabled: boolean) => {
-    if (!doc) {
-      return;
-    }
-    if (!authSession) {
-      setShareDialogOpen(false);
-      setAuthDialogOpen(true);
-      return;
-    }
-    try {
-      const remoteId = await ensureRemoteDraft();
-      if (enabled) await flushPendingDraft(docId);
-      const res = await toggleShareApiResumesResumeIdSharePatch(
-        { resume_id: remoteId },
-        { enabled }
-      );
-      const updated: LocalResumeDocument = {
-        ...(readDraft() ?? doc),
-        remote_id: remoteId,
-        share_enabled: res.share_enabled,
-        share_token: res.share_token,
-      };
-      saveLocalDraft(updated);
-    } catch {
-      setNotice("更新分享状态失败，请确认后端服务已启动。");
+    const owner = authSession?.user.id;
+    if (!owner) throw new Error("请先登录。");
+    const remoteId = await ensureRemoteDraft();
+    if (enabled) await flushPendingDraft(docId);
+    assertAccount(owner);
+    const res = await toggleShareApiResumesResumeIdSharePatch({ resume_id: remoteId }, { enabled });
+    assertAccount(owner);
+    const latest = readDraft();
+    if (
+      !latest ||
+      !saveLocalDraft({ ...latest, share_enabled: res.share_enabled, share_token: res.share_token })
+    ) {
+      throw new Error("无法保存本机分享状态。");
     }
   };
 
@@ -631,27 +619,16 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
     setPendingDelete(null);
   };
 
-  if (!doc) {
-    return (
-      <div className="bg-background text-muted-foreground flex min-h-screen items-center justify-center gap-2 text-sm">
-        <Spinner /> 正在加载简历工作台…
-      </div>
-    );
-  }
-
   const shareUrl =
     doc.share_enabled && doc.share_token && typeof window !== "undefined"
       ? `${window.location.origin}/share/${doc.share_token}`
       : null;
 
-  function moveItem(sectionId: string, index: number, direction: -1 | 1) {
-    updateSection(sectionId, (current) => {
-      const items = [...current.items];
-      const target = index + direction;
-      if (target < 0 || target >= items.length) return current;
-      [items[index], items[target]] = [items[target], items[index]];
-      return { ...current, items };
-    });
+  function moveItem(sectionId: string, itemId: string, targetId: string) {
+    updateSection(sectionId, (section) => ({
+      ...section,
+      items: moveById(section.items, itemId, targetId),
+    }));
   }
   const entrySection = doc.content.sections.find((section) => section.id === entry?.sectionId);
   const form =
@@ -734,82 +711,18 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
                     }
                   />
                 ) : (
-                  section.items.map((item, idx) => (
-                    <article key={item.id} id={`item-${item.id}`} className="grid gap-1">
-                      <div className="flex min-w-0 items-center justify-between gap-2">
-                        <h3 className="min-w-0 font-medium break-words">
-                          {item.title || section.title}
-                        </h3>
-                        <div className="flex items-center">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`编辑${item.title || section.title}`}
-                            onClick={() => openExperience(section.id, item.id)}
-                          >
-                            编辑
-                          </Button>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                size="icon-sm"
-                                variant="ghost"
-                                aria-label={`更多条目操作：${item.title || section.title}`}
-                              >
-                                <Ellipsis />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuGroup>
-                                <DropdownMenuItem
-                                  disabled={idx === 0}
-                                  onSelect={() => moveItem(section.id, idx, -1)}
-                                >
-                                  <ArrowUp />
-                                  上移
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  disabled={idx === section.items.length - 1}
-                                  onSelect={() => moveItem(section.id, idx, 1)}
-                                >
-                                  <ArrowDown />
-                                  下移
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  onSelect={() =>
-                                    setPendingDelete({
-                                      sectionId: section.id,
-                                      itemId: item.id,
-                                      label: item.title || section.title,
-                                    })
-                                  }
-                                >
-                                  <Trash2 />
-                                  删除条目
-                                </DropdownMenuItem>
-                              </DropdownMenuGroup>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                      <p className="text-muted-foreground text-sm">
-                        {[
-                          item.subtitle,
-                          [item.start_month, item.is_current ? "至今" : item.end_month]
-                            .filter(Boolean)
-                            .join(" – "),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                      {stripHtmlToText(item.content_html) && (
-                        <p className="line-clamp-3 text-sm leading-relaxed">
-                          {stripHtmlToText(item.content_html)}
-                        </p>
-                      )}
-                    </article>
-                  ))
+                  <ExperienceList
+                    section={section}
+                    onMove={(from, to) => moveItem(section.id, from, to)}
+                    onEdit={(id) => openExperience(section.id, id)}
+                    onDelete={(item) =>
+                      setPendingDelete({
+                        sectionId: section.id,
+                        itemId: item.id,
+                        label: item.title || section.title,
+                      })
+                    }
+                  />
                 )}
               </div>
             </section>
@@ -1085,6 +998,10 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
         <SheetContent
           side="left"
           className="overflow-y-auto"
+          onEscapeKeyDown={(event) => {
+            if (document.activeElement?.closest('[role="dialog"]')?.querySelector("[data-sorting]"))
+              event.preventDefault();
+          }}
           onCloseAutoFocus={(event) => {
             const id = locationAfterSheet.current;
             locationAfterSheet.current = null;
@@ -1161,10 +1078,13 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
       <EmailAuthDialog
         onCloseAutoFocus={restoreFocus}
         open={authDialogOpen}
-        onOpenChange={setAuthDialogOpen}
+        onOpenChange={(open) => {
+          setAuthDialogOpen(open);
+          if (!open) returnToShare.current = false;
+        }}
         onAuthenticated={(session) => {
-          setAuthSession(session);
-          void handleClaimOrSyncCloud(session);
+          if (returnToShare.current) setShareDialogOpen(true);
+          else void handleClaimOrSyncCloud(session);
         }}
       />
 
@@ -1210,43 +1130,19 @@ export function ResumeEditorWorkspace({ docId }: ResumeEditorWorkspaceProps) {
         </DialogContent>
       </Dialog>
 
-      {/* 在线只读分享 Dialog */}
-      <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
-        <DialogContent onCloseAutoFocus={restoreFocus} className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>在线只读分享</DialogTitle>
-            <DialogDescription>
-              开启后任何拥有链接的人均可只读查看本简历，可随时关闭链接使其立即失效。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="share-enabled">启用只读分享链接</FieldLabel>
-              <Switch
-                id="share-enabled"
-                checked={Boolean(doc.share_enabled)}
-                onCheckedChange={(checked) => void handleToggleShare(checked)}
-              />
-            </div>
-            {shareUrl ? (
-              <div className="flex items-center gap-2">
-                <Input readOnly value={shareUrl} aria-label="只读分享链接" />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(shareUrl);
-                    setNotice("分享链接已复制到剪贴板。");
-                  }}
-                >
-                  复制
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ShareDialog
+        open={shareDialogOpen}
+        signedIn={!!authSession}
+        shareUrl={shareUrl || ""}
+        onOpenChange={setShareDialogOpen}
+        onCloseAutoFocus={restoreFocus}
+        onToggle={handleToggleShare}
+        onLogin={() => {
+          returnToShare.current = true;
+          setShareDialogOpen(false);
+          setAuthDialogOpen(true);
+        }}
+      />
 
       <AlertDialog
         open={pendingDelete !== null}

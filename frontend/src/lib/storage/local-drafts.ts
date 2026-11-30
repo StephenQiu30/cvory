@@ -12,11 +12,12 @@ import {
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 
-const STORAGE_KEY = `cvory:v${CVORY_CONTRACT_VERSION}:drafts`;
-const DRAFTS_CHANGED_EVENT = "cvory:drafts-changed";
-const EMPTY_DRAFTS: readonly LocalResumeDocument[] = [];
+import { getStoredAuthSession, subscribeAuthSession } from "@/lib/auth-session";
+import { readAllDrafts, writeAllDrafts, STORAGE_KEY, subscribeDraftCache } from "./draft-cache";
 
+const EMPTY_DRAFTS: readonly LocalResumeDocument[] = [];
 let cachedRaw: string | null | undefined;
+let cachedOwner: string | undefined;
 let cachedList: readonly LocalResumeDocument[] = EMPTY_DRAFTS;
 
 export function generateStableId(prefix: string): string {
@@ -26,60 +27,12 @@ export function generateStableId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function readAllDrafts(): LocalResumeDocument[] {
-  if (typeof window === "undefined") {
-    return [];
-  }
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return parsed
-      .filter(
-        (item): item is LocalResumeDocument =>
-          typeof item === "object" &&
-          item !== null &&
-          (item as { contract_version?: unknown }).contract_version === CVORY_CONTRACT_VERSION &&
-          typeof (item as { id?: unknown }).id === "string"
-      )
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  } catch {
-    return [];
-  }
-}
-
-function writeAllDrafts(drafts: readonly LocalResumeDocument[]): boolean {
-  if (typeof window === "undefined") {
-    return false;
-  }
-  try {
-    const sorted = [...drafts].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-    const serialized = JSON.stringify(sorted);
-    window.localStorage.setItem(STORAGE_KEY, serialized);
-    cachedRaw = serialized;
-    cachedList = sorted;
-    window.dispatchEvent(new Event(DRAFTS_CHANGED_EVENT));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function subscribeLocalDrafts(callback: () => void): () => void {
-  if (typeof window === "undefined") {
-    return () => {};
-  }
-  const onChange = () => callback();
-  window.addEventListener("storage", onChange);
-  window.addEventListener(DRAFTS_CHANGED_EVENT, onChange);
+export function subscribeLocalDrafts(callback: () => void) {
+  const unsubscribeDrafts = subscribeDraftCache(callback);
+  const unsubscribeAuth = subscribeAuthSession(callback);
   return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(DRAFTS_CHANGED_EVENT, onChange);
+    unsubscribeDrafts();
+    unsubscribeAuth();
   };
 }
 
@@ -87,12 +40,21 @@ export function getLocalDraftsSnapshot(): readonly LocalResumeDocument[] {
   if (typeof window === "undefined") {
     return EMPTY_DRAFTS;
   }
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (cachedRaw === raw) {
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return EMPTY_DRAFTS;
+  }
+  const owner = getStoredAuthSession()?.user.id;
+  if (cachedRaw === raw && cachedOwner === owner) {
     return cachedList;
   }
   cachedRaw = raw;
-  cachedList = readAllDrafts();
+  cachedOwner = owner;
+  cachedList = readAllDrafts().filter(
+    (draft) => !draft.remote_id || (owner && draft.owner_id === owner)
+  );
   return cachedList;
 }
 
@@ -101,7 +63,7 @@ export function getLocalDraftsServerSnapshot(): readonly LocalResumeDocument[] {
 }
 
 export function getLocalDraftById(id: string): LocalResumeDocument | null {
-  return readAllDrafts().find((item) => item.id === id) ?? null;
+  return getLocalDraftsSnapshot().find((item) => item.id === id || item.remote_id === id) ?? null;
 }
 
 export function createLocalDraft(
@@ -120,11 +82,13 @@ export function createLocalDraft(
     updated_at: now,
   };
   const existing = readAllDrafts();
-  writeAllDrafts([created, ...existing]);
+  if (!writeAllDrafts([created, ...existing])) throw new Error("本机空间不足，无法保存简历。");
   return created;
 }
 
 export function saveLocalDraft(doc: LocalResumeDocument): boolean {
+  if (doc.remote_id && (!doc.owner_id || doc.owner_id !== getStoredAuthSession()?.user.id))
+    return false;
   const existing = readAllDrafts().filter((item) => item.id !== doc.id);
   return writeAllDrafts([doc, ...existing]);
 }
@@ -139,8 +103,12 @@ export function renameLocalDraft(id: string, title: string): LocalResumeDocument
     title: title.trim() || target.title,
     updated_at: new Date().toISOString(),
   };
-  saveLocalDraft(updated);
+  if (!saveLocalDraft(updated)) throw new Error("本机空间不足，无法保存名称。");
   return updated;
+}
+
+export function copyDraftTitle(title: string, suffix = "（副本）") {
+  return title.slice(0, 120 - suffix.length).replace(/[\uD800-\uDBFF]$/, "") + suffix;
 }
 
 export function duplicateLocalDraft(sourceId: string): LocalResumeDocument | null {
@@ -150,14 +118,16 @@ export function duplicateLocalDraft(sourceId: string): LocalResumeDocument | nul
   }
   return createLocalDraft(
     source.template_id,
-    `${source.title}（副本）`,
+    copyDraftTitle(source.title),
     structuredClone(source.content)
   );
 }
 
 export function deleteLocalDraft(id: string): void {
-  const remaining = readAllDrafts().filter((item) => item.id !== id);
-  writeAllDrafts(remaining);
+  const target = getLocalDraftById(id);
+  if (!target) return;
+  if (!writeAllDrafts(readAllDrafts().filter((item) => item.id !== target.id)))
+    throw new Error("本机删除失败，请重试。");
 }
 
 export function exportDraftToJson(doc: LocalResumeDocument): string {

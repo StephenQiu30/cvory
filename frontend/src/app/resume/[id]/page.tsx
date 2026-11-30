@@ -1,4 +1,4 @@
-import { ResumeEditorWorkspace } from "@/components/editor/resume-editor-workspace";
+import { ResumeEditorEntry } from "@/components/editor/resume-editor-entry";
 
 interface ResumePageProps {
   readonly params: Promise<{ readonly id: string }>;
@@ -6,5 +6,5 @@ interface ResumePageProps {
 
 export default async function ResumePage({ params }: ResumePageProps) {
   const { id } = await params;
-  return <ResumeEditorWorkspace key={id} docId={id} />;
+  return <ResumeEditorEntry id={id} />;
 }

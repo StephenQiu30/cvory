@@ -6,6 +6,7 @@ from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db_session
@@ -20,8 +21,8 @@ from app.schemas.api_schemas import (
     DuplicateResumeRequest,
     ResumeDetailResponse,
     ResumeJsonExportPayload,
+    ResumeListItem,
     ResumeListResponse,
-    ResumeSummaryResponse,
     SaveResumeRequest,
     ToggleShareRequest,
     ToggleShareResponse,
@@ -41,8 +42,11 @@ def _assert_contract_version(version: int) -> None:
         )
 
 
-def _to_summary(resume: Resume) -> ResumeSummaryResponse:
-    return ResumeSummaryResponse(
+def _to_summary(resume: Resume) -> ResumeListItem:
+    basics = resume.content.get("basics", {})
+    avatar_url = basics.get("avatar_url", "") if basics.get("avatar_alignment") != "hidden" else ""
+    return ResumeListItem(
+        avatar_url=avatar_url,
         id=resume.id,
         title=resume.title,
         template_id=cast(SupportedTemplateId, resume.template_id),
@@ -207,16 +211,17 @@ async def claim_guest_draft(
     _assert_contract_version(body.contract_version)
     draft_id = body.client_draft_id.strip()
 
-    existing_claim_res = await db.execute(
-        select(ResumeClaim).where(
-            ResumeClaim.user_id == current_user.user_id,
-            ResumeClaim.client_draft_id == draft_id,
-        )
+    lookup = select(ResumeClaim.resume_id).where(
+        ResumeClaim.user_id == current_user.user_id, ResumeClaim.client_draft_id == draft_id
     )
-    existing_claim = existing_claim_res.scalar_one_or_none()
-    if existing_claim is not None:
-        resume = await _get_owned_active_resume(db, current_user.user_id, existing_claim.resume_id)
-        return ClaimResumeResponse(resume=_to_detail(resume), already_claimed=True)
+
+    async def already_claimed(resume_id: str) -> ClaimResumeResponse:
+        existing = await _get_owned_active_resume(db, current_user.user_id, resume_id)
+        return ClaimResumeResponse(resume=_to_detail(existing), already_claimed=True)
+
+    existing_id = await db.scalar(lookup)
+    if existing_id is not None:
+        return await already_claimed(existing_id)
 
     resume = Resume(
         user_id=current_user.user_id,
@@ -235,7 +240,16 @@ async def claim_guest_draft(
         resume_id=resume.id,
     )
     db.add(claim)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A second tab can claim the same draft while the first request is committing.
+        # Roll back its provisional resume together with the losing ledger row.
+        await db.rollback()
+        winning_id = await db.scalar(lookup)
+        if winning_id is None:
+            raise
+        return await already_claimed(winning_id)
     await db.refresh(resume)
     return ClaimResumeResponse(resume=_to_detail(resume), already_claimed=False)
 

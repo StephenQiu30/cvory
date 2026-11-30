@@ -126,6 +126,7 @@ export interface LocalResumeDocument {
   readonly template_id: SupportedTemplateId;
   readonly version: number;
   readonly remote_id?: string;
+  readonly owner_id?: string;
   readonly pending_sync?: string;
   readonly share_enabled?: boolean;
   readonly share_token?: string | null;

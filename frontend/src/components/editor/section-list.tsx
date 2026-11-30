@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { SortableList, SortableRow } from "./sortable-list";
 import { ArrowDown, ArrowUp, Check, Ellipsis, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +34,7 @@ export function getSelectableSections(
 
 interface SectionActions {
   rename: (id: string, title: string) => void;
-  move: (id: string, direction: -1 | 1) => void;
+  move: (id: string, targetId: string) => void;
   remove: (section: ResumeSection) => void;
 }
 
@@ -59,11 +60,12 @@ export function SectionList({
     { id: "basics", title: "基本信息", visible: true, section: null },
     ...sections.map((section) => ({ ...section, section })),
   ];
-  return (
+  const list = (
     <ul aria-label="章节列表" className="grid w-full min-w-0 gap-1">
-      {rows.map(({ id, title, visible, section }, index) => (
-        <li key={id} className="flex min-w-0 items-center gap-2">
-          {actions && renaming?.id === id ? (
+      {rows.map(({ id, title, visible, section }, index) => {
+        const className = "flex min-w-0 items-center gap-2";
+        const content = (handle: ReactNode) =>
+          actions && renaming?.id === id ? (
             <form
               className="flex w-full items-center gap-1"
               onSubmit={(event) => {
@@ -109,6 +111,7 @@ export function SectionList({
             </form>
           ) : (
             <>
+              {handle}
               <Button
                 variant={activeId === id ? "secondary" : "ghost"}
                 className="min-w-0 flex-1 justify-start"
@@ -144,13 +147,13 @@ export function SectionList({
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         disabled={index === 1}
-                        onSelect={() => actions.move(id, -1)}
+                        onSelect={() => actions.move(id, rows[index - 1].id)}
                       >
                         <ArrowUp /> 上移
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         disabled={index === rows.length - 1}
-                        onSelect={() => actions.move(id, 1)}
+                        onSelect={() => actions.move(id, rows[index + 1].id)}
                       >
                         <ArrowDown /> 下移
                       </DropdownMenuItem>
@@ -167,9 +170,31 @@ export function SectionList({
                 </DropdownMenu>
               )}
             </>
-          )}
-        </li>
-      ))}
+          );
+        return actions && section ? (
+          <SortableRow
+            as="li"
+            key={id}
+            item={section}
+            label={`拖动排序：${title}`}
+            className={className}
+            disabled={renaming?.id === id}
+          >
+            {content}
+          </SortableRow>
+        ) : (
+          <li key={id} className={className}>
+            {content(null)}
+          </li>
+        );
+      })}
     </ul>
+  );
+  return actions ? (
+    <SortableList items={sections} move={actions.move}>
+      {list}
+    </SortableList>
+  ) : (
+    list
   );
 }

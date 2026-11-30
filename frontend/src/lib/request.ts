@@ -1,20 +1,12 @@
 import axios, { type AxiosRequestConfig } from "axios";
 
+import { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "./auth-session";
+export { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "./auth-session";
+
 const rawApiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:3001/api";
 // @umijs/openapi generates paths prefixed with `/api/...` from FastAPI's OpenAPI schema,
 // so Axios baseURL must be the backend origin without a trailing `/api`.
 const backendOrigin = rawApiBase.replace(/\/api\/?$/, "").replace(/\/$/, "");
-const AUTH_STORAGE_KEY = "cvory:v1:auth";
-
-export interface AuthSession {
-  readonly access_token: string;
-  readonly refresh_token: string;
-  readonly user: {
-    readonly id: string;
-    readonly email: string;
-  };
-}
-
 export class VersionConflictError extends Error {
   readonly currentVersion: number;
   readonly updatedAt: string;
@@ -24,32 +16,6 @@ export class VersionConflictError extends Error {
     this.name = "VersionConflictError";
     this.currentVersion = currentVersion;
     this.updatedAt = updatedAt;
-  }
-}
-
-export function getStoredAuthSession(): AuthSession | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  try {
-    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-    return JSON.parse(raw) as AuthSession;
-  } catch {
-    return null;
-  }
-}
-
-export function setStoredAuthSession(session: AuthSession | null): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-  if (!session) {
-    window.localStorage.removeItem(AUTH_STORAGE_KEY);
-  } else {
-    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
   }
 }
 
@@ -64,48 +30,64 @@ export function getExportErrorMessage(error: unknown): string {
     : "简历暂时无法导出，请稍后重试。";
 }
 
-let refreshInFlight: Promise<AuthSession | null> | null = null;
+const refreshRequests = new Map<string, Promise<AuthSession | null>>();
 
-async function refreshAuthSession(): Promise<AuthSession | null> {
-  if (refreshInFlight) {
-    return refreshInFlight;
-  }
-  const current = getStoredAuthSession();
-  if (!current?.refresh_token) {
-    return null;
-  }
-  refreshInFlight = axios
-    .post<AuthSession>(`${backendOrigin}/api/auth/refresh`, {
-      refresh_token: current.refresh_token,
-    })
-    .then((res) => {
-      setStoredAuthSession(res.data);
-      return res.data;
-    })
-    .catch(() => {
-      setStoredAuthSession(null);
+function refreshAuthSession(current: AuthSession): Promise<AuthSession | null> {
+  const token = current.refresh_token;
+  const existing = refreshRequests.get(token);
+  if (existing) return existing;
+  const rotate = async () => {
+    const active = getStoredAuthSession();
+    if (active?.user.id !== current.user.id) return null;
+    if (active.refresh_token !== token) return active;
+    try {
+      const { data } = await axios.post<AuthSession>(
+        `${backendOrigin}/api/auth/refresh`,
+        { refresh_token: token },
+        { timeout: 30_000 }
+      );
+      if (getStoredAuthSession()?.refresh_token !== token) return null;
+      setStoredAuthSession(data);
+      return data;
+    } catch (error) {
+      if (
+        axios.isAxiosError(error) &&
+        error.response?.status === 401 &&
+        getStoredAuthSession()?.refresh_token === token
+      )
+        setStoredAuthSession(null, true);
       return null;
-    })
-    .finally(() => {
-      refreshInFlight = null;
-    });
-  return refreshInFlight;
+    }
+  };
+  // The server rotates refresh tokens once. Share the rotation across browser tabs.
+  const run = async (): Promise<AuthSession | null> => {
+    if (globalThis.navigator?.locks)
+      return await navigator.locks.request("cvory:refresh-session", rotate);
+    return rotate();
+  };
+  const pending = run().finally(() => refreshRequests.delete(token));
+  refreshRequests.set(token, pending);
+  return pending;
 }
 
-httpClient.interceptors.request.use((config) => {
-  const session = getStoredAuthSession();
-  if (session?.access_token) {
-    config.headers.Authorization = `Bearer ${session.access_token}`;
-  }
-  return config;
-});
+httpClient.interceptors.request.use(
+  (config) => {
+    const session = getStoredAuthSession();
+    if (session?.access_token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${session.access_token}`;
+      Object.assign(config, { _ownerId: session.user.id });
+    }
+    return config;
+  },
+  undefined,
+  { synchronous: true }
+);
 
 httpClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalConfig = error?.config as
-      | (AxiosRequestConfig & { _retried?: boolean })
-      | undefined;
+      (AxiosRequestConfig & { _retried?: boolean; _ownerId?: string }) | undefined;
     const statusCode = error?.response?.status as number | undefined;
     const url = originalConfig?.url ?? "";
 
@@ -117,8 +99,15 @@ httpClient.interceptors.response.use(
       !url.includes("/api/auth/otp/")
     ) {
       originalConfig._retried = true;
-      const nextSession = await refreshAuthSession();
-      if (nextSession?.access_token) {
+      const current = getStoredAuthSession();
+      if (!current || originalConfig._ownerId !== current.user.id) throw error;
+      const nextSession =
+        originalConfig.headers?.Authorization === `Bearer ${current.access_token}`
+          ? await refreshAuthSession(current)
+          : current;
+      if (nextSession && getStoredAuthSession()?.access_token === nextSession.access_token) {
+        if (url === "/api/auth/logout")
+          originalConfig.data = { refresh_token: nextSession.refresh_token };
         originalConfig.headers = {
           ...originalConfig.headers,
           Authorization: `Bearer ${nextSession.access_token}`,
@@ -153,15 +142,10 @@ export type RequestOptions = AxiosRequestConfig & {
 /**
  * Unified Axios request adapter consumed by @umijs/openapi generated services.
  */
-export async function request<TResponse>(
-  url: string,
-  config?: RequestOptions
-): Promise<TResponse> {
+export async function request<TResponse>(url: string, config?: RequestOptions): Promise<TResponse> {
   const { requestType, headers, ...rest } = config ?? {};
   const mergedHeaders =
-    requestType === "form"
-      ? { ...headers, "Content-Type": "multipart/form-data" }
-      : headers;
+    requestType === "form" ? { ...headers, "Content-Type": "multipart/form-data" } : headers;
   const response = await httpClient.request<TResponse>({
     url,
     ...rest,

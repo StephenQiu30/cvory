@@ -317,10 +317,20 @@ async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
         "contract_version": CVORY_CONTRACT_VERSION,
         "content": _sample_content(),
     }
-    claim1 = await client.post("/api/resumes/claim", headers=alice_headers, json=claim_payload)
-    assert claim1.status_code == 200
-    assert claim1.json()["already_claimed"] is False
-    resume_id = claim1.json()["resume"]["id"]
+    claims = await asyncio.gather(
+        *[
+            client.post("/api/resumes/claim", headers=alice_headers, json=claim_payload)
+            for _ in range(2)
+        ]
+    )
+    assert all(claim.status_code == 200 for claim in claims)
+    assert sorted(claim.json()["already_claimed"] for claim in claims) == [False, True]
+    resume_id = claims[0].json()["resume"]["id"]
+    assert claims[1].json()["resume"]["id"] == resume_id
+    summaries = (await client.get("/api/resumes", headers=alice_headers)).json()["items"]
+    assert len(summaries) == 1 and summaries[0]["id"] == resume_id
+    assert summaries[0]["avatar_url"] == "" and "content" not in summaries[0]
+    assert (await client.get("/api/resumes", headers=bob_headers)).json()["items"] == []
 
     claim_retry = await client.post("/api/resumes/claim", headers=alice_headers, json=claim_payload)
     assert claim_retry.status_code == 200
@@ -464,6 +474,8 @@ async def test_concurrent_style_edits_preserve_winner_and_local_portrait(
     }
     created = await client.post("/api/resumes", headers=headers, json=payload)
     assert created.status_code == 201
+    summaries = (await client.get("/api/resumes", headers=headers)).json()["items"]
+    assert summaries[0]["avatar_url"] == avatar
     url = f"/api/resumes/{created.json()['id']}"
     change = {**payload, "expected_version": created.json()["version"]}
     replies = await asyncio.gather(

@@ -314,10 +314,34 @@ declare namespace API {
           }
         
   
+        type ResumeListItem =
+          {
+              /** Id */
+                'id': string;
+              /** Title */
+                'title': string;
+              /** Template Id */
+                'template_id': "classic-single" | "compact-single" | "chinese-letter";
+              /** Contract Version */
+                'contract_version': number;
+              /** Version */
+                'version': number;
+              /** Share Enabled */
+                'share_enabled': boolean;
+              /** Share Token */
+                'share_token'?: string | null;
+              /** Created At */
+                'created_at': string;
+              /** Updated At */
+                'updated_at': string;
+              /** Avatar Url */
+                'avatar_url'?: string;
+          }
+
         type ResumeListResponse =
           {
               /** Items */
-                'items': ResumeSummaryResponse[];
+                'items': ResumeListItem[];
           }
         
   
@@ -358,29 +382,6 @@ declare namespace API {
                 'link'?: string;
               /** Content Html */
                 'content_html'?: string;
-          }
-        
-  
-        type ResumeSummaryResponse =
-          {
-              /** Id */
-                'id': string;
-              /** Title */
-                'title': string;
-              /** Template Id */
-                'template_id': "classic-single" | "compact-single" | "chinese-letter";
-              /** Contract Version */
-                'contract_version': number;
-              /** Version */
-                'version': number;
-              /** Share Enabled */
-                'share_enabled': boolean;
-              /** Share Token */
-                'share_token'?: string | null;
-              /** Created At */
-                'created_at': string;
-              /** Updated At */
-                'updated_at': string;
           }
         
   

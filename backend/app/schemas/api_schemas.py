@@ -74,8 +74,12 @@ class ResumeDetailResponse(ResumeSummaryResponse):
     content: ResumeContent
 
 
+class ResumeListItem(ResumeSummaryResponse):
+    avatar_url: str = ""
+
+
 class ResumeListResponse(BaseModel):
-    items: list[ResumeSummaryResponse]
+    items: list[ResumeListItem]
 
 
 class CreateResumeRequest(BaseModel):
