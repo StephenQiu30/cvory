@@ -414,6 +414,7 @@ async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
     assert share_token
 
     public_resp = await client.get(f"/api/share/{share_token}")
+    assert public_resp.headers["X-Robots-Tag"] == "noindex, nofollow, nosnippet"
     assert public_resp.status_code == 200
     assert public_resp.json()["title"] == "AI 应用开发工程师 · 终稿"
     public_basics = public_resp.json()["content"]["basics"]

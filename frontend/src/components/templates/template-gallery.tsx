@@ -2,74 +2,70 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { BasicLayout, PageHeader } from "@/components/layout/basic-layout";
-import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
-import { UseTemplateButton } from "@/components/templates/use-template-button";
+import { UseTemplateButton } from "./use-template-button";
+import { TemplateSample } from "./template-sample";
 import {
   getLocalDraftsServerSnapshot,
   getLocalDraftsSnapshot,
   subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
-import { FICTIONAL_SAMPLE_RESUME, RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
+import { RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
 
-export function TemplateGallery() {
+export function ContinueDraft() {
   const [latest] = useSyncExternalStore(
     subscribeLocalDrafts,
     getLocalDraftsSnapshot,
     getLocalDraftsServerSnapshot
   );
+  return (
+    latest && (
+      <Button asChild variant="ghost">
+        <Link href={`/resume/${latest.id}`}>
+          继续编辑
+          <ArrowRight data-icon="inline-end" />
+        </Link>
+      </Button>
+    )
+  );
+}
+
+export function TemplateGallery() {
   useEffect(() => {
     const link = document.getElementById(window.location.hash.slice(1));
-    if (link instanceof HTMLAnchorElement && link.closest("#templates")) {
-      link.focus();
-    }
+    if (link instanceof HTMLAnchorElement && link.closest("#templates")) link.focus();
   }, []);
-
   function rememberTemplate(id: string) {
     window.history.replaceState(window.history.state, "", `#${id}`);
   }
-
   return (
-    <BasicLayout currentPage="/">
-      <PageHeader
-        title="免费制作求职简历"
-        description="挑选极简模板，填写经历，免费下载 PDF、Word 或 PNG。"
-        action={
-          latest && (
-            <Button asChild variant="secondary">
-              <Link href={`/resume/${latest.id}`}>
-                继续编辑
-                <ArrowRight data-icon="inline-end" />
-              </Link>
-            </Button>
-          )
-        }
-      />
-      <section
-        id="templates"
-        aria-label="免费极简模板列表"
-        className="grid items-start gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3"
-      >
+    <section
+      id="templates"
+      aria-labelledby="template-heading"
+      className="scroll-mt-6 border-t py-8 md:py-12"
+    >
+      <h2 id="template-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">
+        免费简历模板
+      </h2>
+      <p className="text-muted-foreground mt-2 text-sm">用同一份示例简历，比较三种版式。</p>
+      <div className="mt-6 grid items-start gap-x-6 gap-y-9 md:grid-cols-3">
         {RESUME_TEMPLATE_PRESETS.map((preset) => (
           <article key={preset.id} className="group grid min-w-0 gap-4">
-            <header className="grid gap-1">
-              <h2 className="font-medium">{preset.name}</h2>
-              <p className="text-muted-foreground text-sm">{preset.tagline}</p>
-            </header>
             <Link
               href={`/templates/${preset.id}`}
               onNavigate={() => rememberTemplate(preset.id)}
               tabIndex={-1}
               aria-label={`放大${preset.name}纸样`}
-              className="bg-muted outline-border block p-4 -outline-offset-1 group-has-[a:focus-visible]:outline group-has-[a:hover]:outline"
+              className="bg-muted/65 outline-border block aspect-[7/5] overflow-hidden px-[8%] pt-[7%] group-has-[a:focus-visible]:outline group-has-[a:hover]:outline"
             >
-              <PaperPreview
-                templateId={preset.id}
-                content={FICTIONAL_SAMPLE_RESUME.content}
-                linkProfiles={false}
-              />
+              <div className="border bg-white">
+                <TemplateSample preset={preset} />
+              </div>
             </Link>
+            <header className="grid gap-1">
+              <h3 className="text-lg font-semibold">{preset.name}</h3>
+              <p className="text-muted-foreground text-sm leading-relaxed">{preset.tagline}</p>
+            </header>
             <div className="flex gap-2">
               <UseTemplateButton templateId={preset.id} />
               <Button asChild variant="ghost">
@@ -85,7 +81,7 @@ export function TemplateGallery() {
             </div>
           </article>
         ))}
-      </section>
-    </BasicLayout>
+      </div>
+    </section>
   );
 }

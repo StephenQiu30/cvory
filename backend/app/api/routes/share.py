@@ -2,7 +2,7 @@
 
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ router = APIRouter(prefix="/share", tags=["share"])
 )
 async def get_shared_resume(
     share_token: str,
+    response: Response,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> PublicSharedResumeResponse:
     """Returns a read-only shared resume when sharing is enabled and not deleted."""
@@ -37,6 +38,7 @@ async def get_shared_resume(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="分享链接不存在或已关闭",
         )
+    response.headers["X-Robots-Tag"] = "noindex, nofollow, nosnippet"
     return PublicSharedResumeResponse(
         title=resume.title,
         template_id=cast(SupportedTemplateId, resume.template_id),

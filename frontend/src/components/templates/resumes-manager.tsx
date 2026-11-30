@@ -248,7 +248,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               {session ? "退出登录" : "登录查看云端简历"}
             </Button>
             <Button asChild size="sm">
-              <Link href="/">
+              <Link href="/#templates">
                 <Plus data-icon="inline-start" />
                 新建简历
               </Link>
@@ -293,7 +293,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           </EmptyHeader>
           <EmptyContent>
             <Button asChild>
-              <Link href="/">挑选免费模板</Link>
+              <Link href="/#templates">挑选免费模板</Link>
             </Button>
           </EmptyContent>
         </Empty>

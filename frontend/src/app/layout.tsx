@@ -13,7 +13,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "简序 CVory",
   title: "简序 CVory · 在线简历制作",
+  manifest: "/manifest.webmanifest",
+  robots: { index: false, follow: false, nosnippet: true },
   description: "选择免费简历模板，在线填写并预览。",
 };
 

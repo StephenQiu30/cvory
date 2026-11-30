@@ -182,3 +182,12 @@ flowchart TB
   BE -->|boto3 上传头像| S3
   BE -->|aiosmtplib 发送 OTP| SMTP
 ```
+
+
+## SaaS 首页与搜索可见性
+
+首页提供挑选模板、导入旧简历和返回本机稿的入口。桌面和手机共用三款公开模板、产品说明和问答。首页及模板详情的标题、正文、规范网址和导航链接随服务端 HTML 返回。模板预览使用虚构示例稿。
+
+SEO 和生成式搜索使用同一份公开内容。首页输出 WebSite、WebApplication 与可见问答的结构化数据，模板详情输出面包屑。通过 `/sitemap.xml` 枚举这四个页面，`/llms.txt` 提供可引用的说明和详情链接。个人稿件、快照、分享口令与内部知识库均在公开目录之外。分享页和分享 API 都发送禁止索引指令，访问权限仍由服务端独立校验。
+
+本地无需域名，回环地址默认禁止索引。正式服务启用 `SITE_URL` 后再验证公网收录。验收覆盖禁用 JavaScript 的访问、手机布局、未知模板 404、规范网址、分享图及私人路由的抓取指令。[前端运行配置](frontend/README.md) · [Google 搜索的 AI 功能](https://developers.google.com/search/docs/appearance/ai-features) · [禁止索引指令](https://developers.google.com/search/docs/crawling-indexing/block-indexing)

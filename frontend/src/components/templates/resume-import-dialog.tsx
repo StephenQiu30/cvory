@@ -22,13 +22,18 @@ import { Spinner } from "@/components/ui/spinner";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
 import { parseImportedResume } from "@/lib/storage/resume-import";
 
-const extensions = [".doc", ".docx", ".txt", ".md", ".pdf"];
+import {
+  resumeImportExtensions,
+  resumeImportMaxMb,
+  resumeImportHint,
+} from "@/lib/storage/import-formats";
 
 function validateFile(file: File) {
-  if (!extensions.some((extension) => file.name.toLowerCase().endsWith(extension)))
+  if (!resumeImportExtensions.some((extension) => file.name.toLowerCase().endsWith(extension)))
     return "请选择 Word、TXT、Markdown 或 PDF 文件。";
   if (!file.size) return "这个文件是空的，请选择有简历正文的文件。";
-  if (file.size > 5 * 1024 * 1024) return "文件超过 5 MB，请缩小文件后再导入。";
+  if (file.size > resumeImportMaxMb * 1024 * 1024)
+    return `文件超过 ${resumeImportMaxMb} MB，请缩小文件后再导入。`;
   return "";
 }
 
@@ -41,7 +46,13 @@ function importError(cause: unknown) {
   return cause instanceof Error ? cause.message : "导入失败，请重新选择文件。";
 }
 
-export function ResumeImportDialog({ disabled }: { disabled: boolean }) {
+export function ResumeImportDialog({
+  disabled,
+  prominent = false,
+}: {
+  disabled: boolean;
+  prominent?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -97,7 +108,12 @@ export function ResumeImportDialog({ disabled }: { disabled: boolean }) {
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" disabled={disabled}>
+        <Button
+          type="button"
+          variant={prominent ? "outline" : "ghost"}
+          size={prominent ? "lg" : "sm"}
+          disabled={disabled}
+        >
           <Upload data-icon="inline-start" />
           导入简历
         </Button>
@@ -115,7 +131,7 @@ export function ResumeImportDialog({ disabled }: { disabled: boolean }) {
             <Input
               type="file"
               id="resume-import-file"
-              accept={extensions.join(",")}
+              accept={resumeImportExtensions.join(",")}
               disabled={busy}
               aria-invalid={!!error}
               aria-describedby={
@@ -127,9 +143,7 @@ export function ResumeImportDialog({ disabled }: { disabled: boolean }) {
                 setError(selected ? validateFile(selected) : "");
               }}
             />
-            <FieldDescription id="resume-import-hint">
-              支持 Word（.doc、.docx）、TXT、Markdown（.md）和可选中文字的 PDF。每个文件最多 5 MB。
-            </FieldDescription>
+            <FieldDescription id="resume-import-hint">{resumeImportHint}</FieldDescription>
             {error && <FieldError id="resume-import-error">{error}</FieldError>}
           </Field>
           <DialogFooter>

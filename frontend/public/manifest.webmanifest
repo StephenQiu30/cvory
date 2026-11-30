@@ -1,7 +1,7 @@
 {
   "name": "简序 · CVory",
   "short_name": "简序",
-  "description": "极简在线简历制作，免费中文纸样与离线 A4 PDF 导出",
+  "description": "免费在线制作中文简历，下载 PDF、Word 和 PNG",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fafafa",

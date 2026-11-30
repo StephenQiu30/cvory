@@ -104,7 +104,7 @@ function SharedResume({ token }: { token: string }) {
             <EmptyContent>
               {result === "missing" ? (
                 <Button asChild variant="secondary" size="sm">
-                  <Link href="/">浏览免费简历模板</Link>
+                  <Link href="/#templates">浏览免费简历模板</Link>
                 </Button>
               ) : (
                 <Button

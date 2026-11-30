@@ -25,7 +25,7 @@ export function SkipToContent() {
 export function BrandLink() {
   return (
     <Button asChild variant="ghost">
-      <Link href="/" aria-label="简序，返回模板库">
+      <Link href="/" aria-label="简序，返回首页">
         <Image src="/brand/cvory-mark.svg" alt="" width={19} height={19} unoptimized />
         简序
       </Link>
@@ -58,7 +58,10 @@ export function BasicLayout({
             {routes.map(({ href, label }) => (
               <li key={href}>
                 <Button asChild variant={currentPage === href ? "secondary" : "ghost"}>
-                  <Link href={href} aria-current={currentPage === href ? "page" : undefined}>
+                  <Link
+                    href={href === "/" ? "/#templates" : href}
+                    aria-current={currentPage === href ? "page" : undefined}
+                  >
                     {label}
                   </Link>
                 </Button>

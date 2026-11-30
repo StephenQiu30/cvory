@@ -166,3 +166,11 @@
     padding-inline: 2rem;
   }
 }
+
+.specimen-board {
+  background-color: #f0f2f4;
+  background-image:
+    linear-gradient(to right, #dee2e6 1px, transparent 1px),
+    linear-gradient(to bottom, #dee2e6 1px, transparent 1px);
+  background-size: 24px 24px;
+}
