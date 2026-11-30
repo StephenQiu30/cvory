@@ -216,6 +216,22 @@ async def test_health_and_openapi(
     assert "/api/resumes/claim" in openapi.json()["paths"]
 
 
+async def test_guest_imports_resume_content_without_an_account(
+    test_env: tuple[AsyncClient, FakeMailProvider, FakePdfRenderer],
+) -> None:
+    client, _, _ = test_env
+    imported = await client.post(
+        "/api/resumes/import",
+        files={"file": ("开发.txt", "林杉\n工作经历".encode(), "text/plain")},
+    )
+    assert imported.status_code == 200
+    assert imported.json() == {"format": "txt", "text": "林杉\n工作经历"}
+    wrong_format = await client.post(
+        "/api/resumes/import", files={"file": ("备份.json", b"{}", "application/json")}
+    )
+    assert wrong_format.status_code == 415
+
+
 async def test_guest_export_filenames_and_complete_png_pagination(
     test_env: tuple[AsyncClient, FakeMailProvider, FakePdfRenderer],
 ) -> None:
@@ -369,7 +385,7 @@ async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
     )
     assert save_stale.status_code == 409
 
-    # 6. Duplicate + JSON export/import.
+    # 6. Duplicate and owner-only JSON export.
     dup = await client.post(f"/api/resumes/{resume_id}/duplicate", headers=alice_headers, json={})
     assert dup.status_code == 201
     assert dup.json()["id"] != resume_id
@@ -385,7 +401,7 @@ async def test_full_resume_lifecycle_auth_optimistic_lock_share_avatar_and_pdf(
         headers=alice_headers,
         json=exported_json.json(),
     )
-    assert imported.status_code == 201
+    assert imported.status_code == 422
 
     # 7. Public read-only share toggle & access.
     share_on = await client.patch(

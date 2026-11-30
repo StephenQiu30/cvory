@@ -154,16 +154,35 @@ export async function claimGuestDraftApiResumesClaimPost(body: API.ClaimResumeRe
   });
 }
 
-/** 导入 JSON 简历备份创建新稿件 Imports a validated current-contract JSON backup as a new resume. POST /api/resumes/import */
-export async function importResumeJsonApiResumesImportPost(body: API.ResumeJsonExportPayload,
+/** 从简历文件提取可编辑正文 Extracts text for a local draft without signing in or storing the file. POST /api/resumes/import */
+export async function importResumeContentApiResumesImportPost(body: API.BodyImportResumeContentApiResumesImportPost,
   options ?: {[key: string]: any}
 ) {
-  return request<API.ResumeDetailResponse>('/api/resumes/import', {
+  const formData = new FormData();
+
+  Object.keys(body).forEach(ele => {
+
+    const item = (body as any)[ele];
+
+    if (item !== undefined && item !== null) {
+
+      if (typeof item === 'object' && !(item instanceof File)) {
+        if (item instanceof Array) {
+          item.forEach((f) => formData.append(ele, f || ''));
+        } else {
+          formData.append(ele, new Blob([JSON.stringify(item)], {type: 'application/json'}));
+        }
+      } else {
+        formData.append(ele, item);
+      }
+
+    }
+  });
+
+  return request<API.ResumeImportResponse>('/api/resumes/import', {
   method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    data: body,
+    data: formData,
+    requestType: 'form',
     ...(options || {}),
   });
 }

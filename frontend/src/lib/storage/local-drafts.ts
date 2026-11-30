@@ -3,7 +3,6 @@ import {
   createEmptyResumeContent,
   getBasicHeader,
   isRichTextOnlySection,
-  resumeJsonBackupSchema,
   stripHtmlToText,
   type LocalResumeDocument,
   type ResumeContent,
@@ -138,12 +137,6 @@ export function exportDraftToJson(doc: LocalResumeDocument): string {
     content: doc.content,
   };
   return JSON.stringify(payload, null, 2);
-}
-
-export function importDraftFromJson(rawJson: string): LocalResumeDocument {
-  const parsed: unknown = JSON.parse(rawJson);
-  const validated = resumeJsonBackupSchema.parse(parsed);
-  return createLocalDraft(validated.template_id, validated.title, validated.content);
 }
 
 /**

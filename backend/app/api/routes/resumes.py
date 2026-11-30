@@ -4,14 +4,16 @@ import secrets
 from datetime import UTC, datetime
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import get_current_user, get_db_session
 from app.core.contract import CVORY_CONTRACT_VERSION, ResumeContent, SupportedTemplateId
 from app.core.security import TokenPayload
+from app.infra.resume_import import MAX_FILE_BYTES, extract_resume_text
 from app.models.entities import Resume, ResumeClaim
 from app.schemas.api_schemas import (
     ClaimResumeRequest,
@@ -20,6 +22,7 @@ from app.schemas.api_schemas import (
     DeleteResumeResponse,
     DuplicateResumeRequest,
     ResumeDetailResponse,
+    ResumeImportResponse,
     ResumeJsonExportPayload,
     ResumeListItem,
     ResumeListResponse,
@@ -283,31 +286,13 @@ async def duplicate_resume(
     return _to_detail(duplicated)
 
 
-@router.post(
-    "/import",
-    response_model=ResumeDetailResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="导入 JSON 简历备份创建新稿件",
-)
-async def import_resume_json(
-    body: ResumeJsonExportPayload,
-    current_user: Annotated[TokenPayload, Depends(get_current_user)],
-    db: Annotated[AsyncSession, Depends(get_db_session)],
-) -> ResumeDetailResponse:
-    """Imports a validated current-contract JSON backup as a new resume."""
-    _assert_contract_version(body.contract_version)
-    resume = Resume(
-        user_id=current_user.user_id,
-        title=body.title.strip(),
-        template_id=body.template_id,
-        contract_version=CVORY_CONTRACT_VERSION,
-        version=1,
-        content=body.content.model_dump(mode="json"),
-    )
-    db.add(resume)
-    await db.commit()
-    await db.refresh(resume)
-    return _to_detail(resume)
+@router.post("/import", response_model=ResumeImportResponse, summary="从简历文件提取可编辑正文")
+async def import_resume_content(
+    file: Annotated[UploadFile, File(description="Word、TXT、Markdown 或 PDF，最大 5 MiB")],
+) -> ResumeImportResponse:
+    """Extracts text for a local draft without signing in or storing the file."""
+    data = await file.read(MAX_FILE_BYTES + 1)
+    return await run_in_threadpool(extract_resume_text, file.filename or "", data)
 
 
 @router.get(

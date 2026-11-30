@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { ResumeImportDialog } from "./resume-import-dialog";
 import { ResumePortrait } from "@/components/preview/resume-portrait";
 import { listResumesApiResumesGet } from "@/api/resumes";
 import { logoutApiAuthLogoutPost } from "@/api/auth";
@@ -27,7 +28,7 @@ import {
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
 import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
-import { Copy, Download, MoreHorizontal, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Copy, Download, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -80,7 +81,6 @@ import {
   exportDraftToJson,
   getLocalDraftsServerSnapshot,
   getLocalDraftsSnapshot,
-  importDraftFromJson,
   subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
 import { getTemplatePreset } from "@/lib/templates/presets";
@@ -111,7 +111,6 @@ export function ResumesManager() {
 function AccountResumes({ session }: { session: AuthSession | null }) {
   const { rememberTrigger, restoreFocus } = useOverlayFocus();
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const localDrafts = useSyncExternalStore(
     subscribeLocalDrafts,
     getLocalDraftsSnapshot,
@@ -210,20 +209,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       URL.revokeObjectURL(url);
     });
 
-  const handleImportJsonFile = (file: File) =>
-    run(async () => {
-      const raw = await file.text();
-      if (owner) assertAccount(owner);
-      try {
-        const imported = importDraftFromJson(raw);
-        router.push(`/resume/${imported.id}`);
-      } catch (error) {
-        if (error instanceof SyntaxError || (error instanceof Error && error.name === "ZodError"))
-          throw new Error("请选择简序 v1 的 JSON 备份文件。");
-        throw error;
-      }
-    });
-
   const handleConfirmDelete = () =>
     run(async () => {
       if (!deleteTarget) return;
@@ -262,34 +247,13 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             >
               {session ? "退出登录" : "登录查看云端简历"}
             </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  void handleImportJsonFile(file);
-                  e.target.value = "";
-                }
-              }}
-            />
             <Button asChild size="sm">
               <Link href="/">
                 <Plus data-icon="inline-start" />
                 新建简历
               </Link>
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload data-icon="inline-start" />
-              导入 JSON
-            </Button>
+            <ResumeImportDialog disabled={busy} />
           </div>
         }
       />
@@ -323,7 +287,9 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
         <Empty>
           <EmptyHeader>
             <EmptyTitle>{owner ? "还没有简历" : "当前设备还没有简历草稿"}</EmptyTitle>
-            <EmptyDescription>先挑选一款免费模板，或导入已有 JSON 备份继续编辑。</EmptyDescription>
+            <EmptyDescription>
+              挑选免费模板开始填写，或导入已有的 Word、TXT、Markdown、PDF 简历。
+            </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild>

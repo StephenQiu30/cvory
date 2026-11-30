@@ -37,7 +37,7 @@ frontend/
 │   │   ├── layout.tsx         # 根布局与字体
 │   │   ├── page.tsx           # `/` 模板页（三款免费极简纸样对比、放大预览、使用模板）
 │   │   ├── resumes/
-│   │   │   └── page.tsx       # `/resumes` 我的简历（本机草稿与账号岗位多稿管理、JSON 导入导出）
+│   │   │   └── page.tsx       # `/resumes` 我的简历（本机草稿与账号稿管理、Word／TXT／Markdown／PDF 正文导入、私人 JSON 导出）
 │   │   ├── resume/
 │   │   │   └── [id]/
 │   │   │       └── page.tsx   # `/resume/:id` 自定义编辑器（左栏模块开关/自定义模块、中栏表单+头像+Tiptap/Markdown、右栏实时预览）
@@ -88,6 +88,7 @@ frontend/
 - 编辑器两端共用一份字段与操作实现。先填写姓名、电话、邮箱，再设置头像和已选个人资料。「求职意向」集中提供当前状态、职位名称和期望工作地。「其他信息」提供学历、网站及按需增减的字段。隐藏保留私稿原值，公开分享响应和导出文件只携带可见内容。桌面从 1280px 起显示章节、填写和纸面三栏，桌面侧栏直接启停模块，手机「管理章节」复用同一份清单。手机顶栏首行提供返回、稿名和下载，次行提供保存状态、同步、分享、排版和更多操作。
 - 管理章节与经历条目复用 `SortableList`。两端支持拖拽、键盘及上移／下移，确认移动后按稳定 ID 更新当前稿的顺序，预览与 Markdown 读取同一份数据。
 - 「我的简历」按账号合并远端摘要与本机缓存。摘要中的头像遵循本稿可见设置。登录及退出后重新核对稿件归属；缺失或无权访问的稿件在编辑入口显示状态和返回操作。
+- 「我的简历」提供「导入简历」。文件发送至简序服务提取正文，成功后新建经典单栏本机稿。稿件菜单另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
 - 编辑器与有效分享页复用 `ResumeExportButton`，使用 shadcn ButtonGroup 和 DropdownMenu。主按钮直接下载 PDF，下拉项依次提供 PDF、可编辑 Word 与 PNG。多页 PNG 作为一个 ZIP 下载。
 - 桌面纸面上方提供字体、字号、行距与主题色四个直接控件。手机通过「排版」打开同一组控件。每项支持跟随模板，用户修改写入本稿的 `content.style_overrides`。富文本和照片使用共享纸面组件，预览、分享与 PDF 读取同一份稿件。照片属于个人稿，图框尺寸、形状与默认侧别由模板预设统一维护。手动对齐和隐藏随稿保留。空稿的照片栏收起，示例照仅用于公开模板纸样。[三款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
 - 评审核对桌面和手机、键盘操作、弹层回焦、字段标签与错误。Figma 在组件页维护母版，页面复用实例。组件更新时以项目预设的 registry 实现为准，同时核对设计稿。A4 文档由 `ResumePaper` 及模板预设统一控制，字号、页边距和主题色随当前稿件，编辑预览、分享和打印共用同一实现。编辑时默认显示到正文末尾，小于 640px 时正文按屏宽换行；「整页预览」恢复 A4 行宽和纸高。
@@ -112,6 +113,7 @@ backend/
 │   │   ├── redis_client.py    # redis.asyncio 客户端封装
 │   │   ├── mail.py            # aiosmtplib 网易 163 邮箱 SMTP 发信
 │   │   ├── storage.py         # boto3 S3 兼容对象存储（阿里云 OSS / MinIO / R2）+ Pillow 头像压缩校验
+│   │   ├── resume_import.py   # 从 Word、TXT、Markdown、PDF 提取正文
 │   │   └── pdf_renderer.py    # Playwright 常驻 Chromium 浏览器池 + 并发信号量限流输出 A4 PDF
 │   ├── models/                # SQLAlchemy 2.0 ORM 模型（User / Resume / ResumeClaim，无 migrations/）
 │   ├── schemas/               # Pydantic v2 请求与响应 Schema（驱动 OpenAPI 3.1）
@@ -120,7 +122,7 @@ backend/
 │   │   └── routes/
 │   │       ├── health.py      # /api/health 与 /api/health/ready（PostgreSQL + Redis 探活）
 │   │       ├── auth.py        # /api/auth/*（OTP 发送/校验、Refresh 轮换、登出拉黑、/me）
-│   │       ├── resumes.py     # /api/resumes/*（多稿 CRUD、版本号乐观锁自动保存、幂等认领、复制、JSON 导入导出、分享开关）
+│   │       ├── resumes.py     # /api/resumes/*（多稿 CRUD、版本号乐观锁自动保存、幂等认领、复制、文件正文导入、私人 JSON 导出、分享开关）
 │   │       ├── share.py       # /api/share/{token}（公开只读分享获取）
 │   │       ├── uploads.py     # /api/uploads/avatar（Pillow 压缩校验 + S3 兼容存储上传）
 │   │       └── export.py      # /api/resumes/{id}/export/{format} 与 /api/export/{format}（pdf、docx、png）

@@ -2,16 +2,15 @@
 
 from contextlib import closing
 from io import BytesIO
-from threading import Lock
 from typing import Literal
 from zipfile import ZipFile
 
 import pypdfium2 as pdfium
 
+from app.infra.pdf_document import open_pdf
+
 _SCALE = 2
 _DPI = _SCALE * 72
-# PDFium forbids concurrent calls, even when the workers open separate documents.
-_PDFIUM_LOCK = Lock()
 
 
 def _page_png(document: pdfium.PdfDocument, index: int) -> bytes:
@@ -26,7 +25,7 @@ def _page_png(document: pdfium.PdfDocument, index: int) -> bytes:
 
 
 def render_png_pages(pdf_bytes: bytes) -> tuple[bytes, Literal["png", "zip"]]:
-    with _PDFIUM_LOCK, pdfium.PdfDocument(pdf_bytes) as document:
+    with open_pdf(pdf_bytes) as document:
         count = len(document)
         if count < 1:
             raise ValueError("导出文件没有可显示的页面")

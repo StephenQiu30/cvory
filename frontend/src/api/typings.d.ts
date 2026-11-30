@@ -77,6 +77,13 @@ declare namespace API {
           }
         
   
+        type BodyImportResumeContentApiResumesImportPost =
+          {
+              /** File Word、TXT、Markdown 或 PDF，最大 5 MiB */
+                'file': string;
+          }
+
+
         type BodyUploadAvatarApiUploadsAvatarPost =
           {
               /** File PNG / JPEG / WebP 头像文件，最大 5MB */
@@ -302,6 +309,15 @@ declare namespace API {
           }
         
   
+        type ResumeImportResponse =
+          {
+              /** Format */
+                'format': "doc" | "docx" | "pdf" | "txt" | "md";
+              /** Text */
+                'text': string;
+          }
+
+
         type ResumeJsonExportPayload =
           {
               /** Contract Version */
@@ -337,6 +353,7 @@ declare namespace API {
               /** Avatar Url */
                 'avatar_url'?: string;
           }
+
 
         type ResumeListResponse =
           {

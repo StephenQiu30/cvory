@@ -137,6 +137,14 @@ class DeleteResumeResponse(BaseModel):
     deleted_at: datetime
 
 
+ResumeImportFormat = Literal["doc", "docx", "pdf", "txt", "md"]
+
+
+class ResumeImportResponse(BaseModel):
+    format: ResumeImportFormat
+    text: str
+
+
 class ResumeJsonExportPayload(BaseModel):
     contract_version: int
     title: str = Field(min_length=1, max_length=120)
