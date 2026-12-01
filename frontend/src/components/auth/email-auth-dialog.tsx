@@ -235,7 +235,7 @@ export function EmailLoginCard({ onAuthenticated }: Pick<EmailAuthDialogProps, "
         <CardTitle role="heading" aria-level={1}>
           {delivery ? "验证邮箱" : "登录简序"}
         </CardTitle>
-        <CardDescription>{delivery ? "输入邮件中的六位数字。" : loginDescription}</CardDescription>
+        {!delivery && <CardDescription>{loginDescription}</CardDescription>}
       </CardHeader>
       <CardContent>
         <VerificationForm
@@ -258,12 +258,14 @@ export function EmailAuthDialog({
   const [delivery, setDelivery] = useState<Delivery | null>(null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="sm:max-w-md">
+      <DialogContent
+        {...(delivery ? { "aria-describedby": undefined } : {})}
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{delivery ? "验证邮箱" : "邮箱验证登录"}</DialogTitle>
-          <DialogDescription>
-            {delivery ? "输入邮件中的六位数字。" : loginDescription}
-          </DialogDescription>
+          {!delivery && <DialogDescription>{loginDescription}</DialogDescription>}
         </DialogHeader>
         {open && (
           <VerificationForm

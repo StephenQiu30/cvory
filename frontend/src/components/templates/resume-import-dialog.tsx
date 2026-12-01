@@ -104,8 +104,10 @@ export function ResumeImportDialog({
     }
   }
 
+  const importDisclosure = "文件上传后提取正文，草稿保存在本机。";
   const form = (
     <form className="grid gap-4" onSubmit={importFile}>
+      {onCancelInline && <FieldDescription>{importDisclosure}</FieldDescription>}
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor="resume-import-file">简历文件</FieldLabel>
         <Input
@@ -158,9 +160,7 @@ export function ResumeImportDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>导入简历</DialogTitle>
-          <DialogDescription>
-            文件会发送到简序服务提取正文，并在此设备创建一份可编辑的草稿。
-          </DialogDescription>
+          <DialogDescription>{importDisclosure}</DialogDescription>
         </DialogHeader>
         {form}
       </DialogContent>

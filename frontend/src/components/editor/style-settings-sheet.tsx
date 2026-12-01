@@ -71,9 +71,7 @@ export function StyleSettingsSheet({
       <SheetContent onCloseAutoFocus={onCloseAutoFocus} side="right" className="overflow-y-auto">
         <SheetHeader>
           <SheetTitle>{detail ? "调整排版" : "模板与排版"}</SheetTitle>
-          <SheetDescription>
-            只影响当前简历。切换模板时保留你主动改过的项，其余跟随新模板默认值。
-          </SheetDescription>
+          <SheetDescription>切换模板会保留本稿的自定义排版。</SheetDescription>
         </SheetHeader>
 
         <FieldGroup className="px-4 pb-4">

@@ -267,6 +267,37 @@ export function visibleAvatarUrl(basics: BasicsSection): string {
   return basics.avatar_alignment === "hidden" ? "" : (basics.avatar_url?.trim() ?? "");
 }
 
+export interface HeaderField {
+  kind:
+    | OptionalBasicField
+    | "phone"
+    | "email"
+    | "job_status"
+    | "target_role"
+    | "expected_city"
+    | "custom";
+  text: string;
+  href?: string;
+}
+
+export const HEADER_FIELD_LABELS = {
+  phone: "电话",
+  email: "邮箱",
+  gender: "性别",
+  age: "年龄",
+  degree: "学历",
+  work_years: "工作年限",
+  github: "GitHub",
+  wechat: "微信号",
+  website: "个人网站",
+  location: "城市",
+  custom: "自定义字段",
+  job_status: "当前状态",
+  target_role: "职位名称",
+  expected_city: "期望工作地",
+  expected_salary: "期望薪资",
+} satisfies Record<HeaderField["kind"], string>;
+
 /** One public header for the editor preview, PDF, read-only share and Markdown. */
 export function getBasicHeader(b: BasicsSection) {
   const enabled = new Set(getVisibleOptionalFields(b));
@@ -275,33 +306,39 @@ export function getBasicHeader(b: BasicsSection) {
   const avatarUrl = visibleAvatarUrl(b);
   const age = value("age");
   const wechat = value("wechat");
-  const contacts = [
-    b.phone.trim(),
-    b.email.trim(),
-    value("gender"),
-    age ? `${age}岁` : "",
-    value("degree"),
-    value("work_years"),
-  ].filter(Boolean);
-  const links: { text: string; href?: string }[] = [
-    profileLink(value("github")),
-    { text: wechat ? `微信：${wechat}` : "" },
-    profileLink(value("website")),
-    { text: value("location") },
+  const contacts: HeaderField[] = [
+    { kind: "phone", text: b.phone.trim() },
+    { kind: "email", text: b.email.trim() },
+    { kind: "gender", text: value("gender") },
+    { kind: "age", text: age && (/岁$/.test(age) ? age : `${age}岁`) },
+    { kind: "degree", text: value("degree") },
+    { kind: "work_years", text: value("work_years") },
+  ];
+  const links: HeaderField[] = [
+    { kind: "github", ...profileLink(value("github")) },
+    { kind: "wechat", text: wechat ? `微信：${wechat}` : "" },
+    { kind: "website", ...profileLink(value("website")) },
+    { kind: "location", text: value("location") },
     ...b.custom_fields
-      .filter((f) => f.visible && f.value.trim())
-      .map((f) => ({ text: `${f.label}：${f.value.trim()}` })),
-  ].filter((part) => part.text);
-  const intention = [
-    b.job_status.trim(),
-    b.target_role.trim(),
-    b.expected_city.trim(),
-    value("expected_salary"),
-  ].filter(Boolean);
-  const hasContent = Boolean(
-    name || avatarUrl || contacts.length || links.length || intention.length
-  );
-  return { name, avatarUrl, contacts, links, intention, hasContent };
+      .filter((field) => field.visible && field.value.trim())
+      .map((field): HeaderField => ({
+        kind: "custom",
+        text: `${field.label}：${field.value.trim()}`,
+      })),
+  ];
+  const intention: HeaderField[] = [
+    { kind: "job_status", text: b.job_status.trim() },
+    { kind: "target_role", text: b.target_role.trim() },
+    { kind: "expected_city", text: b.expected_city.trim() },
+    { kind: "expected_salary", text: value("expected_salary") },
+  ];
+  const rows = [contacts, links, intention].map((row) => row.filter((field) => field.text));
+  return {
+    name,
+    avatarUrl,
+    rows,
+    hasContent: Boolean(name || avatarUrl || rows.some((row) => row.length)),
+  };
 }
 
 export function hasPrintableItemContent(item: ResumeSectionItem): boolean {

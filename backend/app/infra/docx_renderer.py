@@ -33,8 +33,18 @@ def _word_element(tag: str, **attributes: str):
     return element
 
 
-def _write_run(paragraph: Paragraph, data: dict[str, Any]) -> None:
-    run = paragraph.add_run(_INVALID_XML.sub("", data["text"]))
+def _write_run(paragraph: Paragraph, data: dict[str, Any], icons: dict[str, bytes]) -> None:
+    text = _INVALID_XML.sub("", data["text"])
+    run = paragraph.add_run()
+    if icon := icons.get(data.get("icon", "")):
+        if text.startswith("  "):
+            run.add_text("  ")
+            text = text[2:]
+        picture = run.add_picture(BytesIO(icon), width=_px(data["size"]), height=_px(data["size"]))
+        if label := data.get("iconLabel"):
+            picture._inline.docPr.set("descr", label)
+        run.add_text(" ")
+    run.add_text(text)
     font = run.font
     font.name = data["font"]
     props = run._r.get_or_add_rPr()
@@ -111,7 +121,9 @@ def _portrait_header(
     return cells[1 - index]
 
 
-def _build_docx(snapshot: dict[str, Any], title: str, photo: bytes | None) -> bytes:
+def _build_docx(
+    snapshot: dict[str, Any], title: str, photo: bytes | None, icons: dict[str, bytes]
+) -> bytes:
     document = Document()
     document.core_properties.title = _INVALID_XML.sub("", title)[:255]
     document.core_properties.language = "zh-CN"
@@ -179,7 +191,7 @@ def _build_docx(snapshot: dict[str, Any], title: str, photo: bytes | None) -> by
             leader = WD_TAB_LEADER.LINES if block["leader"] else WD_TAB_LEADER.SPACES
             layout.tab_stops.add_tab_stop(Emu(width), WD_TAB_ALIGNMENT.RIGHT, leader)
         for data in block["runs"]:
-            _write_run(paragraph, data)
+            _write_run(paragraph, data, icons)
         if block["leader"]:
             rule = paragraph.add_run("\t")
             rule.font.color.rgb = RGBColor.from_string(block["leader"])
@@ -189,9 +201,16 @@ def _build_docx(snapshot: dict[str, Any], title: str, photo: bytes | None) -> by
 
 
 async def render_paper_docx(paper: Locator, title: str) -> bytes:
-    """Use the prepared print projection and embed only its already-loaded, cropped portrait."""
+    """Keep text editable and embed the visible portrait and field icons from the print page."""
     snapshot = await paper.evaluate(_READ_PAPER)
     photo = None
     if snapshot["portrait"]:
         photo = await paper.locator("img[data-resume-portrait]").screenshot(type="png")
-    return await asyncio.to_thread(_build_docx, snapshot, title, photo)
+    icons: dict[str, bytes] = {}
+    for block in snapshot["blocks"]:
+        for run in block["runs"]:
+            kind = run.get("icon")
+            if kind and kind not in icons:
+                svg = paper.locator(f'article header [data-resume-field="{kind}"] > svg').first
+                icons[kind] = await svg.screenshot(type="png")
+    return await asyncio.to_thread(_build_docx, snapshot, title, photo, icons)

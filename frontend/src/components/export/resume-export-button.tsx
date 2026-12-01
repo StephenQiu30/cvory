@@ -22,19 +22,16 @@ const formats = [
   {
     extension: "pdf",
     name: "PDF 文档",
-    description: "A4 固定版式",
     download: exportSnapshotPdfApiExportPdfPost,
   },
   {
     extension: "docx",
     name: "Word 文档",
-    description: "可编辑的 .docx 文件",
     download: exportSnapshotDocxApiExportDocxPost,
   },
   {
     extension: "png",
     name: "PNG 图片",
-    description: "多页打包为 ZIP",
     download: exportSnapshotPngApiExportPngPost,
   },
 ] as const;
@@ -115,7 +112,7 @@ export function ResumeExportButton({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          size={compact ? "icon-xs" : size === "sm" ? "icon-sm" : "icon"}
+          size={!compact && size === "sm" ? "icon-sm" : "icon"}
           variant={compact ? "ghost" : "default"}
           disabled={busy}
           aria-label={compact ? "下载简历" : "选择导出格式"}
@@ -132,10 +129,10 @@ export function ResumeExportButton({
               textValue={format.name}
               onSelect={() => void download(format)}
             >
-              <span className="flex flex-col">
-                <span>{format.name}</span>
-                <span className="text-muted-foreground text-xs">{format.description}</span>
-              </span>
+              {format.name}
+              {format.extension === "png" && (
+                <span className="text-muted-foreground ms-auto text-xs">多页为 ZIP</span>
+              )}
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>

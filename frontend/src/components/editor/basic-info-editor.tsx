@@ -26,6 +26,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   getVisibleOptionalFields,
+  HEADER_FIELD_LABELS,
   OPTIONAL_BASIC_FIELDS,
   type AvatarAlignment,
   type BasicsSection,
@@ -39,22 +40,21 @@ import { SectionDisclosure } from "./section-disclosure";
 const grid = "grid grid-cols-1 items-end gap-x-3 gap-y-4 sm:grid-cols-3";
 
 interface OptionalFieldSpec {
-  label: string;
   group: "profile" | "other";
   type?: "url";
   options?: readonly string[];
   maxLength: number;
 }
 const fields: Record<OptionalBasicField, OptionalFieldSpec> = {
-  gender: { label: "性别", group: "profile", options: ["男", "女"], maxLength: 20 },
-  age: { label: "年龄", group: "profile", maxLength: 20 },
-  github: { label: "GitHub", group: "profile", type: "url", maxLength: 200 },
-  wechat: { label: "微信号", group: "profile", maxLength: 80 },
-  degree: { label: "学历", group: "other", maxLength: 40 },
-  website: { label: "个人网站", group: "other", type: "url", maxLength: 200 },
-  location: { label: "城市", group: "other", maxLength: 80 },
-  expected_salary: { label: "期望薪资", group: "other", maxLength: 60 },
-  work_years: { label: "工作年限", group: "other", maxLength: 40 },
+  gender: { group: "profile", options: ["男", "女"], maxLength: 20 },
+  age: { group: "profile", maxLength: 20 },
+  github: { group: "profile", type: "url", maxLength: 200 },
+  wechat: { group: "profile", maxLength: 80 },
+  degree: { group: "other", maxLength: 40 },
+  website: { group: "other", type: "url", maxLength: 200 },
+  location: { group: "other", maxLength: 80 },
+  expected_salary: { group: "other", maxLength: 60 },
+  work_years: { group: "other", maxLength: 40 },
 };
 const jobStatuses = [
   "在职",
@@ -223,16 +223,16 @@ export function BasicInfoEditor({
     return (
       <Field key={key} className="min-w-0">
         <div className="flex items-center justify-between gap-1">
-          <FieldLabel htmlFor={id}>{spec.label}</FieldLabel>
+          <FieldLabel htmlFor={id}>{HEADER_FIELD_LABELS[key]}</FieldLabel>
           <HideField
-            label={spec.label}
+            label={HEADER_FIELD_LABELS[key]}
             onClick={() => {
               onUpdate({ visible_optional_fields: visibleKeys.filter((item) => item !== key) });
               const neighbour = visibleKeys.find(
                 (item) => item !== key && fields[item].group === spec.group
               );
               focusAfterHide(
-                spec.label,
+                HEADER_FIELD_LABELS[key],
                 neighbour ? optionalFieldId(neighbour) : "basics-job-status"
               );
             }}
@@ -241,7 +241,7 @@ export function BasicInfoEditor({
         {spec.options ? (
           <ChoiceField
             id={id}
-            label={spec.label}
+            label={HEADER_FIELD_LABELS[key]}
             options={spec.options}
             value={basics[key]}
             onChange={change}
@@ -284,24 +284,22 @@ export function BasicInfoEditor({
               id="basics-name"
               label="姓名"
               autoComplete="name"
-              placeholder="你的姓名"
               maxLength={80}
               value={basics.full_name}
               onChange={(e) => onUpdate({ full_name: e.target.value })}
             />
             <LabeledInput
               id="basics-phone"
-              label="电话"
+              label={HEADER_FIELD_LABELS.phone}
               type="tel"
               autoComplete="tel"
-              placeholder="输入电话号码"
               maxLength={40}
               value={basics.phone}
               onChange={(e) => onUpdate({ phone: e.target.value })}
             />
             <LabeledInput
               id="basics-email"
-              label="邮箱"
+              label={HEADER_FIELD_LABELS.email}
               type="email"
               autoComplete="email"
               placeholder="name@example.com"
@@ -382,10 +380,12 @@ export function BasicInfoEditor({
             <h3 className="font-semibold">求职意向</h3>
             <FieldGroup className={grid}>
               <Field>
-                <FieldLabel htmlFor="basics-job-status">当前状态</FieldLabel>
+                <FieldLabel htmlFor="basics-job-status">
+                  {HEADER_FIELD_LABELS.job_status}
+                </FieldLabel>
                 <ChoiceField
                   id="basics-job-status"
-                  label="当前状态"
+                  label={HEADER_FIELD_LABELS.job_status}
                   value={basics.job_status}
                   options={jobStatuses}
                   onChange={(value) => onUpdate({ job_status: value })}
@@ -393,14 +393,14 @@ export function BasicInfoEditor({
               </Field>
               <LabeledInput
                 id="basics-role"
-                label="职位名称"
+                label={HEADER_FIELD_LABELS.target_role}
                 maxLength={80}
                 value={basics.target_role}
                 onChange={(e) => onUpdate({ target_role: e.target.value })}
               />
               <LabeledInput
                 id="basics-expected-city"
-                label="期望工作地"
+                label={HEADER_FIELD_LABELS.expected_city}
                 maxLength={60}
                 value={basics.expected_city}
                 onChange={(e) => onUpdate({ expected_city: e.target.value })}
@@ -439,7 +439,7 @@ export function BasicInfoEditor({
                       );
                     }}
                   >
-                    添加{fields[key].label}
+                    添加{HEADER_FIELD_LABELS[key]}
                   </Button>
                 ))}
               <DropdownMenu>
@@ -468,7 +468,7 @@ export function BasicInfoEditor({
                           restoreField(key);
                         }}
                       >
-                        {fields[key].label}
+                        {HEADER_FIELD_LABELS[key]}
                       </DropdownMenuItem>
                     ))}
                     {hiddenCustom.map((field) => (

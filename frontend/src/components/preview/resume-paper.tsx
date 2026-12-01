@@ -1,18 +1,56 @@
 "use client";
 
+import {
+  BadgeCheck,
+  BriefcaseBusiness,
+  CalendarDays,
+  Wallet,
+  GitFork,
+  Globe,
+  GraduationCap,
+  History,
+  Mail,
+  MapPin,
+  MapPinned,
+  MessageCircle,
+  Phone,
+  Tag,
+  VenusAndMars,
+  type LucideIcon,
+} from "lucide-react";
 import { ResumeRichText } from "./resume-rich-text";
 import { ResumePortrait } from "./resume-portrait";
 import type { CSSProperties } from "react";
 import {
   getBasicHeader,
+  HEADER_FIELD_LABELS,
   hasPrintableItemContent,
   isRichTextOnlySection,
   stripHtmlToText,
+  type HeaderField,
   type ResumeContent,
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 import { getTemplatePreset, resolveEffectiveStyle } from "@/lib/templates/presets";
 import { cn } from "@/lib/utils";
+
+const fieldIcons = {
+  phone: Phone,
+  email: Mail,
+  gender: VenusAndMars,
+  age: CalendarDays,
+  degree: GraduationCap,
+  work_years: History,
+  github: GitFork,
+  wechat: MessageCircle,
+  website: Globe,
+  location: MapPin,
+  custom: Tag,
+  job_status: BadgeCheck,
+  target_role: BriefcaseBusiness,
+  expected_city: MapPinned,
+  expected_salary: Wallet,
+} satisfies Record<HeaderField["kind"], LucideIcon>;
 
 const sansFontFamily =
   '"Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif';
@@ -127,39 +165,53 @@ export function ResumePaper({
                 {header.name}
               </h2>
             )}
-            {header.contacts.length > 0 ? (
-              <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.9em] text-neutral-700">
-                {header.contacts.map((part, idx) => (
-                  <span key={`p-${idx}`}>{part}</span>
-                ))}
-              </p>
-            ) : null}
-            {header.links.length > 0 ? (
-              <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.88em] text-neutral-600">
-                {header.links.map((part, idx) =>
-                  linkProfiles && part.href ? (
-                    <a
-                      key={idx}
-                      href={part.href}
-                      className="break-all underline underline-offset-2"
-                    >
-                      {part.text}
-                    </a>
-                  ) : (
-                    <span key={idx} className="break-all">
-                      {part.text}
-                    </span>
-                  )
-                )}
-              </p>
-            ) : null}
-            {header.intention.length > 0 ? (
-              <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.88em] text-neutral-600">
-                {header.intention.map((part, idx) => (
-                  <span key={`i-${idx}`}>{part}</span>
-                ))}
-              </p>
-            ) : null}
+            {header.rows.map(
+              (row, index) =>
+                row.length > 0 && (
+                  <p
+                    key={index}
+                    className={cn(
+                      "flex flex-wrap gap-x-3 gap-y-0.5",
+                      index === 0
+                        ? "text-[0.9em] text-neutral-700"
+                        : "text-[0.88em] text-neutral-600"
+                    )}
+                  >
+                    {row.map(({ kind, text, href }, fieldIndex) => {
+                      const Icon = fieldIcons[kind];
+                      return (
+                        <span
+                          data-resume-field={kind}
+                          title={HEADER_FIELD_LABELS[kind]}
+                          key={fieldIndex}
+                          className="inline-flex max-w-full min-w-0 items-baseline gap-[0.3em]"
+                        >
+                          <Icon
+                            role="img"
+                            aria-label={
+                              kind === "custom" || kind === "wechat"
+                                ? undefined
+                                : HEADER_FIELD_LABELS[kind]
+                            }
+                            aria-hidden={kind === "custom" || kind === "wechat" || undefined}
+                            className="relative top-[0.12em] size-[1em] shrink-0"
+                          />
+                          {linkProfiles && href ? (
+                            <a
+                              href={href}
+                              className="min-w-0 break-all underline underline-offset-2"
+                            >
+                              {text}
+                            </a>
+                          ) : (
+                            <span className="min-w-0">{text}</span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </p>
+                )
+            )}
           </div>
 
           {header.avatarUrl ? <ResumePortrait src={header.avatarUrl} layout={portrait} /> : null}

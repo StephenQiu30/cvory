@@ -85,6 +85,8 @@ frontend/
 产品界面采用 `frontend/components.json` 中的 **shadcn/ui Radix Nova、Neutral、Lucide**。浅色与深色主题由 `src/app/globals.css` 的预设语义变量提供。Vercel 首页用于参考信息层级、网格、留白和响应式布局。[shadcn/ui 主题](https://ui.shadcn.com/docs/theming) · [Vercel 界面指南](https://vercel.com/design/guidelines)
 
 - 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循预设。业务页面通过官方 `variant`、`size` 和状态属性选择外观，`className` 用于位置、列宽、排列、滚动及响应式布局。
+- 界面文案以字段名、动作和结果为主。格式限制在文件选择处说明一次，保留分享范围、覆盖和删除的后果以及可执行的错误提示。
+- 纸面联系方式与求职字段使用对应的 Lucide 图标，保留字段值及有效链接。隐藏或空字段连同图标一起省略。
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
 - 浏览页共用 `BasicLayout` 和 `PageHeader`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。模板库与工作台共用 `TemplateGallery`，用官方 `ItemGroup`、`Item`、`ItemHeader`、`ItemContent` 和 `ItemActions` 组合纸样、说明与操作。独立详情 `/templates/[id]` 返回来源页面的原卡。屏幕纸样用 `PaperPreview` 等比缩放 `ResumePaper`。
 - 「已创建的简历」共用一套 `ResumeCard`，组合原生 Card、Item 与 Button。封面使用本稿的 `PaperPreview`，按模板呈现可见照片、正文与个人排版。封面与标题分别链接到编辑器。标题下方显示模板、保存状态与更新时间，底部提供有可访问名称的操作图标。桌面左栏按最近编辑时间纵向排卡，右侧约占三分之二，提供并排纸样及导入页签。手机先展示稿件，可用「新建简历」定位选款区。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)

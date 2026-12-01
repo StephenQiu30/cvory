@@ -5,7 +5,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field";
@@ -79,6 +78,7 @@ export function ExperienceDialog({
       }}
     >
       <DialogContent
+        aria-describedby={undefined}
         className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
         onCloseAutoFocus={onCloseAutoFocus}
         onOpenAutoFocus={(event) => {
@@ -93,7 +93,6 @@ export function ExperienceDialog({
             {editing ? "编辑" : "添加"}
             {section.title}
           </DialogTitle>
-          <DialogDescription>填写经历后保存到当前简历。</DialogDescription>
         </DialogHeader>
         <FieldGroup>
           <LabeledInput

@@ -146,8 +146,8 @@ export function resumeToMarkdown(doc: LocalResumeDocument): string {
   const lines: string[] = [];
   const header = getBasicHeader(doc.content.basics);
   lines.push(`# ${header.name}`);
-  for (const row of [header.contacts, header.links.map((link) => link.text), header.intention]) {
-    if (row.length) lines.push(row.join(" | "));
+  for (const row of header.rows) {
+    if (row.length) lines.push(row.map((field) => field.text).join(" | "));
   }
   lines.push("");
 

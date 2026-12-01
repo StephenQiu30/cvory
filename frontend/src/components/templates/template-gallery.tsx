@@ -69,9 +69,6 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
       >
         {inWorkspace ? "从模板新建" : "免费简历模板"}
       </h2>
-      {!inWorkspace && (
-        <ItemDescription className="mt-2">用同一份示例简历，比较三种版式。</ItemDescription>
-      )}
       <ItemGroup
         aria-labelledby="template-heading"
         className={cn(

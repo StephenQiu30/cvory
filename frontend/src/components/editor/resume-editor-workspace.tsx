@@ -50,7 +50,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import {
@@ -179,7 +179,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
       setCloudSyncState("conflict");
       if (error instanceof VersionConflictError) {
         setConflictState({ currentVersion: error.currentVersion, updatedAt: error.updatedAt });
-        setNotice("检测到云端版本更新，请选择如何处理冲突。");
+        setNotice("云端已有新版本。");
       } else setNotice("本机已保存，云端同步失败。可点击同步云端重试。");
     }
   }, [docId, setCloudSyncState, setConflictState, setNotice]);
@@ -272,9 +272,9 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
       });
       setConflictState(null);
       setCloudSyncState("synced");
-      setNotice("已拉取云端最新版本到本地。");
+      setNotice("已使用云端版本。");
     } catch {
-      setNotice("拉取云端最新版失败，请检查网络后重试。");
+      setNotice("获取云端版本失败，请检查网络后重试。");
     } finally {
       setIsResolvingConflict(false);
     }
@@ -538,7 +538,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
     try {
       await ensureRemoteDraft();
       setCloudSyncState("synced");
-      setNotice("已开启云端保存，后续编辑将自动防抖同步。");
+      setNotice("已开启自动同步。");
     } catch (error) {
       setCloudSyncState("conflict");
       setNotice(
@@ -972,10 +972,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
                 <div className="mx-auto max-w-[210mm]">
                   <Empty>
                     <EmptyHeader>
-                      <EmptyTitle>还没有可预览的内容</EmptyTitle>
-                      <EmptyDescription>
-                        填写姓名或添加一段经历后，预览会自动更新。
-                      </EmptyDescription>
+                      <EmptyTitle>暂无预览</EmptyTitle>
                     </EmptyHeader>
                     <Button
                       variant="outline"
@@ -1088,6 +1085,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
 
       <Dialog open={addModuleDialogOpen} onOpenChange={setAddModuleDialogOpen}>
         <DialogContent
+          aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
             const id = locationAfterNaming.current;
             locationAfterNaming.current = null;
@@ -1102,7 +1100,6 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
         >
           <DialogHeader>
             <DialogTitle>添加自定义模块</DialogTitle>
-            <DialogDescription>可新增开源贡献、发表论文或志愿者经历等模块。</DialogDescription>
           </DialogHeader>
           <LabeledInput
             label="模块名称"
@@ -1111,7 +1108,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.nativeEvent.isComposing) handleAddCustomSection();
             }}
-            placeholder="输入模块名称"
+            placeholder="例如，开源贡献"
           />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setAddModuleDialogOpen(false)}>
@@ -1122,7 +1119,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
               disabled={!newModuleTitle.trim()}
               onClick={handleAddCustomSection}
             >
-              确认添加
+              添加
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1174,10 +1171,9 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
       >
         <DialogContent onCloseAutoFocus={restoreFocus}>
           <DialogHeader>
-            <DialogTitle>检测到云端版本冲突（409）</DialogTitle>
+            <DialogTitle>版本冲突</DialogTitle>
             <DialogDescription>
-              该简历已在另一台设备更新（云端版本 v{conflictState?.currentVersion ?? "-"}）。
-              为避免静默覆盖，请选择如何处理当前本地修改：
+              另一台设备已更新此稿。使用云端版本会替换本机修改。
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col gap-2 sm:flex-row">
@@ -1187,7 +1183,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
               disabled={isResolvingConflict}
               onClick={handleSaveConflictAsNewCopy}
             >
-              另存为新副本
+              另存副本
             </Button>
             <Button
               type="button"
@@ -1195,7 +1191,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
               disabled={isResolvingConflict}
               onClick={() => void handlePullLatestFromCloud()}
             >
-              拉取云端最新版
+              使用云端版本
             </Button>
             <Button
               type="button"

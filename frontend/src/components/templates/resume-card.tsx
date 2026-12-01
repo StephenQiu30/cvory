@@ -65,8 +65,9 @@ export function ResumeCard({
   const printable = !!content && hasVisibleResumeContent(content);
   const template = getTemplatePreset(draft.template_id);
   const status = draft.pending_sync ? "待同步" : remoteId ? "已同步" : "本机草稿";
-  const updated = new Date(draft.updated_at).toLocaleString("zh-CN", {
-    year: "numeric",
+  const modified = new Date(draft.updated_at);
+  const updated = modified.toLocaleString("zh-CN", {
+    year: modified.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -93,13 +94,13 @@ export function ResumeCard({
     return true;
   }
   return (
-    <Card ref={card} role="listitem" size="sm">
-      <CardContent className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] items-stretch gap-3">
+    <Card ref={card} role="listitem" size="sm" className="@container">
+      <CardContent className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] items-start gap-x-3 gap-y-2">
         <Link
           href={href}
           tabIndex={-1}
           aria-label={`打开${title}的封面`}
-          className="bg-muted block aspect-[210/297] overflow-hidden rounded-sm"
+          className="bg-muted block aspect-[210/297] w-full min-w-0 overflow-hidden rounded-sm @min-[27rem]:row-span-2"
         >
           {content && printable ? (
             <div inert aria-hidden="true">
@@ -114,7 +115,7 @@ export function ResumeCard({
             </ItemMedia>
           )}
         </Link>
-        <ItemContent className="min-w-0 justify-between gap-3">
+        <ItemContent className="min-w-0 justify-between gap-3 self-stretch">
           <ItemContent>
             <CardTitle role="heading" aria-level={3} id={titleId}>
               <Link className="line-clamp-2 [overflow-wrap:anywhere]" title={title} href={href}>
@@ -126,7 +127,7 @@ export function ResumeCard({
             </CardDescription>
           </ItemContent>
           <CardDescription>
-            上次更新{" "}
+            更新于{" "}
             <time dateTime={draft.updated_at} className="tabular-nums">
               {updated}
             </time>
@@ -136,77 +137,81 @@ export function ResumeCard({
               重试封面
             </Button>
           )}
-          <ItemActions className="flex-wrap gap-0" role="group" aria-label={`${title}的操作`}>
-            <Button asChild variant="ghost" size="icon-xs" title="只读分享">
-              <Link href={`${href}?panel=share`} aria-label="只读分享">
-                <Share2 />
-              </Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="复制为新岗位稿"
-              title="复制为新岗位稿"
-              disabled={busy}
-              onClick={onDuplicate}
-            >
-              <Copy />
-            </Button>
-            {content ? (
-              <ResumeExportButton
-                compact
-                snapshot={{
-                  title,
-                  template_id: draft.template_id,
-                  contract_version: CVORY_CONTRACT_VERSION,
-                  content: content as unknown as API.ResumeContent,
-                }}
-                beforeExport={validateExport}
-                onError={onError}
-              />
-            ) : (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                disabled
-                aria-label="下载简历"
-                title="请等待简历内容载入"
-              >
-                <Download />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="重命名"
-              title="重命名"
-              disabled={busy}
-              onClick={onRename}
-            >
-              <Pencil />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="删除草稿"
-              title="删除草稿"
-              disabled={busy}
-              onClick={onDelete}
-            >
-              <Trash2 />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="导出 JSON 备份"
-              title="导出私人 JSON 备份"
-              disabled={busy}
-              onClick={onBackup}
-            >
-              <Archive />
-            </Button>
-          </ItemActions>
         </ItemContent>
+        <ItemActions
+          className="col-span-2 flex-wrap justify-end gap-1 @min-[27rem]:col-span-1 @min-[27rem]:justify-start"
+          role="group"
+          aria-label={`${title}的操作`}
+        >
+          <Button asChild variant="ghost" size="icon" title="只读分享">
+            <Link href={`${href}?panel=share`} aria-label="只读分享">
+              <Share2 />
+            </Link>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="复制为新岗位稿"
+            title="复制为新岗位稿"
+            disabled={busy}
+            onClick={onDuplicate}
+          >
+            <Copy />
+          </Button>
+          {content ? (
+            <ResumeExportButton
+              compact
+              snapshot={{
+                title,
+                template_id: draft.template_id,
+                contract_version: CVORY_CONTRACT_VERSION,
+                content: content as unknown as API.ResumeContent,
+              }}
+              beforeExport={validateExport}
+              onError={onError}
+            />
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled
+              aria-label="下载简历"
+              title="请等待简历内容载入"
+            >
+              <Download />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="重命名"
+            title="重命名"
+            disabled={busy}
+            onClick={onRename}
+          >
+            <Pencil />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="导出 JSON 备份"
+            title="导出私人 JSON 备份"
+            disabled={busy}
+            onClick={onBackup}
+          >
+            <Archive />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="删除草稿"
+            title="删除草稿"
+            disabled={busy}
+            onClick={onDelete}
+          >
+            <Trash2 />
+          </Button>
+        </ItemActions>
       </CardContent>
     </Card>
   );

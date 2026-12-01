@@ -4,15 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ResumeImportDialog } from "./resume-import-dialog";
 import { TemplateGallery } from "./template-gallery";
 import { ResumeCard } from "./resume-card";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardAction,
-  CardContent,
-  CardDescription,
-} from "@/components/ui/card";
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
+import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ItemGroup } from "@/components/ui/item";
 import { Badge } from "@/components/ui/badge";
@@ -230,7 +223,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               <Empty>
                 <EmptyHeader>
                   <EmptyTitle>还没有简历</EmptyTitle>
-                  <EmptyDescription>选用模板或导入已有简历。</EmptyDescription>
                 </EmptyHeader>
               </Empty>
             )}
@@ -270,9 +262,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 <TemplateGallery source="resumes" />
               </TabsContent>
               <TabsContent value="import" className="mt-5 lg:min-h-0 lg:overflow-y-auto">
-                <CardDescription className="mb-4">
-                  从 Word、TXT、Markdown 或 PDF 提取正文，创建一份可编辑的本机稿。
-                </CardDescription>
                 <ResumeImportDialog
                   disabled={busy}
                   onCancelInline={() => setCreateTab("templates")}
@@ -292,12 +281,16 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           }
         }}
       >
-        <DialogContent onCloseAutoFocus={restoreFocus} className="sm:max-w-md">
+        <DialogContent
+          aria-describedby={undefined}
+          onCloseAutoFocus={restoreFocus}
+          className="sm:max-w-md"
+        >
           <DialogHeader>
             <DialogTitle>重命名简历</DialogTitle>
           </DialogHeader>
           <Field>
-            <FieldLabel htmlFor="resume-rename-input">按投递岗位命名，方便切换多份简历</FieldLabel>
+            <FieldLabel htmlFor="resume-rename-input">简历名称</FieldLabel>
             <Input
               id="resume-rename-input"
               maxLength={120}
@@ -308,7 +301,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                   handleRenameSubmit();
                 }
               }}
-              placeholder="例如：AI 应用开发工程师 · 上海"
+              placeholder="例如，软件工程师"
             />
           </Field>
           {actionError && (

@@ -75,9 +75,7 @@ export function ShareDialog({
       >
         <DialogHeader>
           <DialogTitle>在线只读分享</DialogTitle>
-          <DialogDescription>
-            开启后，任何拥有链接的人均可查看和下载这份简历。关闭分享后链接立即失效。
-          </DialogDescription>
+          <DialogDescription>持链接者可查看和下载简历。关闭后链接立即失效。</DialogDescription>
         </DialogHeader>
         {signedIn ? (
           <>

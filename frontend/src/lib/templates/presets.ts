@@ -35,7 +35,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
     id: "classic-single",
     name: "经典单栏",
     portrait: { side: "right", width: 80, height: 96, shape: "rectangle" },
-    tagline: "左对齐姓名，靠字重区分章节，标准留白",
+    tagline: "标准留白，字重分明",
     scenario: "通用履历 · 清晰耐看",
     defaults: {
       font_family: "sans",
@@ -49,7 +49,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
     id: "compact-single",
     name: "紧凑单栏",
     portrait: { side: "left", width: 60, height: 72, shape: "rectangle" },
-    tagline: "日期靠右，短分隔线，收紧条目间距",
+    tagline: "紧凑排版，日期靠右",
     scenario: "工作或项目条目较多",
     defaults: {
       font_family: "sans",
@@ -63,7 +63,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
     id: "chinese-letter",
     name: "中文书简",
     portrait: { side: "right", width: 72, height: 72, shape: "circle" },
-    tagline: "黑体标题、宋体正文，宽松留白",
+    tagline: "宋体正文，宽松留白",
     scenario: "重视连续中文阅读体验",
     defaults: {
       font_family: "serif",

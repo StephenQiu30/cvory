@@ -71,7 +71,7 @@ export default async function HomePage() {
             求职简历
           </h1>
           <p className="text-muted-foreground mt-5 max-w-[27em] text-base leading-7 md:text-lg md:leading-8">
-            从极简模板开始，或导入已有的简历。边写边预览，免费下载 PDF、Word 和 PNG。
+            实时预览，免费下载 PDF、Word 或 PNG。
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-2">
             <Button asChild size="lg">

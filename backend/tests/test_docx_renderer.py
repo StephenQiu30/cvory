@@ -23,7 +23,10 @@ async def test_editable_word_uses_rendered_paper(visible_portrait: bool) -> None
     html = f"""
     <main data-print-paper><article style="width:650px;padding:24px;font:16px/1.5 serif">
       <header style="display:flex;flex-direction:row-reverse;gap:12px">
-        <div><h2>林安</h2><p>上海</p></div>{portrait}
+        <div style="flex:1"><h2>林安</h2><p>上海</p><p><span data-resume-field="website">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+            <circle cx="8" cy="8" r="6" fill="blue"/></svg>
+          <a href="https://example.org">example.org</a></span></p></div>{portrait}
       </header>
       <section><div style="border-bottom:1px solid #123456">
         <h3 style="color:#123456">工作经历</h3>
@@ -81,7 +84,10 @@ async def test_editable_word_uses_rendered_paper(visible_portrait: bool) -> None
     assert list_start("交付体验")[1] == 4
     assert list_start("重新编号")[1] == 1
     assert list_start("项目链接")[0] != list_start("交付体验")[0]
-    assert len(document.inline_shapes) == int(visible_portrait)
+    assert len(document.element.xpath(".//w:drawing")) == 1 + int(visible_portrait)
+    assert document.element.xpath(
+        ".//w:hyperlink[.//w:t[contains(.,'example.org')]]//w:drawing"
+    )
     if visible_portrait:
         table = document.tables[0]
         table_width = table._tbl.tblPr.xpath("w:tblW")[0]

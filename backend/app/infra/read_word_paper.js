@@ -167,11 +167,14 @@
       text = "  " + text;
     }
     lastInlineParent = span;
+    const field = element.closest("header [data-resume-field]");
     const background = ancestors
       .map((el) => hex(css(el).backgroundColor))
       .find(Boolean);
     block.runs.push({
       text,
+      icon: field?.dataset.resumeField,
+      iconLabel: field?.getAttribute("title"),
       font: fontName(style),
       size: parseFloat(style.fontSize),
       color: hex(style.color),
