@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Image as ImageIcon } from "lucide-react";
+import { ImageOff, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PortraitLayout } from "@/lib/templates/presets";
 
@@ -20,6 +20,7 @@ export function ResumePortrait({ src, layout, variant = "paper" }: PortraitProps
   const shape = cn("shrink-0", circle ? "rounded-full" : "rounded");
   if (!src || src === failedSrc) {
     if (variant !== "field") return null;
+    const Icon = src ? ImageOff : UserRound;
     return (
       <span
         role={src ? "img" : undefined}
@@ -29,7 +30,7 @@ export function ResumePortrait({ src, layout, variant = "paper" }: PortraitProps
         className={cn(shape, "bg-muted text-muted-foreground grid place-items-center border")}
         style={{ width, height }}
       >
-        <ImageIcon className="size-5" />
+        <Icon aria-hidden="true" className="size-5" />
       </span>
     );
   }

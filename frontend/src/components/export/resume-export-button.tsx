@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Download, FileImage, FileText, FileType2 } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   exportSnapshotDocxApiExportDocxPost,
   exportSnapshotPdfApiExportPdfPost,
@@ -16,7 +16,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
 import { getExportErrorMessage } from "@/lib/request";
 
 const formats = [
@@ -24,21 +23,18 @@ const formats = [
     extension: "pdf",
     name: "PDF 文档",
     description: "A4 固定版式",
-    icon: FileText,
     download: exportSnapshotPdfApiExportPdfPost,
   },
   {
     extension: "docx",
     name: "Word 文档",
     description: "可编辑的 .docx 文件",
-    icon: FileType2,
     download: exportSnapshotDocxApiExportDocxPost,
   },
   {
     extension: "png",
     name: "PNG 图片",
     description: "多页打包为 ZIP",
-    icon: FileImage,
     download: exportSnapshotPngApiExportPngPost,
   },
 ] as const;
@@ -116,7 +112,6 @@ export function ResumeExportButton({
   return (
     <ButtonGroup aria-label="下载简历" aria-busy={busy} className={className}>
       <Button size={size} disabled={busy} onClick={() => void download(formats[0])}>
-        {busy ? <Spinner data-icon="inline-start" /> : <Download data-icon="inline-start" />}
         {busy ? "导出中…" : "下载 PDF"}
       </Button>
       <ButtonGroupSeparator />
@@ -126,8 +121,9 @@ export function ResumeExportButton({
             size={size === "sm" ? "icon-sm" : "icon"}
             disabled={busy}
             aria-label="选择导出格式"
+            title="选择导出格式"
           >
-            <ChevronDown />
+            <ChevronDown aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
@@ -138,7 +134,6 @@ export function ResumeExportButton({
                 textValue={format.name}
                 onSelect={() => void download(format)}
               >
-                <format.icon />
                 <span className="flex flex-col">
                   <span>{format.name}</span>
                   <span className="text-muted-foreground text-xs">{format.description}</span>

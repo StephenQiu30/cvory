@@ -10,3 +10,11 @@ html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
 }
+
+/* The Fumadocs options popup is rendered in a portal. */
+body:has([data-document-options][aria-expanded='true'])
+  [role='dialog'][data-open]
+  > a
+  > svg {
+  display: none;
+}

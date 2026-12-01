@@ -26,9 +26,8 @@ import {
   type ResumeRow,
 } from "@/lib/storage/account-drafts";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
-import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
-import { Copy, Download, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -248,10 +247,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               {session ? "退出登录" : "登录查看云端简历"}
             </Button>
             <Button asChild size="sm">
-              <Link href="/#templates">
-                <Plus data-icon="inline-start" />
-                新建简历
-              </Link>
+              <Link href="/#templates">新建简历</Link>
             </Button>
             <ResumeImportDialog disabled={busy} />
           </div>
@@ -279,8 +275,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
         </Alert>
       )}
       {owner && !summaries && !listError && !drafts.length ? (
-        <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-          <Spinner />
+        <p role="status" className="text-muted-foreground text-sm">
           正在读取云端简历…
         </p>
       ) : drafts.length === 0 && !listError ? (
@@ -370,8 +365,9 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                             size="icon"
                             disabled={busy}
                             aria-label={`更多操作：${draft.title}`}
+                            title={`更多操作：${draft.title}`}
                           >
-                            <MoreHorizontal />
+                            <Ellipsis aria-hidden="true" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-44">
@@ -383,15 +379,12 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                                 setRenameValue(draft.title);
                               }}
                             >
-                              <Pencil />
                               重命名
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleDuplicate(draft)}>
-                              <Copy />
                               复制为新岗位稿
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleExportJson(draft)}>
-                              <Download />
                               导出 JSON 备份
                             </DropdownMenuItem>
                           </DropdownMenuGroup>
@@ -404,7 +397,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                                 setDeleteTarget(draft);
                               }}
                             >
-                              <Trash2 />
                               删除草稿
                             </DropdownMenuItem>
                           </DropdownMenuGroup>

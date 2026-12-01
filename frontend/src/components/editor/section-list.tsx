@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { SortableList, SortableRow } from "./sortable-list";
-import { ArrowDown, ArrowUp, Check, Ellipsis, Pencil, Trash2, X } from "lucide-react";
+import { Check, Ellipsis, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -93,20 +93,22 @@ export function SectionList({
                 variant="ghost"
                 size="icon-sm"
                 aria-label="保存章节名称"
+                title="保存章节名称"
                 disabled={!renaming.title.trim()}
               >
-                <Check />
+                <Check aria-hidden="true" />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 aria-label="取消重命名"
+                title="取消重命名"
                 onClick={() => {
                   finishRename(id);
                 }}
               >
-                <X />
+                <X aria-hidden="true" />
               </Button>
             </form>
           ) : (
@@ -136,33 +138,34 @@ export function SectionList({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`管理${title}`}
+                      title={`管理${title}`}
                     >
-                      <Ellipsis />
+                      <Ellipsis aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuGroup>
                       <DropdownMenuItem onSelect={() => setRenaming({ id, title })}>
-                        <Pencil /> 重命名
+                        重命名
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         disabled={index === 1}
                         onSelect={() => actions.move(id, rows[index - 1].id)}
                       >
-                        <ArrowUp /> 上移
+                        上移
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         disabled={index === rows.length - 1}
                         onSelect={() => actions.move(id, rows[index + 1].id)}
                       >
-                        <ArrowDown /> 下移
+                        下移
                       </DropdownMenuItem>
                       {section.type === "custom" && (
                         <DropdownMenuItem
                           variant="destructive"
                           onSelect={() => actions.remove(section)}
                         >
-                          <Trash2 /> 删除章节
+                          删除章节
                         </DropdownMenuItem>
                       )}
                     </DropdownMenuGroup>

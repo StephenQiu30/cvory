@@ -1,7 +1,6 @@
 import type { FocusEventHandler, ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const routes = [
@@ -24,10 +23,9 @@ export function SkipToContent() {
 
 export function BrandLink() {
   return (
-    <Button asChild variant="ghost">
-      <Link href="/" aria-label="简序，返回首页">
+    <Button asChild variant="ghost" size="icon">
+      <Link href="/" aria-label="简序，返回首页" title="简序，返回首页">
         <Image src="/brand/cvory-mark.svg" alt="" width={19} height={19} unoptimized />
-        简序
       </Link>
     </Button>
   );
@@ -83,9 +81,7 @@ export function BasicLayout({
         <div className="text-muted-foreground mx-auto flex min-h-[52px] w-full max-w-[1200px] items-center justify-between gap-3 px-4 text-xs md:min-h-14 md:px-6">
           <span>简序 CVory</span>
           <Button asChild variant="ghost" size="sm">
-            <a href="https://github.com/StephenQiu30/cvory">
-              GitHub <ArrowUpRight data-icon="inline-end" />
-            </a>
+            <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
           </Button>
         </div>
       </footer>

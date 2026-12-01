@@ -138,7 +138,7 @@ export function SortableRow({
             aria-label={label}
             title={label}
           >
-            <GripVertical />
+            <GripVertical aria-hidden="true" />
           </Button>
         )
       )}

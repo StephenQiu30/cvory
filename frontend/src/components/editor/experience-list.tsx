@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Ellipsis, Trash2 } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -63,8 +63,9 @@ export function ExperienceList({
                             size="icon-sm"
                             variant="ghost"
                             aria-label={`更多条目操作：${title}`}
+                            title={`更多条目操作：${title}`}
                           >
-                            <Ellipsis />
+                            <Ellipsis aria-hidden="true" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -73,18 +74,15 @@ export function ExperienceList({
                               disabled={idx === 0}
                               onSelect={() => onMove(item.id, section.items[idx - 1].id)}
                             >
-                              <ArrowUp />
                               上移
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               disabled={idx === section.items.length - 1}
                               onSelect={() => onMove(item.id, section.items[idx + 1].id)}
                             >
-                              <ArrowDown />
                               下移
                             </DropdownMenuItem>
                             <DropdownMenuItem variant="destructive" onSelect={() => onDelete(item)}>
-                              <Trash2 />
                               删除条目
                             </DropdownMenuItem>
                           </DropdownMenuGroup>

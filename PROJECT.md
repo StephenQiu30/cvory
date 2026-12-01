@@ -79,6 +79,7 @@ frontend/
 产品界面采用 `frontend/components.json` 中的 **shadcn/ui Radix Nova、Neutral、Lucide**。浅色与深色主题由 `src/app/globals.css` 的预设语义变量提供。Vercel 首页用于参考信息层级、网格、留白和响应式布局。[shadcn/ui 主题](https://ui.shadcn.com/docs/theming) · [Vercel 界面指南](https://vercel.com/design/guidelines)
 
 - 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循预设。业务页面通过官方 `variant`、`size` 和状态属性选择外观，`className` 用于位置、列宽、排列、滚动及响应式布局。
+- 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
 - 浏览页共用 `BasicLayout` 和 `PageHeader`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。模板库用语义化 `article` 排列纸样、模板说明和操作，`/templates/[id]` 提供独立详情页。屏幕纸样统一用 `PaperPreview` 等比缩放 `ResumePaper`，岗位列表使用 `Table` 的表头、表体、行、单元格和说明。操作列组合 `DropdownMenu` 与图标按钮，删除使用 destructive 变体。从 768px 起显示完整五列表格；更窄时将模板、保存状态与最近编辑时间排在稿名下方，右侧保留操作菜单。长稿名最多显示两行。[Radix Table](https://ui.shadcn.com/docs/components/radix/table)
 - 表单组合 `Field`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。错误通过 `aria-invalid`、`aria-describedby` 关联。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，富文本输入区组合 `InputGroup` 与 Tiptap。对话、确认、侧栏和视图切换分别用 `Dialog`、`AlertDialog`、`Sheet`、`Tabs`。反馈使用 `Badge`、`Alert`、`Empty`、`Skeleton`、`Spinner`。
 - 首页、模板详情和编辑器用标题、留白与中性底色划分区域。预览采用浅灰画布与带轻阴影的白纸，页面外壳、工具栏和分栏采用无边框布局。输入框、选择器、富文本输入组和表格保留 Radix Nova 的默认边框与状态。

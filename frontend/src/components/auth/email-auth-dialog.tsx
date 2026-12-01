@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { setStoredAuthSession, type AuthSession } from "@/lib/request";
 
 interface EmailAuthDialogProps {
@@ -147,8 +146,13 @@ function VerificationForm({
               variant="secondary"
               disabled={!!pending || !address || seconds > 0}
             >
-              {pending === "send" && <Spinner data-icon="inline-start" />}
-              {seconds > 0 ? `${seconds} 秒后重发` : receipt ? "重新发送" : "获取验证码"}
+              {pending === "send"
+                ? "发送中…"
+                : seconds > 0
+                  ? `${seconds} 秒后重发`
+                  : receipt
+                    ? "重新发送"
+                    : "获取验证码"}
             </Button>
           </div>
           {error?.field === "email" && <FieldError id="email-error">{error.message}</FieldError>}
@@ -188,7 +192,7 @@ function VerificationForm({
           取消
         </Button>
         <Button form="auth-verify" type="submit" disabled={!!pending || !canVerify}>
-          {pending === "verify" && <Spinner data-icon="inline-start" />} 验证并继续
+          {pending === "verify" ? "验证中…" : "验证并继续"}
         </Button>
       </DialogFooter>
     </>

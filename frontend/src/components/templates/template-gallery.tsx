@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UseTemplateButton } from "./use-template-button";
 import { TemplateSample } from "./template-sample";
@@ -21,10 +20,7 @@ export function ContinueDraft() {
   return (
     latest && (
       <Button asChild variant="ghost">
-        <Link href={`/resume/${latest.id}`}>
-          继续编辑
-          <ArrowRight data-icon="inline-end" />
-        </Link>
+        <Link href={`/resume/${latest.id}`}>继续编辑</Link>
       </Button>
     )
   );

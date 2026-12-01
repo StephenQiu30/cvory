@@ -224,7 +224,7 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
                 pressed={editor.isActive(mark)}
                 onPressedChange={run}
               >
-                <Icon />
+                <Icon aria-hidden="true" />
               </Toggle>
             ))}
             <Button
@@ -237,12 +237,12 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
                 setLinkOpen(true);
               }}
             >
-              <Link2 />
+              <Link2 aria-hidden="true" />
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon-sm" title="文字颜色" aria-label="文字颜色">
-                  <Palette />
+                  <Palette aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent

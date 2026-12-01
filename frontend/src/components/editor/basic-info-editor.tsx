@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ImagePlus, Plus, X } from "lucide-react";
+import { EyeOff, Trash2 } from "lucide-react";
 import type { PortraitLayout } from "@/lib/templates/presets";
 import { ResumePortrait } from "@/components/preview/resume-portrait";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   getVisibleOptionalFields,
@@ -121,7 +120,7 @@ function HideField({ label, onClick }: { label: string; onClick: () => void }) {
       title={`隐藏${label}`}
       onClick={onClick}
     >
-      <X />
+      <EyeOff aria-hidden="true" />
     </Button>
   );
 }
@@ -332,18 +331,15 @@ export function BasicInfoEditor({
               <div className="flex items-center gap-1">
                 <Button
                   id="basics-avatar-upload"
-                  aria-label={basics.avatar_url ? "更换头像" : "上传头像"}
+                  aria-label={
+                    uploading ? "正在处理头像" : basics.avatar_url ? "更换头像" : "上传头像"
+                  }
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={uploading}
                   onClick={() => avatarInput.current?.click()}
                 >
-                  {uploading ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <ImagePlus data-icon="inline-start" />
-                  )}
                   {uploading ? "处理中…" : basics.avatar_url ? "更换头像" : "上传头像"}
                 </Button>
                 {basics.avatar_url && (
@@ -358,7 +354,7 @@ export function BasicInfoEditor({
                       document.getElementById("basics-avatar-upload")?.focus();
                     }}
                   >
-                    <X />
+                    <Trash2 aria-hidden="true" />
                   </Button>
                 )}
               </div>
@@ -436,7 +432,6 @@ export function BasicInfoEditor({
                     key={key}
                     size="sm"
                     variant="ghost"
-                    aria-label={`添加${fields[key].label}`}
                     onClick={() => {
                       restoreField(key);
                       requestAnimationFrame(() =>
@@ -444,14 +439,12 @@ export function BasicInfoEditor({
                       );
                     }}
                   >
-                    <Plus data-icon="inline-start" />
-                    {fields[key].label}
+                    添加{fields[key].label}
                   </Button>
                 ))}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" ref={addTrigger} size="sm" variant="secondary">
-                    <Plus data-icon="inline-start" />
                     添加字段
                   </Button>
                 </DropdownMenuTrigger>

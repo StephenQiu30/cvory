@@ -1,6 +1,5 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -144,7 +143,6 @@ export function StyleSettingsSheet({
                 onClick={onResetDefaults}
                 className="w-full"
               >
-                <RotateCcw data-icon="inline-start" />
                 恢复模板默认排版
               </Button>
               <Button onClick={() => onViewChange(null)}>完成</Button>

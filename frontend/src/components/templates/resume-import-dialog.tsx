@@ -1,7 +1,6 @@
 "use client";
 
 import { isAxiosError } from "axios";
-import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { importResumeContentApiResumesImportPost } from "@/api/resumes";
@@ -18,7 +17,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
 import { parseImportedResume } from "@/lib/storage/resume-import";
 
@@ -114,7 +112,6 @@ export function ResumeImportDialog({
           size={prominent ? "lg" : "sm"}
           disabled={disabled}
         >
-          <Upload data-icon="inline-start" />
           导入简历
         </Button>
       </DialogTrigger>
@@ -153,7 +150,6 @@ export function ResumeImportDialog({
               </Button>
             </DialogClose>
             <Button disabled={busy || !file || !!validateFile(file)} type="submit">
-              {busy && <Spinner data-icon="inline-start" />}
               {busy ? "正在导入…" : "导入并编辑"}
             </Button>
           </DialogFooter>

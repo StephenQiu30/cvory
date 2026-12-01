@@ -12,6 +12,7 @@ export function SectionDisclosure({
   readonly controls: string;
   readonly onToggle: () => void;
 }) {
+  const label = `${expanded ? "收起" : "展开"}${title}`;
   return (
     <Button
       type="button"
@@ -19,10 +20,11 @@ export function SectionDisclosure({
       size="icon-sm"
       aria-expanded={expanded}
       aria-controls={controls}
-      aria-label={`${expanded ? "收起" : "展开"}${title}`}
+      aria-label={label}
+      title={label}
       onClick={onToggle}
     >
-      {expanded ? <ChevronUp /> : <ChevronDown />}
+      {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
     </Button>
   );
 }

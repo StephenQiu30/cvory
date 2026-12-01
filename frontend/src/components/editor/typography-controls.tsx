@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -117,7 +116,6 @@ export function TypographyControls({
                 />
                 <span className="truncate">{swatchName}</span>
               </span>
-              <ChevronDown data-icon="inline-end" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

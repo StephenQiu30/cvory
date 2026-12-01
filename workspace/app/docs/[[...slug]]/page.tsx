@@ -29,11 +29,24 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         {page.data.description}
       </DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b pb-6">
-        <MarkdownCopyButton markdownUrl={markdownUrl} />
+        <MarkdownCopyButton
+          markdownUrl={markdownUrl}
+          aria-label="复制 Markdown"
+          title="复制 Markdown"
+          className="size-8 px-0"
+        >
+          {false}
+        </MarkdownCopyButton>
         <ViewOptionsPopover
           markdownUrl={markdownUrl}
           githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/workspace/content/${encodeURI(page.path)}`}
-        />
+          aria-label="选择文档打开方式"
+          title="选择文档打开方式"
+          data-document-options=""
+          className="size-8 px-0"
+        >
+          {false}
+        </ViewOptionsPopover>
       </div>
       <DocsBody>
         <MDX

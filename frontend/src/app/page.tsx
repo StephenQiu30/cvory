@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { StructuredData } from "@/components/layout/structured-data";
 import { ContinueDraft, TemplateGallery } from "@/components/templates/template-gallery";
@@ -76,10 +75,7 @@ export default async function HomePage() {
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-2">
             <Button asChild size="lg">
-              <Link href="#templates">
-                挑选免费模板
-                <ArrowDown data-icon="inline-end" />
-              </Link>
+              <Link href="#templates">挑选免费模板</Link>
             </Button>
             <ResumeImportDialog disabled={false} prominent />
             <ContinueDraft />
@@ -90,9 +86,8 @@ export default async function HomePage() {
           aria-label="查看经典单栏的完整纸样"
           className="bg-muted focus-visible:ring-ring relative isolate block aspect-[1.75] overflow-hidden rounded-xl focus-visible:ring-2 md:aspect-[1.55]"
         >
-          <span className="text-muted-foreground absolute inset-x-4 top-3 flex items-center justify-between text-xs font-medium md:inset-x-6 md:top-4">
-            <span>{classic.name} · A4 纸样</span>
-            <ArrowUpRight aria-hidden="true" className="size-4" />
+          <span className="text-muted-foreground absolute top-3 left-4 text-xs font-medium md:top-4 md:left-6">
+            {classic.name} · A4 纸样
           </span>
           <span
             aria-hidden="true"

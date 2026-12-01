@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Ellipsis, Code2, ChevronDown, FileJson, Plus } from "lucide-react";
+import { ArrowLeft, Ellipsis } from "lucide-react";
 import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
 import {
   StyleSettingsSheet,
@@ -685,7 +685,6 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
                       aria-label={`添加${section.title}`}
                       onClick={() => openExperience(section.id)}
                     >
-                      <Plus data-icon="inline-start" />
                       添加经历
                     </Button>
                   )}
@@ -774,7 +773,7 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
   };
   const addSectionButton = (
     <Button variant="secondary" size="sm" onClick={openAddSection}>
-      <Plus data-icon="inline-start" /> 添加模块
+      添加模块
     </Button>
   );
   const navigation = (
@@ -800,8 +799,8 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
           identity: (
             <>
               <Button asChild variant="ghost" size="icon" className="[grid-area:back]">
-                <Link href="/resumes" aria-label="返回我的简历">
-                  <ArrowLeft />
+                <Link href="/resumes" aria-label="返回我的简历" title="返回我的简历">
+                  <ArrowLeft aria-hidden="true" />
                 </Link>
               </Button>
               <Input
@@ -862,20 +861,17 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
                     size="icon-sm"
                     className="[grid-area:more]"
                     aria-label="更多文档操作"
+                    title="更多文档操作"
                   >
-                    <Ellipsis />
+                    <Ellipsis aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   <DropdownMenuGroup>
                     <DropdownMenuItem onSelect={handleToggleMarkdownMode}>
-                      <Code2 />
                       {editorMode === "form" ? "切换到 Markdown" : "切换到表单"}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleExportJson}>
-                      <FileJson />
-                      备份 JSON
-                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleExportJson}>备份 JSON</DropdownMenuItem>
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -923,7 +919,6 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
                     onClick={() => setStyleView("template")}
                   >
                     {getTemplatePreset(doc.template_id).name} · A4
-                    <ChevronDown data-icon="inline-end" />
                   </Button>
                   <Button
                     variant="ghost"

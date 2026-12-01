@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { StructuredData } from "@/components/layout/structured-data";
 import { Button } from "@/components/ui/button";
@@ -51,10 +50,7 @@ export default async function TemplatePreview({ params }: TemplatePageProps) {
       <div className="grid gap-8 md:grid-cols-[2fr_3fr] md:items-start md:gap-12">
         <section className="flex flex-col items-start gap-5 md:sticky md:top-8">
           <Button asChild variant="ghost" size="sm">
-            <Link href={`/#${preset.id}`}>
-              <ArrowLeft data-icon="inline-start" />
-              返回模板库
-            </Link>
+            <Link href={`/#${preset.id}`}>返回模板库</Link>
           </Button>
           <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{preset.name}</h1>
           <div className="grid gap-2">
