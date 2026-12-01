@@ -7,7 +7,7 @@ import { ResumeExportButton } from "@/components/export/resume-export-button";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
-import { ItemActions, ItemContent, ItemMedia } from "@/components/ui/item";
+import { ItemActions } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   CVORY_CONTRACT_VERSION,
@@ -109,14 +109,14 @@ export function ResumeCard({
           ) : !content && !failed ? (
             <Skeleton className="size-full" />
           ) : (
-            <ItemMedia className="h-full flex-col gap-2">
-              <FileText aria-hidden="true" />
+            <div className="text-muted-foreground flex size-full flex-col items-center justify-center gap-2 p-2 text-center">
+              <FileText className="size-5" aria-hidden="true" />
               <CardDescription>{failed ? "封面未载入" : "空白简历"}</CardDescription>
-            </ItemMedia>
+            </div>
           )}
         </Link>
-        <ItemContent className="min-w-0 justify-between gap-3 self-stretch">
-          <ItemContent>
+        <div className="flex min-w-0 flex-col justify-between gap-3 self-stretch">
+          <div className="flex flex-col gap-1">
             <CardTitle role="heading" aria-level={3} id={titleId}>
               <Link className="line-clamp-2 [overflow-wrap:anywhere]" title={title} href={href}>
                 {title}
@@ -125,7 +125,7 @@ export function ResumeCard({
             <CardDescription>
               {template.name} · {status}
             </CardDescription>
-          </ItemContent>
+          </div>
           <CardDescription>
             更新于{" "}
             <time dateTime={draft.updated_at} className="tabular-nums">
@@ -133,11 +133,16 @@ export function ResumeCard({
             </time>
           </CardDescription>
           {failed && !content && (
-            <Button variant="link" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+            <Button
+              variant="link"
+              size="sm"
+              className="self-start px-0"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
               重试封面
             </Button>
           )}
-        </ItemContent>
+        </div>
         <ItemActions
           className="col-span-2 flex-wrap justify-end gap-1 @min-[27rem]:col-span-1 @min-[27rem]:justify-start"
           role="group"

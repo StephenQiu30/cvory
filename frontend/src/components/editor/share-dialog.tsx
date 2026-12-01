@@ -10,8 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
 
 interface ShareDialogProps {
@@ -78,8 +83,8 @@ export function ShareDialog({
           <DialogDescription>持链接者可查看和下载简历。关闭后链接立即失效。</DialogDescription>
         </DialogHeader>
         {signedIn ? (
-          <>
-            <div className="flex items-center justify-between gap-2">
+          <FieldGroup>
+            <Field orientation="horizontal" className="justify-between">
               <FieldLabel htmlFor="share-enabled">启用只读分享链接</FieldLabel>
               <Switch
                 id="share-enabled"
@@ -87,14 +92,19 @@ export function ShareDialog({
                 disabled={busy}
                 onCheckedChange={(enabled) => void toggle(enabled)}
               />
-            </div>
+            </Field>
             {shareUrl && (
-              <div className="flex items-center gap-2">
-                <Input ref={linkInput} readOnly value={shareUrl} aria-label="只读分享链接" />
-                <Button type="button" variant="secondary" size="sm" onClick={() => void copy()}>
-                  复制
-                </Button>
-              </div>
+              <InputGroup>
+                <InputGroupInput
+                  ref={linkInput}
+                  readOnly
+                  value={shareUrl}
+                  aria-label="只读分享链接"
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton onClick={() => void copy()}>复制</InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
             )}
             {error && (
               <Alert variant="destructive">
@@ -104,7 +114,7 @@ export function ShareDialog({
             <p className="text-muted-foreground text-sm empty:hidden" role="status">
               {busy ? "正在更新分享状态…" : message}
             </p>
-          </>
+          </FieldGroup>
         ) : (
           <Button type="button" className="justify-self-start" onClick={onLogin}>
             登录后开启分享

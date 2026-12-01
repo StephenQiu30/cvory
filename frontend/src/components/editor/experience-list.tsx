@@ -27,7 +27,7 @@ export function ExperienceList({
 }) {
   return (
     <SortableList items={section.items} move={onMove}>
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         {section.items.map((item, idx) => {
           const title = item.title || section.title;
           const summary = stripHtmlToText(item.content_html);

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { setStoredAuthSession, type AuthSession } from "@/lib/request";
 
 interface EmailAuthDialogProps {
@@ -154,6 +155,7 @@ function VerificationForm({
             {error?.field === "email" && <FieldError id="email-error">{error.message}</FieldError>}
           </Field>
           <Button type="submit" disabled={!!pending || !address}>
+            {pending && <Spinner data-icon="inline-start" />}
             {pending ? "发送中…" : "获取验证码"}
           </Button>
         </FieldGroup>
@@ -194,6 +196,7 @@ function VerificationForm({
           {error && <FieldError id="otp-error">{error.message}</FieldError>}
         </Field>
         <Button type="submit" disabled={!!pending || !canVerify}>
+          {pending === "verify" && <Spinner data-icon="inline-start" />}
           {pending === "verify" ? "验证中…" : "验证并继续"}
         </Button>
         <div className="flex items-center justify-between gap-2">

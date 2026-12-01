@@ -51,7 +51,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Label } from "@/components/ui/label";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import {
   DropdownMenu,
@@ -635,7 +636,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
   const entrySection = doc.content.sections.find((section) => section.id === entry?.sectionId);
   const form =
     editorMode === "markdown" ? (
-      <div className="space-y-3 pb-20">
+      <div className="flex flex-col gap-3 pb-20">
         <div className="flex items-center justify-between">
           <p className="text-muted-foreground text-sm">
             Markdown 编辑模式（`# 姓名`、`## 模块名`、`### 标题 | 副标题 | 起止时间`）
@@ -656,7 +657,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
         />
       </div>
     ) : (
-      <div className="space-y-8 pb-20">
+      <div className="flex flex-col gap-8 pb-20">
         <BasicInfoEditor
           portrait={getTemplatePreset(doc.template_id).portrait}
           basics={doc.content.basics}
@@ -675,7 +676,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
             <section
               key={section.id}
               id={`section-${section.id}`}
-              className="scroll-mt-[calc(var(--editor-sticky-height)+1rem)] space-y-4"
+              className="flex scroll-mt-[calc(var(--editor-sticky-height)+1rem)] flex-col gap-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xl font-semibold">{section.title}</h2>
@@ -701,7 +702,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
               <div
                 id={`section-body-${section.id}`}
                 hidden={collapsedSections.has(section.id)}
-                className="space-y-4"
+                className="flex flex-col gap-4"
               >
                 {isRichTextOnlySection(section.type) ? (
                   <TiptapEditor
@@ -935,14 +936,14 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
                   </Button>
                 </div>
                 {hasPreview && (
-                  <Label htmlFor="full-page-preview" className="min-h-8">
-                    整页预览
+                  <Field orientation="horizontal" className="min-h-8 w-auto gap-2">
+                    <FieldLabel htmlFor="full-page-preview">整页预览</FieldLabel>
                     <Switch
                       id="full-page-preview"
                       checked={fullPagePreview}
                       onCheckedChange={setFullPagePreview}
                     />
-                  </Label>
+                  </Field>
                 )}
               </div>
               <TypographyControls
@@ -1101,15 +1102,17 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
           <DialogHeader>
             <DialogTitle>添加自定义模块</DialogTitle>
           </DialogHeader>
-          <LabeledInput
-            label="模块名称"
-            value={newModuleTitle}
-            onChange={(e) => setNewModuleTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) handleAddCustomSection();
-            }}
-            placeholder="例如，开源贡献"
-          />
+          <FieldGroup>
+            <LabeledInput
+              label="模块名称"
+              value={newModuleTitle}
+              onChange={(e) => setNewModuleTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) handleAddCustomSection();
+              }}
+              placeholder="例如，开源贡献"
+            />
+          </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setAddModuleDialogOpen(false)}>
               取消
@@ -1198,6 +1201,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
               disabled={isResolvingConflict}
               onClick={() => void handleOverwriteCloud()}
             >
+              {isResolvingConflict && <Spinner data-icon="inline-start" />}
               {isResolvingConflict ? "处理中..." : "覆盖云端"}
             </Button>
           </DialogFooter>

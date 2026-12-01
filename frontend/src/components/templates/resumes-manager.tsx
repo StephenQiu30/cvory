@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ResumeImportDialog } from "./resume-import-dialog";
 import { TemplateGallery } from "./template-gallery";
 import { ResumeCard } from "./resume-card";
-import { Card, CardHeader, CardTitle, CardAction, CardContent } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ItemGroup } from "@/components/ui/item";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { listResumesApiResumesGet } from "@/api/resumes";
 import {
   getStoredAuthSession,
@@ -50,7 +50,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { BasicLayout } from "@/components/layout/basic-layout";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   exportDraftToJson,
@@ -182,7 +182,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     });
 
   return (
-    <BasicLayout onFocusCapture={rememberTrigger} currentPage="/resumes" accountBusy={busy} muted>
+    <BasicLayout onFocusCapture={rememberTrigger} currentPage="/resumes" accountBusy={busy}>
       {listError && (
         <Alert>
           <AlertDescription>
@@ -198,24 +198,27 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
       )}
-      <div className="grid gap-4 lg:h-[max(28rem,calc(100dvh-10.5rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Card className="min-w-0 lg:min-h-0">
-          <CardHeader>
-            <CardTitle role="heading" aria-level={1} id="drafts-heading">
-              我的简历
-            </CardTitle>
-            <CardAction className="flex items-center gap-2">
-              {hasDrafts && (
-                <Button asChild variant="ghost" size="sm" className="lg:hidden">
-                  <a href="#create-resume" onClick={() => setCreateTab("templates")}>
-                    新建简历
-                  </a>
-                </Button>
-              )}
+      <div className="grid gap-8 lg:h-[max(28rem,calc(100dvh-10.5rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
+        <section
+          aria-labelledby="drafts-heading"
+          className="flex min-w-0 flex-col gap-4 lg:min-h-0"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h1 id="drafts-heading" className="text-xl font-semibold tracking-tight">
+                我的简历
+              </h1>
               <Badge variant="secondary">{drafts.length} 份</Badge>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="lg:min-h-0 lg:overflow-y-auto">
+            </div>
+            {hasDrafts && (
+              <Button asChild variant="ghost" size="sm" className="lg:hidden">
+                <a href="#create-resume" onClick={() => setCreateTab("templates")}>
+                  新建简历
+                </a>
+              </Button>
+            )}
+          </div>
+          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:p-px">
             {loading && (
               <Skeleton role="status" aria-label="正在读取云端简历" className="h-32 w-full" />
             )}
@@ -249,27 +252,30 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 ))}
               </ItemGroup>
             )}
-          </CardContent>
-        </Card>
-        <Card id="create-resume" tabIndex={-1} className="min-w-0 scroll-mt-4 lg:min-h-0">
-          <CardContent className="flex min-h-0 flex-1 flex-col">
-            <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
-              <TabsList className="shrink-0" variant="line" aria-label="创建简历">
-                <TabsTrigger value="templates">从模板新建</TabsTrigger>
-                <TabsTrigger value="import">导入简历</TabsTrigger>
-              </TabsList>
-              <TabsContent value="templates" className="lg:min-h-0 lg:overflow-y-auto">
-                <TemplateGallery source="resumes" />
-              </TabsContent>
-              <TabsContent value="import" className="mt-5 lg:min-h-0 lg:overflow-y-auto">
-                <ResumeImportDialog
-                  disabled={busy}
-                  onCancelInline={() => setCreateTab("templates")}
-                />
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
+        <section
+          id="create-resume"
+          tabIndex={-1}
+          aria-label="创建简历"
+          className="flex min-w-0 scroll-mt-4 flex-col lg:min-h-0"
+        >
+          <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
+            <TabsList className="shrink-0" variant="line" aria-label="创建简历">
+              <TabsTrigger value="templates">从模板新建</TabsTrigger>
+              <TabsTrigger value="import">导入简历</TabsTrigger>
+            </TabsList>
+            <TabsContent value="templates" className="lg:min-h-0 lg:overflow-y-auto">
+              <TemplateGallery source="resumes" />
+            </TabsContent>
+            <TabsContent value="import" className="mt-5 max-w-md lg:min-h-0 lg:overflow-y-auto">
+              <ResumeImportDialog
+                disabled={busy}
+                onCancelInline={() => setCreateTab("templates")}
+              />
+            </TabsContent>
+          </Tabs>
+        </section>
       </div>
 
       <Dialog
@@ -289,21 +295,23 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           <DialogHeader>
             <DialogTitle>重命名简历</DialogTitle>
           </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="resume-rename-input">简历名称</FieldLabel>
-            <Input
-              id="resume-rename-input"
-              maxLength={120}
-              value={renameValue}
-              onChange={(e) => setRenameValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleRenameSubmit();
-                }
-              }}
-              placeholder="例如，软件工程师"
-            />
-          </Field>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="resume-rename-input">简历名称</FieldLabel>
+              <Input
+                id="resume-rename-input"
+                maxLength={120}
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    handleRenameSubmit();
+                  }
+                }}
+                placeholder="例如，软件工程师"
+              />
+            </Field>
+          </FieldGroup>
           {actionError && (
             <Alert variant="destructive">
               <AlertDescription>{actionError}</AlertDescription>
@@ -318,6 +326,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               disabled={busy || !renameValue.trim()}
               onClick={handleRenameSubmit}
             >
+              {busy && <Spinner data-icon="inline-start" />}
               保存名称
             </Button>
           </DialogFooter>
@@ -357,6 +366,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               }}
               variant="destructive"
             >
+              {busy && <Spinner data-icon="inline-start" />}
               确认删除
             </AlertDialogAction>
           </AlertDialogFooter>

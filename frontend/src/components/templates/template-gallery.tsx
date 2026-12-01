@@ -79,22 +79,14 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
         {RESUME_TEMPLATE_PRESETS.map((preset) => {
           const detailHref = `/templates/${preset.id}${inWorkspace ? "?from=resumes" : ""}`;
           return (
-            <Item
-              variant={inWorkspace ? "outline" : "default"}
-              key={preset.id}
-              role="listitem"
-              className={cn("min-w-0", inWorkspace && "w-full max-w-[19rem] justify-self-center")}
-            >
+            <Item variant="default" key={preset.id} role="listitem" className="min-w-0">
               <ItemHeader>
                 <Link
                   href={detailHref}
                   onNavigate={() => rememberTemplate(preset.id)}
                   tabIndex={-1}
                   aria-label={`放大${preset.name}纸样`}
-                  className={cn(
-                    "block w-full overflow-hidden rounded-sm",
-                    inWorkspace ? "aspect-[7/8]" : "bg-muted aspect-[7/5] px-[8%] pt-[7%]"
-                  )}
+                  className="bg-muted block aspect-[7/5] w-full overflow-hidden rounded-sm px-[8%] pt-[7%]"
                 >
                   <TemplateSample preset={preset} />
                 </Link>

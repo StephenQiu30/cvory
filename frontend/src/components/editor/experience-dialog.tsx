@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field";
+import { Field, FieldLabel, FieldError, FieldGroup, FieldTitle } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { LabeledInput } from "./labeled-input";
@@ -135,9 +135,7 @@ export function ExperienceDialog({
             <FieldLabel htmlFor="entry-current">至今</FieldLabel>
           </Field>
           <Field>
-            <FieldLabel asChild>
-              <span>经历说明</span>
-            </FieldLabel>
+            <FieldTitle>经历说明</FieldTitle>
             <TiptapEditor
               ariaLabel="经历说明"
               value={draft.content_html}

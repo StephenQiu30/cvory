@@ -2,7 +2,7 @@
 
 import { useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -69,8 +69,8 @@ export function TypographyControls({
           : [...choices[key], [selected, selected + " 倍"]];
         const name = labels[key];
         return (
-          <div key={key} className="grid min-w-0 gap-1.5">
-            <Label htmlFor={id + key}>{name}</Label>
+          <Field key={key} className="min-w-0">
+            <FieldLabel htmlFor={id + key}>{name}</FieldLabel>
             <Select
               value={String(overrides[key] ?? inherit)}
               onValueChange={(v) => {
@@ -95,11 +95,11 @@ export function TypographyControls({
                 </SelectGroup>
               </SelectContent>
             </Select>
-          </div>
+          </Field>
         );
       })}
-      <div className="grid min-w-0 gap-1.5">
-        <Label htmlFor={id + "color"}>主题色</Label>
+      <Field className="min-w-0">
+        <FieldLabel htmlFor={id + "color"}>主题色</FieldLabel>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -150,7 +150,7 @@ export function TypographyControls({
           value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#171717"}
           onChange={(e) => onUpdate("accent_color", e.target.value)}
         />
-      </div>
+      </Field>
     </div>
   );
 }

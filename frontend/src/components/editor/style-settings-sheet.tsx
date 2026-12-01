@@ -81,7 +81,8 @@ export function StyleSettingsSheet({
                 <FieldLegend>当前纸样模板</FieldLegend>
                 <ToggleGroup
                   type="single"
-                  variant="default"
+                  variant="outline"
+                  className="flex-wrap"
                   value={templateId}
                   aria-label="当前纸样模板"
                   onValueChange={(value) => {

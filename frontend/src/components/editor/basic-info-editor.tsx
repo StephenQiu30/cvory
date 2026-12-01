@@ -14,11 +14,12 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -98,13 +99,15 @@ function ChoiceField({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="__empty">未填写</SelectItem>
-        {value && !options.includes(value) && <SelectItem value={value}>{value}</SelectItem>}
-        {options.map((option) => (
-          <SelectItem key={option} value={option}>
-            {option}
-          </SelectItem>
-        ))}
+        <SelectGroup>
+          <SelectItem value="__empty">未填写</SelectItem>
+          {value && !options.includes(value) && <SelectItem value={value}>{value}</SelectItem>}
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );
@@ -265,7 +268,7 @@ export function BasicInfoEditor({
     return keys.length > 0 && <FieldGroup className={grid}>{keys.map(renderOptional)}</FieldGroup>;
   }
   return (
-    <section id="section-basics" className="scroll-mt-32 space-y-5">
+    <section id="section-basics" className="flex scroll-mt-32 flex-col gap-5">
       <div className="flex items-center justify-between">
         <h2 className="text-[26px] leading-[38px] font-semibold xl:text-[30px] xl:leading-[44px]">
           基本信息
@@ -278,7 +281,7 @@ export function BasicInfoEditor({
         />
       </div>
       <div id="basics-fields" hidden={!expanded}>
-        <div className="grid gap-6">
+        <FieldGroup className="gap-6">
           <FieldGroup className={grid}>
             <LabeledInput
               id="basics-name"
@@ -376,8 +379,8 @@ export function BasicInfoEditor({
             </div>
           </Field>
           {optionalGroup("profile")}
-          <div className="grid gap-3">
-            <h3 className="font-semibold">求职意向</h3>
+          <FieldSet>
+            <FieldLegend variant="label">求职意向</FieldLegend>
             <FieldGroup className={grid}>
               <Field>
                 <FieldLabel htmlFor="basics-job-status">
@@ -406,9 +409,9 @@ export function BasicInfoEditor({
                 onChange={(e) => onUpdate({ expected_city: e.target.value })}
               />
             </FieldGroup>
-          </div>
-          <div className="grid gap-3">
-            <h3 className="font-semibold">其他信息</h3>
+          </FieldSet>
+          <FieldSet>
+            <FieldLegend variant="label">其他信息</FieldLegend>
             {optionalGroup("other")}
             {basics.custom_fields
               .filter((f) => f.visible)
@@ -489,11 +492,16 @@ export function BasicInfoEditor({
                       <DropdownMenuSub>
                         <DropdownMenuSubTrigger>更多信息</DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
-                          {availablePresets.map((label) => (
-                            <DropdownMenuItem key={label} onSelect={() => addCustom(label, false)}>
-                              {label}
-                            </DropdownMenuItem>
-                          ))}
+                          <DropdownMenuGroup>
+                            {availablePresets.map((label) => (
+                              <DropdownMenuItem
+                                key={label}
+                                onSelect={() => addCustom(label, false)}
+                              >
+                                {label}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuGroup>
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                     )}
@@ -504,11 +512,11 @@ export function BasicInfoEditor({
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          </div>
+          </FieldSet>
           <span className="sr-only" role="status">
             {activeMessage}
           </span>
-        </div>
+        </FieldGroup>
       </div>
     </section>
   );

@@ -37,7 +37,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 interface TiptapEditorProps {
@@ -292,23 +292,24 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
               e.preventDefault();
               applyLink();
             }}
-            className="space-y-4"
           >
-            <Field>
-              <FieldLabel htmlFor={linkId}>链接地址</FieldLabel>
-              <Input
-                id={linkId}
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                inputMode="url"
-              />
-            </Field>
-            <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setLinkOpen(false)}>
-                取消
-              </Button>
-              <Button type="submit">保存</Button>
-            </DialogFooter>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor={linkId}>链接地址</FieldLabel>
+                <Input
+                  id={linkId}
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  inputMode="url"
+                />
+              </Field>
+              <DialogFooter>
+                <Button type="button" variant="secondary" onClick={() => setLinkOpen(false)}>
+                  取消
+                </Button>
+                <Button type="submit">保存</Button>
+              </DialogFooter>
+            </FieldGroup>
           </form>
         </DialogContent>
       </Dialog>

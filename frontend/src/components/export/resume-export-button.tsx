@@ -9,6 +9,7 @@ import {
 } from "@/api/openApiExport";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
+import { Spinner } from "@/components/ui/spinner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -143,6 +144,7 @@ export function ResumeExportButton({
   return (
     <ButtonGroup aria-label="下载简历" aria-busy={busy} className={className}>
       <Button size={size} disabled={busy} onClick={() => void download(formats[0])}>
+        {busy && <Spinner data-icon="inline-start" />}
         {busy ? "导出中…" : "下载 PDF"}
       </Button>
       <ButtonGroupSeparator />

@@ -125,7 +125,7 @@ function SharedResume({ token }: { token: string }) {
             </EmptyContent>
           </Empty>
         ) : (
-          <div className="w-full max-w-[526px]">
+          <div className="w-full max-w-[526px] shadow-sm">
             <PaperPreview
               templateId={resume.template_id as SupportedTemplateId}
               content={resume.content as unknown as ResumeContent}

@@ -86,7 +86,7 @@ function Profile({ owner }: { owner: string }) {
             </AlertDescription>
           </Alert>
         ) : email ? (
-          <Item>
+          <Item variant="muted">
             <ItemContent>
               <ItemDescription>邮箱地址</ItemDescription>
               <ItemTitle className="break-all">{email}</ItemTitle>
