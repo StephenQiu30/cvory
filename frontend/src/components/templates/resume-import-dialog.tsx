@@ -7,14 +7,13 @@ import { importResumeContentApiResumesImportPost } from "@/api/resumes";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ItemActions } from "@/components/ui/item";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
@@ -47,9 +46,11 @@ function importError(cause: unknown) {
 export function ResumeImportDialog({
   disabled,
   prominent = false,
+  onCancelInline,
 }: {
   disabled: boolean;
   prominent?: boolean;
+  onCancelInline?: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -103,6 +104,45 @@ export function ResumeImportDialog({
     }
   }
 
+  const form = (
+    <form className="grid gap-4" onSubmit={importFile}>
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor="resume-import-file">简历文件</FieldLabel>
+        <Input
+          type="file"
+          id="resume-import-file"
+          accept={resumeImportExtensions.join(",")}
+          disabled={busy}
+          aria-invalid={!!error}
+          aria-describedby={error ? "resume-import-error resume-import-hint" : "resume-import-hint"}
+          onChange={(event) => {
+            const selected = event.target.files?.[0] ?? null;
+            setFile(selected);
+            setError(selected ? validateFile(selected) : "");
+          }}
+        />
+        <FieldDescription id="resume-import-hint">{resumeImportHint}</FieldDescription>
+        {error && <FieldError id="resume-import-error">{error}</FieldError>}
+      </Field>
+      <ItemActions className="justify-end">
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={() => {
+            changeOpen(false);
+            onCancelInline?.();
+          }}
+        >
+          取消
+        </Button>
+
+        <Button disabled={busy || !file || !!validateFile(file)} type="submit">
+          {busy ? "正在导入…" : "导入并编辑"}
+        </Button>
+      </ItemActions>
+    </form>
+  );
+  if (onCancelInline) return form;
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
@@ -122,38 +162,7 @@ export function ResumeImportDialog({
             文件会发送到简序服务提取正文，并在此设备创建一份可编辑的草稿。
           </DialogDescription>
         </DialogHeader>
-        <form className="grid gap-4" onSubmit={importFile}>
-          <Field data-invalid={!!error}>
-            <FieldLabel htmlFor="resume-import-file">简历文件</FieldLabel>
-            <Input
-              type="file"
-              id="resume-import-file"
-              accept={resumeImportExtensions.join(",")}
-              disabled={busy}
-              aria-invalid={!!error}
-              aria-describedby={
-                error ? "resume-import-error resume-import-hint" : "resume-import-hint"
-              }
-              onChange={(event) => {
-                const selected = event.target.files?.[0] ?? null;
-                setFile(selected);
-                setError(selected ? validateFile(selected) : "");
-              }}
-            />
-            <FieldDescription id="resume-import-hint">{resumeImportHint}</FieldDescription>
-            {error && <FieldError id="resume-import-error">{error}</FieldError>}
-          </Field>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="ghost" type="button">
-                取消
-              </Button>
-            </DialogClose>
-            <Button disabled={busy || !file || !!validateFile(file)} type="submit">
-              {busy ? "正在导入…" : "导入并编辑"}
-            </Button>
-          </DialogFooter>
-        </form>
+        {form}
       </DialogContent>
     </Dialog>
   );

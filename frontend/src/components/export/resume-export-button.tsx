@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import {
   exportSnapshotDocxApiExportDocxPost,
   exportSnapshotPdfApiExportPdfPost,
@@ -45,6 +45,7 @@ interface ResumeExportButtonProps {
   onError: (error: string | null) => void;
   size?: "default" | "sm";
   className?: string;
+  compact?: boolean;
 }
 
 export function ResumeExportButton({
@@ -53,6 +54,7 @@ export function ResumeExportButton({
   onError,
   size = "default",
   className,
+  compact = false,
 }: ResumeExportButtonProps) {
   const current = useRef<{
     controller: AbortController;
@@ -109,40 +111,45 @@ export function ResumeExportButton({
     }
   }
 
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          size={compact ? "icon-xs" : size === "sm" ? "icon-sm" : "icon"}
+          variant={compact ? "ghost" : "default"}
+          disabled={busy}
+          aria-label={compact ? "下载简历" : "选择导出格式"}
+          title={compact ? "下载简历" : "选择导出格式"}
+        >
+          {compact ? <Download aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuGroup>
+          {formats.map((format) => (
+            <DropdownMenuItem
+              key={format.extension}
+              textValue={format.name}
+              onSelect={() => void download(format)}
+            >
+              <span className="flex flex-col">
+                <span>{format.name}</span>
+                <span className="text-muted-foreground text-xs">{format.description}</span>
+              </span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  if (compact) return menu;
   return (
     <ButtonGroup aria-label="下载简历" aria-busy={busy} className={className}>
       <Button size={size} disabled={busy} onClick={() => void download(formats[0])}>
         {busy ? "导出中…" : "下载 PDF"}
       </Button>
       <ButtonGroupSeparator />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size={size === "sm" ? "icon-sm" : "icon"}
-            disabled={busy}
-            aria-label="选择导出格式"
-            title="选择导出格式"
-          >
-            <ChevronDown aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuGroup>
-            {formats.map((format) => (
-              <DropdownMenuItem
-                key={format.extension}
-                textValue={format.name}
-                onSelect={() => void download(format)}
-              >
-                <span className="flex flex-col">
-                  <span>{format.name}</span>
-                  <span className="text-muted-foreground text-xs">{format.description}</span>
-                </span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {menu}
     </ButtonGroup>
   );
 }

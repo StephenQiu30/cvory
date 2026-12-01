@@ -1,6 +1,7 @@
 import type { FocusEventHandler, ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 const routes = [
@@ -35,15 +36,20 @@ export function BasicLayout({
   currentPage,
   children,
   onFocusCapture,
+  accountAction,
 }: {
   readonly currentPage: BrowseRoute;
+  readonly accountAction?: ReactNode;
   readonly onFocusCapture?: FocusEventHandler<HTMLDivElement>;
   readonly children: ReactNode;
 }) {
   return (
     <div
       onFocusCapture={onFocusCapture}
-      className="bg-background text-foreground flex min-h-dvh flex-col"
+      className={cn(
+        "text-foreground flex min-h-dvh flex-col",
+        accountAction ? "bg-muted/45" : "bg-background"
+      )}
     >
       <SkipToContent />
       <header id="page-top" tabIndex={-1} className="bg-background">
@@ -66,13 +72,17 @@ export function BasicLayout({
               </li>
             ))}
           </ul>
+          {accountAction && <div className="ml-auto">{accountAction}</div>}
         </nav>
       </header>
 
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-4 py-6 outline-none md:gap-8 md:px-6 md:py-10"
+        className={cn(
+          "mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-4 py-6 outline-none md:gap-8 md:px-6",
+          !accountAction && "md:py-10"
+        )}
       >
         {children}
       </main>

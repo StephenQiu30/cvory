@@ -80,14 +80,15 @@ frontend/
 
 - 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循预设。业务页面通过官方 `variant`、`size` 和状态属性选择外观，`className` 用于位置、列宽、排列、滚动及响应式布局。
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
-- 浏览页共用 `BasicLayout` 和 `PageHeader`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。模板库用语义化 `article` 排列纸样、模板说明和操作，`/templates/[id]` 提供独立详情页。屏幕纸样统一用 `PaperPreview` 等比缩放 `ResumePaper`，岗位列表使用 `Table` 的表头、表体、行、单元格和说明。操作列组合 `DropdownMenu` 与图标按钮，删除使用 destructive 变体。从 768px 起显示完整五列表格；更窄时将模板、保存状态与最近编辑时间排在稿名下方，右侧保留操作菜单。长稿名最多显示两行。[Radix Table](https://ui.shadcn.com/docs/components/radix/table)
+- 浏览页共用 `BasicLayout` 和 `PageHeader`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。模板库与工作台共用 `TemplateGallery`，用官方 `ItemGroup`、`Item`、`ItemHeader`、`ItemContent` 和 `ItemActions` 组合纸样、说明与操作。独立详情 `/templates/[id]` 返回来源页面的原卡。屏幕纸样用 `PaperPreview` 等比缩放 `ResumePaper`。
+- 「已创建的简历」共用一套 `ResumeCard`，组合原生 Card、Item 与 Button。封面使用本稿的 `PaperPreview`，按模板呈现可见照片、正文与个人排版。封面与标题分别链接到编辑器。标题下方显示模板、保存状态与更新时间，底部提供有可访问名称的操作图标。桌面左栏按最近编辑时间纵向排卡，右侧约占三分之二，提供并排纸样及导入页签。手机先展示稿件，可用「新建简历」定位选款区。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
 - 表单组合 `Field`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。错误通过 `aria-invalid`、`aria-describedby` 关联。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，富文本输入区组合 `InputGroup` 与 Tiptap。对话、确认、侧栏和视图切换分别用 `Dialog`、`AlertDialog`、`Sheet`、`Tabs`。反馈使用 `Badge`、`Alert`、`Empty`、`Skeleton`、`Spinner`。
 - 首页、模板详情和编辑器用标题、留白与中性底色划分区域。预览采用浅灰画布与带轻阴影的白纸，页面外壳、工具栏和分栏采用无边框布局。输入框、选择器、富文本输入组和表格保留 Radix Nova 的默认边框与状态。
 - 编辑器两端共用一份字段与操作实现。先填写姓名、电话、邮箱，再设置头像和已选个人资料。「求职意向」集中提供当前状态、职位名称和期望工作地。「其他信息」提供学历、网站及按需增减的字段。隐藏保留私稿原值，公开分享响应和导出文件只携带可见内容。桌面从 1280px 起显示章节、填写和纸面三栏，桌面侧栏直接启停模块，手机「管理章节」复用同一份清单。手机顶栏首行提供返回、稿名和下载，次行提供保存状态、同步、分享、排版和更多操作。
 - 管理章节与经历条目复用 `SortableList`。两端支持拖拽、键盘及上移／下移，确认移动后按稳定 ID 更新当前稿的顺序，预览与 Markdown 读取同一份数据。
 - 「我的简历」按账号合并远端摘要与本机缓存。摘要中的头像遵循本稿可见设置。登录及退出后重新核对稿件归属；缺失或无权访问的稿件在编辑入口显示状态和返回操作。
-- 「我的简历」提供「导入简历」。文件发送至简序服务提取正文，成功后新建经典单栏本机稿。稿件菜单另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
-- 编辑器与有效分享页复用 `ResumeExportButton`，使用 shadcn ButtonGroup 和 DropdownMenu。主按钮直接下载 PDF，下拉项依次提供 PDF、可编辑 Word 与 PNG。多页 PNG 作为一个 ZIP 下载。
+- 「我的简历」提供「导入简历」。文件发送至简序服务提取正文，成功后新建经典单栏本机稿。每张稿件卡另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
+- 稿件卡、编辑器与有效分享页复用 `ResumeExportButton`。稿件卡的下载图标直接打开格式菜单。编辑器和分享页使用 shadcn ButtonGroup 和 DropdownMenu。主按钮直接下载 PDF，下拉项依次提供 PDF、可编辑 Word 与 PNG。多页 PNG 作为一个 ZIP 下载。
 - 桌面纸面上方提供字体、字号、行距与主题色四个直接控件。手机通过「排版」打开同一组控件。每项支持跟随模板，用户修改写入本稿的 `content.style_overrides`。富文本和照片使用共享纸面组件，预览、分享与 PDF 读取同一份稿件。照片属于个人稿，图框尺寸、形状与默认侧别由模板预设统一维护。手动对齐和隐藏随稿保留。空稿的照片栏收起，示例照仅用于公开模板纸样。[三款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
 - 评审核对桌面和手机、键盘操作、弹层回焦、字段标签与错误。Figma 在组件页维护母版，页面复用实例。组件更新时以项目预设的 registry 实现为准，同时核对设计稿。A4 文档由 `ResumePaper` 及模板预设统一控制，字号、页边距和主题色随当前稿件，编辑预览、分享和打印共用同一实现。编辑时默认显示到正文末尾，小于 640px 时正文按屏宽换行；「整页预览」恢复 A4 行宽和纸高。
 

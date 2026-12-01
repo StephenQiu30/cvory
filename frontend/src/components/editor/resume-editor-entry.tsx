@@ -18,16 +18,16 @@ import {
   subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
 
-export function ResumeEditorEntry({ id }: { id: string }) {
+export function ResumeEditorEntry({ id, openShare }: { id: string; openShare?: boolean }) {
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getStoredAuthSession,
     getServerAuthSession
   );
-  return <DraftEntry key={id} id={id} owner={session?.user.id} />;
+  return <DraftEntry key={id} id={id} openShare={openShare} owner={session?.user.id} />;
 }
 
-function DraftEntry({ id, owner }: { id: string; owner?: string }) {
+function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; openShare?: boolean }) {
   const draft = useSyncExternalStore(
     subscribeLocalDrafts,
     () => getLocalDraftById(id),
@@ -76,7 +76,7 @@ function DraftEntry({ id, owner }: { id: string; owner?: string }) {
     return () => controller.abort();
   }, [owner, remoteId, attempt]);
 
-  if (draft) return <ResumeEditorWorkspace key={draft.id} doc={draft} />;
+  if (draft) return <ResumeEditorWorkspace key={draft.id} doc={draft} openShare={openShare} />;
   const waiting = !hydrated || Boolean(remoteId && !error);
   return (
     <main id="main-content" className="grid min-h-dvh place-items-center px-4">

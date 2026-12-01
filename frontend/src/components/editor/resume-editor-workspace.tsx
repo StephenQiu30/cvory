@@ -94,6 +94,7 @@ import {
 } from "@/lib/storage/local-drafts";
 
 interface ResumeEditorWorkspaceProps {
+  readonly openShare?: boolean;
   readonly doc: LocalResumeDocument;
 }
 
@@ -115,7 +116,7 @@ function formatTime(iso: string): string {
   }
 }
 
-export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
+export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWorkspaceProps) {
   const docId = doc.id;
   const { rememberTrigger, restoreFocus } = useOverlayFocus();
   const authSession = useSyncExternalStore(
@@ -126,7 +127,7 @@ export function ResumeEditorWorkspace({ doc }: ResumeEditorWorkspaceProps) {
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [styleView, setStyleView] = useState<StyleSettingsView>(null);
   const returnToShare = useRef(false);
-  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(openShare);
   const [addModuleDialogOpen, setAddModuleDialogOpen] = useState(false);
   const [newModuleTitle, setNewModuleTitle] = useState("");
   const [editorMode, setEditorMode] = useState<"form" | "markdown">("form");

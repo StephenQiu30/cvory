@@ -27,11 +27,12 @@ export async function generateMetadata({ params }: TemplatePageProps) {
   );
 }
 
-export default async function TemplatePreview({ params }: TemplatePageProps) {
+export default async function TemplatePreview({ params, searchParams }: TemplatePageProps) {
   const preset = findTemplate((await params).id);
+  const fromResumes = (await searchParams).from === "resumes";
   const { origin } = await getSite();
   return (
-    <BasicLayout currentPage="/">
+    <BasicLayout currentPage={fromResumes ? "/resumes" : "/"}>
       <StructuredData
         data={{
           "@context": "https://schema.org",
@@ -50,7 +51,9 @@ export default async function TemplatePreview({ params }: TemplatePageProps) {
       <div className="grid gap-8 md:grid-cols-[2fr_3fr] md:items-start md:gap-12">
         <section className="flex flex-col items-start gap-5 md:sticky md:top-8">
           <Button asChild variant="ghost" size="sm">
-            <Link href={`/#${preset.id}`}>返回模板库</Link>
+            <Link href={`${fromResumes ? "/resumes" : "/"}#${preset.id}`}>
+              {fromResumes ? "返回我的简历" : "返回模板库"}
+            </Link>
           </Button>
           <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{preset.name}</h1>
           <div className="grid gap-2">

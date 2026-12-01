@@ -1,9 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { ResumeImportDialog } from "./resume-import-dialog";
-import { ResumePortrait } from "@/components/preview/resume-portrait";
+import { TemplateGallery } from "./template-gallery";
+import { ResumeCard } from "./resume-card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardAction,
+  CardContent,
+  CardDescription,
+} from "@/components/ui/card";
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ItemGroup } from "@/components/ui/item";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { listResumesApiResumesGet } from "@/api/resumes";
 import { logoutApiAuthLogoutPost } from "@/api/auth";
 import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
@@ -27,7 +40,6 @@ import {
 } from "@/lib/storage/account-drafts";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
 import { useRouter } from "next/navigation";
-import { Ellipsis } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,7 +50,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { useOverlayFocus } from "@/hooks/use-overlay-focus";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,33 +59,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuGroup,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { BasicLayout, PageHeader } from "@/components/layout/basic-layout";
-import {
-  Table,
-  TableCaption,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table";
+import { BasicLayout } from "@/components/layout/basic-layout";
 import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-} from "@/components/ui/empty";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   exportDraftToJson,
@@ -82,22 +69,6 @@ import {
   getLocalDraftsSnapshot,
   subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
-import { getTemplatePreset } from "@/lib/templates/presets";
-
-function formatUpdatedAt(iso: string): string {
-  try {
-    const date = new Date(iso);
-    return date.toLocaleString("zh-CN", {
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
-}
-
 export function ResumesManager() {
   const session = useSyncExternalStore(
     subscribeAuthSession,
@@ -117,6 +88,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   );
   const owner = session?.user.id;
   const [summaries, setSummaries] = useState<API.ResumeListItem[] | null>(null);
+  const [createTab, setCreateTab] = useState("templates");
   const [refresh, setRefresh] = useState(0);
   const [listError, setListError] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
@@ -157,6 +129,8 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   }, [owner, refresh]);
 
   const drafts = listRows(localDrafts, summaries ?? [], owner);
+  const loading = !!owner && !summaries && !listError && !drafts.length;
+  const hasDrafts = drafts.length > 0;
   const run = async (action: () => Promise<void>) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -232,27 +206,20 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     });
 
   return (
-    <BasicLayout onFocusCapture={rememberTrigger} currentPage="/resumes">
-      <PageHeader
-        title="我的简历"
-        description="按岗位管理本机草稿和已同步的简历。"
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => (session ? void handleLogout() : setAuthOpen(true))}
-            >
-              {session ? "退出登录" : "登录查看云端简历"}
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/#templates">新建简历</Link>
-            </Button>
-            <ResumeImportDialog disabled={busy} />
-          </div>
-        }
-      />
+    <BasicLayout
+      onFocusCapture={rememberTrigger}
+      currentPage="/resumes"
+      accountAction={
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => (session ? void handleLogout() : setAuthOpen(true))}
+        >
+          {session ? "退出登录" : "登录"}
+        </Button>
+      }
+    >
       <EmailAuthDialog
         open={authOpen}
         onOpenChange={setAuthOpen}
@@ -274,142 +241,83 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
       )}
-      {owner && !summaries && !listError && !drafts.length ? (
-        <p role="status" className="text-muted-foreground text-sm">
-          正在读取云端简历…
-        </p>
-      ) : drafts.length === 0 && !listError ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{owner ? "还没有简历" : "当前设备还没有简历草稿"}</EmptyTitle>
-            <EmptyDescription>
-              挑选免费模板开始填写，或导入已有的 Word、TXT、Markdown、PDF 简历。
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button asChild>
-              <Link href="/#templates">挑选免费模板</Link>
-            </Button>
-          </EmptyContent>
-        </Empty>
-      ) : (
-        drafts.length > 0 && (
-          <Table className="table-fixed">
-            <TableCaption>共 {drafts.length} 份简历，按最近编辑时间排列</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">岗位稿名称</TableHead>
-                <TableHead scope="col" className="hidden w-[15%] md:table-cell">
-                  模板
-                </TableHead>
-                <TableHead scope="col" className="hidden w-[16%] md:table-cell">
-                  保存状态
-                </TableHead>
-                <TableHead scope="col" className="hidden w-[19%] md:table-cell">
-                  最近编辑
-                </TableHead>
-                <TableHead scope="col" className="w-14 text-right">
-                  操作
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {drafts.map((draft) => {
-                const template = getTemplatePreset(draft.template_id);
-                const status = draft.pending_sync
-                  ? "待同步"
-                  : draft.remote_id
-                    ? `云端 v${draft.version}`
-                    : "本机草稿";
-                const updated = (
-                  <time className="tabular-nums" dateTime={draft.updated_at}>
-                    {formatUpdatedAt(draft.updated_at)}
-                  </time>
-                );
-                return (
-                  <TableRow key={draft.id}>
-                    <TableCell className="py-2.5">
-                      <Button
-                        asChild
-                        variant="link"
-                        className="h-auto min-h-8 max-w-full justify-start px-0 text-left whitespace-normal"
-                      >
-                        <Link href={`/resume/${draft.remote_id ?? draft.id}`} title={draft.title}>
-                          <ResumePortrait
-                            src={draft.avatar}
-                            layout={template.portrait}
-                            variant="list"
-                          />
-                          <span className="line-clamp-2 [overflow-wrap:anywhere]">
-                            {draft.title || "未命名简历"}
-                          </span>
-                        </Link>
-                      </Button>
-                      <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs md:hidden">
-                        <span>{template.name}</span>
-                        <span>{status}</span>
-                        {updated}
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">{template.name}</TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <Badge variant="secondary">{status}</Badge>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">{updated}</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            disabled={busy}
-                            aria-label={`更多操作：${draft.title}`}
-                            title={`更多操作：${draft.title}`}
-                          >
-                            <Ellipsis aria-hidden="true" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-44">
-                          <DropdownMenuGroup>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setActionError("");
-                                setRenameTarget(draft);
-                                setRenameValue(draft.title);
-                              }}
-                            >
-                              重命名
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleDuplicate(draft)}>
-                              复制为新岗位稿
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleExportJson(draft)}>
-                              导出 JSON 备份
-                            </DropdownMenuItem>
-                          </DropdownMenuGroup>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuGroup>
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => {
-                                setActionError("");
-                                setDeleteTarget(draft);
-                              }}
-                            >
-                              删除草稿
-                            </DropdownMenuItem>
-                          </DropdownMenuGroup>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )
-      )}
+      <div className="grid gap-4 lg:h-[max(28rem,calc(100dvh-10.5rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Card className="min-w-0 lg:min-h-0">
+          <CardHeader>
+            <CardTitle role="heading" aria-level={1} id="drafts-heading">
+              我的简历
+            </CardTitle>
+            <CardAction className="flex items-center gap-2">
+              {hasDrafts && (
+                <Button asChild variant="ghost" size="sm" className="lg:hidden">
+                  <a href="#create-resume" onClick={() => setCreateTab("templates")}>
+                    新建简历
+                  </a>
+                </Button>
+              )}
+              <Badge variant="secondary">{drafts.length} 份</Badge>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="lg:min-h-0 lg:overflow-y-auto">
+            {loading && (
+              <Skeleton role="status" aria-label="正在读取云端简历" className="h-32 w-full" />
+            )}
+            {!loading && !listError && !hasDrafts && (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>还没有简历</EmptyTitle>
+                  <EmptyDescription>选用模板或导入已有简历。</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            )}
+            {hasDrafts && (
+              <ItemGroup aria-labelledby="drafts-heading">
+                {drafts.map((draft) => (
+                  <ResumeCard
+                    key={draft.id}
+                    draft={draft}
+                    busy={busy}
+                    onError={(message) => setActionError(message ?? "")}
+                    onRename={() => {
+                      setActionError("");
+                      setRenameTarget(draft);
+                      setRenameValue(draft.title);
+                    }}
+                    onDelete={() => {
+                      setActionError("");
+                      setDeleteTarget(draft);
+                    }}
+                    onDuplicate={() => void handleDuplicate(draft)}
+                    onBackup={() => void handleExportJson(draft)}
+                  />
+                ))}
+              </ItemGroup>
+            )}
+          </CardContent>
+        </Card>
+        <Card id="create-resume" tabIndex={-1} className="min-w-0 scroll-mt-4 lg:min-h-0">
+          <CardContent className="flex min-h-0 flex-1 flex-col">
+            <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
+              <TabsList className="shrink-0" variant="line" aria-label="创建简历">
+                <TabsTrigger value="templates">从模板新建</TabsTrigger>
+                <TabsTrigger value="import">导入简历</TabsTrigger>
+              </TabsList>
+              <TabsContent value="templates" className="lg:min-h-0 lg:overflow-y-auto">
+                <TemplateGallery source="resumes" />
+              </TabsContent>
+              <TabsContent value="import" className="mt-5 lg:min-h-0 lg:overflow-y-auto">
+                <CardDescription className="mb-4">
+                  从 Word、TXT、Markdown 或 PDF 提取正文，创建一份可编辑的本机稿。
+                </CardDescription>
+                <ResumeImportDialog
+                  disabled={busy}
+                  onCancelInline={() => setCreateTab("templates")}
+                />
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+      </div>
 
       <Dialog
         open={renameTarget !== null}

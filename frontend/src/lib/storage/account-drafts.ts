@@ -32,7 +32,7 @@ export type ResumeRow = Pick<
   | "remote_id"
   | "pending_sync"
   | "owner_id"
-> & { avatar: string };
+> & { avatar: string; content?: LocalResumeDocument["content"] };
 
 export function listRows(
   drafts: readonly LocalResumeDocument[],
@@ -55,6 +55,10 @@ export function listRows(
       remote_id: remote.id,
       owner_id: owner,
       avatar: remote.avatar_url ?? "",
+      content:
+        existing?.owner_id === owner && existing?.version === remote.version
+          ? existing.content
+          : undefined,
     });
   }
   return Array.from(rows.values()).sort(
