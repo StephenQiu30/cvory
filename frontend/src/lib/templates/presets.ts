@@ -13,14 +13,28 @@ export interface PortraitLayout {
   readonly shape: "rectangle" | "circle";
 }
 
+export type TemplateCategory = "classic" | "compact" | "letter";
+
 export interface ResumeTemplatePreset {
   readonly id: SupportedTemplateId;
+  readonly category: TemplateCategory;
+  readonly badge: string;
   readonly name: string;
   readonly tagline: string;
   readonly scenario: string;
   readonly defaults: ResumeStyleSettings;
   readonly portrait: PortraitLayout;
 }
+
+export const TEMPLATE_CATEGORY_FILTERS: readonly {
+  readonly value: "all" | TemplateCategory;
+  readonly label: string;
+}[] = [
+  { value: "all", label: "全部" },
+  { value: "classic", label: "经典常规" },
+  { value: "compact", label: "高密紧凑" },
+  { value: "letter", label: "中文长文" },
+];
 
 export const ACCENT_COLOR_PRESETS = [
   { name: "墨黑", value: "#171717" },
@@ -33,6 +47,8 @@ export const ACCENT_COLOR_PRESETS = [
 export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
   {
     id: "classic-single",
+    category: "classic",
+    badge: "通用单栏",
     name: "经典单栏",
     portrait: { side: "right", width: 80, height: 96, shape: "rectangle" },
     tagline: "标准留白，字重分明",
@@ -47,6 +63,8 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
   },
   {
     id: "compact-single",
+    category: "compact",
+    badge: "信息高密",
     name: "紧凑单栏",
     portrait: { side: "left", width: 60, height: 72, shape: "rectangle" },
     tagline: "紧凑排版，日期靠右",
@@ -61,6 +79,8 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
   },
   {
     id: "chinese-letter",
+    category: "letter",
+    badge: "舒展阅读",
     name: "中文书简",
     portrait: { side: "right", width: 72, height: 72, shape: "circle" },
     tagline: "宋体正文，宽松留白",
@@ -93,6 +113,11 @@ export function resolveEffectiveStyle(
     spacing: overrides.spacing ?? defaults.spacing,
     accent_color: overrides.accent_color ?? defaults.accent_color,
   };
+}
+
+export function hasStyleOverrides(overrides?: StyleOverrides | null): boolean {
+  if (!overrides) return false;
+  return Object.values(overrides).some((value) => value !== undefined && value !== null);
 }
 
 export const FICTIONAL_SAMPLE_RESUME: LocalResumeDocument = {
@@ -199,3 +224,27 @@ export const FICTIONAL_SAMPLE_RESUME: LocalResumeDocument = {
     ],
   },
 };
+
+export const STARTER_RESUME_MARKDOWN = `# 林叙白
+138-0000-0192 | linxubai.sample@example.com | 意向岗位：全栈开发工程师 | 上海 | github.com/linxubai-sample
+
+## 个人优势
+- 3 年以上全栈开发经验，主导多端 Web 应用设计与落地，兼顾交互体验与服务稳定性。
+
+## 工作经历
+### 云序科技有限公司 | 全栈开发工程师 | 2023-03 - 至今
+- 主导在线文档平台架构升级，基于 **FastAPI + PostgreSQL JSONB** 与版本号乐观锁实现自动保存与多端续写。
+- 搭建 Playwright 浏览器池导出管线，保证前端实时预览与导出 A4 PDF 像素级一致。
+
+## 项目经历
+### 极简自定义简历工作台 | 核心作者 | 2025-01 - 2025-11
+- 支持动态自定义模块、头像上传压缩、Markdown 互转与在线只读分享，5 分钟内完成简历排版与导出。
+
+## 教育经历
+### 华东理工大学 | 软件工程 · 本科 | 2018-09 - 2022-06
+- 主修数据结构、操作系统与分布式系统，连续两年获校级二等奖学金。
+
+## 专业技能
+- **前端开发：**TypeScript、React、Next.js、Tailwind CSS、Radix UI
+- **后端与部署：**Python FastAPI、PostgreSQL、Redis、Playwright、Docker
+`;

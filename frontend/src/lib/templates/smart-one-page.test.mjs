@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  A4_HEIGHT_PX,
+  buildSmartCompressionLadder,
+  calculatePageMetrics,
+} from "./smart-one-page.ts";
+
+test("calculatePageMetrics ignores subpixel jitter and counts multi-page overflow", () => {
+  assert.deepEqual(calculatePageMetrics(A4_HEIGHT_PX), {
+    pageCount: 1,
+    contentHeightPx: A4_HEIGHT_PX,
+    overflowPx: 0,
+  });
+  assert.deepEqual(calculatePageMetrics(A4_HEIGHT_PX + 2), {
+    pageCount: 1,
+    contentHeightPx: A4_HEIGHT_PX + 2,
+    overflowPx: 0,
+  });
+  const twoPages = calculatePageMetrics(A4_HEIGHT_PX + 120);
+  assert.equal(twoPages.pageCount, 2);
+  assert.equal(twoPages.overflowPx, 120);
+});
+
+test("buildSmartCompressionLadder compresses spacing before line height and font size", () => {
+  const ladder = buildSmartCompressionLadder(
+    {
+      font_family: "serif",
+      font_size_pt: 11,
+      line_height: 1.5,
+      spacing: "relaxed",
+      accent_color: "#1f4d3a",
+    },
+    { accent_color: "#1f4d3a" }
+  );
+
+  assert.ok(ladder.length > 5);
+  assert.equal(ladder[0].spacing, "standard");
+  assert.equal(ladder[0].font_size_pt, undefined);
+  assert.equal(ladder[1].spacing, "compact");
+  assert.equal(ladder[1].font_size_pt, undefined);
+  assert.equal(ladder[2].line_height, 1.4);
+  const last = ladder[ladder.length - 1];
+  assert.equal(last.spacing, "compact");
+  assert.equal(last.font_size_pt, 9);
+  assert.equal(last.line_height, 1.15);
+  assert.equal(last.accent_color, "#1f4d3a");
+});

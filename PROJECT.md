@@ -41,10 +41,13 @@ frontend/
 │   │   ├── login/             # 邮箱发码、验证与返回来源页
 │   │   ├── account/           # 当前登录账号与稿件管理入口
 │   │   ├── resumes/
-│   │   │   └── page.tsx       # `/resumes` 我的简历（本机草稿与账号稿管理、Word／TXT／Markdown／PDF 正文导入、私人 JSON 导出）
+│   │   │   └── page.tsx       # `/resumes` 我的简历（本机草稿与账号稿管理、模板选用、Markdown 速写、文件/粘贴导入预览、私人 JSON 导出）
+│   │   ├── templates/
+│   │   │   └── [id]/
+│   │   │       └── page.tsx   # `/templates/:id` 模板纸样详情页（实时试色、字体与间距试排，带入配置新建草稿）
 │   │   ├── resume/
 │   │   │   └── [id]/
-│   │   │       └── page.tsx   # `/resume/:id` 自定义编辑器（左栏模块开关/自定义模块、中栏表单+头像+Tiptap/Markdown、右栏实时预览）
+│   │   │       └── page.tsx   # `/resume/:id` 自定义编辑器（左栏模块开关/自定义模块、中栏表单与 Markdown 双模切换/STAR 例句参考、右栏 A4 分页感知预览与智能一页）
 │   │   ├── share/
 │   │   │   └── [token]/
 │   │   │       └── page.tsx   # `/share/:token` 在线只读分享页
@@ -53,9 +56,9 @@ frontend/
 │   │           └── page.tsx   # `/print/:id` 纯净 A4 打印路由（供后端 Playwright 100% 像素级同源导出 PDF）
 │   ├── components/
 │   │   ├── ui/                # shadcn/ui (Radix Primitives) 基础组件，严禁混入业务逻辑
-│   │   ├── editor/            # 模块管理栏、结构化表单、头像上传裁剪、Tiptap 富文本、Markdown 互转、排版工具栏
-│   │   ├── preview/           # 唯一纸面模板组件（同时服务实时预览、分享页与 Playwright 打印页）
-│   │   ├── templates/         # 无边框纸样网格、模板详情的选用入口、多稿管理列表
+│   │   ├── editor/            # 模块管理栏、结构化表单、头像上传裁剪、Tiptap 富文本、Markdown 互转、排版与 STAR 例句辅助
+│   │   ├── preview/           # 唯一纸面模板组件与 A4 分页/智能一页容器（同时服务实时预览、分享页与 Playwright 打印页）
+│   │   ├── templates/         # 无边框纸样网格与筛选、模板试色详情页、Markdown 速写、多稿管理列表与导入预览
 │   │   └── auth/              # 邮箱验证表单、账号菜单与游客单稿认领
 │   ├── api/                   # @umijs/openapi 自动生成的接口与类型（禁止手工修改）
 │   ├── lib/

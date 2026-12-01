@@ -275,6 +275,7 @@ export function ResumePaper({
                 return (
                   <div
                     key={item.id}
+                    data-resume-item=""
                     role={interactive ? "button" : undefined}
                     tabIndex={interactive ? 0 : undefined}
                     onClick={() => onLocateSection?.(section.id, item.id)}
@@ -284,7 +285,7 @@ export function ResumePaper({
                         onLocateSection?.(section.id, item.id);
                       }
                     }}
-                    className={cn("py-0.5", clickableClass)}
+                    className={cn("break-inside-avoid py-0.5", clickableClass)}
                   >
                     <div
                       data-resume-item-heading

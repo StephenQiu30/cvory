@@ -308,3 +308,31 @@ export function parseImportedResume(text: string, format: string): ResumeContent
     throw new Error("未找到可导入的简历正文，请检查文件内容。");
   return content;
 }
+
+export interface ImportedResumeSummary {
+  readonly fullName: string;
+  readonly contactCount: number;
+  readonly sectionCount: number;
+  readonly itemCount: number;
+  readonly sectionTitles: readonly string[];
+}
+
+export function summarizeResumeContent(content: ResumeContent): ImportedResumeSummary {
+  const contactCount = [
+    content.basics.phone,
+    content.basics.email,
+    content.basics.location,
+    content.basics.github,
+    content.basics.website,
+    content.basics.wechat,
+  ].filter((value) => value.trim().length > 0).length;
+  const visibleSections = content.sections.filter((section) => section.visible);
+  const itemCount = visibleSections.reduce((sum, section) => sum + section.items.length, 0);
+  return {
+    fullName: content.basics.full_name.trim(),
+    contactCount,
+    sectionCount: visibleSections.length,
+    itemCount,
+    sectionTitles: visibleSections.map((section) => section.title),
+  };
+}

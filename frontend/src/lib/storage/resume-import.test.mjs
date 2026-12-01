@@ -12,7 +12,7 @@ const hook = registerHooks({
     return next(source, context);
   },
 });
-const { parseImportedResume } = await import("./resume-import.ts");
+const { parseImportedResume, summarizeResumeContent } = await import("./resume-import.ts");
 hook.deregister();
 
 test("Word and PDF contact rows keep trailing details after the email", () => {
@@ -26,7 +26,8 @@ test("Word and PDF contact rows keep trailing details after the email", () => {
       "示例公司 | 开发工程师 | 2023-03 – 至今",
       "参与系统研发。",
     ].join("\n");
-    const { basics, sections } = parseImportedResume(text, format);
+    const parsed = parseImportedResume(text, format);
+    const { basics, sections } = parsed;
     assert.deepEqual(
       [basics.full_name, basics.phone, basics.email],
       ["林叙白", "138-0000-0192", "lin@example.com"]
@@ -37,6 +38,11 @@ test("Word and PDF contact rows keep trailing details after the email", () => {
     assert.equal(job?.title, "示例公司");
     assert.equal(job?.start_month, "2023-03");
     assert.equal(job?.is_current, true);
+    const summary = summarizeResumeContent(parsed);
+    assert.equal(summary.fullName, "林叙白");
+    assert.ok(summary.contactCount >= 3);
+    assert.equal(summary.sectionCount, 2);
+    assert.equal(summary.itemCount, 2);
   }
 });
 

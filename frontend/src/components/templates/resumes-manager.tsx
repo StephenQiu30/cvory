@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Search } from "lucide-react";
+import { MarkdownQuickCreate } from "./markdown-quick-create";
 import { ResumeImportDialog } from "./resume-import-dialog";
 import { TemplateGallery } from "./template-gallery";
 import { ResumeCard } from "./resume-card";
@@ -8,6 +10,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ItemGroup } from "@/components/ui/item";
 import { Badge } from "@/components/ui/badge";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { listResumesApiResumesGet } from "@/api/resumes";
@@ -78,6 +81,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   const owner = session?.user.id;
   const [summaries, setSummaries] = useState<API.ResumeListItem[] | null>(null);
   const [createTab, setCreateTab] = useState("templates");
+  const [searchQuery, setSearchQuery] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [listError, setListError] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ResumeRow | null>(null);
@@ -117,6 +121,12 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   }, [owner, refresh]);
 
   const drafts = listRows(localDrafts, summaries ?? [], owner);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleDrafts = normalizedQuery
+    ? drafts.filter((draft) =>
+        (draft.title || "未命名简历").toLowerCase().includes(normalizedQuery)
+      )
+    : drafts;
   const loading = !!owner && !summaries && !listError && !drafts.length;
   const hasDrafts = drafts.length > 0;
   const run = async (action: () => Promise<void>) => {
@@ -218,6 +228,20 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               </Button>
             )}
           </div>
+          {drafts.length > 2 && (
+            <InputGroup>
+              <InputGroupAddon align="inline-start">
+                <Search aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="search"
+                aria-label="搜索我的简历"
+                placeholder="按简历名称筛选…"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
+            </InputGroup>
+          )}
           <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:p-px">
             {loading && (
               <Skeleton role="status" aria-label="正在读取云端简历" className="h-32 w-full" />
@@ -229,9 +253,19 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 </EmptyHeader>
               </Empty>
             )}
-            {hasDrafts && (
+            {hasDrafts && visibleDrafts.length === 0 && (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>没有匹配的简历</EmptyTitle>
+                </EmptyHeader>
+                <Button variant="ghost" size="sm" onClick={() => setSearchQuery("")}>
+                  清除筛选
+                </Button>
+              </Empty>
+            )}
+            {visibleDrafts.length > 0 && (
               <ItemGroup aria-labelledby="drafts-heading">
-                {drafts.map((draft) => (
+                {visibleDrafts.map((draft) => (
                   <ResumeCard
                     key={draft.id}
                     draft={draft}
@@ -263,12 +297,16 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
             <TabsList className="shrink-0" variant="line" aria-label="创建简历">
               <TabsTrigger value="templates">从模板新建</TabsTrigger>
+              <TabsTrigger value="markdown">Markdown 速写</TabsTrigger>
               <TabsTrigger value="import">导入简历</TabsTrigger>
             </TabsList>
             <TabsContent value="templates" className="lg:min-h-0 lg:overflow-y-auto">
               <TemplateGallery source="resumes" />
             </TabsContent>
-            <TabsContent value="import" className="mt-5 max-w-md lg:min-h-0 lg:overflow-y-auto">
+            <TabsContent value="markdown" className="lg:min-h-0 lg:overflow-y-auto">
+              <MarkdownQuickCreate disabled={busy} />
+            </TabsContent>
+            <TabsContent value="import" className="mt-5 max-w-xl lg:min-h-0 lg:overflow-y-auto">
               <ResumeImportDialog
                 disabled={busy}
                 onCancelInline={() => setCreateTab("templates")}

@@ -30,7 +30,11 @@ import type {
   StyleOverrides,
   SupportedTemplateId,
 } from "@/lib/contract/contract";
-import { RESUME_TEMPLATE_PRESETS, resolveEffectiveStyle } from "@/lib/templates/presets";
+import {
+  hasStyleOverrides,
+  RESUME_TEMPLATE_PRESETS,
+  resolveEffectiveStyle,
+} from "@/lib/templates/presets";
 
 import { TypographyControls, type UpdateStyle } from "./typography-controls";
 
@@ -59,7 +63,7 @@ export function StyleSettingsSheet({
 }: StyleSettingsSheetProps) {
   const detail = view === "typography";
   const effective = resolveEffectiveStyle(templateId, overrides);
-  const hasOverrides = Object.values(overrides).some((v) => v !== undefined && v !== null);
+  const hasOverrides = hasStyleOverrides(overrides);
 
   return (
     <Sheet

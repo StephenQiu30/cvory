@@ -12,10 +12,23 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import type { SupportedTemplateId } from "@/lib/contract/contract";
+import {
+  createEmptyResumeContent,
+  type StyleOverrides,
+  type SupportedTemplateId,
+} from "@/lib/contract/contract";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
+import { hasStyleOverrides } from "@/lib/templates/presets";
 
-export function UseTemplateButton({ templateId }: { templateId: SupportedTemplateId }) {
+export function UseTemplateButton({
+  templateId,
+  styleOverrides,
+  label = "使用模板",
+}: {
+  templateId: SupportedTemplateId;
+  styleOverrides?: StyleOverrides;
+  label?: string;
+}) {
   const router = useRouter();
   const button = useRef<HTMLButtonElement>(null);
   const [opening, startNavigation] = useTransition();
@@ -24,7 +37,12 @@ export function UseTemplateButton({ templateId }: { templateId: SupportedTemplat
   function createDraft() {
     if (opening) return;
     try {
-      const draft = createLocalDraft(templateId);
+      const baseContent = createEmptyResumeContent();
+      const content =
+        styleOverrides && hasStyleOverrides(styleOverrides)
+          ? { ...baseContent, style_overrides: styleOverrides }
+          : baseContent;
+      const draft = createLocalDraft(templateId, "未命名简历", content);
       startNavigation(() => router.push(`/resume/${draft.id}`));
     } catch {
       setFailed(true);
@@ -34,7 +52,7 @@ export function UseTemplateButton({ templateId }: { templateId: SupportedTemplat
   return (
     <>
       <Button ref={button} disabled={opening} onClick={createDraft}>
-        使用模板
+        {label}
       </Button>
       <AlertDialog open={failed} onOpenChange={setFailed}>
         <AlertDialogContent

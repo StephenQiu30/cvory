@@ -12,11 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { LabeledInput } from "./labeled-input";
 import { TiptapEditor } from "./tiptap-editor";
+import { WritingExamplesHelper } from "./writing-examples-helper";
 import {
   isDateRangeInverted,
   type ResumeSection,
   type ResumeSectionItem,
 } from "@/lib/contract/contract";
+import { appendExampleHtml } from "@/lib/templates/writing-examples";
 import { generateStableId } from "@/lib/storage/local-drafts";
 
 export function newExperience(): ResumeSectionItem {
@@ -136,6 +138,12 @@ export function ExperienceDialog({
           </Field>
           <Field>
             <FieldTitle>经历说明</FieldTitle>
+            <WritingExamplesHelper
+              sectionType={section.type}
+              onInsertHtml={(snippetHtml) =>
+                patch({ content_html: appendExampleHtml(draft.content_html, snippetHtml) })
+              }
+            />
             <TiptapEditor
               ariaLabel="经历说明"
               value={draft.content_html}

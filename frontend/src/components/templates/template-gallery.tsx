@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   Item,
@@ -10,8 +10,10 @@ import {
   ItemHeader,
   ItemTitle,
 } from "@/components/ui/item";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 import { UseTemplateButton } from "./use-template-button";
 import { TemplateSample } from "./template-sample";
 import {
@@ -19,7 +21,11 @@ import {
   getLocalDraftsSnapshot,
   subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
-import { RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
+import {
+  RESUME_TEMPLATE_PRESETS,
+  TEMPLATE_CATEGORY_FILTERS,
+  type TemplateCategory,
+} from "@/lib/templates/presets";
 
 export function ContinueDraft() {
   const [latest] = useSyncExternalStore(
@@ -38,6 +44,8 @@ export function ContinueDraft() {
 
 export function TemplateGallery({ source = "home" }: { source?: "home" | "resumes" }) {
   const inWorkspace = source === "resumes";
+  const [category, setCategory] = useState<"all" | TemplateCategory>("all");
+
   useEffect(() => {
     function focusReturnedCard() {
       const link = document.getElementById(window.location.hash.slice(1));
@@ -51,9 +59,16 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
       window.removeEventListener("pageshow", focusReturnedCard);
     };
   }, []);
+
   function rememberTemplate(id: string) {
     window.history.replaceState(window.history.state, "", `#${id}`);
   }
+
+  const visiblePresets =
+    category === "all"
+      ? RESUME_TEMPLATE_PRESETS
+      : RESUME_TEMPLATE_PRESETS.filter((preset) => preset.category === category);
+
   return (
     <section
       id="templates"
@@ -63,12 +78,30 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
         inWorkspace ? "@container min-w-0 scroll-mt-6" : "@container scroll-mt-6 py-8 md:py-12"
       }
     >
-      <h2
-        id="template-heading"
-        className={inWorkspace ? "sr-only" : "text-2xl font-semibold tracking-tight md:text-3xl"}
-      >
-        {inWorkspace ? "从模板新建" : "免费简历模板"}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="template-heading"
+          className={inWorkspace ? "sr-only" : "text-2xl font-semibold tracking-tight md:text-3xl"}
+        >
+          {inWorkspace ? "从模板新建" : "免费简历模板"}
+        </h2>
+        <ToggleGroup
+          type="single"
+          size="sm"
+          variant="outline"
+          value={category}
+          aria-label="按版式筛选模板"
+          onValueChange={(value) => {
+            if (value) setCategory(value as "all" | TemplateCategory);
+          }}
+        >
+          {TEMPLATE_CATEGORY_FILTERS.map((item) => (
+            <ToggleGroupItem key={item.value} value={item.value}>
+              {item.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
       <ItemGroup
         aria-labelledby="template-heading"
         className={cn(
@@ -76,7 +109,7 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
           inWorkspace ? "@min-[29rem]:grid-cols-2" : "md:grid-cols-3"
         )}
       >
-        {RESUME_TEMPLATE_PRESETS.map((preset) => {
+        {visiblePresets.map((preset) => {
           const detailHref = `/templates/${preset.id}${inWorkspace ? "?from=resumes" : ""}`;
           return (
             <Item variant="default" key={preset.id} role="listitem" className="min-w-0">
@@ -92,9 +125,12 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
                 </Link>
               </ItemHeader>
               <ItemContent className="basis-full">
-                <ItemTitle role="heading" aria-level={3}>
-                  {preset.name}
-                </ItemTitle>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ItemTitle role="heading" aria-level={3}>
+                    {preset.name}
+                  </ItemTitle>
+                  <Badge variant="secondary">{preset.badge}</Badge>
+                </div>
                 <ItemDescription>{preset.tagline}</ItemDescription>
               </ItemContent>
               <ItemActions>

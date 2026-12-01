@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Ellipsis } from "lucide-react";
+import { ArrowLeft, Ellipsis, Minimize2, Undo2 } from "lucide-react";
 import { ThemeMenu } from "@/components/layout/theme-menu";
 import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/components/editor/style-settings-sheet";
 import { TypographyControls, type UpdateStyle } from "./typography-controls";
 import { TiptapEditor } from "@/components/editor/tiptap-editor";
+import { WritingExamplesHelper } from "@/components/editor/writing-examples-helper";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { LabeledInput } from "./labeled-input";
 import { BasicInfoEditor } from "./basic-info-editor";
@@ -29,6 +30,8 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { getTemplatePreset, resolveEffectiveStyle } from "@/lib/templates/presets";
+import { buildSmartCompressionLadder, type PaperPageMetrics } from "@/lib/templates/smart-one-page";
+import { appendExampleHtml } from "@/lib/templates/writing-examples";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +43,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useOverlayFocus } from "@/hooks/use-overlay-focus";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -63,6 +67,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EditorLayout } from "@/components/layout/editor-layout";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { prepareDraftAvatar } from "@/lib/storage/avatar";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
@@ -84,6 +89,7 @@ import {
   type LocalResumeDocument,
   type ResumeSection,
   type ResumeSectionItem,
+  type StyleOverrides,
 } from "@/lib/contract/contract";
 import {
   applyMarkdownToResume,
@@ -143,6 +149,19 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
   } | null>(null);
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const [fullPagePreview, setFullPagePreview] = useState(false);
+  const [pageMetrics, setPageMetrics] = useState<PaperPageMetrics>({
+    pageCount: 1,
+    contentHeightPx: 0,
+    overflowPx: 0,
+  });
+  const [undoCompressionOverrides, setUndoCompressionOverrides] = useState<StyleOverrides | null>(
+    null
+  );
+  const smartSessionRef = useRef<{
+    readonly ladder: readonly StyleOverrides[];
+    index: number;
+    readonly baseline: StyleOverrides;
+  } | null>(null);
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
   const [activeSectionId, setActiveSectionId] = useState<string>("basics");
   const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<string>>(new Set());
@@ -634,17 +653,32 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
     }));
   }
   const entrySection = doc.content.sections.find((section) => section.id === entry?.sectionId);
+  const modeSwitcher = (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <Tabs
+        value={editorMode}
+        onValueChange={(value) => {
+          if ((value === "form" || value === "markdown") && value !== editorMode) {
+            handleToggleMarkdownMode();
+          }
+        }}
+      >
+        <TabsList variant="line" aria-label="编辑模式">
+          <TabsTrigger value="form">表单编辑</TabsTrigger>
+          <TabsTrigger value="markdown">Markdown 编辑</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {editorMode === "markdown" && (
+        <span className="text-muted-foreground text-xs">
+          语法：`# 姓名` / `## 模块` / `### 标题 | 角色 | 时间` / `- 要点`
+        </span>
+      )}
+    </div>
+  );
   const form =
     editorMode === "markdown" ? (
       <div className="flex flex-col gap-3 pb-20">
-        <div className="flex items-center justify-between">
-          <p className="text-muted-foreground text-sm">
-            Markdown 编辑模式（`# 姓名`、`## 模块名`、`### 标题 | 副标题 | 起止时间`）
-          </p>
-          <Button type="button" variant="secondary" size="sm" onClick={handleToggleMarkdownMode}>
-            返回表单模式
-          </Button>
-        </div>
+        {modeSwitcher}
         <Textarea
           aria-label="Markdown 简历内容"
           value={markdownDraft}
@@ -653,11 +687,12 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
             setMarkdownDraft(nextMd);
             persistUpdate((prev) => applyMarkdownToResume(prev, nextMd, markdownBaseline.current));
           }}
-          className="min-h-[32rem]"
+          className="min-h-[32rem] font-mono text-sm"
         />
       </div>
     ) : (
       <div className="flex flex-col gap-8 pb-20">
+        {modeSwitcher}
         <BasicInfoEditor
           portrait={getTemplatePreset(doc.template_id).portrait}
           basics={doc.content.basics}
@@ -705,13 +740,27 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
                 className="flex flex-col gap-4"
               >
                 {isRichTextOnlySection(section.type) ? (
-                  <TiptapEditor
-                    ariaLabel={section.title}
-                    value={section.rich_text_html}
-                    onChange={(html) =>
-                      updateSection(section.id, (current) => ({ ...current, rich_text_html: html }))
-                    }
-                  />
+                  <>
+                    <WritingExamplesHelper
+                      sectionType={section.type}
+                      onInsertHtml={(snippetHtml) =>
+                        updateSection(section.id, (current) => ({
+                          ...current,
+                          rich_text_html: appendExampleHtml(current.rich_text_html, snippetHtml),
+                        }))
+                      }
+                    />
+                    <TiptapEditor
+                      ariaLabel={section.title}
+                      value={section.rich_text_html}
+                      onChange={(html) =>
+                        updateSection(section.id, (current) => ({
+                          ...current,
+                          rich_text_html: html,
+                        }))
+                      }
+                    />
+                  </>
                 ) : (
                   <ExperienceList
                     section={section}
@@ -745,7 +794,9 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
     setSectionsOpen(false);
     setAddModuleDialogOpen(true);
   };
-  const updateStyle: UpdateStyle = (key, value) =>
+  const updateStyle: UpdateStyle = (key, value) => {
+    setUndoCompressionOverrides(null);
+    smartSessionRef.current = null;
     persistUpdate((prev) => ({
       ...prev,
       content: {
@@ -753,7 +804,61 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
         style_overrides: { ...prev.content.style_overrides, [key]: value },
       },
     }));
+  };
   const paperStyle = resolveEffectiveStyle(doc.template_id, doc.content.style_overrides);
+
+  const applyStyleOverrides = (overrides: StyleOverrides) => {
+    persistUpdate((prev) => ({
+      ...prev,
+      content: { ...prev.content, style_overrides: overrides },
+    }));
+  };
+
+  const handlePageMetricsChange = (next: PaperPageMetrics) => {
+    setPageMetrics(next);
+    const session = smartSessionRef.current;
+    if (!session) return;
+    if (next.pageCount <= 1) {
+      setUndoCompressionOverrides(session.baseline);
+      smartSessionRef.current = null;
+      setNotice("已智能调整为一页排版，可点击「撤销一页」恢复。");
+      return;
+    }
+    const nextIndex = session.index + 1;
+    if (nextIndex >= session.ladder.length) {
+      smartSessionRef.current = null;
+      setUndoCompressionOverrides(null);
+      applyStyleOverrides(session.baseline);
+      setNotice("内容超过单页可压缩范围，已恢复原排版，建议精简部分文字或保留多页。");
+      return;
+    }
+    session.index = nextIndex;
+    applyStyleOverrides(session.ladder[nextIndex]);
+  };
+
+  const handleSmartOnePage = () => {
+    const ladder = buildSmartCompressionLadder(paperStyle, doc.content.style_overrides);
+    if (ladder.length === 0) {
+      setNotice("当前已是最小紧凑排版，无法继续压缩，建议精简部分文字或保留多页。");
+      return;
+    }
+    smartSessionRef.current = {
+      ladder,
+      index: 0,
+      baseline: doc.content.style_overrides,
+    };
+    setNotice(null);
+    applyStyleOverrides(ladder[0]);
+  };
+
+  const handleUndoSmartOnePage = () => {
+    if (!undoCompressionOverrides) return;
+    const baseline = undoCompressionOverrides;
+    smartSessionRef.current = null;
+    setUndoCompressionOverrides(null);
+    applyStyleOverrides(baseline);
+    setNotice("已恢复一键压缩前的排版设置。");
+  };
   const previewContent = entry
     ? {
         ...doc.content,
@@ -924,6 +1029,33 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
                   >
                     {getTemplatePreset(doc.template_id).name} · A4
                   </Button>
+                  {hasPreview && (
+                    <Badge variant={pageMetrics.pageCount > 1 ? "secondary" : "outline"}>
+                      共 {pageMetrics.pageCount} 页
+                    </Badge>
+                  )}
+                  {hasPreview && pageMetrics.pageCount > 1 && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleSmartOnePage}
+                    >
+                      <Minimize2 data-icon="inline-start" aria-hidden="true" />
+                      智能一页
+                    </Button>
+                  )}
+                  {hasPreview && pageMetrics.pageCount === 1 && undoCompressionOverrides && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleUndoSmartOnePage}
+                    >
+                      <Undo2 data-icon="inline-start" aria-hidden="true" />
+                      撤销一页
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -965,6 +1097,8 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
                     templateId={doc.template_id}
                     content={previewContent}
                     fullPage={fullPagePreview}
+                    showPageBreaks
+                    onPageMetricsChange={handlePageMetricsChange}
                     interactive
                     onLocateSection={handleLocateFromPaper}
                   />
