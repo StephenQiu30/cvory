@@ -18,11 +18,8 @@ import { ItemGroup } from "@/components/ui/item";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listResumesApiResumesGet } from "@/api/resumes";
-import { logoutApiAuthLogoutPost } from "@/api/auth";
-import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
 import {
   getStoredAuthSession,
-  setStoredAuthSession,
   subscribeAuthSession,
   getServerAuthSession,
   type AuthSession,
@@ -38,7 +35,6 @@ import {
   renameRow,
   type ResumeRow,
 } from "@/lib/storage/account-drafts";
-import { flushPendingDraft } from "@/lib/storage/sync-draft";
 import { useRouter } from "next/navigation";
 import {
   AlertDialog,
@@ -91,7 +87,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   const [createTab, setCreateTab] = useState("templates");
   const [refresh, setRefresh] = useState(0);
   const [listError, setListError] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ResumeRow | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ResumeRow | null>(null);
@@ -193,39 +188,8 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       setDeleteTarget(null);
     });
 
-  const handleLogout = () =>
-    run(async () => {
-      if (!owner) return;
-      for (const doc of getLocalDraftsSnapshot()) {
-        if (doc.pending_sync && doc.owner_id === owner) await flushPendingDraft(doc.id);
-      }
-      assertAccount(owner);
-      const current = getStoredAuthSession()!;
-      await logoutApiAuthLogoutPost({ refresh_token: current.refresh_token });
-      if (getStoredAuthSession()?.user.id === owner) setStoredAuthSession(null);
-    });
-
   return (
-    <BasicLayout
-      onFocusCapture={rememberTrigger}
-      currentPage="/resumes"
-      accountAction={
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => (session ? void handleLogout() : setAuthOpen(true))}
-        >
-          {session ? "退出登录" : "登录"}
-        </Button>
-      }
-    >
-      <EmailAuthDialog
-        open={authOpen}
-        onOpenChange={setAuthOpen}
-        onAuthenticated={() => setAuthOpen(false)}
-        onCloseAutoFocus={restoreFocus}
-      />
+    <BasicLayout onFocusCapture={rememberTrigger} currentPage="/resumes" accountBusy={busy} muted>
       {listError && (
         <Alert>
           <AlertDescription>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, Ellipsis } from "lucide-react";
+import { ThemeMenu } from "@/components/layout/theme-menu";
 import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
 import {
   StyleSettingsSheet,
@@ -873,6 +874,7 @@ export function ResumeEditorWorkspace({ doc, openShare = false }: ResumeEditorWo
                       {editorMode === "form" ? "切换到 Markdown" : "切换到表单"}
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={handleExportJson}>备份 JSON</DropdownMenuItem>
+                    <ThemeMenu submenu />
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
               </DropdownMenu>

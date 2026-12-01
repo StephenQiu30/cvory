@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
+import { ThemeMenu } from "@/components/layout/theme-menu";
 import { ResumeExportButton } from "@/components/export/resume-export-button";
 import { BrandLink, SkipToContent } from "@/components/layout/basic-layout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -60,18 +61,21 @@ function SharedResume({ token }: { token: string }) {
       <header className="bg-background sticky top-0 z-20">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
           <BrandLink />
-          {resume ? (
-            <ResumeExportButton
-              size="sm"
-              snapshot={{
-                title: resume.title,
-                template_id: resume.template_id,
-                contract_version: resume.contract_version,
-                content: resume.content,
-              }}
-              onError={setDownloadError}
-            />
-          ) : null}
+          <div className="flex items-center gap-2">
+            <ThemeMenu />
+            {resume ? (
+              <ResumeExportButton
+                size="sm"
+                snapshot={{
+                  title: resume.title,
+                  template_id: resume.template_id,
+                  contract_version: resume.contract_version,
+                  content: resume.content,
+                }}
+                onError={setDownloadError}
+              />
+            ) : null}
+          </div>
         </div>
       </header>
 

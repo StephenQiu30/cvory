@@ -38,6 +38,8 @@ frontend/
 │   ├── app/                   # Next.js App Router 路由层
 │   │   ├── layout.tsx         # 根布局与字体
 │   │   ├── page.tsx           # `/` 模板页（三款免费极简纸样对比、放大预览、使用模板）
+│   │   ├── login/             # 邮箱发码、验证与返回来源页
+│   │   ├── account/           # 当前登录账号与稿件管理入口
 │   │   ├── resumes/
 │   │   │   └── page.tsx       # `/resumes` 我的简历（本机草稿与账号稿管理、Word／TXT／Markdown／PDF 正文导入、私人 JSON 导出）
 │   │   ├── resume/
@@ -54,7 +56,7 @@ frontend/
 │   │   ├── editor/            # 模块管理栏、结构化表单、头像上传裁剪、Tiptap 富文本、Markdown 互转、排版工具栏
 │   │   ├── preview/           # 唯一纸面模板组件（同时服务实时预览、分享页与 Playwright 打印页）
 │   │   ├── templates/         # 无边框纸样网格、模板详情的选用入口、多稿管理列表
-│   │   └── auth/              # 邮箱验证码 Dialog 与游客单稿认领
+│   │   └── auth/              # 邮箱验证表单、账号菜单与游客单稿认领
 │   ├── api/                   # @umijs/openapi 自动生成的接口与类型（禁止手工修改）
 │   ├── lib/
 │   │   ├── request.ts         # Axios 实例、JWT Access/Refresh 自动续期与 409 拦截器（供 @umijs/openapi 调用）
@@ -75,6 +77,10 @@ frontend/
 4. **提交与验收**遵循仓库统一的[贡献指南](CONTRIBUTING.md)。
 
 ### 产品界面组件规范
+
+公共顶栏使用 Radix `NavigationMenu`。模板与稿件入口用 `NavigationMenuLink asChild` 组合 Next.js Link。访客从「登录」进入验证码卡片，已登录用户从头像菜单进入「我的账号」或退出。编辑器内的同步与分享复用同一份验证码表单。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方登录卡片](https://ui.shadcn.com/blocks/login#login-03)
+
+外观由根布局的 `next-themes` 管理。浅色、深色与跟随系统保存在当前浏览器，公共顶栏和编辑器「更多」复用单选菜单。A4 纸张、正文和稿件主题色由模板控制。[Next.js 主题切换](https://ui.shadcn.com/docs/dark-mode/next)
 
 产品界面采用 `frontend/components.json` 中的 **shadcn/ui Radix Nova、Neutral、Lucide**。浅色与深色主题由 `src/app/globals.css` 的预设语义变量提供。Vercel 首页用于参考信息层级、网格、留白和响应式布局。[shadcn/ui 主题](https://ui.shadcn.com/docs/theming) · [Vercel 界面指南](https://vercel.com/design/guidelines)
 

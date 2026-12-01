@@ -32,7 +32,10 @@ export default async function TemplatePreview({ params, searchParams }: Template
   const fromResumes = (await searchParams).from === "resumes";
   const { origin } = await getSite();
   return (
-    <BasicLayout currentPage={fromResumes ? "/resumes" : "/"}>
+    <BasicLayout
+      currentPage={fromResumes ? "/resumes" : "/"}
+      loginReturnTo={fromResumes ? `/templates/${preset.id}?from=resumes` : undefined}
+    >
       <StructuredData
         data={{
           "@context": "https://schema.org",

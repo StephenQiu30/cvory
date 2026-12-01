@@ -1,18 +1,23 @@
 "use client";
 
+import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { BrandMark } from "@/components/layout/brand-mark";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { isAxiosError } from "axios";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { sendOtpApiAuthOtpSendPost, verifyOtpApiAuthOtpVerifyPost } from "@/api/auth";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { setStoredAuthSession, type AuthSession } from "@/lib/request";
 
@@ -43,12 +48,12 @@ function requestError(error: unknown) {
 function VerificationForm({
   delivery,
   onDelivery,
-  onCancel,
+  onChangeEmail,
   onAuthenticated,
 }: {
   delivery: Delivery | null;
   onDelivery: (delivery: Delivery) => void;
-  onCancel: () => void;
+  onChangeEmail: () => void;
   onAuthenticated: (session: AuthSession) => void;
 }) {
   const [email, setEmail] = useState(delivery?.email ?? "");
@@ -57,7 +62,9 @@ function VerificationForm({
   const [pending, setPending] = useState<"send" | "verify" | null>(null);
   const [error, setError] = useState<{ field: "email" | "code"; message: string } | null>(null);
   const request = useRef<AbortController | null>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
+  const previousReceipt = useRef<Delivery | null>(null);
   const address = email.trim().toLowerCase();
   const receipt = delivery?.email === address ? delivery : null;
   const seconds = receipt ? Math.max(0, Math.ceil((receipt.resendAt - now) / 1000)) : 0;
@@ -65,6 +72,11 @@ function VerificationForm({
   const canVerify = !!receipt && !expired && /^\d{6}$/.test(code);
 
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (receipt) codeInput.current?.focus();
+    else if (previousReceipt.current) emailInput.current?.focus();
+    previousReceipt.current = receipt;
+  }, [receipt]);
   useEffect(() => {
     if (!receipt || expired) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -91,7 +103,6 @@ function VerificationForm({
           resendAt: time + response.retry_after_seconds * 1000,
           expiresAt: time + response.expires_in_seconds * 1000,
         });
-        requestAnimationFrame(() => codeInput.current?.focus());
       } else {
         const session = await verifyOtpApiAuthOtpVerifyPost({ email: address, code }, options);
         if (controller.signal.aborted) return;
@@ -118,84 +129,123 @@ function VerificationForm({
     }
   }
 
-  return (
-    <>
+  if (!receipt)
+    return (
       <form onSubmit={(event) => void submit(event, "send")}>
-        <Field data-invalid={error?.field === "email"}>
-          <FieldLabel htmlFor="auth-email">邮箱地址</FieldLabel>
-          <div className="flex gap-2">
+        <FieldGroup>
+          <Field data-invalid={error?.field === "email"}>
+            <FieldLabel htmlFor="auth-email">邮箱地址</FieldLabel>
             <Input
               id="auth-email"
+              ref={emailInput}
               type="email"
               autoComplete="email"
               required
-              readOnly={pending !== null}
+              readOnly={!!pending}
               aria-invalid={error?.field === "email"}
               aria-describedby={error?.field === "email" ? "email-error" : undefined}
               value={email}
               placeholder="name@example.com"
               onChange={(event) => {
                 setEmail(event.target.value);
-                setCode("");
-                setError(null);
-                setNow(Date.now());
-              }}
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={!!pending || !address || seconds > 0}
-            >
-              {pending === "send"
-                ? "发送中…"
-                : seconds > 0
-                  ? `${seconds} 秒后重发`
-                  : receipt
-                    ? "重新发送"
-                    : "获取验证码"}
-            </Button>
-          </div>
-          {error?.field === "email" && <FieldError id="email-error">{error.message}</FieldError>}
-        </Field>
-      </form>
-      {receipt && (
-        <form id="auth-verify" onSubmit={(event) => void submit(event, "verify")}>
-          <Field data-invalid={error?.field === "code"}>
-            <FieldLabel htmlFor="auth-otp">6 位邮箱验证码</FieldLabel>
-            <Input
-              id="auth-otp"
-              ref={codeInput}
-              inputMode="numeric"
-              pattern="[0-9]{6}"
-              required
-              autoComplete="one-time-code"
-              maxLength={6}
-              readOnly={pending !== null || expired}
-              aria-invalid={error?.field === "code"}
-              aria-describedby={error?.field === "code" ? "otp-error" : "otp-hint"}
-              placeholder="输入 6 位数字验证码"
-              value={code}
-              onChange={(event) => {
-                setCode(event.target.value);
                 setError(null);
               }}
             />
-            <FieldDescription id="otp-hint">
-              {expired ? "验证码已过期，请重新发送。" : "验证码已发送，请查收邮件。"}
-            </FieldDescription>
-            {error?.field === "code" && <FieldError id="otp-error">{error.message}</FieldError>}
+            {error?.field === "email" && <FieldError id="email-error">{error.message}</FieldError>}
           </Field>
-        </form>
-      )}
-      <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          取消
-        </Button>
-        <Button form="auth-verify" type="submit" disabled={!!pending || !canVerify}>
+          <Button type="submit" disabled={!!pending || !address}>
+            {pending ? "发送中…" : "获取验证码"}
+          </Button>
+        </FieldGroup>
+      </form>
+    );
+
+  return (
+    <form onSubmit={(event) => void submit(event, "verify")}>
+      <FieldGroup>
+        <Field data-invalid={error?.field === "code" || expired}>
+          <FieldLabel htmlFor="auth-otp">6 位邮箱验证码</FieldLabel>
+          <InputOTP
+            id="auth-otp"
+            ref={codeInput}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            pattern={REGEXP_ONLY_DIGITS}
+            value={code}
+            required
+            readOnly={!!pending || expired}
+            aria-invalid={error?.field === "code" || expired}
+            aria-describedby={error ? "otp-hint otp-error" : "otp-hint"}
+            onChange={(value) => {
+              setCode(value);
+              setError(null);
+            }}
+          >
+            <InputOTPGroup>
+              {Array.from({ length: 6 }, (_, index) => (
+                <InputOTPSlot index={index} key={index} />
+              ))}
+            </InputOTPGroup>
+          </InputOTP>
+          <FieldDescription id="otp-hint" className="break-all">
+            {expired ? "验证码已过期，请重新发送。" : `验证码已发送至 ${receipt.email}`}
+          </FieldDescription>
+          {error && <FieldError id="otp-error">{error.message}</FieldError>}
+        </Field>
+        <Button type="submit" disabled={!!pending || !canVerify}>
           {pending === "verify" ? "验证中…" : "验证并继续"}
         </Button>
-      </DialogFooter>
-    </>
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!!pending}
+            onClick={() => {
+              setCode("");
+              setError(null);
+              onChangeEmail();
+            }}
+          >
+            更换邮箱
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!!pending || seconds > 0}
+            onClick={(event) => void submit(event, "send")}
+          >
+            {pending === "send" ? "发送中…" : seconds > 0 ? `${seconds} 秒后重发` : "重新发送"}
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+const loginDescription = "首次验证后自动创建账号。";
+export function EmailLoginCard({ onAuthenticated }: Pick<EmailAuthDialogProps, "onAuthenticated">) {
+  const [delivery, setDelivery] = useState<Delivery | null>(null);
+  return (
+    <Card className="w-full max-w-sm">
+      <CardHeader className="justify-items-center gap-2 text-center">
+        <BrandMark />
+        <CardTitle role="heading" aria-level={1}>
+          {delivery ? "验证邮箱" : "登录简序"}
+        </CardTitle>
+        <CardDescription>{delivery ? "输入邮件中的六位数字。" : loginDescription}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <VerificationForm
+          delivery={delivery}
+          onDelivery={setDelivery}
+          onChangeEmail={() => setDelivery(null)}
+          onAuthenticated={onAuthenticated}
+        />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -210,16 +260,16 @@ export function EmailAuthDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>邮箱验证登录</DialogTitle>
+          <DialogTitle>{delivery ? "验证邮箱" : "邮箱验证登录"}</DialogTitle>
           <DialogDescription>
-            使用邮箱验证码登录，跨设备续写简历、管理岗位稿件和只读分享。
+            {delivery ? "输入邮件中的六位数字。" : loginDescription}
           </DialogDescription>
         </DialogHeader>
         {open && (
           <VerificationForm
             delivery={delivery}
             onDelivery={setDelivery}
-            onCancel={() => onOpenChange(false)}
+            onChangeEmail={() => setDelivery(null)}
             onAuthenticated={(session) => {
               setDelivery(null);
               onAuthenticated(session);
@@ -227,6 +277,13 @@ export function EmailAuthDialog({
             }}
           />
         )}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="outline">
+              取消
+            </Button>
+          </DialogClose>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -1,5 +1,13 @@
+import { BrandMark } from "./brand-mark";
 import type { FocusEventHandler, ReactNode } from "react";
-import Image from "next/image";
+import { AccountMenu } from "@/components/auth/account-menu";
+import { ThemeMenu } from "./theme-menu";
+import {
+  NavigationMenu,
+  NavigationMenuList,
+  NavigationMenuItem,
+  NavigationMenuLink,
+} from "@/components/ui/navigation-menu";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,7 +34,7 @@ export function BrandLink() {
   return (
     <Button asChild variant="ghost" size="icon">
       <Link href="/" aria-label="简序，返回首页" title="简序，返回首页">
-        <Image src="/brand/cvory-mark.svg" alt="" width={19} height={19} unoptimized />
+        <BrandMark />
       </Link>
     </Button>
   );
@@ -36,10 +44,14 @@ export function BasicLayout({
   currentPage,
   children,
   onFocusCapture,
-  accountAction,
+  accountBusy = false,
+  loginReturnTo,
+  muted = false,
 }: {
-  readonly currentPage: BrowseRoute;
-  readonly accountAction?: ReactNode;
+  readonly currentPage?: BrowseRoute;
+  readonly accountBusy?: boolean;
+  readonly loginReturnTo?: string;
+  readonly muted?: boolean;
   readonly onFocusCapture?: FocusEventHandler<HTMLDivElement>;
   readonly children: ReactNode;
 }) {
@@ -48,32 +60,29 @@ export function BasicLayout({
       onFocusCapture={onFocusCapture}
       className={cn(
         "text-foreground flex min-h-dvh flex-col",
-        accountAction ? "bg-muted/45" : "bg-background"
+        muted ? "bg-muted/45" : "bg-background"
       )}
     >
       <SkipToContent />
       <header id="page-top" tabIndex={-1} className="bg-background">
-        <nav
-          aria-label="主导航"
-          className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-4 px-4 md:h-16 md:gap-8 md:px-6"
-        >
+        <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-1 px-4 sm:gap-4 md:h-16 md:px-6">
           <BrandLink />
-          <ul className="flex min-w-0 items-center gap-1 sm:gap-2">
-            {routes.map(({ href, label }) => (
-              <li key={href}>
-                <Button asChild variant={currentPage === href ? "secondary" : "ghost"}>
-                  <Link
-                    href={href === "/" ? "/#templates" : href}
-                    aria-current={currentPage === href ? "page" : undefined}
-                  >
-                    {label}
-                  </Link>
-                </Button>
-              </li>
-            ))}
-          </ul>
-          {accountAction && <div className="ml-auto">{accountAction}</div>}
-        </nav>
+          <NavigationMenu aria-label="主导航" viewport={false}>
+            <NavigationMenuList>
+              {routes.map(({ href, label }) => (
+                <NavigationMenuItem key={href}>
+                  <NavigationMenuLink active={currentPage === href} asChild>
+                    <Link href={href === "/" ? "/#templates" : href}>{label}</Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              ))}
+            </NavigationMenuList>
+          </NavigationMenu>
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <ThemeMenu />
+            <AccountMenu disabled={accountBusy} returnTo={loginReturnTo} />
+          </div>
+        </div>
       </header>
 
       <main
@@ -81,7 +90,7 @@ export function BasicLayout({
         tabIndex={-1}
         className={cn(
           "mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-4 py-6 outline-none md:gap-8 md:px-6",
-          !accountAction && "md:py-10"
+          !muted && "md:py-10"
         )}
       >
         {children}
