@@ -11,7 +11,10 @@ export interface PaperPageMetrics {
   readonly overflowPx: number;
 }
 
-export function calculatePageMetrics(contentHeightPx: number): PaperPageMetrics {
+export function calculatePageMetrics(
+  contentHeightPx: number,
+  repeatedPaddingPx = 0
+): PaperPageMetrics {
   const safeHeight = Number.isFinite(contentHeightPx) && contentHeightPx > 0 ? contentHeightPx : 0;
   if (safeHeight <= A4_HEIGHT_PX + PAGE_FIT_TOLERANCE_PX) {
     return {
@@ -20,7 +23,15 @@ export function calculatePageMetrics(contentHeightPx: number): PaperPageMetrics 
       overflowPx: 0,
     };
   }
-  const pageCount = Math.max(1, Math.ceil((safeHeight - PAGE_FIT_TOLERANCE_PX) / A4_HEIGHT_PX));
+  // Chromium repeats the article padding on each printed fragment.
+  const padding =
+    Number.isFinite(repeatedPaddingPx) && repeatedPaddingPx >= 0 && repeatedPaddingPx < A4_HEIGHT_PX
+      ? repeatedPaddingPx
+      : 0;
+  const pageCount = Math.max(
+    1,
+    Math.ceil((safeHeight - padding - PAGE_FIT_TOLERANCE_PX) / (A4_HEIGHT_PX - padding))
+  );
   return {
     pageCount,
     contentHeightPx: safeHeight,

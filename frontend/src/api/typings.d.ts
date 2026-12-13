@@ -91,7 +91,15 @@ declare namespace API {
     /** Title */
     title: string;
     /** Template Id */
-    template_id: "classic-single" | "compact-single" | "chinese-letter";
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
     /** Contract Version */
     contract_version: number;
     content: ResumeContent;
@@ -107,7 +115,15 @@ declare namespace API {
     /** Title */
     title: string;
     /** Template Id */
-    template_id: "classic-single" | "compact-single" | "chinese-letter";
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
     /** Contract Version */
     contract_version: number;
     content?: ResumeContent;
@@ -164,7 +180,15 @@ declare namespace API {
     /** Title */
     title: string;
     /** Template Id */
-    template_id: "classic-single" | "compact-single" | "chinese-letter";
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
     /** Contract Version */
     contract_version: number;
     content: ResumeContent;
@@ -204,7 +228,15 @@ declare namespace API {
     /** Title */
     title: string;
     /** Template Id */
-    template_id: "classic-single" | "compact-single" | "chinese-letter";
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
     /** Contract Version */
     contract_version: number;
     content: ResumeContent;
@@ -239,7 +271,15 @@ declare namespace API {
     /** Title */
     title: string;
     /** Template Id */
-    template_id: "classic-single" | "compact-single" | "chinese-letter";
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
     /** Contract Version */
     contract_version: number;
     /** Version */
@@ -273,7 +313,15 @@ declare namespace API {
     /** Title */
     title: string;
     /** Template Id */
-    template_id: "classic-single" | "compact-single" | "chinese-letter";
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
     content: ResumeContent;
   };
 
@@ -283,7 +331,15 @@ declare namespace API {
     /** Title */
     title: string;
     /** Template Id */
-    template_id: "classic-single" | "compact-single" | "chinese-letter";
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
     /** Contract Version */
     contract_version: number;
     /** Version */
@@ -360,7 +416,15 @@ declare namespace API {
     /** Title */
     title: string;
     /** Template Id */
-    template_id: "classic-single" | "compact-single" | "chinese-letter";
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
     /** Contract Version */
     contract_version: number;
     /** Expected Version */

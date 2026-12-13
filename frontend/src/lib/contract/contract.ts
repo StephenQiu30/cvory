@@ -10,6 +10,11 @@ export const SUPPORTED_TEMPLATE_IDS = [
   "classic-single",
   "compact-single",
   "chinese-letter",
+  "billryan-zh",
+  "modern-cv",
+  "rendercv-harvard",
+  "rendercv-ink",
+  "rendercv-opal",
 ] as const;
 
 export type SupportedTemplateId = (typeof SUPPORTED_TEMPLATE_IDS)[number];

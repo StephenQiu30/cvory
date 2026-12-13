@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { Check, LayoutTemplate, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Badge } from "@/components/ui/badge";
@@ -63,8 +64,18 @@ function TemplateChoices({
       }}
     >
       {RESUME_TEMPLATE_PRESETS.map((preset) => (
-        <div key={preset.id} className="relative grid min-w-0 gap-2">
-          <div className="bg-muted/60 rounded-lg p-2 sm:p-4" inert aria-hidden>
+        <div
+          key={preset.id}
+          className="focus-within:ring-ring relative grid min-w-0 gap-2 rounded-lg focus-within:ring-2 focus-within:ring-offset-2"
+        >
+          <div
+            className={cn(
+              "rounded-lg p-2 sm:p-4",
+              preset.id === templateId ? "bg-muted ring-foreground ring-2" : "bg-muted/60"
+            )}
+            inert
+            aria-hidden
+          >
             <div className="aspect-[210/297] overflow-hidden shadow-sm">
               <PaperPreview
                 templateId={preset.id}

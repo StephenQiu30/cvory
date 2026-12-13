@@ -46,3 +46,9 @@ test("buildSmartCompressionLadder compresses spacing before line height and font
   assert.equal(last.line_height, 1.15);
   assert.equal(last.accent_color, "#1f4d3a");
 });
+
+test("repeat printed top and bottom padding only after the first page", () => {
+  assert.equal(calculatePageMetrics(A4_HEIGHT_PX, 68).pageCount, 1);
+  assert.equal(calculatePageMetrics(A4_HEIGHT_PX * 2 - 68, 68).pageCount, 2);
+  assert.equal(calculatePageMetrics(A4_HEIGHT_PX * 2 - 36, 68).pageCount, 3);
+});

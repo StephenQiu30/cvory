@@ -210,3 +210,398 @@ html:not(:has(.editor-workspace)) {
     scroll-margin-block-start: 0;
   }
 }
+
+/* A4 geometry is shared by the editor, gallery, read-only view and print renderer.
+   Paper colors stay independent of the application's light/dark appearance. */
+@layer components {
+  .resume-paper {
+    --section-gap: 1.22em;
+    --entry-gap: 0.85em;
+    --heading-gap: 0.5em;
+    --paper-x: 9mm;
+    --paper-y: 9mm;
+    width: 100%;
+    padding: var(--paper-y) var(--paper-x);
+    background: white;
+    color: #18181b;
+    color-scheme: light;
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+    font-variant-numeric: tabular-nums;
+  }
+  .resume-paper[data-spacing="compact"] {
+    --paper-x: 7.5mm;
+    --paper-y: 7mm;
+    --section-gap: 0.92em;
+    --entry-gap: 0.62em;
+    --heading-gap: 0.38em;
+  }
+  .resume-paper[data-spacing="relaxed"] {
+    --paper-x: 12mm;
+    --paper-y: 10mm;
+    --section-gap: 1.35em;
+    --entry-gap: 1em;
+    --heading-gap: 0.58em;
+  }
+  .resume-paper > * + * {
+    margin-top: var(--section-gap);
+  }
+  .paper-header {
+    display: flex;
+    align-items: center;
+    gap: 1.2em;
+    break-inside: avoid;
+  }
+  .paper-header h2 {
+    font-size: 1.95em;
+    font-weight: 700;
+    letter-spacing: 0.025em;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .paper-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.16em 1.12em;
+    color: #33363c;
+    font-size: 0.94em;
+    line-height: 1.42;
+  }
+  .paper-contact:not(:first-child) {
+    margin-top: 0.32em;
+  }
+  .paper-contact a,
+  .paper-link {
+    color: #234e86;
+  }
+  .paper-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    color: var(--ink);
+    border-bottom: 1.5px solid;
+    margin-bottom: var(--heading-gap);
+    padding-bottom: 0.22em;
+    break-after: avoid;
+  }
+  .paper-heading h3 {
+    font-size: 1.24em;
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: 0.025em;
+  }
+  .paper-entry + .paper-entry {
+    margin-top: var(--entry-gap);
+  }
+  .paper-entry-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.14em 0.8em;
+    flex-wrap: wrap;
+    line-height: 1.45;
+    break-after: avoid;
+  }
+  .paper-entry-heading strong {
+    font-size: 1.075em;
+    font-weight: 700;
+  }
+  .paper-date {
+    margin-left: auto;
+    color: #53565b;
+    font-size: 0.93em;
+    white-space: nowrap;
+  }
+  .paper-meta,
+  .paper-link {
+    margin-top: 0.14em;
+    font-size: 0.95em;
+    break-after: avoid;
+  }
+  .paper-meta {
+    color: #3f4147;
+  }
+  .paper-role {
+    font-weight: 500;
+  }
+  .paper-location {
+    color: #54575e;
+  }
+  .paper-location:not(:first-child),
+  .paper-role:not(:first-child) {
+    margin-left: 1em;
+  }
+  .paper-link {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  .paper-description:not(:first-child) {
+    margin-top: 0.3em;
+  }
+  .resume-paper .resume-richtext {
+    color: #25262a;
+    orphans: 2;
+    widows: 2;
+  }
+  .resume-paper .resume-richtext ul {
+    list-style-type: disc;
+  }
+  .resume-paper .resume-richtext :is(ul, ol) {
+    padding-left: 1.42em;
+  }
+  .resume-paper .resume-richtext :is(p, li) {
+    margin-block: 0;
+  }
+  .resume-paper .resume-richtext :is(li + li, p + p, ul + p, p + ul, ol + p, p + ol) {
+    margin-top: 0.23em;
+  }
+  .resume-paper .resume-richtext li::marker {
+    color: var(--ink);
+  }
+  .resume-paper .resume-richtext :is(b, strong) {
+    font-weight: 700;
+  }
+  .resume-paper .resume-richtext li {
+    break-inside: avoid;
+  }
+  .paper-editable {
+    cursor: pointer;
+    outline-offset: 3px;
+  }
+  .paper-editable:hover,
+  .paper-editable:focus-visible {
+    background: color-mix(in srgb, var(--ink) 4%, white);
+    outline: 1px solid color-mix(in srgb, var(--ink) 24%, white);
+  }
+  .resume-paper[data-paper-style="compact-single"] {
+    .paper-header h2 {
+      font-size: 1.72em;
+      letter-spacing: 0;
+    }
+    .paper-contact {
+      gap: 0.1em 0.88em;
+      line-height: 1.32;
+    }
+    .paper-heading {
+      border: none;
+      border-left: 0.34em solid var(--ink);
+      background: color-mix(in srgb, var(--ink) 8%, white);
+      padding: 0.22em 0.65em;
+    }
+    .paper-heading h3 {
+      font-size: 1.1em;
+      letter-spacing: 0.07em;
+    }
+    .paper-entry-heading {
+      line-height: 1.35;
+    }
+    .paper-role {
+      color: var(--ink);
+      font-size: 0.95em;
+    }
+    .paper-location {
+      font-size: 0.92em;
+    }
+    .paper-description:not(:first-child) {
+      margin-top: 0.16em;
+    }
+    .resume-richtext :is(li + li, p + p) {
+      margin-top: 0.12em;
+    }
+  }
+  .resume-paper[data-paper-style="chinese-letter"] {
+    .paper-header {
+      gap: 0.75em;
+      text-align: center;
+    }
+    .paper-header h2 {
+      font-size: 2em;
+      letter-spacing: normal;
+    }
+    .paper-contact {
+      column-gap: 0.7em;
+      justify-content: center;
+      font-size: 0.9em;
+    }
+    .paper-heading {
+      justify-content: center;
+      padding: 0;
+      border-bottom: 0;
+    }
+    .paper-heading::before,
+    .paper-heading::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: color-mix(in srgb, var(--ink) 55%, white);
+    }
+    .paper-heading h3 {
+      font-size: 1.18em;
+      letter-spacing: normal;
+      text-align: center;
+    }
+    .paper-entry-heading strong {
+      color: var(--ink);
+      font-size: 1.1em;
+    }
+    .paper-role {
+      font-weight: 400;
+    }
+    .paper-meta {
+      font-size: 0.93em;
+    }
+    .paper-description > p {
+      text-indent: 2em;
+    }
+  }
+}
+
+@layer components {
+  /* Balance the portrait only on the A4 sheet, leaving small reading views fluid. */
+  .resume-paper[data-paper-style="chinese-letter"]
+    .paper-header:has([data-resume-portrait])::before {
+    content: "";
+    flex: 0 0 72px;
+  }
+  @media screen and (max-width: 639px) {
+    .resume-paper[data-paper-style="chinese-letter"]
+      .paper-header:has([data-resume-portrait])::before {
+      display: none;
+    }
+  }
+  @media print {
+    .resume-paper {
+      box-decoration-break: clone;
+    }
+  }
+}
+
+@layer components {
+  /* Chinese adaptations. The upstream sources and licenses are linked from each detail page. */
+  .resume-paper[data-centered] {
+    .paper-header {
+      text-align: center;
+      gap: 0.65em;
+    }
+    .paper-header:has([data-resume-portrait])::before {
+      content: "";
+      flex: 0 0 var(--portrait-width);
+    }
+    .paper-contact {
+      justify-content: center;
+      font-size: 0.86em;
+      column-gap: 0.7em;
+    }
+  }
+  .resume-paper[data-paper-style="billryan-zh"] {
+    .paper-header h2 {
+      font-size: 2.3em;
+      font-weight: 500;
+      margin-bottom: 0.35em;
+    }
+    .paper-contact {
+      font-family: system-ui, sans-serif;
+    }
+    .paper-heading {
+      border-bottom-width: 1px;
+      padding-bottom: 0.08em;
+    }
+    .paper-heading h3 {
+      font-size: 1.32em;
+      font-weight: 600;
+    }
+    .paper-role {
+      font-style: italic;
+    }
+    .paper-date {
+      font-size: 1em;
+      color: var(--ink);
+    }
+  }
+  .resume-paper[data-paper-style="modern-cv"] {
+    .paper-heading {
+      border: 0;
+      padding: 0;
+      gap: 0.6em;
+    }
+    .paper-heading h3 {
+      font-size: 1.4em;
+    }
+    .paper-header h2 {
+      font-size: 2.5em;
+    }
+    .paper-contact:last-child,
+    .paper-location {
+      color: var(--ink);
+    }
+    .paper-entry-heading .paper-location {
+      margin-left: auto;
+    }
+    .paper-meta {
+      color: #525252;
+      font-size: 0.94em;
+    }
+  }
+  .resume-paper[data-section-title] {
+    .paper-header h2 {
+      font-size: calc(1em * var(--name-scale));
+      margin-bottom: calc(var(--name-gap) * 0.7);
+    }
+    .paper-contact {
+      font-size: calc(1em * var(--contact-size));
+      column-gap: calc(var(--contact-gap) * 0.16);
+    }
+    .paper-separator {
+      margin-right: calc(var(--contact-gap) * 0.16);
+      color: var(--ink);
+    }
+    .paper-heading {
+      border: 0;
+      padding: 0;
+    }
+    .paper-heading h3 {
+      font-size: var(--title-size);
+    }
+    .paper-contact a,
+    .paper-link {
+      color: var(--ink);
+    }
+    .paper-date {
+      color: inherit;
+    }
+  }
+  .resume-paper[data-section-title^="centered"] .paper-heading {
+    justify-content: center;
+    text-align: center;
+  }
+  .resume-paper[data-section-title="centered_with_centered_partial_line"] .paper-heading h3 {
+    min-width: 26%;
+    padding: 0 0.7em 0.12em;
+    border-bottom: 1px solid currentColor;
+  }
+  .resume-paper[data-paper-style="rendercv-ink"] {
+    .paper-role {
+      font-style: italic;
+    }
+    .paper-heading {
+      margin-top: 0.3em;
+    }
+    .resume-richtext {
+      text-align: justify;
+    }
+  }
+  .resume-paper[data-paper-style="rendercv-opal"] {
+    .paper-role {
+      font-style: italic;
+    }
+    .paper-contact [data-resume-field] {
+      gap: 0.18em;
+    }
+    .resume-richtext ul {
+      list-style-type: circle;
+    }
+    .paper-contact a {
+      text-decoration: none;
+    }
+  }
+}

@@ -37,7 +37,14 @@ type Run = {
   vertical?: string;
   href?: string;
 };
-type List = { id: number; ordered: boolean; start: number; marker: boolean; indent: number };
+type List = {
+  id: number;
+  ordered: boolean;
+  circle: boolean;
+  start: number;
+  marker: boolean;
+  indent: number;
+};
 type Block = {
   runs: Run[];
   header: boolean;
@@ -46,6 +53,11 @@ type Block = {
   before: number;
   lineHeight: number;
   rule?: string;
+  shortRule?: boolean;
+  centered: boolean;
+  fill?: string;
+  stripe?: string;
+  firstLine: number;
   leader?: string;
   date?: boolean;
   list?: List;
@@ -117,6 +129,8 @@ export async function word(paper: Locator, title: string) {
     if (b.leader) children.push(new TextRun({ children: [new Tab()], color: b.leader }));
     return new Paragraph({
       children,
+      alignment: b.centered ? AlignmentType.CENTER : undefined,
+      shading: b.fill ? { fill: b.fill } : undefined,
       heading: b.heading ? HeadingLevel.HEADING_1 : undefined,
       keepNext: b.title || b.heading,
       spacing: {
@@ -126,10 +140,18 @@ export async function word(paper: Locator, title: string) {
         lineRule: LineRuleType.EXACT,
       },
       border: b.rule
-        ? { bottom: { style: BorderStyle.SINGLE, size: 4, color: b.rule } }
-        : undefined,
+        ? { bottom: { style: BorderStyle.SINGLE, size: 7, color: b.rule, space: 2 } }
+        : b.stripe
+          ? { left: { style: BorderStyle.SINGLE, size: 24, color: b.stripe, space: 5 } }
+          : undefined,
       numbering: b.list?.marker ? { reference: String(b.list.id), level: 0 } : undefined,
-      indent: b.list ? { left: twips(b.list.indent), hanging: b.list.marker ? 210 : 0 } : undefined,
+      indent: b.shortRule
+        ? { left: Math.round(width * 0.36), right: Math.round(width * 0.36) }
+        : b.list
+          ? { left: twips(b.list.indent), hanging: b.list.marker ? 210 : 0 }
+          : b.firstLine > 0
+            ? { firstLine: twips(b.firstLine) }
+            : undefined,
       tabStops:
         b.date || b.leader
           ? [
@@ -207,7 +229,7 @@ export async function word(paper: Locator, title: string) {
               level: 0,
               start: l.start,
               format: l.ordered ? LevelFormat.DECIMAL : LevelFormat.BULLET,
-              text: l.ordered ? "%1." : "•",
+              text: l.ordered ? "%1." : l.circle ? "◦" : "•",
               alignment: AlignmentType.LEFT,
             },
           ],

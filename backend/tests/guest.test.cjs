@@ -2,6 +2,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
+const templateIds =
+  require("../openapi.json").components.schemas.ExportSnapshotRequest.properties.template_id.enum;
 test("guest can add an experience with live preview and reopen the saved draft", async (t) => {
   const origin = process.env.FRONTEND_INTERNAL_URL;
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -22,6 +24,16 @@ test("guest can add an experience with live preview and reopen the saved draft",
       const button = (name) => page.getByRole("button", { name, exact: true });
       const preview = () => page.getByRole("tab", { name: "预览", exact: true }).click();
       await page.goto(origin);
+      await button("对比模板").click();
+      const gallery = page.getByRole("dialog", { name: "对比模板" });
+      await gallery.waitFor();
+      assert.equal(
+        await gallery.getByRole("link", { name: /完整纸样/ }).count(),
+        templateIds.length
+      );
+      assert.ok(await gallery.evaluate((el) => el.scrollWidth <= el.clientWidth));
+      await page.keyboard.press("Escape");
+      await gallery.waitFor({ state: "hidden" });
       await page.getByRole("radio", { name: "中文书简" }).click();
       await button("新建空白简历").click();
       await page.waitForURL("**/resume/*");
@@ -57,8 +69,8 @@ test("guest can add an experience with live preview and reopen the saved draft",
       await page.getByRole("button", { name: /切换模板，当前/ }).click();
       const sheet = page.getByRole("dialog", { name: "模板与排版" });
       const papers = sheet.locator("article");
-      await papers.nth(2).waitFor();
-      assert.equal(await papers.filter({ hasText: "虚构设计工作室" }).count(), 3);
+      await papers.nth(templateIds.length - 1).waitFor();
+      assert.equal(await papers.filter({ hasText: "虚构设计工作室" }).count(), templateIds.length);
       await sheet.getByRole("radio", { name: "示例简历" }).click();
       assert.equal(await papers.filter({ hasText: "虚构设计工作室" }).count(), 0);
       await sheet.getByRole("radio", { name: "经典单栏" }).click();

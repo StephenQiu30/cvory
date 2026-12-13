@@ -1369,7 +1369,12 @@
             "enum": [
               "classic-single",
               "compact-single",
-              "chinese-letter"
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
             ],
             "title": "Template Id"
           },
@@ -1421,7 +1426,12 @@
             "enum": [
               "classic-single",
               "compact-single",
-              "chinese-letter"
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
             ],
             "title": "Template Id"
           },
@@ -1526,7 +1536,12 @@
             "enum": [
               "classic-single",
               "compact-single",
-              "chinese-letter"
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
             ],
             "title": "Template Id"
           },
@@ -1620,7 +1635,12 @@
             "enum": [
               "classic-single",
               "compact-single",
-              "chinese-letter"
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
             ],
             "title": "Template Id"
           },
@@ -1731,7 +1751,12 @@
             "enum": [
               "classic-single",
               "compact-single",
-              "chinese-letter"
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
             ],
             "title": "Template Id"
           },
@@ -1828,7 +1853,12 @@
             "enum": [
               "classic-single",
               "compact-single",
-              "chinese-letter"
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
             ],
             "title": "Template Id"
           },
@@ -1860,7 +1890,12 @@
             "enum": [
               "classic-single",
               "compact-single",
-              "chinese-letter"
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
             ],
             "title": "Template Id"
           },
@@ -2067,7 +2102,12 @@
             "enum": [
               "classic-single",
               "compact-single",
-              "chinese-letter"
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
             ],
             "title": "Template Id"
           },

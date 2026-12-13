@@ -100,4 +100,7 @@ test("browser import, sign in, claim, edit, share, revoke and download", async (
     const d = await download;
     assert.ok(require("fs").statSync(await d.path()).size > 100);
   }
+  await t.test("template library: edit, switch, reopen and export", async (t) => {
+    await require("./template-library.cjs")(t, browser, origin);
+  });
 });

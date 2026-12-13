@@ -94,6 +94,7 @@ module.exports = (paper) => {
         list = {
           id: listIds.get(container),
           ordered: container.tagName === "OL",
+          circle: css(li).listStyleType === "circle",
           start: container.start ?? 1,
           marker: !seenItems.has(li),
           indent: Math.max(
@@ -108,16 +109,26 @@ module.exports = (paper) => {
       blocks.push({
         header,
         heading: sectionHeading,
+        centered: style.textAlign === "center",
+        fill: sectionHeading ? hex(css(parent).backgroundColor) : null,
+        stripe:
+          sectionHeading && parseFloat(css(parent).borderLeftWidth)
+            ? hex(css(parent).borderLeftColor)
+            : null,
+        firstLine: parseFloat(style.textIndent) || 0,
         title: header && owner.tagName === "H2",
         list,
         before: Math.max(0, rect.top - (lastBottom ?? rect.top)),
         lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4,
+        shortRule: sectionHeading && parseFloat(style.borderBottomWidth) > 0,
         rule:
           owner.tagName === "HR"
             ? hex(style.borderTopColor)
-            : sectionHeading && parseFloat(css(parent).borderBottomWidth)
-              ? hex(css(parent).borderBottomColor)
-              : null,
+            : sectionHeading && parseFloat(style.borderBottomWidth)
+              ? hex(style.borderBottomColor)
+              : sectionHeading && parseFloat(css(parent).borderBottomWidth)
+                ? hex(css(parent).borderBottomColor)
+                : null,
         leader: rule ? hex(css(rule).backgroundColor) : null,
         runs: [],
       });
@@ -146,7 +157,10 @@ module.exports = (paper) => {
     const background = ancestors.map((el) => hex(css(el).backgroundColor)).find(Boolean);
     block.runs.push({
       text,
-      icon: field?.dataset.resumeField,
+      icon:
+        field?.querySelector("svg") && !element.matches(".paper-separator")
+          ? field.dataset.resumeField
+          : undefined,
       iconLabel: field?.getAttribute("title"),
       font: fontName(style),
       size: parseFloat(style.fontSize),

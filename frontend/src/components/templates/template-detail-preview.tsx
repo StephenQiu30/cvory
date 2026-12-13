@@ -60,9 +60,31 @@ export function TemplateDetailPreview({
           <Badge variant="secondary">{preset.badge}</Badge>
         </div>
 
-        <div className="hidden gap-1.5 md:grid">
-          <p>{preset.tagline}。</p>
-          <p className="text-muted-foreground text-sm">适用场景 · {preset.scenario}</p>
+        <div className="grid gap-1.5">
+          <p className="hidden md:block">{preset.tagline}。</p>
+          <p className="text-muted-foreground text-sm">{preset.scenario}</p>
+          {preset.source && (
+            <p className="text-muted-foreground text-xs">
+              移植自{" "}
+              <a
+                className="underline underline-offset-4"
+                href={preset.source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {preset.source.name}
+              </a>{" "}
+              ·{" "}
+              <a
+                className="underline underline-offset-4"
+                href={"/licenses/" + preset.source.license + ".txt"}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                MIT 许可
+              </a>
+            </p>
+          )}
         </div>
 
         <FieldGroup className="order-2 w-full gap-4">

@@ -29,6 +29,7 @@ import {
   stripHtmlToText,
   type HeaderField,
   type ResumeContent,
+  type ResumeSectionItem,
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 import { getTemplatePreset, resolveEffectiveStyle } from "@/lib/templates/presets";
@@ -86,32 +87,11 @@ export function ResumePaper({
 }: ResumePaperProps) {
   const style = resolveEffectiveStyle(templateId, content.style_overrides);
   const header = getBasicHeader(content.basics);
-  const portrait = getTemplatePreset(templateId).portrait;
+  const { portrait, theme, entryLayout, source } = getTemplatePreset(templateId);
   const side =
     content.basics.avatar_alignment === "template"
       ? portrait.side
       : content.basics.avatar_alignment;
-
-  const paddingClass =
-    style.spacing === "compact"
-      ? "px-7 py-6"
-      : style.spacing === "relaxed"
-        ? "px-11 py-10"
-        : "px-9 py-8";
-
-  const sectionGapClass =
-    style.spacing === "compact"
-      ? "space-y-3"
-      : style.spacing === "relaxed"
-        ? "space-y-6"
-        : "space-y-4";
-
-  const itemGapClass =
-    style.spacing === "compact"
-      ? "space-y-2"
-      : style.spacing === "relaxed"
-        ? "space-y-4"
-        : "space-y-3";
 
   const fontStyle: CSSProperties = {
     fontFamily: style.font_family === "serif" ? serifFontFamily : sansFontFamily,
@@ -119,26 +99,42 @@ export function ResumePaper({
     lineHeight: style.line_height,
   };
 
-  const headingFontStyle: CSSProperties = {
-    color: style.accent_color,
-    fontFamily: sansFontFamily,
-  };
-
-  const clickableClass = interactive
-    ? "cursor-pointer rounded-sm transition-colors hover:bg-muted/50 focus-visible:outline-ring focus-visible:outline-2"
-    : "";
-
-  const isCompactTemplate = templateId === "compact-single";
-  const isLetterTemplate = templateId === "chinese-letter";
-
+  const connections = theme?.header.connections;
+  const themeStyle = theme
+    ? {
+        "--name-scale":
+          parseFloat(theme.font_size.name) /
+          parseFloat("body" in theme.font_size ? theme.font_size.body : "11"),
+        "--title-size": theme.font_size.section_titles,
+        "--contact-size":
+          parseFloat(theme.font_size.connections) /
+          parseFloat("body" in theme.font_size ? theme.font_size.body : "11"),
+        "--name-gap": theme.header.space_below_name,
+        "--contact-gap": theme.header.connections.space_between_connections,
+        ...(style.spacing === "standard"
+          ? { "--entry-gap": theme.entry_gap, "--heading-gap": theme.section_titles.space_below }
+          : {}),
+      }
+    : {};
+  const split = entryLayout === "split";
+  const inline = entryLayout === "inline";
+  const locationFirst = entryLayout === "location-first";
+  const clickableClass = interactive ? "paper-editable" : "";
   return (
     <article
-      style={fontStyle}
-      className={cn(
-        "w-full bg-white [overflow-wrap:anywhere] text-neutral-900",
-        paddingClass,
-        sectionGapClass
-      )}
+      data-paper-style={templateId}
+      data-section-title={theme?.section_titles.type}
+      data-centered={(source && templateId !== "rendercv-ink") || undefined}
+      data-spacing={style.spacing}
+      style={
+        {
+          ...fontStyle,
+          ...themeStyle,
+          "--portrait-width": portrait.width + "px",
+          "--ink": style.accent_color,
+        } as CSSProperties
+      }
+      className="resume-paper"
     >
       {header.hasContent ? (
         <header
@@ -151,32 +147,14 @@ export function ResumePaper({
               onLocateSection?.("basics");
             }
           }}
-          className={cn(
-            "flex items-start justify-between gap-4 pb-3",
-            side === "left" && "flex-row-reverse",
-            isCompactTemplate && "border-b border-neutral-200 pb-2.5",
-            isLetterTemplate && "pb-4",
-            clickableClass
-          )}
+          className={cn("paper-header", side === "left" && "flex-row-reverse", clickableClass)}
         >
-          <div className="min-w-0 flex-1 space-y-1">
-            {header.name && (
-              <h2 className="text-[1.65em] font-semibold tracking-tight" style={headingFontStyle}>
-                {header.name}
-              </h2>
-            )}
+          <div className="min-w-0 flex-1">
+            {header.name && <h2>{header.name}</h2>}
             {header.rows.map(
               (row, index) =>
                 row.length > 0 && (
-                  <p
-                    key={index}
-                    className={cn(
-                      "flex flex-wrap gap-x-3 gap-y-0.5",
-                      index === 0
-                        ? "text-[0.9em] text-neutral-700"
-                        : "text-[0.88em] text-neutral-600"
-                    )}
-                  >
+                  <p key={index} className="paper-contact">
                     {row.map(({ kind, text, href }, fieldIndex) => {
                       const Icon = fieldIcons[kind];
                       return (
@@ -186,16 +164,22 @@ export function ResumePaper({
                           key={fieldIndex}
                           className="inline-flex max-w-full min-w-0 items-baseline gap-[0.3em]"
                         >
-                          <Icon
-                            role="img"
-                            aria-label={
-                              kind === "custom" || kind === "wechat"
-                                ? undefined
-                                : HEADER_FIELD_LABELS[kind]
-                            }
-                            aria-hidden={kind === "custom" || kind === "wechat" || undefined}
-                            className="relative top-[0.12em] size-[1em] shrink-0"
-                          />
+                          {connections && fieldIndex > 0 && (
+                            <span className="paper-separator">{connections.separator}</span>
+                          )}
+                          {connections?.show_icons !== false && (
+                            <Icon
+                              role="img"
+                              aria-label={
+                                kind === "custom" || kind === "wechat"
+                                  ? undefined
+                                  : HEADER_FIELD_LABELS[kind]
+                              }
+                              aria-hidden={kind === "custom" || kind === "wechat" || undefined}
+                              className="relative top-[0.13em] size-[1em] shrink-0"
+                              strokeWidth={2.15}
+                            />
+                          )}
                           {linkProfiles && href ? (
                             <a
                               href={href}
@@ -239,14 +223,12 @@ export function ResumePaper({
                   onLocateSection?.(section.id);
                 }
               }}
-              className={cn("break-inside-avoid space-y-2 py-0.5", clickableClass)}
+              className={clickableClass}
             >
-              <SectionHeading
-                title={section.title}
-                accentColor={style.accent_color}
-                compact={isCompactTemplate}
-                letter={isLetterTemplate}
-              />
+              <div className="paper-heading">
+                <h3>{section.title}</h3>
+                {split && <span aria-hidden="true" className="h-px flex-1 bg-current" />}
+              </div>
               <ResumeRichText html={section.rich_text_html} links={linkProfiles} />
             </section>
           );
@@ -258,14 +240,12 @@ export function ResumePaper({
         }
 
         return (
-          <section key={section.id} className="space-y-2">
-            <SectionHeading
-              title={section.title}
-              accentColor={style.accent_color}
-              compact={isCompactTemplate}
-              letter={isLetterTemplate}
-            />
-            <div className={itemGapClass}>
+          <section key={section.id}>
+            <div className="paper-heading">
+              <h3>{section.title}</h3>
+              {split && <span aria-hidden="true" className="h-px flex-1 bg-current" />}
+            </div>
+            <div className="paper-entries">
               {visibleItems.map((item) => {
                 const dateRange = formatDateRange(
                   item.start_month,
@@ -285,39 +265,60 @@ export function ResumePaper({
                         onLocateSection?.(section.id, item.id);
                       }
                     }}
-                    className={cn("break-inside-avoid py-0.5", clickableClass)}
+                    className={cn("paper-entry", clickableClass)}
                   >
-                    <div
-                      data-resume-item-heading
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
-                    >
-                      <div className="font-medium text-neutral-900">
-                        <span>{item.title.trim()}</span>
-                        {item.subtitle.trim() ? (
-                          <span className="ml-2 font-normal text-neutral-600">
-                            {item.subtitle.trim()}
-                          </span>
-                        ) : null}
-                        {item.location.trim() ? (
-                          <span className="ml-2 text-[0.88em] font-normal text-neutral-500">
-                            {item.location.trim()}
-                          </span>
-                        ) : null}
+                    {(item.title.trim() ||
+                      (!split && dateRange) ||
+                      ((inline || locationFirst || split) && item.location.trim()) ||
+                      (inline && item.subtitle.trim())) && (
+                      <div data-resume-item-heading className="paper-entry-heading">
+                        <div className="min-w-0">
+                          {item.title.trim() && <strong>{item.title.trim()}</strong>}
+                          {inline && <EntryDetails item={item} />}
+                          {locationFirst && item.location.trim() && (
+                            <span className="paper-location">{item.location.trim()}</span>
+                          )}
+                        </div>
+                        {split
+                          ? item.location.trim() && (
+                              <span className="paper-location">{item.location.trim()}</span>
+                            )
+                          : dateRange && <span className="paper-date">{dateRange}</span>}
                       </div>
-                      {dateRange ? (
-                        <span className="ml-auto shrink-0 text-[0.88em] whitespace-nowrap text-neutral-500 tabular-nums">
-                          {dateRange}
-                        </span>
-                      ) : null}
-                    </div>
-                    {item.link.trim() ? (
-                      <p className="text-[0.86em] text-neutral-500 underline">{item.link.trim()}</p>
-                    ) : null}
+                    )}
+                    {split && (item.subtitle.trim() || dateRange) && (
+                      <div data-resume-item-heading className="paper-entry-heading paper-meta">
+                        <span className="paper-role">{item.subtitle.trim()}</span>
+                        {dateRange && <span className="paper-date">{dateRange}</span>}
+                      </div>
+                    )}
+                    {!split &&
+                      !inline &&
+                      (item.subtitle.trim() || (!locationFirst && item.location.trim())) && (
+                        <p className="paper-meta">
+                          {locationFirst ? (
+                            <span className="paper-role">{item.subtitle.trim()}</span>
+                          ) : (
+                            <EntryDetails item={item} />
+                          )}
+                        </p>
+                      )}
+                    {item.link.trim() && (
+                      <p className="paper-link">
+                        {linkProfiles && /^https?:\/\//i.test(item.link.trim()) ? (
+                          <a href={item.link.trim()} rel="noopener noreferrer" target="_blank">
+                            {item.link.trim()}
+                          </a>
+                        ) : (
+                          item.link.trim()
+                        )}
+                      </p>
+                    )}
                     {stripHtmlToText(item.content_html) ? (
                       <ResumeRichText
                         html={item.content_html}
                         links={linkProfiles}
-                        className="mt-1"
+                        className="paper-description"
                       />
                     ) : null}
                   </div>
@@ -331,43 +332,11 @@ export function ResumePaper({
   );
 }
 
-function SectionHeading({
-  title,
-  accentColor,
-  compact,
-  letter,
-}: {
-  readonly title: string;
-  readonly accentColor: string;
-  readonly compact: boolean;
-  readonly letter: boolean;
-}) {
+function EntryDetails({ item }: { item: Pick<ResumeSectionItem, "subtitle" | "location"> }) {
   return (
-    <div
-      className={cn(
-        "flex break-after-avoid items-center gap-2",
-        compact && "border-b border-neutral-200 pb-1"
-      )}
-    >
-      <h3
-        className={cn(
-          "font-semibold tracking-wide",
-          compact ? "text-[0.95em]" : letter ? "text-[1.08em]" : "text-[1.02em]"
-        )}
-        style={{
-          color: accentColor,
-          fontFamily: sansFontFamily,
-        }}
-      >
-        {title}
-      </h3>
-      {letter ? (
-        <span
-          className="h-px flex-1 opacity-25"
-          style={{ backgroundColor: accentColor }}
-          aria-hidden="true"
-        />
-      ) : null}
-    </div>
+    <>
+      {item.subtitle.trim() && <span className="paper-role">{item.subtitle.trim()}</span>}
+      {item.location.trim() && <span className="paper-location">{item.location.trim()}</span>}
+    </>
   );
 }

@@ -36,6 +36,7 @@ export function PaperPreview({
   const paper = useRef<HTMLDivElement>(null);
   const latestOnMetrics = useRef(onPageMetricsChange);
   const [scale, setScale] = useState<number | null>(null);
+  const [pageInset, setPageInset] = useState(0);
   const [metrics, setMetrics] = useState<PaperPageMetrics>({
     pageCount: 1,
     contentHeightPx: 0,
@@ -68,7 +69,10 @@ export function PaperPreview({
     const measureArticle = () => {
       // Only compute A4 page breaks when the paper is laid out at 210mm width (>= ~750px).
       if (container.offsetWidth < 750) return;
-      const next = calculatePageMetrics(article.offsetHeight);
+      const css = getComputedStyle(article);
+      const inset = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+      setPageInset(inset);
+      const next = calculatePageMetrics(article.offsetHeight, inset);
       setMetrics((prev) => {
         if (
           prev.pageCount === next.pageCount &&
@@ -85,7 +89,7 @@ export function PaperPreview({
     const observer = new ResizeObserver(measureArticle);
     observer.observe(article);
     return () => observer.disconnect();
-  }, [scale, props.content, props.templateId]);
+  }, [scale, props.content, props.templateId, fullPage]);
 
   const positioned = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
@@ -135,13 +139,13 @@ export function PaperPreview({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 z-10 flex items-center print:hidden"
                   style={{
-                    top: `${pageNumber * A4_HEIGHT_PX}px`,
+                    top: `${pageNumber * A4_HEIGHT_PX - (pageNumber - 1) * pageInset}px`,
                     transform: "translateY(-50%)",
                   }}
                 >
                   <div className="border-border/80 flex-1 border-t border-dashed" />
                   <span className="bg-muted text-muted-foreground mx-3 rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums shadow-xs">
-                    第 {pageNumber} 页结束 · 第 {pageNumber + 1} 页
+                    预计第 {pageNumber} 页结束 · 第 {pageNumber + 1} 页
                   </span>
                   <div className="border-border/80 flex-1 border-t border-dashed" />
                 </div>

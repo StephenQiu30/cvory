@@ -2,8 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
-import { ArrowUpRight, Check, Clock3, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, Check, Clock3, Columns3, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import {
   Item,
@@ -23,6 +31,53 @@ import { RESUME_TEMPLATE_PRESETS, getTemplatePreset } from "@/lib/templates/pres
 import { TemplateSample } from "./template-sample";
 import { UseTemplateButton } from "./use-template-button";
 import { ResumeImportDialog } from "./resume-import-dialog";
+
+function CompareTemplates({ current }: { current: string }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm">
+          <Columns3 data-icon="inline-start" />
+          对比模板
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="flex max-h-[94dvh] flex-col sm:max-w-[min(94vw,82rem)]">
+        <DialogHeader>
+          <DialogTitle>对比模板</DialogTitle>
+          <DialogDescription>
+            同一份示例简历，按各模板的默认排版展示。点击纸样可放大并调整样式。
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid min-h-0 gap-6 overflow-y-auto overscroll-contain p-1 md:grid-cols-3">
+          {RESUME_TEMPLATE_PRESETS.map((p) => (
+            <section key={p.id} className="flex min-w-0 flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <h3 className="font-semibold">{p.name}</h3>
+                {p.id === current && <Badge variant="secondary">当前选择</Badge>}
+              </div>
+              <p className="text-muted-foreground text-sm">{p.tagline}</p>
+              <Link
+                href={"/templates/" + p.id}
+                className="bg-muted/60 focus-visible:ring-ring block rounded-lg p-3 focus-visible:ring-2"
+                aria-label={"查看" + p.name + "完整纸样"}
+              >
+                <div className="mx-auto max-w-[min(100%,44svh)] shadow-sm">
+                  <TemplateSample preset={p} />
+                </div>
+              </Link>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {p.defaults.font_size_pt} pt · {p.defaults.line_height} 倍行距
+                </span>
+                <UseTemplateButton templateId={p.id} />
+              </div>
+            </section>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function RecentDraft() {
   const [latest] = useSyncExternalStore(
@@ -86,11 +141,14 @@ export function TemplateStudio() {
         </div>
         <RecentDraft />
         <div className="grid gap-3">
-          <h2 className="text-sm font-medium" id="template-heading">
-            选择模板
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium" id="template-heading">
+              选择模板 · {RESUME_TEMPLATE_PRESETS.length} 款
+            </h2>
+            <CompareTemplates current={active.id} />
+          </div>
           <ToggleGroup
-            orientation="vertical"
+            orientation="horizontal"
             type="single"
             spacing={2}
             value={active.id}
@@ -100,7 +158,7 @@ export function TemplateStudio() {
                 window.dispatchEvent(new HashChangeEvent("hashchange"));
               }
             }}
-            className="w-full"
+            className="grid w-full grid-cols-2 gap-2"
             aria-labelledby="template-heading"
           >
             {RESUME_TEMPLATE_PRESETS.map((preset) => (
@@ -109,18 +167,18 @@ export function TemplateStudio() {
                 key={preset.id}
                 value={preset.id}
                 aria-label={preset.name}
-                className="h-auto min-h-16 justify-start gap-4 py-2"
+                className="h-auto min-h-16 w-full min-w-0 justify-start gap-2 px-2 py-2"
               >
                 <span
                   aria-hidden
-                  className="block aspect-[210/297] w-9 shrink-0 overflow-hidden shadow-sm md:w-11"
+                  className="block aspect-[210/297] w-7 shrink-0 overflow-hidden shadow-sm lg:w-9"
                 >
                   <TemplateSample preset={preset} />
                 </span>
                 <span className="grid min-w-0 gap-1 text-left">
                   <span>{preset.name}</span>
-                  <span className="text-muted-foreground truncate text-xs font-normal sm:text-sm">
-                    {preset.scenario}
+                  <span className="text-muted-foreground hidden truncate text-xs font-normal xl:block">
+                    {preset.badge}
                   </span>
                 </span>
                 {preset.id === active.id && (
