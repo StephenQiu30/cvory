@@ -2,14 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { RotateCcw } from "lucide-react";
+import { Expand, RotateCcw } from "lucide-react";
 import { TypographyControls, type UpdateStyle } from "@/components/editor/typography-controls";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { TemplateSample } from "@/components/templates/template-sample";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { ResumeSpacingPreset, StyleOverrides } from "@/lib/contract/contract";
 import {
@@ -40,27 +47,27 @@ export function TemplateDetailPreview({
   };
 
   return (
-    <div className="grid gap-8 md:grid-cols-[2fr_3fr] md:items-start md:gap-12">
-      <section className="flex flex-col items-start gap-5 md:sticky md:top-8">
-        <Button asChild variant="ghost" size="sm">
+    <div className="grid gap-5 md:grid-cols-[2fr_3fr] md:items-start md:gap-x-12">
+      <section className="contents md:sticky md:top-20 md:flex md:flex-col md:items-start md:gap-5">
+        <Button asChild variant="ghost" size="sm" className="justify-self-start">
           <Link href={`${fromResumes ? "/resumes" : "/"}#${preset.id}`}>
             {fromResumes ? "返回我的简历" : "返回模板库"}
           </Link>
         </Button>
 
-        <div className="flex flex-col items-start gap-2">
-          <Badge variant="secondary">{preset.badge}</Badge>
+        <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">
           <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{preset.name}</h1>
+          <Badge variant="secondary">{preset.badge}</Badge>
         </div>
 
-        <div className="grid gap-1.5">
+        <div className="hidden gap-1.5 md:grid">
           <p>{preset.tagline}。</p>
           <p className="text-muted-foreground text-sm">适用场景 · {preset.scenario}</p>
         </div>
 
-        <div className="grid w-full gap-4">
+        <FieldGroup className="order-2 w-full gap-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium">试色与排版预览</span>
+            <span className="text-sm font-medium">排版设置</span>
             {hasOverrides && (
               <Button type="button" variant="ghost" size="xs" onClick={() => setOverrides({})}>
                 <RotateCcw data-icon="inline-start" aria-hidden="true" />
@@ -91,17 +98,50 @@ export function TemplateDetailPreview({
               <ToggleGroupItem value="relaxed">宽松</ToggleGroupItem>
             </ToggleGroup>
           </Field>
+        </FieldGroup>
+
+        <div className="bg-background sticky bottom-0 z-10 order-3 flex w-full items-center justify-between gap-2 py-3 md:static md:py-0">
+          <span className="text-muted-foreground text-sm md:hidden">{preset.tagline}</span>
+          <UseTemplateButton
+            templateId={preset.id}
+            styleOverrides={overrides}
+            label={hasOverrides ? "按此配置创建" : "使用模板"}
+          />
         </div>
-
-        <UseTemplateButton
-          templateId={preset.id}
-          styleOverrides={overrides}
-          label={hasOverrides ? "按此配置创建" : "使用模板"}
-        />
       </section>
-
-      <div className="bg-muted/60 rounded-lg p-4 md:p-6">
-        <div className="shadow-sm" data-nosnippet>
+      <div className="bg-muted/60 relative order-1 min-w-0 rounded-xl p-3 md:p-6">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button
+              variant="secondary"
+              size="icon"
+              className="absolute top-2 right-2 z-10 md:hidden"
+              aria-label="放大纸样"
+            >
+              <Expand />
+            </Button>
+          </DialogTrigger>
+          <DialogContent aria-describedby={undefined} className="flex max-h-[90dvh] flex-col">
+            <DialogHeader>
+              <DialogTitle>{preset.name}</DialogTitle>
+            </DialogHeader>
+            <div
+              className="min-h-0 overflow-auto"
+              role="region"
+              aria-label="放大纸样，可横向滚动"
+              tabIndex={0}
+            >
+              <div className="w-[210mm]">
+                <PaperPreview
+                  templateId={preset.id}
+                  content={previewContent}
+                  linkProfiles={false}
+                />
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+        <div className="mx-auto max-w-[min(100%,32svh)] shadow-sm md:max-w-none" data-nosnippet>
           <PaperPreview
             templateId={preset.id}
             content={previewContent}

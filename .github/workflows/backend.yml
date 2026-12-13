@@ -1,0 +1,70 @@
+name: Backend
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: cvory_test
+          POSTGRES_DB: cvory_test
+        ports: ["5432:5432"]
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql://postgres:cvory_test@127.0.0.1:5432/cvory_test
+      REDIS_URL: redis://127.0.0.1:6379/0
+      S3_ENDPOINT_URL: http://127.0.0.1:9000
+      S3_ACCESS_KEY_ID: cvory_test
+      S3_SECRET_ACCESS_KEY: cvory_test_password
+      S3_BUCKET: cvory-test
+      FRONTEND_INTERNAL_URL: http://127.0.0.1:3000
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: backend/package.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm exec prisma validate && pnpm exec prisma db push && pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - name: Prepare isolated storage
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/minio/minio@v0.0.0-20251015172955-9e49d5e7a648
+          MINIO_ROOT_USER="$S3_ACCESS_KEY_ID" MINIO_ROOT_PASSWORD="$S3_SECRET_ACCESS_KEY" "$RUNNER_TEMP/minio" server --address 127.0.0.1:9000 "$RUNNER_TEMP/objects" > "$RUNNER_TEMP/minio.log" 2>&1 &
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$S3_ENDPOINT_URL/minio/health/ready"
+          AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" aws --endpoint-url "$S3_ENDPOINT_URL" --region us-east-1 s3 mb "s3://$S3_BUCKET"
+      - run: |
+          pnpm exec playwright install --with-deps chromium --only-shell
+          sudo apt-get install -y antiword fonts-noto-cjk
+      - name: Verify client and build print route
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm openapi:gen
+          git diff --exit-code -- src/api
+          pnpm types:check
+          pnpm test
+          pnpm build
+      - name: Test NestJS against the real print route
+        run: |
+          cp -R ../frontend/public ../frontend/.next/standalone/
+          cp -R ../frontend/.next/static ../frontend/.next/standalone/.next/
+          HOSTNAME=127.0.0.1 PORT=3000 node ../frontend/.next/standalone/server.js &
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$FRONTEND_INTERNAL_URL/print/render" > /dev/null
+          pnpm test

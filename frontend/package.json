@@ -1,5 +1,6 @@
 {
   "name": "frontend",
+  "type": "module",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -7,10 +8,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test src/lib/storage/*.test.mjs src/lib/templates/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "types:check": "next typegen && tsc --noEmit",
-    "openapi:gen": "node --experimental-strip-types openapi.config.ts"
+    "openapi:gen": "node openapi.config.mts && prettier --write src/api"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

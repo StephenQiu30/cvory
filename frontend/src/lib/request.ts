@@ -4,7 +4,7 @@ import { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "./
 export { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "./auth-session";
 
 const rawApiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:3001/api";
-// @umijs/openapi generates paths prefixed with `/api/...` from FastAPI's OpenAPI schema,
+// @umijs/openapi generates paths prefixed with `/api/...` from the OpenAPI contract,
 // so Axios baseURL must be the backend origin without a trailing `/api`.
 const backendOrigin = rawApiBase.replace(/\/api\/?$/, "").replace(/\/$/, "");
 export class VersionConflictError extends Error {

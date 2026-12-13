@@ -2,12 +2,12 @@
 /* eslint-disable */
 // API 更新时间：
 // API 唯一标识：
-import * as health from './health'
-import * as auth from './auth'
-import * as resumes from './resumes'
-import * as share from './share'
-import * as uploads from './uploads'
-import * as openApiExport from './openApiExport'
+import * as health from "./health";
+import * as auth from "./auth";
+import * as resumes from "./resumes";
+import * as share from "./share";
+import * as uploads from "./uploads";
+import * as openApiExport from "./openApiExport";
 export default {
   health,
   auth,
@@ -15,4 +15,4 @@ export default {
   share,
   uploads,
   openApiExport,
-  }
+};

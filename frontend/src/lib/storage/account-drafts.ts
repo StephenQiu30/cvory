@@ -5,7 +5,6 @@ import {
 } from "@/api/resumes";
 import { getStoredAuthSession } from "@/lib/auth-session";
 import {
-  CVORY_CONTRACT_VERSION,
   resumeJsonBackupSchema,
   visibleAvatarUrl,
   type LocalResumeDocument,
@@ -71,7 +70,7 @@ export function assertAccount(owner: string) {
     throw new Error("登录账号已变更，请重新打开简历。");
 }
 
-/** An authenticated list proves ownership for older caches that predate owner_id. */
+/** Remove only confirmed deletions from the signed-in owner’s unchanged cache. */
 export function reconcileAccountList(
   owner: string,
   summaries: readonly API.ResumeListItem[],
@@ -80,44 +79,42 @@ export function reconcileAccountList(
   assertAccount(owner);
   const ids = new Set(summaries.map((s) => s.id));
   const drafts = readAllDrafts();
-  const reconciled = drafts.flatMap((draft) => {
-    if (!draft.remote_id) return [draft];
-    if (!draft.owner_id && ids.has(draft.remote_id)) return [{ ...draft, owner_id: owner }];
-    if (
-      draft.owner_id === owner &&
-      !ids.has(draft.remote_id) &&
-      !draft.pending_sync &&
-      known.some(
+  const reconciled = drafts.filter(
+    (draft) =>
+      !draft.remote_id ||
+      draft.owner_id !== owner ||
+      ids.has(draft.remote_id) ||
+      draft.pending_sync ||
+      !known.some(
         (before) =>
           before.id === draft.id &&
           before.version === draft.version &&
           before.updated_at === draft.updated_at
       )
-    )
-      return [];
-    return [draft];
-  });
-  if (reconciled.length !== drafts.length || reconciled.some((draft, i) => draft !== drafts[i])) {
+  );
+  if (reconciled.length !== drafts.length) {
     if (!writeAllDrafts(reconciled)) throw new Error("本机缓存更新失败。");
   }
 }
 
 function cacheDetail(owner: string, remote: API.ResumeDetailResponse): LocalResumeDocument {
   assertAccount(owner);
-  const existing = readAllDrafts().find(
-    (draft) => draft.remote_id === remote.id && (!draft.owner_id || draft.owner_id === owner)
+  const drafts = readAllDrafts();
+  const existing = drafts.find(
+    (draft) => draft.remote_id === remote.id && draft.owner_id === owner
   );
   const doc: LocalResumeDocument =
     existing && (existing.pending_sync || existing.version > remote.version)
-      ? { ...existing, owner_id: owner }
+      ? existing
       : {
-          id: existing?.id ?? remote.id,
+          id:
+            existing?.id ??
+            (drafts.some((draft) => draft.id === remote.id)
+              ? generateStableId("draft")
+              : remote.id),
           remote_id: remote.id,
           owner_id: owner,
-          title: remote.title,
-          template_id: remote.template_id,
-          content: remote.content as unknown as LocalResumeDocument["content"],
-          contract_version: CVORY_CONTRACT_VERSION,
+          ...resumeJsonBackupSchema.parse(remote),
           version: remote.version,
           updated_at: remote.updated_at,
           share_enabled: remote.share_enabled,
@@ -127,7 +124,7 @@ function cacheDetail(owner: string, remote: API.ResumeDetailResponse): LocalResu
   return doc;
 }
 
-/** Compare the editable contract only. FastAPI emits null for absent optional overrides. */
+/** Compare the editable contract only. The API emits null for absent optional overrides. */
 export function matchesClaimReceipt(local: LocalResumeDocument, remote: API.ResumeDetailResponse) {
   const left = resumeJsonBackupSchema.safeParse(local);
   const right = resumeJsonBackupSchema.safeParse(remote);
@@ -140,15 +137,6 @@ export async function loadAccountDraft(owner: string, remoteId: string, signal?:
   const response = await getResumeDetailApiResumesResumeIdGet({ resume_id: remoteId }, { signal });
   signal?.throwIfAborted();
   return cacheDetail(owner, response);
-}
-
-// A pre-owner_id bookmark may contain the original client ID. Only the owning API response unlocks it.
-export function remoteIdForEditor(id: string, owner: string) {
-  if (getStoredAuthSession()?.user.id !== owner) return null;
-  const stored = readAllDrafts().find(
-    (doc) => doc.id === id && (!doc.owner_id || doc.owner_id === owner)
-  );
-  return stored?.remote_id ?? (/^[a-f0-9]{32}$/i.test(id) ? id : null);
 }
 
 export async function readRow(row: ResumeRow) {

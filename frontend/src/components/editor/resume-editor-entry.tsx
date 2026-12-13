@@ -11,7 +11,7 @@ import {
   getServerAuthSession,
   subscribeAuthSession,
 } from "@/lib/auth-session";
-import { loadAccountDraft, remoteIdForEditor } from "@/lib/storage/account-drafts";
+import { loadAccountDraft } from "@/lib/storage/account-drafts";
 import {
   deleteLocalDraft,
   getLocalDraftById,
@@ -38,7 +38,7 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
     () => true,
     () => false
   );
-  const remoteId = draft ? draft.remote_id : owner && remoteIdForEditor(id, owner);
+  const remoteId = draft?.remote_id ?? (!draft && owner && /^[a-f0-9]{32}$/i.test(id) ? id : null);
   const [failure, setFailure] = useState<{
     owner: string;
     remoteId: string;

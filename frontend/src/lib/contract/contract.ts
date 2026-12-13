@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Single active modular resume contract (1:1 aligned with backend/app/core/contract.py).
+ * Single active modular resume contract (1:1 aligned with backend/openapi.json).
  * Unsupported contract versions are rejected; no backward compatibility is maintained.
  */
 export const CVORY_CONTRACT_VERSION = 1 as const;
@@ -54,7 +54,7 @@ export const OPTIONAL_BASIC_FIELDS = [
 export type OptionalBasicField = (typeof OPTIONAL_BASIC_FIELDS)[number];
 
 export interface BasicsSection {
-  /** Older v1 documents infer selected fields from their existing values. */
+  /** If omitted, use the default fields plus nonempty imported values. */
   readonly visible_optional_fields?: readonly OptionalBasicField[] | null;
   readonly full_name: string;
   readonly phone: string;

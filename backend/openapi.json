@@ -1,0 +1,2324 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CVory API",
+    "version": "0.3.0",
+    "description": "简序 NestJS API"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Service liveness check",
+        "description": "Returns static liveness status and active contract version.",
+        "operationId": "get_health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Service readiness check (PostgreSQL + Redis)",
+        "description": "Probes host PostgreSQL and Redis reachability.",
+        "operationId": "get_readiness_api_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/otp/send": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "发送邮箱登录验证码（网易 163 邮箱 SMTP）",
+        "description": "Sends a 6-digit OTP code with per-email and per-IP Redis rate limits.",
+        "operationId": "send_otp_api_auth_otp_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendOtpResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/otp/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "校验邮箱验证码并签发无状态 JWT Access/Refresh Token",
+        "description": "Verifies a single-use OTP code and returns stateless JWT tokens.",
+        "operationId": "verify_otp_api_auth_otp_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "使用 Refresh Token 轮换新令牌对",
+        "description": "Rotates refresh token and revokes the previous refresh JTI in Redis.",
+        "operationId": "refresh_tokens_api_auth_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "退出登录并拉黑当前 JWT",
+        "description": "Revokes current access token and optional refresh token in Redis.",
+        "operationId": "logout_api_auth_logout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "获取当前登录用户信息",
+        "description": "Returns the authenticated user's profile.",
+        "operationId": "get_me_api_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/resumes": {
+      "get": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "获取当前账号下的活跃岗位简历列表",
+        "description": "Lists active resumes for the authenticated user ordered by recent edit.",
+        "operationId": "list_resumes_api_resumes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "新建岗位简历稿件",
+        "description": "Creates a new resume under the single active contract.",
+        "operationId": "create_resume_api_resumes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/resumes/{resume_id}": {
+      "get": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "获取指定简历完整内容",
+        "description": "Returns full JSONB resume content and current optimistic lock version.",
+        "operationId": "get_resume_detail_api_resumes__resume_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "防抖自动保存简历（带版本号乐观锁）",
+        "description": "Saves resume content atomically if expected_version matches current version.",
+        "operationId": "save_resume_api_resumes__resume_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveResumeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "软删除岗位简历（同时失效公开分享）",
+        "description": "Soft-deletes a resume and disables its share link.",
+        "operationId": "delete_resume_api_resumes__resume_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResumeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumes/claim": {
+      "post": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "幂等认领单份游客本机草稿至当前账号",
+        "description": "Idempotently claims a guest local draft using (user_id, client_draft_id).",
+        "operationId": "claim_guest_draft_api_resumes_claim_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimResumeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/resumes/{resume_id}/duplicate": {
+      "post": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "复制为独立岗位简历副本",
+        "description": "Creates an independent copy of an existing resume with a new document ID.",
+        "operationId": "duplicate_resume_api_resumes__resume_id__duplicate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateResumeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumes/import": {
+      "post": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "从简历文件提取可编辑正文",
+        "description": "Extracts text for a local draft without signing in or storing the file.",
+        "operationId": "import_resume_content_api_resumes_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumes/{resume_id}/export/json": {
+      "get": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "导出简历结构化 JSON 备份",
+        "description": "Exports the resume in the portable single-contract JSON backup format.",
+        "operationId": "export_resume_json_api_resumes__resume_id__export_json_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeJsonExportPayload"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumes/{resume_id}/share": {
+      "patch": {
+        "tags": [
+          "resumes"
+        ],
+        "summary": "开启或关闭在线只读分享链接",
+        "description": "Enables or disables the read-only public share link for a resume.",
+        "operationId": "toggle_share_api_resumes__resume_id__share_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleShareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToggleShareResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/share/{share_token}": {
+      "get": {
+        "tags": [
+          "share"
+        ],
+        "summary": "通过只读分享 Token 获取公开简历",
+        "description": "Returns a read-only shared resume when sharing is enabled and not deleted.",
+        "operationId": "get_shared_resume_api_share__share_token__get",
+        "parameters": [
+          {
+            "name": "share_token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Share Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSharedResumeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/uploads/avatar": {
+      "post": {
+        "tags": [
+          "uploads"
+        ],
+        "summary": "上传简历头像（WebP / MinIO）",
+        "description": "Processes and uploads an avatar image to S3-compatible object storage.",
+        "operationId": "upload_avatar_api_uploads_avatar_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AvatarUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/export/pdf": {
+      "post": {
+        "tags": [
+          "export"
+        ],
+        "summary": "将当前简历导出为 A4 PDF",
+        "operationId": "export_snapshot_pdf_api_export_pdf_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportSnapshotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/png": {
+      "post": {
+        "tags": [
+          "export"
+        ],
+        "summary": "将当前简历导出为 PNG，多页打包为 ZIP",
+        "operationId": "export_snapshot_png_api_export_png_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportSnapshotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/docx": {
+      "post": {
+        "tags": [
+          "export"
+        ],
+        "summary": "将当前简历导出为可编辑的 Word 文档",
+        "operationId": "export_snapshot_docx_api_export_docx_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportSnapshotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumes/{resume_id}/export/pdf": {
+      "post": {
+        "tags": [
+          "export"
+        ],
+        "summary": "将云端简历导出为 A4 PDF",
+        "operationId": "export_saved_resume_pdf_api_resumes__resume_id__export_pdf_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumes/{resume_id}/export/png": {
+      "post": {
+        "tags": [
+          "export"
+        ],
+        "summary": "将云端简历导出为 PNG，多页打包为 ZIP",
+        "operationId": "export_saved_resume_png_api_resumes__resume_id__export_png_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumes/{resume_id}/export/docx": {
+      "post": {
+        "tags": [
+          "export"
+        ],
+        "summary": "将云端简历导出为可编辑的 Word 文档",
+        "operationId": "export_saved_resume_docx_api_resumes__resume_id__export_docx_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resume Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AuthTokensResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "refresh_token": {
+            "type": "string",
+            "title": "Refresh Token"
+          },
+          "expires_in_seconds": {
+            "type": "integer",
+            "title": "Expires In Seconds"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUserResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "refresh_token",
+          "expires_in_seconds",
+          "user"
+        ],
+        "title": "AuthTokensResponse"
+      },
+      "AuthUserResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email"
+        ],
+        "title": "AuthUserResponse"
+      },
+      "AvatarUploadResponse": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "url",
+          "content_type",
+          "size_bytes"
+        ],
+        "title": "AvatarUploadResponse"
+      },
+      "BasicsSection": {
+        "properties": {
+          "visible_optional_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "gender",
+                    "age",
+                    "github",
+                    "wechat",
+                    "degree",
+                    "website",
+                    "location",
+                    "expected_salary",
+                    "work_years"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visible Optional Fields"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Full Name",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Phone",
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Email",
+            "default": ""
+          },
+          "avatar_url": {
+            "type": "string",
+            "maxLength": 131072,
+            "title": "Avatar Url",
+            "default": ""
+          },
+          "avatar_alignment": {
+            "type": "string",
+            "enum": [
+              "template",
+              "left",
+              "right",
+              "hidden"
+            ],
+            "title": "Avatar Alignment",
+            "default": "right"
+          },
+          "gender": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Gender",
+            "default": ""
+          },
+          "age": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Age",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Location",
+            "default": ""
+          },
+          "wechat": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Wechat",
+            "default": ""
+          },
+          "github": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Github",
+            "default": ""
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Website",
+            "default": ""
+          },
+          "degree": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Degree",
+            "default": ""
+          },
+          "work_years": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Work Years",
+            "default": ""
+          },
+          "expected_salary": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Expected Salary",
+            "default": ""
+          },
+          "job_status": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Job Status",
+            "default": ""
+          },
+          "target_role": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Target Role",
+            "default": ""
+          },
+          "expected_city": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Expected City",
+            "default": ""
+          },
+          "custom_fields": {
+            "items": {
+              "$ref": "#/components/schemas/CustomFieldItem"
+            },
+            "type": "array",
+            "title": "Custom Fields"
+          }
+        },
+        "type": "object",
+        "title": "BasicsSection",
+        "description": "Candidate profile, avatar settings, job intention, and custom fields."
+      },
+      "ResumeImportRequest": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Word、TXT、Markdown 或 PDF，最大 5 MiB"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "ResumeImportRequest"
+      },
+      "AvatarUploadRequest": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "PNG / JPEG / WebP 头像文件，最大 5MB"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "AvatarUploadRequest"
+      },
+      "ClaimResumeRequest": {
+        "properties": {
+          "client_draft_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Client Draft Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter"
+            ],
+            "title": "Template Id"
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ResumeContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_draft_id",
+          "title",
+          "template_id",
+          "contract_version",
+          "content"
+        ],
+        "title": "ClaimResumeRequest"
+      },
+      "ClaimResumeResponse": {
+        "properties": {
+          "resume": {
+            "$ref": "#/components/schemas/ResumeDetailResponse"
+          },
+          "already_claimed": {
+            "type": "boolean",
+            "title": "Already Claimed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resume",
+          "already_claimed"
+        ],
+        "title": "ClaimResumeResponse"
+      },
+      "CreateResumeRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter"
+            ],
+            "title": "Template Id"
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ResumeContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "template_id",
+          "contract_version"
+        ],
+        "title": "CreateResumeRequest"
+      },
+      "CustomFieldItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 240,
+            "title": "Value",
+            "default": ""
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "CustomFieldItem",
+        "description": "Dynamic key-value field in the basics section."
+      },
+      "DeleteResumeResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deleted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deleted_at"
+        ],
+        "title": "DeleteResumeResponse"
+      },
+      "DuplicateResumeRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "title": "DuplicateResumeRequest"
+      },
+      "ExportSnapshotRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter"
+            ],
+            "title": "Template Id"
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ResumeContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "template_id",
+          "contract_version",
+          "content"
+        ],
+        "title": "ExportSnapshotRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse"
+      },
+      "LogoutRequest": {
+        "properties": {
+          "refresh_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Token"
+          }
+        },
+        "type": "object",
+        "title": "LogoutRequest"
+      },
+      "LogoutResponse": {
+        "properties": {
+          "logged_out": {
+            "type": "boolean",
+            "title": "Logged Out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "logged_out"
+        ],
+        "title": "LogoutResponse"
+      },
+      "PublicSharedResumeResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter"
+            ],
+            "title": "Template Id"
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ResumeContent"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "template_id",
+          "contract_version",
+          "content",
+          "updated_at"
+        ],
+        "title": "PublicSharedResumeResponse"
+      },
+      "ReadinessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "postgres": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Postgres"
+          },
+          "redis": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Redis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "postgres",
+          "redis"
+        ],
+        "title": "ReadinessResponse"
+      },
+      "RefreshTokenRequest": {
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Refresh Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "title": "RefreshTokenRequest"
+      },
+      "ResumeContent": {
+        "properties": {
+          "basics": {
+            "$ref": "#/components/schemas/BasicsSection"
+          },
+          "style_overrides": {
+            "$ref": "#/components/schemas/StyleOverrides"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "title": "ResumeContent",
+        "description": "Complete structured resume document stored as PostgreSQL JSONB."
+      },
+      "ResumeDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter"
+            ],
+            "title": "Template Id"
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "share_enabled": {
+            "type": "boolean",
+            "title": "Share Enabled"
+          },
+          "share_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Token"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ResumeContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "template_id",
+          "contract_version",
+          "version",
+          "share_enabled",
+          "created_at",
+          "updated_at",
+          "content"
+        ],
+        "title": "ResumeDetailResponse"
+      },
+      "ResumeImportResponse": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "doc",
+              "docx",
+              "pdf",
+              "txt",
+              "md"
+            ],
+            "title": "Format"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "text"
+        ],
+        "title": "ResumeImportResponse"
+      },
+      "ResumeJsonExportPayload": {
+        "properties": {
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter"
+            ],
+            "title": "Template Id"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ResumeContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contract_version",
+          "title",
+          "template_id",
+          "content"
+        ],
+        "title": "ResumeJsonExportPayload"
+      },
+      "ResumeListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter"
+            ],
+            "title": "Template Id"
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "share_enabled": {
+            "type": "boolean",
+            "title": "Share Enabled"
+          },
+          "share_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Token"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "avatar_url": {
+            "type": "string",
+            "title": "Avatar Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "template_id",
+          "contract_version",
+          "version",
+          "share_enabled",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ResumeListItem"
+      },
+      "ResumeListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ResumeListResponse"
+      },
+      "ResumeSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "education",
+              "work",
+              "projects",
+              "skills",
+              "campus",
+              "awards",
+              "other",
+              "research",
+              "portfolio",
+              "summary",
+              "custom"
+            ],
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeSectionItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "rich_text_html": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Rich Text Html",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "title"
+        ],
+        "title": "ResumeSection",
+        "description": "Modular section supporting both preset categories and user-defined custom sections."
+      },
+      "ResumeSectionItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Title",
+            "default": ""
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Subtitle",
+            "default": ""
+          },
+          "start_month": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Start Month",
+            "default": ""
+          },
+          "end_month": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "End Month",
+            "default": ""
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current",
+            "default": false
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Location",
+            "default": ""
+          },
+          "link": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Link",
+            "default": ""
+          },
+          "content_html": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Content Html",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ResumeSectionItem",
+        "description": "A single entry within a preset or custom section."
+      },
+      "SaveResumeRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter"
+            ],
+            "title": "Template Id"
+          },
+          "contract_version": {
+            "type": "integer",
+            "title": "Contract Version"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ResumeContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "template_id",
+          "contract_version",
+          "expected_version",
+          "content"
+        ],
+        "title": "SaveResumeRequest"
+      },
+      "SendOtpRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "SendOtpRequest"
+      },
+      "SendOtpResponse": {
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          },
+          "expires_in_seconds": {
+            "type": "integer",
+            "title": "Expires In Seconds"
+          },
+          "retry_after_seconds": {
+            "type": "integer",
+            "title": "Retry After Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "expires_in_seconds",
+          "retry_after_seconds"
+        ],
+        "title": "SendOtpResponse"
+      },
+      "StyleOverrides": {
+        "properties": {
+          "font_family": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sans",
+                  "serif"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Family"
+          },
+          "font_size_pt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  9,
+                  10,
+                  11,
+                  12
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Size Pt"
+          },
+          "line_height": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 1.1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Height"
+          },
+          "spacing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "compact",
+                  "standard",
+                  "relaxed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spacing"
+          },
+          "accent_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent Color"
+          }
+        },
+        "type": "object",
+        "title": "StyleOverrides",
+        "description": "Per-resume typography overrides; unset values follow active template defaults."
+      },
+      "ToggleShareRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "ToggleShareRequest"
+      },
+      "ToggleShareResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "share_enabled": {
+            "type": "boolean",
+            "title": "Share Enabled"
+          },
+          "share_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "share_enabled"
+        ],
+        "title": "ToggleShareResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VerifyOtpRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "VerifyOtpRequest"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

@@ -26,7 +26,7 @@ const getPayloadSnapshot = (): PrintPayload | null =>
 const getServerSnapshot = (): PrintPayload | null => null;
 
 /**
- * Pure A4 print route opened by FastAPI Playwright to guarantee 100% pixel-identical PDF export.
+ * Pure A4 print route opened by the NestJS Playwright renderer.
  */
 export default function PrintRenderPage() {
   const payload = useSyncExternalStore(subscribeNoop, getPayloadSnapshot, getServerSnapshot);

@@ -1,12 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Search } from "lucide-react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { getTemplatePreset } from "@/lib/templates/presets";
+import { FilePlus2, FileUp, Files, LayoutGrid, List, FileCode2, Search } from "lucide-react";
 import { MarkdownQuickCreate } from "./markdown-quick-create";
 import { ResumeImportDialog } from "./resume-import-dialog";
+import { UseTemplateButton } from "./use-template-button";
 import { TemplateGallery } from "./template-gallery";
 import { ResumeCard } from "./resume-card";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyMedia,
+} from "@/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ItemGroup } from "@/components/ui/item";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +51,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useOverlayFocus } from "@/hooks/use-overlay-focus";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -71,7 +80,13 @@ export function ResumesManager() {
 }
 
 function AccountResumes({ session }: { session: AuthSession | null }) {
-  const { rememberTrigger, restoreFocus } = useOverlayFocus();
+  const actionOrigin = useRef<HTMLButtonElement | null>(null);
+  function restoreFocus(event: Event) {
+    event.preventDefault();
+    const target = actionOrigin.current;
+    if (target?.isConnected && !target.disabled) target.focus({ preventScroll: true });
+    else document.getElementById("drafts-heading")?.focus();
+  }
   const router = useRouter();
   const localDrafts = useSyncExternalStore(
     subscribeLocalDrafts,
@@ -81,6 +96,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   const owner = session?.user.id;
   const [summaries, setSummaries] = useState<API.ResumeListItem[] | null>(null);
   const [createTab, setCreateTab] = useState("templates");
+  const [layout, setLayout] = useState("grid");
   const [searchQuery, setSearchQuery] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [listError, setListError] = useState(false);
@@ -124,7 +140,9 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleDrafts = normalizedQuery
     ? drafts.filter((draft) =>
-        (draft.title || "未命名简历").toLowerCase().includes(normalizedQuery)
+        [draft.title || "未命名简历", getTemplatePreset(draft.template_id).name].some((value) =>
+          value.toLowerCase().includes(normalizedQuery)
+        )
       )
     : drafts;
   const loading = !!owner && !summaries && !listError && !drafts.length;
@@ -192,7 +210,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     });
 
   return (
-    <BasicLayout onFocusCapture={rememberTrigger} currentPage="/resumes" accountBusy={busy}>
+    <BasicLayout currentPage="/resumes" accountBusy={busy}>
       {listError && (
         <Alert>
           <AlertDescription>
@@ -208,48 +226,78 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
       )}
-      <div className="grid gap-8 lg:h-[max(28rem,calc(100dvh-10.5rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
+      <div className="grid min-w-0 gap-8 md:gap-10">
         <section
           aria-labelledby="drafts-heading"
           className="flex min-w-0 flex-col gap-4 lg:min-h-0"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h1 id="drafts-heading" className="text-xl font-semibold tracking-tight">
+              <h1
+                id="drafts-heading"
+                tabIndex={-1}
+                className="text-2xl font-semibold tracking-tight sm:text-3xl"
+              >
                 我的简历
               </h1>
-              <Badge variant="secondary">{drafts.length} 份</Badge>
+              {hasDrafts && <Badge variant="secondary">{drafts.length} 份</Badge>}
             </div>
             {hasDrafts && (
-              <Button asChild variant="ghost" size="sm" className="lg:hidden">
+              <Button asChild size="default">
                 <a href="#create-resume" onClick={() => setCreateTab("templates")}>
+                  <FilePlus2 data-icon="inline-start" />
                   新建简历
                 </a>
               </Button>
             )}
+            {!hasDrafts && <UseTemplateButton templateId="classic-single" label="新建空白简历" />}
           </div>
-          {drafts.length > 2 && (
-            <InputGroup>
-              <InputGroupAddon align="inline-start">
-                <Search aria-hidden="true" />
-              </InputGroupAddon>
-              <InputGroupInput
-                type="search"
-                aria-label="搜索我的简历"
-                placeholder="按简历名称筛选…"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-              />
-            </InputGroup>
+          {hasDrafts && (
+            <div className="flex items-center justify-between gap-2">
+              <InputGroup className="max-w-md">
+                <InputGroupAddon align="inline-start">
+                  <Search aria-hidden="true" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  type="search"
+                  aria-label="搜索我的简历"
+                  placeholder="搜索稿名或模板…"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
+              </InputGroup>
+              <ToggleGroup
+                type="single"
+                value={layout}
+                onValueChange={(v) => {
+                  if (v) setLayout(v);
+                }}
+                aria-label="稿件视图"
+                variant="outline"
+              >
+                <ToggleGroupItem value="grid" aria-label="卡片视图" title="卡片视图">
+                  <LayoutGrid />
+                </ToggleGroupItem>
+                <ToggleGroupItem value="list" aria-label="列表视图" title="列表视图">
+                  <List />
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
           )}
-          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:p-px">
+          <div className="min-w-0">
             {loading && (
               <Skeleton role="status" aria-label="正在读取云端简历" className="h-32 w-full" />
             )}
             {!loading && !listError && !hasDrafts && (
               <Empty>
                 <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Files />
+                  </EmptyMedia>
                   <EmptyTitle>还没有简历</EmptyTitle>
+                  <EmptyDescription>
+                    从下方选择模板、导入文件或使用 Markdown 速写。
+                  </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             )}
@@ -264,19 +312,29 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               </Empty>
             )}
             {visibleDrafts.length > 0 && (
-              <ItemGroup aria-labelledby="drafts-heading">
+              <ItemGroup
+                className={
+                  layout === "grid"
+                    ? "grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3"
+                    : "grid min-w-0 gap-2"
+                }
+                aria-labelledby="drafts-heading"
+              >
                 {visibleDrafts.map((draft) => (
                   <ResumeCard
                     key={draft.id}
+                    compact={layout === "list"}
                     draft={draft}
                     busy={busy}
                     onError={(message) => setActionError(message ?? "")}
-                    onRename={() => {
+                    onRename={(button) => {
+                      actionOrigin.current = button;
                       setActionError("");
                       setRenameTarget(draft);
                       setRenameValue(draft.title);
                     }}
-                    onDelete={() => {
+                    onDelete={(button) => {
+                      actionOrigin.current = button;
                       setActionError("");
                       setDeleteTarget(draft);
                     }}
@@ -292,21 +350,30 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           id="create-resume"
           tabIndex={-1}
           aria-label="创建简历"
-          className="flex min-w-0 scroll-mt-4 flex-col lg:min-h-0"
+          className="flex min-w-0 scroll-mt-20 flex-col lg:min-h-0"
         >
           <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
-            <TabsList className="shrink-0" variant="line" aria-label="创建简历">
-              <TabsTrigger value="templates">从模板新建</TabsTrigger>
-              <TabsTrigger value="markdown">Markdown 速写</TabsTrigger>
-              <TabsTrigger value="import">导入简历</TabsTrigger>
+            <TabsList className="max-w-full shrink-0" aria-label="创建简历">
+              <TabsTrigger value="templates">
+                <FilePlus2 className="hidden sm:block" />
+                从模板新建
+              </TabsTrigger>
+              <TabsTrigger value="import">
+                <FileUp className="hidden sm:block" />
+                导入简历
+              </TabsTrigger>
+              <TabsTrigger value="markdown">
+                <FileCode2 className="hidden sm:block" />
+                Markdown 速写
+              </TabsTrigger>
             </TabsList>
-            <TabsContent value="templates" className="lg:min-h-0 lg:overflow-y-auto">
-              <TemplateGallery source="resumes" />
+            <TabsContent value="templates" className="mt-3 min-w-0">
+              <TemplateGallery />
             </TabsContent>
-            <TabsContent value="markdown" className="lg:min-h-0 lg:overflow-y-auto">
+            <TabsContent value="markdown" className="mt-3 min-w-0">
               <MarkdownQuickCreate disabled={busy} />
             </TabsContent>
-            <TabsContent value="import" className="mt-5 max-w-xl lg:min-h-0 lg:overflow-y-auto">
+            <TabsContent value="import" className="mt-4 max-w-xl min-w-0">
               <ResumeImportDialog
                 disabled={busy}
                 onCancelInline={() => setCreateTab("templates")}
@@ -342,7 +409,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 value={renameValue}
                 onChange={(e) => setRenameValue(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                     handleRenameSubmit();
                   }
                 }}
@@ -382,8 +449,11 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       >
         <AlertDialogContent onCloseAutoFocus={restoreFocus}>
           <AlertDialogHeader>
-            <AlertDialogTitle>确认删除「{deleteTarget?.title}」？</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle>确认删除简历？</AlertDialogTitle>
+            <AlertDialogDescription className="min-w-0 wrap-anywhere">
+              <span className="mb-2 block max-h-[25dvh] overflow-auto">
+                「{deleteTarget?.title}」
+              </span>
               {deleteTarget?.remote_id
                 ? "该稿将从账号及同步设备移除，已有分享链接也会失效。"
                 : "删除后该草稿将从当前设备移除，且无法恢复。"}

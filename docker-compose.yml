@@ -13,7 +13,7 @@ services:
       BACKEND_PORT: "3001"
       FRONTEND_ORIGIN: "${FRONTEND_ORIGIN:-http://127.0.0.1:${FRONTEND_PORT:-4399}}"
       FRONTEND_INTERNAL_URL: "${FRONTEND_INTERNAL_URL:-http://cvory-frontend:3000}"
-      DATABASE_URL: "${DATABASE_URL:-postgresql+asyncpg://cvory:cvory_dev_password@host.docker.internal:5432/cvory}"
+      DATABASE_URL: "${DATABASE_URL:-postgresql://cvory:cvory_dev_password@host.docker.internal:5432/cvory}"
       REDIS_URL: "${REDIS_URL:-redis://host.docker.internal:6379/0}"
       JWT_ACCESS_SECRET: "${JWT_ACCESS_SECRET:-change-me-access-secret-min-32-chars}"
       JWT_ACCESS_EXPIRES_MINUTES: "${JWT_ACCESS_EXPIRES_MINUTES:-15}"
@@ -35,7 +35,7 @@ services:
     ports:
       - "127.0.0.1:${BACKEND_PORT:-4400}:3001"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request, sys; r = urllib.request.urlopen('http://127.0.0.1:3001/api/health', timeout=3); sys.exit(0 if r.status == 200 else 1)"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 10s
       timeout: 3s
       retries: 3

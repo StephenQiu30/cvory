@@ -1,3 +1,4 @@
+import { resumeJsonBackupSchema } from "@/lib/contract/contract";
 import { saveResumeApiResumesResumeIdPut } from "@/api/resumes";
 import { getLocalDraftsSnapshot, saveLocalDraft } from "./local-drafts";
 
@@ -18,7 +19,7 @@ export function flushPendingDraft(id: string): Promise<void> {
           template_id: draft.template_id,
           contract_version: draft.contract_version,
           expected_version: draft.version,
-          content: draft.content as unknown as API.ResumeContent,
+          content: resumeJsonBackupSchema.shape.content.parse(draft.content),
         }
       );
       const latest = read(id);

@@ -1,6 +1,12 @@
 # 简序 CVory 前端
 
-在本目录运行 `pnpm install`，然后运行 `pnpm dev --hostname 127.0.0.1 --port 4396`。打开 [本机首页](http://127.0.0.1:4396/)。导入及下载成品需要启动项目 FastAPI，并将 `FRONTEND_ORIGIN`、`FRONTEND_INTERNAL_URL` 对应到前端的实际地址。
+在本目录运行 `pnpm install`，然后运行 `pnpm dev --hostname 127.0.0.1 --port 4396`。打开 [本机首页](http://127.0.0.1:4396/)。导入及下载成品需要启动项目 NestJS 后端，并将 `FRONTEND_ORIGIN`、`FRONTEND_INTERNAL_URL` 对应到前端的实际地址。
+
+## 接口与验证
+
+执行 `pnpm openapi:gen` 从 `../backend/openapi.json` 生成并格式化 `src/api/`。需要使用独立契约时可传入 `OPENAPI_SCHEMA_URL`。生成目录由工具维护。上传用 File，下载用 Blob，简历数据在加载、保存和下载时按现行契约校验。仅有明确账号归属的云端缓存可继续同步。
+
+执行 `pnpm test` 验证文件导入、排版和写作示例。浏览器与真实 API 联验见[后端运行说明](../backend/README.md)。
 
 ## 公开首页与检索
 

@@ -8,9 +8,7 @@ RUN pnpm install --frozen-lockfile || pnpm install
 
 FROM deps AS builder
 ARG NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3001/api
-ARG NEXT_PUBLIC_WS_SYNC_URL=ws://127.0.0.1:3001/ws/sync
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
-ENV NEXT_PUBLIC_WS_SYNC_URL=$NEXT_PUBLIC_WS_SYNC_URL
 COPY . .
 RUN pnpm build
 

@@ -12,7 +12,10 @@ export function LabeledInput({
   const generatedId = useId();
   const inputId = id ?? generatedId;
   return (
-    <Field data-invalid={props["aria-invalid"] || undefined}>
+    <Field
+      data-disabled={props.disabled || undefined}
+      data-invalid={props["aria-invalid"] || undefined}
+    >
       <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
       <Input id={inputId} {...props} />
     </Field>

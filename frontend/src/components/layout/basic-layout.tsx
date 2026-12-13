@@ -1,3 +1,4 @@
+import { Files, LayoutTemplate } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import type { FocusEventHandler, ReactNode } from "react";
 import { AccountMenu } from "@/components/auth/account-menu";
@@ -13,8 +14,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 const routes = [
-  { href: "/", label: "模板库" },
-  { href: "/resumes", label: "我的简历" },
+  { href: "/", label: "模板库", icon: LayoutTemplate },
+  { href: "/resumes", label: "我的简历", icon: Files },
 ] as const;
 
 type BrowseRoute = (typeof routes)[number]["href"];
@@ -32,9 +33,10 @@ export function SkipToContent() {
 
 export function BrandLink() {
   return (
-    <Button asChild variant="ghost" size="icon">
+    <Button asChild variant="ghost" size="sm">
       <Link href="/" aria-label="简序，返回首页" title="简序，返回首页">
         <BrandMark />
+        <span className="hidden text-lg font-semibold sm:inline">简序</span>
       </Link>
     </Button>
   );
@@ -64,15 +66,18 @@ export function BasicLayout({
       )}
     >
       <SkipToContent />
-      <header id="page-top" tabIndex={-1} className="bg-background">
-        <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-1 px-4 sm:gap-4 md:h-16 md:px-6">
+      <header id="page-top" tabIndex={-1} className="bg-background sticky top-0 z-20">
+        <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-0 px-2 sm:gap-6 md:h-16 md:px-6">
           <BrandLink />
           <NavigationMenu aria-label="主导航" viewport={false}>
             <NavigationMenuList>
-              {routes.map(({ href, label }) => (
+              {routes.map(({ href, label, icon: Icon }) => (
                 <NavigationMenuItem key={href}>
                   <NavigationMenuLink active={currentPage === href} asChild>
-                    <Link href={href === "/" ? "/#templates" : href}>{label}</Link>
+                    <Link aria-current={currentPage === href ? "page" : undefined} href={href}>
+                      <Icon className="hidden sm:block" aria-hidden />
+                      {label}
+                    </Link>
                   </NavigationMenuLink>
                 </NavigationMenuItem>
               ))}
@@ -90,7 +95,7 @@ export function BasicLayout({
         tabIndex={-1}
         className={cn(
           "mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-4 py-6 outline-none md:gap-8 md:px-6",
-          !muted && "md:py-10"
+          !muted && "md:py-7"
         )}
       >
         {children}

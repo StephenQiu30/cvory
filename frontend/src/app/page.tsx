@@ -1,13 +1,8 @@
-import Link from "next/link";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { StructuredData } from "@/components/layout/structured-data";
-import { ContinueDraft, TemplateGallery } from "@/components/templates/template-gallery";
-import { TemplateSample } from "@/components/templates/template-sample";
-import { ResumeImportDialog } from "@/components/templates/resume-import-dialog";
-import { Button } from "@/components/ui/button";
+import { TemplateStudio } from "@/components/templates/template-studio";
 import { homeTitle, homeDescription, resumeQuestions, siteName } from "@/lib/site/content";
 import { getSite, publicMetadata } from "@/lib/site/metadata";
-import { getTemplatePreset } from "@/lib/templates/presets";
 
 export function generateMetadata() {
   return publicMetadata("/", homeTitle, homeDescription);
@@ -16,7 +11,7 @@ export function generateMetadata() {
 export default async function HomePage() {
   const { origin } = await getSite();
   const url = `${origin}/`;
-  const classic = getTemplatePreset("classic-single");
+
   return (
     <BasicLayout currentPage="/">
       <StructuredData
@@ -57,48 +52,7 @@ export default async function HomePage() {
           ],
         }}
       />
-      <section
-        aria-labelledby="home-title"
-        className="grid items-center gap-7 md:grid-cols-[.85fr_1.15fr] md:gap-10 md:pb-2"
-      >
-        <div className="min-w-0 py-2 md:py-10">
-          <h1
-            id="home-title"
-            className="text-[clamp(2.6rem,5.35vw,5rem)] leading-[1.12] font-semibold tracking-[-.05em]"
-          >
-            免费制作
-            <br />
-            求职简历
-          </h1>
-          <p className="text-muted-foreground mt-5 max-w-[27em] text-base leading-7 md:text-lg md:leading-8">
-            实时预览，免费下载 PDF、Word 或 PNG。
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            <Button asChild size="lg">
-              <Link href="#templates">挑选免费模板</Link>
-            </Button>
-            <ResumeImportDialog disabled={false} prominent />
-            <ContinueDraft />
-          </div>
-        </div>
-        <Link
-          href={`/templates/${classic.id}`}
-          aria-label="查看经典单栏的完整纸样"
-          className="bg-muted focus-visible:ring-ring relative isolate block aspect-[1.75] overflow-hidden rounded-xl focus-visible:ring-2 md:aspect-[1.55]"
-        >
-          <span className="text-muted-foreground absolute top-3 left-4 text-xs font-medium md:top-4 md:left-6">
-            {classic.name} · A4 纸样
-          </span>
-          <span
-            aria-hidden="true"
-            className="absolute top-[20%] left-[24%] h-full w-[71%] rotate-[6deg] bg-neutral-50 shadow-sm"
-          />
-          <span className="absolute top-[20%] left-[10%] w-[77%] -rotate-[5deg] overflow-hidden bg-white shadow-md">
-            <TemplateSample preset={classic} priority />
-          </span>
-        </Link>
-      </section>
-      <TemplateGallery />
+      <TemplateStudio />
       <section
         id="faq"
         aria-labelledby="faq-heading"

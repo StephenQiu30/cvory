@@ -44,6 +44,7 @@ export function withExperience(section: ResumeSection, item: ResumeSectionItem):
   };
 }
 interface ExperienceDialogProps {
+  readonly preview: React.ReactNode;
   section: ResumeSection;
   editing: boolean;
   draft: ResumeSectionItem;
@@ -54,6 +55,7 @@ interface ExperienceDialogProps {
   onCloseAutoFocus: (event: Event) => void;
 }
 export function ExperienceDialog({
+  preview,
   section,
   editing,
   draft,
@@ -81,7 +83,7 @@ export function ExperienceDialog({
     >
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        className="flex max-h-[90dvh] flex-col sm:max-w-lg lg:grid lg:h-[88dvh] lg:max-w-[min(92vw,84rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto]"
         onCloseAutoFocus={onCloseAutoFocus}
         onOpenAutoFocus={(event) => {
           if (focusEnd) {
@@ -90,24 +92,26 @@ export function ExperienceDialog({
           }
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="lg:col-span-2">
           <DialogTitle>
             {editing ? "编辑" : "添加"}
             {section.title}
           </DialogTitle>
         </DialogHeader>
-        <FieldGroup>
-          <LabeledInput
-            label={labels[0]}
-            value={draft.title}
-            onChange={(e) => patch({ title: e.target.value })}
-          />
-          <LabeledInput
-            label={labels[1]}
-            value={draft.subtitle}
-            onChange={(e) => patch({ subtitle: e.target.value })}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
+        <FieldGroup className="min-h-0 overflow-y-auto px-1 py-1">
+          <FieldGroup className="grid gap-3 sm:grid-cols-2">
+            <LabeledInput
+              label={labels[0]}
+              value={draft.title}
+              onChange={(e) => patch({ title: e.target.value })}
+            />
+            <LabeledInput
+              label={labels[1]}
+              value={draft.subtitle}
+              onChange={(e) => patch({ subtitle: e.target.value })}
+            />
+          </FieldGroup>
+          <FieldGroup className="grid gap-3 sm:grid-cols-2">
             <LabeledInput
               label="开始月份"
               type="month"
@@ -124,7 +128,7 @@ export function ExperienceDialog({
               value={draft.end_month}
               onChange={(e) => patch({ end_month: e.target.value })}
             />
-          </div>
+          </FieldGroup>
           {invalid && <FieldError id="entry-date-error">结束月份不能早于开始月份</FieldError>}
           <Field orientation="horizontal">
             <Switch
@@ -136,6 +140,22 @@ export function ExperienceDialog({
             />
             <FieldLabel htmlFor="entry-current">至今</FieldLabel>
           </Field>
+          <FieldGroup className="grid gap-3 sm:grid-cols-2">
+            <LabeledInput
+              label="地点"
+              value={draft.location}
+              onChange={(e) => patch({ location: e.target.value })}
+            />
+            <LabeledInput
+              label="相关链接"
+              placeholder="https://…"
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={draft.link}
+              onChange={(e) => patch({ link: e.target.value })}
+            />
+          </FieldGroup>
           <Field>
             <FieldTitle>经历说明</FieldTitle>
             <WritingExamplesHelper
@@ -151,7 +171,13 @@ export function ExperienceDialog({
             />
           </Field>
         </FieldGroup>
-        <DialogFooter>
+        <div
+          className="bg-muted/60 hidden min-h-0 overflow-auto rounded-lg p-4 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block"
+          aria-label="经历实时预览"
+        >
+          <div className="shadow-sm">{preview}</div>
+        </div>
+        <DialogFooter className="lg:col-start-1 lg:row-start-3">
           <Button variant="ghost" onClick={onClose}>
             取消
           </Button>

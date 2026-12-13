@@ -1,6 +1,22 @@
 import { useState, type ReactNode } from "react";
 import { SortableList, SortableRow } from "./sortable-list";
-import { Check, Ellipsis, X } from "lucide-react";
+import {
+  Check,
+  Ellipsis,
+  X,
+  UserRound,
+  BriefcaseBusiness,
+  GraduationCap,
+  BookOpen,
+  Wrench,
+  School,
+  Trophy,
+  Tags,
+  Search,
+  PanelsTopLeft,
+  MessageSquareText,
+  Blocks,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,6 +28,25 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { createDefaultSections, type ResumeSection } from "@/lib/contract/contract";
+
+const sectionIcons = {
+  basics: UserRound,
+  work: BriefcaseBusiness,
+  education: GraduationCap,
+  projects: BookOpen,
+  skills: Wrench,
+  campus: School,
+  awards: Trophy,
+  other: Tags,
+  research: Search,
+  portfolio: PanelsTopLeft,
+  summary: MessageSquareText,
+  custom: Blocks,
+};
+export function SectionIcon({ type }: { type: ResumeSection["type"] | "basics" }) {
+  const Icon = sectionIcons[type];
+  return <Icon aria-hidden data-icon="inline-start" />;
+}
 
 /** Imported and earlier documents may contain only the sections their author used. */
 export function getSelectableSections(
@@ -39,12 +74,14 @@ interface SectionActions {
 }
 
 export function SectionList({
+  compact = false,
   sections,
   activeId,
   onSelect,
   onVisibilityChange,
   actions,
 }: {
+  readonly compact?: boolean;
   readonly sections: readonly ResumeSection[];
   readonly activeId: string;
   readonly onSelect: (id: string) => void;
@@ -63,7 +100,7 @@ export function SectionList({
   const list = (
     <ul aria-label="章节列表" className="grid w-full min-w-0 gap-1">
       {rows.map(({ id, title, visible, section }, index) => {
-        const className = "flex min-w-0 items-center gap-2";
+        const className = "flex min-w-0 items-center gap-1";
         const content = (handle: ReactNode) =>
           actions && renaming?.id === id ? (
             <form
@@ -116,20 +153,25 @@ export function SectionList({
               {handle}
               <Button
                 variant={activeId === id ? "secondary" : "ghost"}
-                className="min-w-0 flex-1 justify-start"
+                size={compact ? "icon" : "default"}
+                aria-label={title}
+                className={compact ? "mx-auto" : "min-w-0 flex-1 justify-start"}
                 aria-current={activeId === id ? "location" : undefined}
                 disabled={!visible}
                 title={title}
                 onClick={() => onSelect(id)}
               >
-                <span className="truncate">{title}</span>
+                <SectionIcon type={section?.type ?? "basics"} />
+                {!compact && <span className="truncate">{title}</span>}
               </Button>
-              <Switch
-                aria-label={`显示${title}`}
-                disabled={!section}
-                checked={visible}
-                onCheckedChange={(checked) => onVisibilityChange(id, checked)}
-              />
+              {!compact && (
+                <Switch
+                  aria-label={`显示${title}`}
+                  disabled={!section}
+                  checked={visible}
+                  onCheckedChange={(checked) => onVisibilityChange(id, checked)}
+                />
+              )}
               {actions && section && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

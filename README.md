@@ -16,7 +16,7 @@
 
 ## 使用 Docker Compose
 
-从仓库根目录运行。先参考 [环境变量示例](.env.example) 配置所用的 PostgreSQL、Redis、SMTP 与对象存储。
+从仓库根目录运行。先参考 [环境变量示例](.env.example) 配置所用的 PostgreSQL、Redis、SMTP 与 MinIO。替换 JWT 示例密钥。首次启动前按[后端运行说明](backend/README.md)核对数据库结构，空库需先初始化。
 
 ```sh
 docker compose up -d --build --wait

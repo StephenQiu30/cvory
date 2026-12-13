@@ -51,8 +51,8 @@ export function getLocalDraftsSnapshot(): readonly LocalResumeDocument[] {
   }
   cachedRaw = raw;
   cachedOwner = owner;
-  cachedList = readAllDrafts().filter(
-    (draft) => !draft.remote_id || (owner && draft.owner_id === owner)
+  cachedList = readAllDrafts().filter((draft) =>
+    draft.remote_id ? Boolean(owner && draft.owner_id === owner) : !draft.owner_id
   );
   return cachedList;
 }

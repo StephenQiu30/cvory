@@ -275,7 +275,7 @@ export function ResumePaper({
                 return (
                   <div
                     key={item.id}
-                    data-resume-item=""
+                    data-resume-item={item.id}
                     role={interactive ? "button" : undefined}
                     tabIndex={interactive ? 0 : undefined}
                     onClick={() => onLocateSection?.(section.id, item.id)}

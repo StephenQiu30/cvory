@@ -1,5 +1,6 @@
 "use client";
 
+import { resumeJsonBackupSchema, type LocalResumeDocument } from "@/lib/contract/contract";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Download } from "lucide-react";
 import {
@@ -37,8 +38,13 @@ const formats = [
   },
 ] as const;
 
+type ExportSnapshot = Pick<
+  LocalResumeDocument,
+  "title" | "contract_version" | "template_id" | "content"
+>;
+
 interface ResumeExportButtonProps {
-  snapshot: API.ExportSnapshotPdfRequest;
+  snapshot: ExportSnapshot;
   beforeExport?: () => boolean;
   onError: (error: string | null) => void;
   size?: "default" | "sm";
@@ -56,7 +62,7 @@ export function ResumeExportButton({
 }: ResumeExportButtonProps) {
   const current = useRef<{
     controller: AbortController;
-    snapshot: API.ExportSnapshotPdfRequest;
+    snapshot: ExportSnapshot;
   } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => () => current.current?.controller.abort(), []);
@@ -80,7 +86,7 @@ export function ResumeExportButton({
     setBusy(true);
     onError(null);
     try {
-      const blob: unknown = await format.download(snapshot, {
+      const blob = await format.download(resumeJsonBackupSchema.parse(snapshot), {
         responseType: "blob",
         signal: controller.signal,
         timeout: 120_000,

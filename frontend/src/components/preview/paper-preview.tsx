@@ -23,12 +23,14 @@ export function PaperPreview({
   showPageBreaks = fullPage,
   onPageMetricsChange,
   placeholder,
+  focusItem,
   ...props
 }: ComponentProps<typeof ResumePaper> & {
   readonly fullPage?: boolean;
   readonly showPageBreaks?: boolean;
   readonly onPageMetricsChange?: (metrics: PaperPageMetrics) => void;
   readonly placeholder?: ReactNode;
+  readonly focusItem?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
@@ -84,6 +86,18 @@ export function PaperPreview({
     observer.observe(article);
     return () => observer.disconnect();
   }, [scale, props.content, props.templateId]);
+
+  const positioned = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!focusItem || scale === null || !paper.current || positioned.current === focusItem) return;
+    const row = paper.current.querySelector<HTMLElement>(
+      '[data-resume-item="' + CSS.escape(focusItem) + '"]'
+    );
+    if (row) {
+      row.scrollIntoView({ block: "center", behavior: "instant" });
+      positioned.current = focusItem;
+    }
+  }, [focusItem, scale, props.content]);
 
   const pageCount = metrics.pageCount;
 

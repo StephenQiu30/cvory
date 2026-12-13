@@ -1,0 +1,10 @@
+*
+!src/
+src/generated/
+!prisma/
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!prisma.config.ts
+!openapi.json
+!tsconfig.json

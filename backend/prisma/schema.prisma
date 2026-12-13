@@ -1,0 +1,53 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ResumeClaim {
+  id              String   @id @db.VarChar(36)
+  user_id         String   @db.VarChar(36)
+  client_draft_id String   @db.VarChar(128)
+  resume_id       String   @unique @db.VarChar(36)
+  created_at      DateTime @db.Timestamptz(6)
+  resumes         Resume   @relation(fields: [resume_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users           User     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, client_draft_id], map: "uq_claim_user_draft")
+  @@map("resume_claims")
+}
+
+model Resume {
+  id               String       @id @db.VarChar(36)
+  user_id          String       @db.VarChar(36)
+  title            String       @db.VarChar(120)
+  template_id      String       @db.VarChar(64)
+  contract_version Int
+  version          Int
+  content          Json
+  share_token      String?      @unique(map: "ix_resumes_share_token") @db.VarChar(64)
+  share_enabled    Boolean
+  deleted_at       DateTime?    @db.Timestamptz(6)
+  created_at       DateTime     @db.Timestamptz(6)
+  updated_at       DateTime     @db.Timestamptz(6)
+  resume_claims    ResumeClaim?
+  users            User         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, deleted_at, updated_at], map: "ix_resumes_user_deleted_updated")
+  @@map("resumes")
+}
+
+model User {
+  id            String        @id @db.VarChar(36)
+  email         String        @unique(map: "ix_users_email") @db.VarChar(255)
+  created_at    DateTime      @db.Timestamptz(6)
+  last_login_at DateTime?     @db.Timestamptz(6)
+  resume_claims ResumeClaim[]
+  resumes       Resume[]
+
+  @@map("users")
+}

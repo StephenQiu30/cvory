@@ -51,7 +51,7 @@ export function setStoredAuthSession(session: AuthSession | null, preservePendin
     const retained = drafts.filter(
       (draft) =>
         !draft.remote_id ||
-        (draft.owner_id && draft.owner_id !== previous.user.id) ||
+        draft.owner_id !== previous.user.id ||
         ((preservePending || session) && draft.pending_sync && draft.owner_id === previous.user.id)
     );
     if (drafts.length !== retained.length && !writeAllDrafts(retained)) {

@@ -2,7 +2,7 @@
 
 import { useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -19,6 +19,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuItem,
+  DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { ACCENT_COLOR_PRESETS } from "@/lib/templates/presets";
 import type { ResumeStyleSettings, StyleOverrides } from "@/lib/contract/contract";
@@ -57,10 +58,10 @@ export function TypographyControls({
   const swatchName =
     ACCENT_COLOR_PRESETS.find((s) => s.value.toLowerCase() === color.toLowerCase())?.name ?? color;
   return (
-    <div
+    <FieldGroup
       role="group"
       aria-label="纸面排版"
-      className={compact ? "hidden grid-cols-4 gap-3 xl:grid" : "grid grid-cols-2 gap-4"}
+      className={compact ? "hidden grid-cols-4 gap-3 lg:grid" : "grid grid-cols-2 gap-4"}
     >
       {(["font_family", "font_size_pt", "line_height"] as const).map((key) => {
         const selected = String(style[key]);
@@ -136,9 +137,11 @@ export function TypographyControls({
               ))}
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => picker.current?.click()}>
-              自定义颜色…
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onSelect={() => picker.current?.click()}>
+                自定义颜色…
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         <input
@@ -151,6 +154,6 @@ export function TypographyControls({
           onChange={(e) => onUpdate("accent_color", e.target.value)}
         />
       </Field>
-    </div>
+    </FieldGroup>
   );
 }

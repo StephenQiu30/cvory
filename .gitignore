@@ -1,10 +1,5 @@
 # Dependencies
 node_modules/
-.venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.ruff_cache/
 
 # Environment variables
 .env
@@ -27,3 +22,4 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+backend/src/generated/

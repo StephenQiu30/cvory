@@ -2,7 +2,14 @@
 
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { BrandMark } from "@/components/layout/brand-mark";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { isAxiosError } from "axios";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -18,7 +25,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Mail } from "lucide-react";
+import Link from "next/link";
 import { Spinner } from "@/components/ui/spinner";
 import { setStoredAuthSession, type AuthSession } from "@/lib/request";
 
@@ -136,22 +145,30 @@ function VerificationForm({
         <FieldGroup>
           <Field data-invalid={error?.field === "email"}>
             <FieldLabel htmlFor="auth-email">邮箱地址</FieldLabel>
-            <Input
-              id="auth-email"
-              ref={emailInput}
-              type="email"
-              autoComplete="email"
-              required
-              readOnly={!!pending}
-              aria-invalid={error?.field === "email"}
-              aria-describedby={error?.field === "email" ? "email-error" : undefined}
-              value={email}
-              placeholder="name@example.com"
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setError(null);
-              }}
-            />
+            <InputGroup>
+              <InputGroupInput
+                name="email"
+                spellCheck={false}
+                autoCapitalize="none"
+                id="auth-email"
+                ref={emailInput}
+                type="email"
+                autoComplete="email"
+                required
+                readOnly={!!pending}
+                aria-invalid={error?.field === "email"}
+                aria-describedby={error?.field === "email" ? "email-error" : undefined}
+                value={email}
+                placeholder="name@example.com"
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError(null);
+                }}
+              />
+              <InputGroupAddon>
+                <Mail aria-hidden />
+              </InputGroupAddon>
+            </InputGroup>
             {error?.field === "email" && <FieldError id="email-error">{error.message}</FieldError>}
           </Field>
           <Button type="submit" disabled={!!pending || !address}>
@@ -228,7 +245,7 @@ function VerificationForm({
   );
 }
 
-const loginDescription = "首次验证后自动创建账号。";
+const loginDescription = "登录后可跨设备续写和分享简历。首次验证自动注册。";
 export function EmailLoginCard({ onAuthenticated }: Pick<EmailAuthDialogProps, "onAuthenticated">) {
   const [delivery, setDelivery] = useState<Delivery | null>(null);
   return (
@@ -248,6 +265,13 @@ export function EmailLoginCard({ onAuthenticated }: Pick<EmailAuthDialogProps, "
           onAuthenticated={onAuthenticated}
         />
       </CardContent>
+      {!delivery && (
+        <CardFooter className="justify-center">
+          <Button variant="link" asChild>
+            <Link href="/">免登录制作简历</Link>
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   );
 }

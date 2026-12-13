@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Item,
@@ -13,37 +13,16 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { cn } from "@/lib/utils";
+
 import { UseTemplateButton } from "./use-template-button";
 import { TemplateSample } from "./template-sample";
-import {
-  getLocalDraftsServerSnapshot,
-  getLocalDraftsSnapshot,
-  subscribeLocalDrafts,
-} from "@/lib/storage/local-drafts";
 import {
   RESUME_TEMPLATE_PRESETS,
   TEMPLATE_CATEGORY_FILTERS,
   type TemplateCategory,
 } from "@/lib/templates/presets";
 
-export function ContinueDraft() {
-  const [latest] = useSyncExternalStore(
-    subscribeLocalDrafts,
-    getLocalDraftsSnapshot,
-    getLocalDraftsServerSnapshot
-  );
-  return (
-    latest && (
-      <Button asChild variant="ghost">
-        <Link href={`/resume/${latest.id}`}>继续编辑</Link>
-      </Button>
-    )
-  );
-}
-
-export function TemplateGallery({ source = "home" }: { source?: "home" | "resumes" }) {
-  const inWorkspace = source === "resumes";
+export function TemplateGallery() {
   const [category, setCategory] = useState<"all" | TemplateCategory>("all");
 
   useEffect(() => {
@@ -74,17 +53,12 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
       id="templates"
       tabIndex={-1}
       aria-labelledby="template-heading"
-      className={
-        inWorkspace ? "@container min-w-0 scroll-mt-6" : "@container scroll-mt-6 py-8 md:py-12"
-      }
+      className="@container min-w-0 scroll-mt-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          id="template-heading"
-          className={inWorkspace ? "sr-only" : "text-2xl font-semibold tracking-tight md:text-3xl"}
-        >
-          {inWorkspace ? "从模板新建" : "免费简历模板"}
-        </h2>
+        <h3 id="template-heading" className="sr-only">
+          从模板新建
+        </h3>
         <ToggleGroup
           type="single"
           size="sm"
@@ -104,13 +78,10 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
       </div>
       <ItemGroup
         aria-labelledby="template-heading"
-        className={cn(
-          "mt-6 grid items-start gap-x-6 gap-y-9",
-          inWorkspace ? "@min-[29rem]:grid-cols-2" : "md:grid-cols-3"
-        )}
+        className="mt-4 grid items-start gap-x-5 gap-y-7 @min-[36rem]:grid-cols-2 @min-[55rem]:grid-cols-3"
       >
         {visiblePresets.map((preset) => {
-          const detailHref = `/templates/${preset.id}${inWorkspace ? "?from=resumes" : ""}`;
+          const detailHref = `/templates/${preset.id}?from=resumes`;
           return (
             <Item variant="default" key={preset.id} role="listitem" className="min-w-0">
               <ItemHeader>
@@ -119,9 +90,11 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
                   onNavigate={() => rememberTemplate(preset.id)}
                   tabIndex={-1}
                   aria-label={`放大${preset.name}纸样`}
-                  className="bg-muted block aspect-[7/5] w-full overflow-hidden rounded-sm px-[8%] pt-[7%]"
+                  className="bg-muted group/sample block aspect-[1.4] w-full overflow-hidden rounded-xl px-[7%] pt-[6%] @min-[55rem]:aspect-[1.1]"
                 >
-                  <TemplateSample preset={preset} />
+                  <div className="shadow-md motion-safe:transition-transform motion-safe:group-hover/sample:-translate-y-1">
+                    <TemplateSample preset={preset} />
+                  </div>
                 </Link>
               </ItemHeader>
               <ItemContent className="basis-full">
@@ -131,7 +104,9 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
                   </ItemTitle>
                   <Badge variant="secondary">{preset.badge}</Badge>
                 </div>
-                <ItemDescription>{preset.tagline}</ItemDescription>
+                <ItemDescription>
+                  {preset.tagline} · {preset.scenario.split(" · ")[0]}
+                </ItemDescription>
               </ItemContent>
               <ItemActions>
                 <UseTemplateButton templateId={preset.id} />
@@ -140,9 +115,9 @@ export function TemplateGallery({ source = "home" }: { source?: "home" | "resume
                     id={preset.id}
                     href={detailHref}
                     onNavigate={() => rememberTemplate(preset.id)}
-                    aria-label={`查看纸样：${preset.name}`}
+                    aria-label={`预览与排版：${preset.name}`}
                   >
-                    查看纸样
+                    预览与排版
                   </Link>
                 </Button>
               </ItemActions>

@@ -1,5 +1,6 @@
 "use client";
 
+import { FileUp } from "lucide-react";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -64,10 +65,12 @@ interface ParsedDraftCandidate {
 export function ResumeImportDialog({
   disabled,
   prominent = false,
+  template = "classic-single",
   onCancelInline,
 }: {
   disabled: boolean;
   prominent?: boolean;
+  template?: SupportedTemplateId;
   onCancelInline?: () => void;
 }) {
   const router = useRouter();
@@ -100,6 +103,7 @@ export function ResumeImportDialog({
 
   function changeOpen(next: boolean) {
     if (!next) resetState();
+    else setTemplateId(template);
     setOpen(next);
   }
 
@@ -133,7 +137,7 @@ export function ResumeImportDialog({
     try {
       // The generated multipart signature represents OpenAPI binary fields as strings.
       const { text, format } = await importResumeContentApiResumesImportPost(
-        { file: file as unknown as string },
+        { file },
         { signal: controller.signal }
       );
       if (controller.signal.aborted) return;
@@ -353,10 +357,11 @@ export function ResumeImportDialog({
           size={prominent ? "lg" : "sm"}
           disabled={disabled}
         >
+          <FileUp data-icon="inline-start" />
           导入简历
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{parsed ? "确认导入结构" : "导入简历"}</DialogTitle>
           <DialogDescription>{importDisclosure}</DialogDescription>

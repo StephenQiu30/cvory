@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Item, ItemTitle, ItemContent, ItemDescription } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BrandMark } from "@/components/layout/brand-mark";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export function AccountDetails() {
   const router = useRouter();
@@ -63,11 +63,13 @@ function Profile({ owner }: { owner: string }) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader className="justify-items-center gap-2 text-center">
-        <BrandMark />
+        <Avatar size="lg">
+          <AvatarFallback>{email ? email[0].toUpperCase() : "…"}</AvatarFallback>
+        </Avatar>
         <CardTitle role="heading" aria-level={1}>
           我的账号
         </CardTitle>
-        <CardDescription>通过邮箱验证码登录</CardDescription>
+        <CardDescription>在编辑器中选择「同步云端」，即可跨设备续写。</CardDescription>
       </CardHeader>
       <CardContent>
         {failed ? (

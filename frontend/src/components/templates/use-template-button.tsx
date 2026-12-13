@@ -1,5 +1,7 @@
 "use client";
 
+import { Plus } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import {
@@ -23,10 +25,12 @@ import { hasStyleOverrides } from "@/lib/templates/presets";
 export function UseTemplateButton({
   templateId,
   styleOverrides,
+  prominent = false,
   label = "使用模板",
 }: {
   templateId: SupportedTemplateId;
   styleOverrides?: StyleOverrides;
+  prominent?: boolean;
   label?: string;
 }) {
   const router = useRouter();
@@ -51,8 +55,14 @@ export function UseTemplateButton({
 
   return (
     <>
-      <Button ref={button} disabled={opening} onClick={createDraft}>
-        {label}
+      <Button
+        size={prominent ? "lg" : "default"}
+        ref={button}
+        disabled={opening}
+        onClick={createDraft}
+      >
+        {opening ? <Spinner data-icon="inline-start" /> : <Plus data-icon="inline-start" />}
+        {opening ? "正在创建…" : label}
       </Button>
       <AlertDialog open={failed} onOpenChange={setFailed}>
         <AlertDialogContent
