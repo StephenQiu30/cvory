@@ -1,8 +1,8 @@
-import "dotenv/config";
-import { defineConfig } from "prisma/config";
-import { databaseUrl } from "./src/database-url";
+import 'dotenv/config';
+import { defineConfig } from 'prisma/config';
+import { resolveDatabaseUrl } from './src/config/env.config';
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
-  datasource: { url: databaseUrl() },
+  schema: 'prisma/schema.prisma',
+  datasource: { url: resolveDatabaseUrl() },
 });

@@ -38,7 +38,7 @@ docs(workspace): 更新账号续写说明
 | 目录 | 检查 |
 | --- | --- |
 | `frontend/` | `pnpm lint`、`pnpm types:check`、`pnpm test`、`pnpm build` |
-| `backend/` | `pnpm format:check`、`pnpm types:check`、`pnpm build && node --test tests/files.test.cjs`、[隔离环境](backend/README.md)中的 `pnpm test` |
+| `backend/` | `pnpm format:check`、`pnpm lint`、`pnpm types:check`、`pnpm build && node --test tests/files.test.cjs`、[隔离环境](backend/README.md)中的 `pnpm test` |
 | `workspace/` | `pnpm lint`、`pnpm types:check`、`pnpm format:check`、`pnpm build` |
 
 [前端启动](frontend/README.md) · [知识库启动](workspace/README.md) · [MIT License](LICENSE)

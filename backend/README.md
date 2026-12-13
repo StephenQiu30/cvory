@@ -25,4 +25,4 @@ SMTP 使用 `SMTP_*` 配置。MinIO 复用已有桶，默认 `cvory-avatars`。�
 
 ## 验证
 
-`pnpm format:check`、`pnpm types:check` 和 `pnpm build && node --test tests/files.test.cjs` 覆盖格式、类型、文件转换和可见性。完整 `pnpm test` 还需要 `APP_ENV=test`、独立 PostgreSQL、Redis、可写 MinIO 测试桶和已经运行的前端打印页。显式指定上述地址、桶与测试凭据。浏览器测试要求前端由 `http://127.0.0.1:<端口>` 提供，构建时的 `NEXT_PUBLIC_API_BASE_URL` 需指向测试进程监听的 `http://127.0.0.1:<BACKEND_PORT>/api`，后端测试端口默认 3001。测试替换发信器，在隔离实例写入虚构账号、简历和头像，不得指向业务库。可参考[后端 CI](../.github/workflows/backend.yml)。
+`pnpm format:check`、`pnpm lint`、`pnpm types:check` 和 `pnpm build && node --test tests/files.test.cjs` 覆盖格式、编码规范、类型、文件转换和可见性。完整 `pnpm test` 还需要 `APP_ENV=test`、独立 PostgreSQL、Redis、可写 MinIO 测试桶和已经运行的前端打印页。显式指定上述地址、桶与测试凭据。浏览器测试要求前端由 `http://127.0.0.1:<端口>` 提供，构建时的 `NEXT_PUBLIC_API_BASE_URL` 需指向测试进程监听的 `http://127.0.0.1:<BACKEND_PORT>/api`，后端测试端口默认 3001。测试替换发信器，在隔离实例写入虚构账号、简历和头像，不得指向业务库。可参考[后端 CI](../.github/workflows/backend.yml)。

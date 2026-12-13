@@ -24,7 +24,7 @@
 **跨端协同原则**：
 - **REST 契约单一来源**：由 `backend/`的 NestJS 服务提供 OpenAPI JSON（`/api/openapi.json`），`frontend/` 使用 `@umijs/openapi` 自动生成请求函数与 TypeScript 类型。
 - **单一现行数据契约与零历史包袱（NFR-CV-03 / SRC-CV-10）**：不做任何向后兼容，**不保留历史数据库迁移文件**；`frontend/` 与 `backend/` 严格校验现行契约版本号（`contract_version == 1`），拒绝不受支持的格式写入。
-- **代码与设计规范**：`frontend/` 遵循 **Vercel 设计规范**（视觉、无障碍交互与 React / Next.js 工程最佳实践，配 Prettier + ESLint）；`backend/` 使用 TypeScript 严格模式、Prettier 和 Node 测试运行器。
+- **代码与设计规范**：`frontend/` 遵循 **Vercel 设计规范**（视觉、无障碍交互与 React / Next.js 工程最佳实践，配 Prettier + ESLint）；`backend/` 遵循 **NestJS 模块化分层规范** 与 **Google TypeScript Style Guide**（TypeScript 严格模式、ESLint + Prettier 与 Node 测试运行器）。
 
 ---
 
@@ -109,22 +109,38 @@ frontend/
 
 ## 3. `backend/` 目录设计规范
 
-使用 Node.js 24 和 pnpm。目录按业务职责组织，依赖通过 NestJS 模块注入。
+使用 Node.js 24 和 pnpm。遵循 NestJS **模块化单体（Modular Monolith）** 四层分区（`config/`、`common/`、`core/`、`modules/`）与 **Google TypeScript Style Guide**，每个业务域自治并通过模块 `index.ts` 暴露公共接口，依赖通过 NestJS DI 注入。
 
 ```text
 backend/
-├── openapi.json              # HTTP 契约、请求校验和客户端生成依据
-├── prisma/schema.prisma      # User、Resume、ResumeClaim 表映射
-├── prisma.config.ts          # Prisma CLI 连接配置
+├── openapi.json                       # HTTP 契约、请求校验和客户端生成依据
+├── eslint.config.mjs                  # Google TypeScript Style Guide + NestJS ESLint 规则
+├── prisma/schema.prisma               # User、Resume、ResumeClaim 表映射
+├── prisma.config.ts                   # Prisma CLI 连接配置
 ├── src/
-│   ├── main.ts               # NestJS 入口、健康检查、文档与 CORS
-│   ├── core.ts               # Prisma Client、Redis 生命周期
-│   ├── contract.ts           # Ajv 请求管道、默认值和公开字段筛选
-│   ├── auth/                 # 邮箱验证码、JWT 轮换、退出与身份守卫
-│   ├── resumes/              # 稿件、认领、版本冲突、私人备份与分享
-│   ├── files/                # 文件导入、MinIO 与三种成品下载
-│   └── generated/            # 构建生成的类型与 Prisma Client，不入库
-├── tests/                    # 虚构样例、文件测试和 HTTP 集成测试
+│   ├── main.ts                        # NestJS 应用引导、全局前缀、Swagger 与 CORS
+│   ├── app.module.ts                  # 根模块，聚合基础设施与业务域模块
+│   ├── config/                        # 集中式环境变量解析与 PostgreSQL URL 校验
+│   ├── common/                        # 无状态跨模块公共能力
+│   │   ├── constants/                 # 共享常量（如 5 MiB 上传上限）
+│   │   ├── contract/                  # OpenAPI 加载、Ajv 管道装饰器与公开字段筛选
+│   │   ├── errors/                    # 统一 HTTP 异常封装
+│   │   ├── pdf/                       # PDFium 文本提取与 PNG 逐页栅格化
+│   │   └── utils/                     # 通用纯工具函数（ID 生成等）
+│   ├── core/                          # 全局有状态基础设施模块（CoreModule 统一聚合）
+│   │   ├── database/                  # PrismaService 与数据库连接生命周期
+│   │   ├── cache/                     # RedisService 与缓存生命周期
+│   │   └── mail/                      # MailService（SMTP 验证码发信）
+│   ├── modules/                       # 按业务边界自治划分的七大领域模块（每模块以 index.ts 暴露门面）
+│   │   ├── health/                    # 存活/就绪探针、OpenAPI JSON 与 ReDoc
+│   │   ├── auth/                      # 邮箱验证码、JWT 轮换/撤销、JwtAuthGuard 与 @CurrentUser()
+│   │   ├── resumes/                   # 稿件 CRUD、乐观锁、认领、副本、软删除与私人备份
+│   │   ├── share/                     # 只读公开分享读取与防抓取响应头
+│   │   ├── uploads/                   # 头像图片校验、WebP 压缩与 MinIO S3 读写
+│   │   ├── imports/                   # DOC/DOCX/PDF/TXT/Markdown 正文提取导入
+│   │   └── exports/                   # Playwright Chromium 打印、PDF/PNG/DOCX 成品导出
+│   └── generated/                     # 构建生成的类型与 Prisma Client，不入库
+├── tests/                             # 虚构样例、文件测试和 HTTP 集成测试
 └── Dockerfile
 ```
 
