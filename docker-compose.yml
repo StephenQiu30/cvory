@@ -5,6 +5,10 @@ services:
     container_name: cvory-backend
     build:
       context: ./backend
+      args:
+        NPM_REGISTRY: "${NPM_REGISTRY:-https://registry.npmjs.org}"
+        APT_MIRROR: "${APT_MIRROR:-deb.debian.org}"
+    init: true
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -46,7 +50,9 @@ services:
     build:
       context: ./frontend
       args:
+        NPM_REGISTRY: "${NPM_REGISTRY:-https://registry.npmjs.org}"
         NEXT_PUBLIC_API_BASE_URL: "${NEXT_PUBLIC_API_BASE_URL:-http://127.0.0.1:${BACKEND_PORT:-4400}/api}"
+    init: true
     restart: unless-stopped
     environment:
       SITE_URL: "${SITE_URL:-}"
@@ -67,7 +73,9 @@ services:
     build:
       context: ./workspace
       args:
+        NPM_REGISTRY: "${NPM_REGISTRY:-https://registry.npmjs.org}"
         WORKSPACE_PUBLIC_URL: "${WORKSPACE_PUBLIC_URL:-http://127.0.0.1:${WORKSPACE_PORT:-4401}}"
+    init: true
     restart: unless-stopped
     ports:
       - "127.0.0.1:${WORKSPACE_PORT:-4401}:3000"

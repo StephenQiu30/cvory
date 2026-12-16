@@ -14,12 +14,20 @@
 
 简序的原创代码与文档采用 [MIT License](LICENSE)。第三方依赖、引用的截图与素材保留各自的版权与许可条款。
 
-## 使用 Docker Compose
+## 使用 Docker Compose 统一启动
 
-从仓库根目录运行。先参考 [环境变量示例](.env.example) 配置所用的 PostgreSQL、Redis、SMTP 与 MinIO。替换 JWT 示例密钥。首次启动前按[后端运行说明](backend/README.md)核对数据库结构，空库需先初始化。
+从仓库根目录运行。先参考 [环境变量示例](.env.example) 在根目录配置 `.env`（PostgreSQL、Redis、SMTP、MinIO，替换 JWT 示例密钥；如需加速容器构建可设置 `NPM_REGISTRY=https://registry.npmmirror.com`）。首次启动前按[后端运行说明](backend/README.md)核对数据库结构，空库需先初始化。
 
 ```sh
-docker compose up -d --build --wait
+# 统一构建并启动全部服务（自动清理旧孤儿容器并等待健康检查通过）
+docker compose up -d --build --remove-orphans --wait
+
+# 查看运行状态与实时日志
+docker compose ps
+docker compose logs -f
+
+# 停止并移除容器
+docker compose down
 ```
 
 | 服务 | 本机入口 |

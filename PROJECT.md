@@ -148,7 +148,7 @@ backend/
 
 ## 4. 当前服务架构设计
 
-Docker Compose **仅编排业务容器**，**PostgreSQL、Redis 与 MinIO 直接复用已有服务**：
+Docker Compose **仅编排业务容器**，**PostgreSQL、Redis 与 MinIO 直接复用已有服务**。三份服务镜像统一基于 `node:24-bookworm-slim`、`pnpm@12.4.2`（BuildKit 共享 store 缓存，支持通过 `.env` 的 `NPM_REGISTRY` 参数加速依赖拉取）与非 root `node` 用户运行，统一使用 `docker compose up -d --build --remove-orphans --wait` 部署与重启：
 
 | 服务名 | 运行方式 | 宿主机端口 | 职责 |
 | --- | --- | --- | --- |
