@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { PortraitLayout } from "@/lib/templates/presets";
 import { ResumePortrait } from "@/components/preview/resume-portrait";
 import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -321,264 +322,265 @@ export function BasicInfoEditor({
     );
   }
   return (
-    <section
-      id="section-basics"
-      className="@container/basics flex min-w-0 scroll-mt-[calc(var(--editor-sticky-height)+1rem)] flex-col gap-4"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <UserRound className="size-4" aria-hidden="true" />
-          基本信息
-        </h2>
-        <SectionDisclosure
-          title="基本信息"
-          controls="basics-fields"
-          expanded={expanded}
-          onToggle={onToggle}
-        />
-      </div>
-      <div id="basics-fields" hidden={!expanded}>
-        <FieldGroup className="gap-5">
-          <FieldGroup className="grid min-w-0 grid-cols-1 gap-3 @min-[24rem]/basics:grid-cols-[minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
-            <LabeledInput
-              id="basics-name"
-              label="姓名"
-              autoComplete="name"
-              maxLength={80}
-              value={basics.full_name}
-              onChange={(e) => onUpdate({ full_name: e.target.value })}
+    <section id="section-basics" className="@container/basics min-w-0 scroll-mt-4">
+      <Card>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+            <UserRound className="size-4 shrink-0" aria-hidden="true" />
+            基本信息
+          </CardTitle>
+          <CardAction>
+            <SectionDisclosure
+              title="基本信息"
+              controls="basics-fields"
+              expanded={expanded}
+              onToggle={onToggle}
             />
-            <LabeledInput
-              id="basics-phone"
-              label={HEADER_FIELD_LABELS.phone}
-              type="tel"
-              autoComplete="tel"
-              maxLength={40}
-              value={basics.phone}
-              onChange={(e) => onUpdate({ phone: e.target.value })}
-            />
-            <LabeledInput
-              id="basics-email"
-              autoCapitalize="none"
-              spellCheck={false}
-              label={HEADER_FIELD_LABELS.email}
-              type="email"
-              autoComplete="email"
-              placeholder="name@example.com"
-              maxLength={120}
-              value={basics.email}
-              onChange={(e) => onUpdate({ email: e.target.value })}
-            />
-          </FieldGroup>
-
-          <Field aria-busy={uploading}>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
-              <div className="row-span-2">
-                <ResumePortrait src={basics.avatar_url} layout={portrait} variant="field" />
-              </div>
-              <input
-                type="file"
-                ref={avatarInput}
-                accept="image/png,image/jpeg,image/webp"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void onUpload(file);
-                  e.currentTarget.value = "";
-                }}
-              />
-              <div className="flex flex-wrap items-center gap-1 self-end">
-                <Button
-                  id="basics-avatar-upload"
-                  aria-describedby={basics.avatar_url ? undefined : "avatar-hint"}
-                  aria-label={
-                    uploading ? "正在处理头像" : basics.avatar_url ? "更换头像" : "上传头像"
-                  }
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={uploading}
-                  onClick={() => avatarInput.current?.click()}
-                >
-                  {uploading ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <ImageUp data-icon="inline-start" aria-hidden="true" />
-                  )}
-                  {uploading ? "处理中…" : basics.avatar_url ? "更换头像" : "上传头像"}
-                </Button>
-                {basics.avatar_url && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="移除头像"
-                    title="移除头像"
-                    onClick={() => {
-                      onRemoveAvatar();
-                      requestAnimationFrame(() =>
-                        document.getElementById("basics-avatar-upload")?.focus()
-                      );
-                    }}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
-              {!basics.avatar_url && (
-                <FieldDescription id="avatar-hint" className="self-start">
-                  JPG、PNG 或 WebP，最大 5 MB
-                </FieldDescription>
-              )}
-              {basics.avatar_url && (
-                <ToggleGroup
-                  variant="outline"
-                  type="single"
-                  size="sm"
-                  aria-label="头像位置"
-                  className="col-span-2 max-w-full flex-wrap self-start @min-[23rem]/basics:col-span-1 @min-[23rem]/basics:col-start-2"
-                  value={basics.avatar_alignment ?? "right"}
-                  onValueChange={(value: AvatarAlignment | "") => {
-                    if (value) onUpdate({ avatar_alignment: value });
-                  }}
-                >
-                  <ToggleGroupItem value="template">跟随模板</ToggleGroupItem>
-                  <ToggleGroupItem value="left" aria-label="左对齐" title="左对齐">
-                    <AlignLeft aria-hidden="true" className="@min-[19rem]/basics:hidden" />
-                    <span className="hidden @min-[19rem]/basics:inline">左对齐</span>
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="right" aria-label="右对齐" title="右对齐">
-                    <AlignRight aria-hidden="true" className="@min-[19rem]/basics:hidden" />
-                    <span className="hidden @min-[19rem]/basics:inline">右对齐</span>
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="hidden" aria-label="隐藏头像" title="隐藏头像">
-                    <EyeOff aria-hidden="true" className="@min-[19rem]/basics:hidden" />
-                    <span className="hidden @min-[19rem]/basics:inline">隐藏</span>
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              )}
-            </div>
-          </Field>
-          {optionalGroup("profile")}
-          <FieldSet className="min-w-0 gap-3">
-            <FieldLegend>求职意向</FieldLegend>
-            <FieldGroup className={grid}>
-              <Field>
-                <FieldLabel htmlFor="basics-job-status">
-                  {HEADER_FIELD_LABELS.job_status}
-                </FieldLabel>
-                <ChoiceField
-                  id="basics-job-status"
-                  label={HEADER_FIELD_LABELS.job_status}
-                  value={basics.job_status}
-                  options={jobStatuses}
-                  onChange={(value) => onUpdate({ job_status: value })}
-                />
-              </Field>
+          </CardAction>
+        </CardHeader>
+        <CardContent id="basics-fields" hidden={!expanded}>
+          <FieldGroup className="gap-5">
+            <FieldGroup className="grid min-w-0 grid-cols-1 gap-3 @min-[24rem]/basics:grid-cols-[minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
               <LabeledInput
-                id="basics-role"
-                placeholder="例如 产品设计师"
-                label={HEADER_FIELD_LABELS.target_role}
+                id="basics-name"
+                label="姓名"
+                autoComplete="name"
                 maxLength={80}
-                value={basics.target_role}
-                onChange={(e) => onUpdate({ target_role: e.target.value })}
+                value={basics.full_name}
+                onChange={(e) => onUpdate({ full_name: e.target.value })}
               />
               <LabeledInput
-                id="basics-expected-city"
-                placeholder="例如 上海、杭州"
-                label={HEADER_FIELD_LABELS.expected_city}
-                maxLength={60}
-                value={basics.expected_city}
-                onChange={(e) => onUpdate({ expected_city: e.target.value })}
+                id="basics-phone"
+                label={HEADER_FIELD_LABELS.phone}
+                type="tel"
+                autoComplete="tel"
+                maxLength={40}
+                value={basics.phone}
+                onChange={(e) => onUpdate({ phone: e.target.value })}
+              />
+              <LabeledInput
+                id="basics-email"
+                autoCapitalize="none"
+                spellCheck={false}
+                label={HEADER_FIELD_LABELS.email}
+                type="email"
+                autoComplete="email"
+                placeholder="name@example.com"
+                maxLength={120}
+                value={basics.email}
+                onChange={(e) => onUpdate({ email: e.target.value })}
               />
             </FieldGroup>
-          </FieldSet>
-          <FieldSet className="min-w-0 gap-3">
-            <FieldLegend>其他信息</FieldLegend>
-            {optionalGroup("other")}
-            {basics.custom_fields
-              .filter((f) => f.visible)
-              .map((field) => (
-                <CustomField
-                  key={field.id}
-                  field={field}
-                  onRename={(label) => updateCustom(field.id, { label })}
-                  onEdit={(value) => updateCustom(field.id, { value })}
-                  onHide={() => {
-                    updateCustom(field.id, { visible: false });
-                    requestAnimationFrame(() => focusAfterHide(field.label));
+
+            <Field aria-busy={uploading}>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
+                <div className="row-span-2">
+                  <ResumePortrait src={basics.avatar_url} layout={portrait} variant="field" />
+                </div>
+                <input
+                  type="file"
+                  ref={avatarInput}
+                  accept="image/png,image/jpeg,image/webp"
+                  hidden
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void onUpload(file);
+                    e.currentTarget.value = "";
                   }}
                 />
-              ))}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => addCustom("自定义项", true)}
-              >
-                <Plus data-icon="inline-start" aria-hidden="true" />
-                自定义字段
-              </Button>
-              {(hiddenCustom.length > 0 || availablePresets.length > 0) && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button type="button" ref={addTrigger} size="sm" variant="ghost">
-                      更多信息
-                      <ChevronDown data-icon="inline-end" aria-hidden="true" />
+                <div className="flex flex-wrap items-center gap-1 self-end">
+                  <Button
+                    id="basics-avatar-upload"
+                    aria-describedby={basics.avatar_url ? undefined : "avatar-hint"}
+                    aria-label={
+                      uploading ? "正在处理头像" : basics.avatar_url ? "更换头像" : "上传头像"
+                    }
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={uploading}
+                    onClick={() => avatarInput.current?.click()}
+                  >
+                    {uploading ? (
+                      <Spinner data-icon="inline-start" />
+                    ) : (
+                      <ImageUp data-icon="inline-start" aria-hidden="true" />
+                    )}
+                    {uploading ? "处理中…" : basics.avatar_url ? "更换头像" : "上传头像"}
+                  </Button>
+                  {basics.avatar_url && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="移除头像"
+                      title="移除头像"
+                      onClick={() => {
+                        onRemoveAvatar();
+                        requestAnimationFrame(() =>
+                          document.getElementById("basics-avatar-upload")?.focus()
+                        );
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" />
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="start"
-                    onCloseAutoFocus={(e) => {
-                      const id = focusAfterMenu.current;
-                      if (id) {
-                        e.preventDefault();
-                        focusAfterMenu.current = null;
-                        requestAnimationFrame(() => document.getElementById(id)?.focus());
-                      }
+                  )}
+                </div>
+                {!basics.avatar_url && (
+                  <FieldDescription id="avatar-hint" className="self-start">
+                    JPG、PNG 或 WebP，最大 5 MB
+                  </FieldDescription>
+                )}
+                {basics.avatar_url && (
+                  <ToggleGroup
+                    variant="outline"
+                    type="single"
+                    size="sm"
+                    aria-label="头像位置"
+                    className="col-span-2 max-w-full flex-wrap self-start @min-[23rem]/basics:col-span-1 @min-[23rem]/basics:col-start-2"
+                    value={basics.avatar_alignment ?? "right"}
+                    onValueChange={(value: AvatarAlignment | "") => {
+                      if (value) onUpdate({ avatar_alignment: value });
                     }}
                   >
-                    {hiddenCustom.length > 0 && (
-                      <DropdownMenuGroup>
-                        <DropdownMenuLabel>恢复已隐藏字段</DropdownMenuLabel>
-                        {hiddenCustom.map((field) => (
-                          <DropdownMenuItem
-                            key={field.id}
-                            onSelect={() => {
-                              focusAfterMenu.current = `basics-custom-${field.id}`;
-                              updateCustom(field.id, { visible: true });
-                            }}
-                          >
-                            <span className="max-w-48 truncate" title={field.label}>
-                              {field.label}
-                            </span>
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuGroup>
-                    )}
-                    {hiddenCustom.length > 0 && availablePresets.length > 0 && (
-                      <DropdownMenuSeparator />
-                    )}
-                    {availablePresets.length > 0 && (
-                      <DropdownMenuGroup>
-                        {availablePresets.map((label) => (
-                          <DropdownMenuItem key={label} onSelect={() => addCustom(label, false)}>
-                            {label}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuGroup>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
-          </FieldSet>
-          <span className="sr-only" role="status">
-            {activeMessage}
-          </span>
-        </FieldGroup>
-      </div>
+                    <ToggleGroupItem value="template">跟随模板</ToggleGroupItem>
+                    <ToggleGroupItem value="left" aria-label="左对齐" title="左对齐">
+                      <AlignLeft aria-hidden="true" className="@min-[19rem]/basics:hidden" />
+                      <span className="hidden @min-[19rem]/basics:inline">左对齐</span>
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="right" aria-label="右对齐" title="右对齐">
+                      <AlignRight aria-hidden="true" className="@min-[19rem]/basics:hidden" />
+                      <span className="hidden @min-[19rem]/basics:inline">右对齐</span>
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="hidden" aria-label="隐藏头像" title="隐藏头像">
+                      <EyeOff aria-hidden="true" className="@min-[19rem]/basics:hidden" />
+                      <span className="hidden @min-[19rem]/basics:inline">隐藏</span>
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                )}
+              </div>
+            </Field>
+            {optionalGroup("profile")}
+            <FieldSet className="min-w-0 gap-3">
+              <FieldLegend>求职意向</FieldLegend>
+              <FieldGroup className={grid}>
+                <Field>
+                  <FieldLabel htmlFor="basics-job-status">
+                    {HEADER_FIELD_LABELS.job_status}
+                  </FieldLabel>
+                  <ChoiceField
+                    id="basics-job-status"
+                    label={HEADER_FIELD_LABELS.job_status}
+                    value={basics.job_status}
+                    options={jobStatuses}
+                    onChange={(value) => onUpdate({ job_status: value })}
+                  />
+                </Field>
+                <LabeledInput
+                  id="basics-role"
+                  placeholder="例如 产品设计师"
+                  label={HEADER_FIELD_LABELS.target_role}
+                  maxLength={80}
+                  value={basics.target_role}
+                  onChange={(e) => onUpdate({ target_role: e.target.value })}
+                />
+                <LabeledInput
+                  id="basics-expected-city"
+                  placeholder="例如 上海、杭州"
+                  label={HEADER_FIELD_LABELS.expected_city}
+                  maxLength={60}
+                  value={basics.expected_city}
+                  onChange={(e) => onUpdate({ expected_city: e.target.value })}
+                />
+              </FieldGroup>
+            </FieldSet>
+            <FieldSet className="min-w-0 gap-3">
+              <FieldLegend>其他信息</FieldLegend>
+              {optionalGroup("other")}
+              {basics.custom_fields
+                .filter((f) => f.visible)
+                .map((field) => (
+                  <CustomField
+                    key={field.id}
+                    field={field}
+                    onRename={(label) => updateCustom(field.id, { label })}
+                    onEdit={(value) => updateCustom(field.id, { value })}
+                    onHide={() => {
+                      updateCustom(field.id, { visible: false });
+                      requestAnimationFrame(() => focusAfterHide(field.label));
+                    }}
+                  />
+                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => addCustom("自定义项", true)}
+                >
+                  <Plus data-icon="inline-start" aria-hidden="true" />
+                  自定义字段
+                </Button>
+                {(hiddenCustom.length > 0 || availablePresets.length > 0) && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" ref={addTrigger} size="sm" variant="ghost">
+                        更多信息
+                        <ChevronDown data-icon="inline-end" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      onCloseAutoFocus={(e) => {
+                        const id = focusAfterMenu.current;
+                        if (id) {
+                          e.preventDefault();
+                          focusAfterMenu.current = null;
+                          requestAnimationFrame(() => document.getElementById(id)?.focus());
+                        }
+                      }}
+                    >
+                      {hiddenCustom.length > 0 && (
+                        <DropdownMenuGroup>
+                          <DropdownMenuLabel>恢复已隐藏字段</DropdownMenuLabel>
+                          {hiddenCustom.map((field) => (
+                            <DropdownMenuItem
+                              key={field.id}
+                              onSelect={() => {
+                                focusAfterMenu.current = `basics-custom-${field.id}`;
+                                updateCustom(field.id, { visible: true });
+                              }}
+                            >
+                              <span className="max-w-48 truncate" title={field.label}>
+                                {field.label}
+                              </span>
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuGroup>
+                      )}
+                      {hiddenCustom.length > 0 && availablePresets.length > 0 && (
+                        <DropdownMenuSeparator />
+                      )}
+                      {availablePresets.length > 0 && (
+                        <DropdownMenuGroup>
+                          {availablePresets.map((label) => (
+                            <DropdownMenuItem key={label} onSelect={() => addCustom(label, false)}>
+                              {label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuGroup>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
+            </FieldSet>
+            <span className="sr-only" role="status">
+              {activeMessage}
+            </span>
+          </FieldGroup>
+        </CardContent>
+      </Card>
     </section>
   );
 }

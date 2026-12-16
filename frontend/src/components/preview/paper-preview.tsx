@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { ResumePaper } from "@/components/preview/resume-paper";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import {
   A4_HEIGHT_PX,
   A4_WIDTH_PX,
@@ -137,17 +139,17 @@ export function PaperPreview({
                 <div
                   key={pageNumber}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 z-10 flex items-center print:hidden"
+                  className="pointer-events-none absolute inset-x-0 z-10 flex items-center gap-3 print:hidden"
                   style={{
                     top: `${pageNumber * A4_HEIGHT_PX - (pageNumber - 1) * pageInset}px`,
                     transform: "translateY(-50%)",
                   }}
                 >
-                  <div className="border-border/80 flex-1 border-t border-dashed" />
-                  <span className="bg-muted text-muted-foreground mx-3 rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums shadow-xs">
+                  <Separator className="flex-1" />
+                  <Badge variant="secondary" className="shrink-0 tabular-nums">
                     预计第 {pageNumber} 页结束 · 第 {pageNumber + 1} 页
-                  </span>
-                  <div className="border-border/80 flex-1 border-t border-dashed" />
+                  </Badge>
+                  <Separator className="flex-1" />
                 </div>
               );
             })}

@@ -177,7 +177,7 @@ export function ResumeImportDialog({
   const previewActions = (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         type="button"
         onClick={() => {
           setParsed(null);
@@ -254,7 +254,7 @@ export function ResumeImportDialog({
   const actions = (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         type="button"
         onClick={() => {
           changeOpen(false);
@@ -327,6 +327,8 @@ export function ResumeImportDialog({
               id="resume-import-text"
               value={pastedText}
               disabled={busy}
+              aria-invalid={!!error}
+              aria-describedby={error ? "resume-import-text-error" : undefined}
               onChange={(event) => {
                 setPastedText(event.target.value);
                 setError("");
@@ -334,7 +336,7 @@ export function ResumeImportDialog({
               placeholder="支持直接粘贴旧简历纯文本或 Markdown 内容，系统将自动拆分为独立可编辑模块"
               className="min-h-40"
             />
-            {error && <FieldError>{error}</FieldError>}
+            {error && <FieldError id="resume-import-text-error">{error}</FieldError>}
           </Field>
         )}
 

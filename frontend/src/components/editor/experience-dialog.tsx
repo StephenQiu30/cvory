@@ -2,12 +2,14 @@
 
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldError, FieldGroup, FieldTitle } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { LabeledInput } from "./labeled-input";
@@ -118,18 +120,23 @@ export function ExperienceDialog({
               value={draft.start_month}
               onChange={(e) => patch({ start_month: e.target.value })}
             />
-            <LabeledInput
-              id="entry-end"
-              label="结束月份"
-              type="month"
-              disabled={draft.is_current}
-              aria-invalid={invalid}
-              aria-describedby={invalid ? "entry-date-error" : undefined}
-              value={draft.end_month}
-              onChange={(e) => patch({ end_month: e.target.value })}
-            />
+            <Field
+              data-disabled={draft.is_current || undefined}
+              data-invalid={invalid || undefined}
+            >
+              <FieldLabel htmlFor="entry-end">结束月份</FieldLabel>
+              <Input
+                id="entry-end"
+                type="month"
+                disabled={draft.is_current}
+                aria-invalid={invalid}
+                aria-describedby={invalid ? "entry-date-error" : undefined}
+                value={draft.end_month}
+                onChange={(e) => patch({ end_month: e.target.value })}
+              />
+              {invalid && <FieldError id="entry-date-error">结束月份不能早于开始月份</FieldError>}
+            </Field>
           </FieldGroup>
-          {invalid && <FieldError id="entry-date-error">结束月份不能早于开始月份</FieldError>}
           <Field orientation="horizontal">
             <Switch
               id="entry-current"
@@ -172,15 +179,17 @@ export function ExperienceDialog({
           </Field>
         </FieldGroup>
         <div
-          className="bg-muted/60 hidden min-h-0 overflow-auto rounded-lg p-4 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block"
+          className="bg-muted/50 hidden min-h-0 overflow-auto rounded-lg p-4 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:block"
           aria-label="经历实时预览"
         >
           <div className="shadow-sm">{preview}</div>
         </div>
         <DialogFooter className="lg:col-start-1 lg:row-start-3">
-          <Button variant="ghost" onClick={onClose}>
-            取消
-          </Button>
+          <DialogClose asChild>
+            <Button type="button" variant="outline">
+              取消
+            </Button>
+          </DialogClose>
           <Button disabled={invalid} onClick={() => onSave(draft)}>
             保存经历
           </Button>

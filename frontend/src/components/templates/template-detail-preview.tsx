@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
+import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { ResumeSpacingPreset, StyleOverrides } from "@/lib/contract/contract";
 import {
@@ -102,8 +102,8 @@ export function TemplateDetailPreview({
             overrides={overrides}
             onUpdate={handleUpdate}
           />
-          <Field>
-            <FieldLabel>页边距与间距</FieldLabel>
+          <FieldSet>
+            <FieldLegend variant="label">页边距与间距</FieldLegend>
             <ToggleGroup
               type="single"
               variant="outline"
@@ -119,7 +119,7 @@ export function TemplateDetailPreview({
               <ToggleGroupItem value="standard">标准</ToggleGroupItem>
               <ToggleGroupItem value="relaxed">宽松</ToggleGroupItem>
             </ToggleGroup>
-          </Field>
+          </FieldSet>
         </FieldGroup>
 
         <div className="bg-background sticky bottom-0 z-10 order-3 flex w-full items-center justify-between gap-2 py-3 md:static md:py-0">
@@ -131,7 +131,7 @@ export function TemplateDetailPreview({
           />
         </div>
       </section>
-      <div className="bg-muted/60 relative order-1 min-w-0 rounded-xl p-3 md:p-6">
+      <div className="bg-muted/50 relative order-1 min-w-0 rounded-xl border p-4 md:p-6">
         <Dialog>
           <DialogTrigger asChild>
             <Button

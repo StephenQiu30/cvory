@@ -11,6 +11,7 @@ import { TemplateGallery } from "./template-gallery";
 import { ResumeCard } from "./resume-card";
 import {
   Empty,
+  EmptyContent,
   EmptyHeader,
   EmptyTitle,
   EmptyDescription,
@@ -55,6 +56,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -64,6 +66,7 @@ import { Input } from "@/components/ui/input";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 import {
   exportDraftToJson,
   getLocalDraftsServerSnapshot,
@@ -243,7 +246,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               {hasDrafts && <Badge variant="secondary">{drafts.length} 份</Badge>}
             </div>
             {hasDrafts && (
-              <Button asChild size="default">
+              <Button asChild>
                 <a href="#create-resume" onClick={() => setCreateTab("templates")}>
                   <FilePlus2 data-icon="inline-start" />
                   新建简历
@@ -306,18 +309,19 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 <EmptyHeader>
                   <EmptyTitle>没有匹配的简历</EmptyTitle>
                 </EmptyHeader>
-                <Button variant="ghost" size="sm" onClick={() => setSearchQuery("")}>
-                  清除筛选
-                </Button>
+                <EmptyContent>
+                  <Button variant="outline" size="sm" onClick={() => setSearchQuery("")}>
+                    清除筛选
+                  </Button>
+                </EmptyContent>
               </Empty>
             )}
             {visibleDrafts.length > 0 && (
               <ItemGroup
-                className={
-                  layout === "grid"
-                    ? "grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3"
-                    : "grid min-w-0 gap-2"
-                }
+                className={cn(
+                  "grid min-w-0",
+                  layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-2"
+                )}
                 aria-labelledby="drafts-heading"
               >
                 {visibleDrafts.map((draft) => (
@@ -355,15 +359,15 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
             <TabsList className="max-w-full shrink-0" aria-label="创建简历">
               <TabsTrigger value="templates">
-                <FilePlus2 className="hidden sm:block" />
+                <FilePlus2 data-icon="inline-start" className="hidden sm:block" />
                 从模板新建
               </TabsTrigger>
               <TabsTrigger value="import">
-                <FileUp className="hidden sm:block" />
+                <FileUp data-icon="inline-start" className="hidden sm:block" />
                 导入简历
               </TabsTrigger>
               <TabsTrigger value="markdown">
-                <FileCode2 className="hidden sm:block" />
+                <FileCode2 data-icon="inline-start" className="hidden sm:block" />
                 Markdown 速写
               </TabsTrigger>
             </TabsList>
@@ -423,9 +427,11 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             </Alert>
           )}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setRenameTarget(null)}>
-              取消
-            </Button>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                取消
+              </Button>
+            </DialogClose>
             <Button
               type="button"
               disabled={busy || !renameValue.trim()}

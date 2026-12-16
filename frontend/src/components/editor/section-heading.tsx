@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, EyeOff, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CardAction, CardTitle } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupInput,
@@ -70,68 +71,72 @@ export function SectionHeading({
       </form>
     );
   return (
-    <div className="flex min-w-0 items-center justify-between gap-1">
-      <h2 className="min-w-0 flex-1 text-base font-semibold">
-        <button
+    <>
+      <CardTitle role="heading" aria-level={2} className="min-w-0">
+        <Button
           type="button"
-          className="flex w-full items-center gap-2 text-left [&>svg]:size-4 [&>svg]:shrink-0"
+          variant="ghost"
+          size="sm"
+          className="-ml-2 max-w-full justify-start"
           aria-expanded={expanded}
           aria-controls={"section-body-" + id}
           onClick={toggle}
         >
-          <SectionIcon type={type} />
+          <SectionIcon type={type} dataIcon="inline-start" />
           <span className="truncate" title={title}>
             {title}
           </span>
-        </button>
-      </h2>
-      <div className="hidden items-center sm:flex">
+        </Button>
+      </CardTitle>
+      <CardAction className="flex items-center">
+        <div className="hidden items-center sm:flex">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="上移"
+            aria-label={"上移" + title}
+            disabled={!previous}
+            onClick={() => previous && move(previous)}
+          >
+            <ArrowUp />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="下移"
+            aria-label={"下移" + title}
+            disabled={!next}
+            onClick={() => next && move(next)}
+          >
+            <ArrowDown />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="隐藏并保留内容"
+            aria-label={"隐藏" + title}
+            onClick={hide}
+          >
+            <EyeOff />
+          </Button>
+        </div>
         <Button
           variant="ghost"
+          id={"rename-" + id}
           size="icon-sm"
-          title="上移"
-          aria-label={"上移" + title}
-          disabled={!previous}
-          onClick={() => previous && move(previous)}
+          title="重命名"
+          aria-label={"重命名" + title}
+          onClick={() => setName(title)}
         >
-          <ArrowUp />
+          <Pencil />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          title="下移"
-          aria-label={"下移" + title}
-          disabled={!next}
-          onClick={() => next && move(next)}
-        >
-          <ArrowDown />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          title="隐藏并保留内容"
-          aria-label={"隐藏" + title}
-          onClick={hide}
-        >
-          <EyeOff />
-        </Button>
-      </div>
-      <Button
-        variant="ghost"
-        id={"rename-" + id}
-        size="icon-sm"
-        title="重命名"
-        aria-label={"重命名" + title}
-        onClick={() => setName(title)}
-      >
-        <Pencil />
-      </Button>
-      <SectionDisclosure
-        title={title}
-        expanded={expanded}
-        controls={"section-body-" + id}
-        onToggle={toggle}
-      />
-    </div>
+        <SectionDisclosure
+          title={title}
+          expanded={expanded}
+          controls={"section-body-" + id}
+          onToggle={toggle}
+        />
+      </CardAction>
+    </>
   );
 }

@@ -126,17 +126,21 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
             id="md-quick-source"
             value={markdown}
             disabled={disabled || opening}
+            aria-invalid={Boolean(preview.error || submitError)}
+            aria-describedby={
+              preview.error || submitError ? "md-quick-hint md-quick-error" : "md-quick-hint"
+            }
             onChange={(event) => setMarkdown(event.target.value)}
             placeholder="# 姓名&#10;手机号 | 邮箱 | 意向岗位&#10;&#10;## 工作经历&#10;### 公司 | 职位 | 2023-03 - 至今&#10;- 用数据量化成果"
             className="min-h-72 font-mono text-sm"
           />
-          <FieldDescription>
+          <FieldDescription id="md-quick-hint">
             使用 <code className="text-xs"># 姓名</code>、<code className="text-xs">## 模块</code>、
             <code className="text-xs">### 标题 | 角色 | 起止时间</code>{" "}
             组织结构，创建后仍可随时切回表单可视化编辑。
           </FieldDescription>
           {(preview.error || submitError) && (
-            <FieldError>{submitError || preview.error}</FieldError>
+            <FieldError id="md-quick-error">{submitError || preview.error}</FieldError>
           )}
         </Field>
 

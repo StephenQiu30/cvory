@@ -6,6 +6,7 @@ import { Check, LayoutTemplate, RotateCcw, SlidersHorizontal } from "lucide-reac
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -70,8 +71,8 @@ function TemplateChoices({
         >
           <div
             className={cn(
-              "rounded-lg p-2 sm:p-4",
-              preset.id === templateId ? "bg-muted ring-foreground ring-2" : "bg-muted/60"
+              "rounded-lg border p-3",
+              preset.id === templateId ? "border-foreground bg-muted" : "bg-muted/50"
             )}
             inert
             aria-hidden
@@ -134,7 +135,7 @@ function StylePanel({
 
   return (
     <>
-      <SheetHeader className="shrink-0 pr-12 pb-0">
+      <SheetHeader className="shrink-0">
         <SheetTitle>模板与排版</SheetTitle>
         <SheetDescription>
           {hasDraft
@@ -217,19 +218,25 @@ function StylePanel({
                 </ToggleGroup>
               </FieldSet>
             </FieldGroup>
-            <section aria-label="排版预览" className="bg-muted/60 min-w-0 rounded-xl p-3 sm:p-4">
-              <div className="mb-3 flex items-center justify-between gap-2" aria-live="polite">
-                <span>{selected.name} · A4</span>
-                <Badge variant="outline">{useDraft ? "当前简历" : "示例简历"}</Badge>
-              </div>
-              <div className="shadow-sm">
-                <PaperPreview templateId={templateId} content={paper} linkProfiles={false} />
-              </div>
-            </section>
+            <Card size="sm" aria-label="排版预览" className="min-w-0">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between gap-2" aria-live="polite">
+                  <span>{selected.name} · A4</span>
+                  <Badge variant="outline">{useDraft ? "当前简历" : "示例简历"}</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="shadow-sm">
+                    <PaperPreview templateId={templateId} content={paper} linkProfiles={false} />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
       </Tabs>
-      <SheetFooter className="shrink-0 flex-row items-center justify-between pt-0">
+      <SheetFooter className="shrink-0 flex-row items-center justify-between">
         <Button
           type="button"
           variant="ghost"

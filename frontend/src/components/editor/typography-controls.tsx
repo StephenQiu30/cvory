@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ACCENT_COLOR_PRESETS } from "@/lib/templates/presets";
 import type { ResumeStyleSettings, StyleOverrides } from "@/lib/contract/contract";
+import { cn } from "@/lib/utils";
 
 export type UpdateStyle = <K extends keyof StyleOverrides>(
   key: K,
@@ -61,7 +62,7 @@ export function TypographyControls({
     <FieldGroup
       role="group"
       aria-label="纸面排版"
-      className={compact ? "hidden grid-cols-4 gap-3 lg:grid" : "grid grid-cols-2 gap-4"}
+      className={cn(compact ? "hidden grid-cols-4 gap-3 lg:grid" : "grid grid-cols-2 gap-4")}
     >
       {(["font_family", "font_size_pt", "line_height"] as const).map((key) => {
         const selected = String(style[key]);

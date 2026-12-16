@@ -31,6 +31,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -304,9 +305,11 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
                 />
               </Field>
               <DialogFooter>
-                <Button type="button" variant="secondary" onClick={() => setLinkOpen(false)}>
-                  取消
-                </Button>
+                <DialogClose asChild>
+                  <Button type="button" variant="outline">
+                    取消
+                  </Button>
+                </DialogClose>
                 <Button type="submit">保存</Button>
               </DialogFooter>
             </FieldGroup>

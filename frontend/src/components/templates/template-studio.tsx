@@ -13,6 +13,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Item,
   ItemContent,
@@ -58,7 +59,7 @@ function CompareTemplates({ current }: { current: string }) {
               <p className="text-muted-foreground text-sm">{p.tagline}</p>
               <Link
                 href={"/templates/" + p.id}
-                className="bg-muted/60 focus-visible:ring-ring block rounded-lg p-3 focus-visible:ring-2"
+                className="bg-muted/50 focus-visible:ring-ring block rounded-lg border p-3 focus-visible:ring-2"
                 aria-label={"查看" + p.name + "完整纸样"}
               >
                 <div className="mx-auto max-w-[min(100%,44svh)] shadow-sm">
@@ -150,6 +151,7 @@ export function TemplateStudio() {
           <ToggleGroup
             orientation="horizontal"
             type="single"
+            variant="outline"
             spacing={2}
             value={active.id}
             onValueChange={(value) => {
@@ -167,16 +169,16 @@ export function TemplateStudio() {
                 key={preset.id}
                 value={preset.id}
                 aria-label={preset.name}
-                className="h-auto min-h-16 w-full min-w-0 justify-start gap-2 px-2 py-2"
+                className="h-auto w-full min-w-0 justify-start gap-2.5 p-2"
               >
                 <span
                   aria-hidden
-                  className="block aspect-[210/297] w-7 shrink-0 overflow-hidden shadow-sm lg:w-9"
+                  className="block aspect-[210/297] w-7 shrink-0 overflow-hidden border shadow-xs lg:w-8"
                 >
                   <TemplateSample preset={preset} />
                 </span>
-                <span className="grid min-w-0 gap-1 text-left">
-                  <span>{preset.name}</span>
+                <span className="grid min-w-0 gap-0.5 text-left">
+                  <span className="truncate">{preset.name}</span>
                   <span className="text-muted-foreground hidden truncate text-xs font-normal xl:block">
                     {preset.badge}
                   </span>
@@ -193,27 +195,33 @@ export function TemplateStudio() {
           <ResumeImportDialog disabled={false} prominent template={active.id} />
         </div>
       </div>
-      <div className="bg-muted/60 grid min-w-0 gap-4 rounded-2xl p-4 sm:px-7 sm:pb-7">
-        <div className="flex items-center justify-between gap-2">
-          <div aria-live="polite" className="flex items-center gap-2 text-sm font-medium">
-            {active.name}
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle aria-live="polite" className="flex items-center gap-2">
+            <span>{active.name}</span>
             <Badge variant="outline">A4</Badge>
-          </div>
-          <Button asChild size="sm" variant="ghost">
-            <Link href={detail}>
-              <SlidersHorizontal data-icon="inline-start" />
-              预览与排版
+          </CardTitle>
+          <CardAction>
+            <Button asChild size="sm" variant="ghost">
+              <Link href={detail}>
+                <SlidersHorizontal data-icon="inline-start" />
+                预览与排版
+              </Link>
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <div className="bg-muted/50 rounded-lg p-4 sm:p-6">
+            <Link
+              href={detail}
+              aria-label={`查看纸样：${active.name}`}
+              className="focus-visible:ring-ring mx-auto block aspect-[210/297] w-full max-w-[min(31rem,53svh)] overflow-hidden shadow-sm focus-visible:ring-2"
+            >
+              <TemplateSample preset={active} priority />
             </Link>
-          </Button>
-        </div>
-        <Link
-          href={detail}
-          aria-label={`查看纸样：${active.name}`}
-          className="focus-visible:ring-ring mx-auto block aspect-[210/297] w-full max-w-[min(31rem,53svh)] overflow-hidden shadow-md focus-visible:ring-2"
-        >
-          <TemplateSample preset={active} priority />
-        </Link>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
     </section>
   );
 }

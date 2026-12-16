@@ -12,6 +12,7 @@ import {
   type ResumeSection,
   type ResumeSectionItem,
 } from "@/lib/contract/contract";
+import { Separator } from "@/components/ui/separator";
 import { SortableList, SortableRow } from "./sortable-list";
 
 export function ExperienceList({
@@ -27,7 +28,7 @@ export function ExperienceList({
 }) {
   return (
     <SortableList items={section.items} move={onMove}>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {section.items.map((item, idx) => {
           const title = item.title || section.title;
           const summary = stripHtmlToText(item.content_html);
@@ -39,10 +40,11 @@ export function ExperienceList({
               domId={`item-${item.id}`}
               label={`拖动排序：${title}`}
               disabled={section.items.length < 2}
-              className="bg-background grid gap-1"
+              className="flex flex-col gap-1"
             >
               {(handle) => (
                 <>
+                  {idx > 0 && <Separator className="mb-2" />}
                   <div className="flex min-w-0 items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1">
                       {handle}

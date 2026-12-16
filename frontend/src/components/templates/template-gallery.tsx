@@ -1,17 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemHeader,
-  ItemTitle,
-} from "@/components/ui/item";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { UseTemplateButton } from "./use-template-button";
@@ -76,39 +76,40 @@ export function TemplateGallery() {
           ))}
         </ToggleGroup>
       </div>
-      <ItemGroup
+      <div
+        role="list"
         aria-labelledby="template-heading"
-        className="mt-4 grid items-start gap-x-5 gap-y-7 @min-[36rem]:grid-cols-2 @min-[55rem]:grid-cols-3"
+        className="mt-4 grid gap-4 @min-[36rem]:grid-cols-2 @min-[55rem]:grid-cols-3"
       >
         {visiblePresets.map((preset) => {
           const detailHref = `/templates/${preset.id}?from=resumes`;
           return (
-            <Item variant="default" key={preset.id} role="listitem" className="min-w-0">
-              <ItemHeader>
+            <Card key={preset.id} role="listitem" className="min-w-0">
+              <CardHeader>
+                <CardTitle role="heading" aria-level={3}>
+                  {preset.name}
+                </CardTitle>
+                <CardDescription>
+                  {preset.tagline} · {preset.scenario.split(" · ")[0]}
+                </CardDescription>
+                <CardAction>
+                  <Badge variant="secondary">{preset.badge}</Badge>
+                </CardAction>
+              </CardHeader>
+              <CardContent>
                 <Link
                   href={detailHref}
                   onNavigate={() => rememberTemplate(preset.id)}
                   tabIndex={-1}
                   aria-label={`放大${preset.name}纸样`}
-                  className="bg-muted group/sample block aspect-[1.4] w-full overflow-hidden rounded-xl px-[7%] pt-[6%] @min-[55rem]:aspect-[1.1]"
+                  className="bg-muted/50 focus-visible:ring-ring block aspect-[4/3] w-full overflow-hidden rounded-lg border p-4 pb-0 focus-visible:ring-2"
                 >
-                  <div className="shadow-md motion-safe:transition-transform motion-safe:group-hover/sample:-translate-y-1">
+                  <div className="shadow-sm">
                     <TemplateSample preset={preset} />
                   </div>
                 </Link>
-              </ItemHeader>
-              <ItemContent className="basis-full">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ItemTitle role="heading" aria-level={3}>
-                    {preset.name}
-                  </ItemTitle>
-                  <Badge variant="secondary">{preset.badge}</Badge>
-                </div>
-                <ItemDescription>
-                  {preset.tagline} · {preset.scenario.split(" · ")[0]}
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
+              </CardContent>
+              <CardFooter className="mt-auto justify-between gap-2">
                 <UseTemplateButton templateId={preset.id} />
                 <Button asChild variant="ghost">
                   <Link
@@ -120,11 +121,11 @@ export function TemplateGallery() {
                     预览与排版
                   </Link>
                 </Button>
-              </ItemActions>
-            </Item>
+              </CardFooter>
+            </Card>
           );
         })}
-      </ItemGroup>
+      </div>
     </section>
   );
 }

@@ -62,12 +62,12 @@ export function BasicLayout({
       onFocusCapture={onFocusCapture}
       className={cn(
         "text-foreground flex min-h-dvh flex-col",
-        muted ? "bg-muted/45" : "bg-background"
+        muted ? "bg-muted/50" : "bg-background"
       )}
     >
       <SkipToContent />
-      <header id="page-top" tabIndex={-1} className="bg-background sticky top-0 z-20">
-        <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-0 px-2 sm:gap-6 md:h-16 md:px-6">
+      <header id="page-top" tabIndex={-1} className="bg-background sticky top-0 z-20 border-b">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6">
           <BrandLink />
           <NavigationMenu aria-label="主导航" viewport={false}>
             <NavigationMenuList>
@@ -93,16 +93,13 @@ export function BasicLayout({
       <main
         id="main-content"
         tabIndex={-1}
-        className={cn(
-          "mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-4 py-6 outline-none md:gap-8 md:px-6",
-          !muted && "md:py-7"
-        )}
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 outline-none md:gap-8 md:px-6 md:py-8"
       >
         {children}
       </main>
 
-      <footer className="bg-background">
-        <div className="text-muted-foreground mx-auto flex min-h-[52px] w-full max-w-[1200px] items-center justify-between gap-3 px-4 text-xs md:min-h-14 md:px-6">
+      <footer className="bg-background border-t">
+        <div className="text-muted-foreground mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 text-xs sm:px-6">
           <span>简序 CVory</span>
           <Button asChild variant="ghost" size="sm">
             <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
@@ -110,25 +107,5 @@ export function BasicLayout({
         </div>
       </footer>
     </div>
-  );
-}
-
-export function PageHeader({
-  title,
-  description,
-  action,
-}: {
-  readonly title: string;
-  readonly description: string;
-  readonly action?: ReactNode;
-}) {
-  return (
-    <header className="flex flex-col items-start gap-3 md:flex-row md:items-center md:justify-between md:gap-5">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <h1 className="text-xl leading-[30px] font-bold md:text-2xl md:leading-[34px]">{title}</h1>
-        <p className="text-muted-foreground text-sm leading-[23px]">{description}</p>
-      </div>
-      {action && <div className="shrink-0">{action}</div>}
-    </header>
   );
 }

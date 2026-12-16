@@ -57,10 +57,10 @@ function SharedResume({ token }: { token: string }) {
   }, [attempt, token]);
 
   return (
-    <div className="bg-muted/60 flex min-h-dvh flex-col">
+    <div className="bg-muted/50 flex min-h-dvh flex-col">
       <SkipToContent />
-      <header className="bg-background sticky top-0 z-20">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
+      <header className="bg-background sticky top-0 z-20 border-b">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-1">
             <BrandLink />
             <Badge variant="secondary">只读</Badge>
@@ -86,7 +86,7 @@ function SharedResume({ token }: { token: string }) {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-[1152px] flex-1 flex-col items-center px-5 py-7 md:py-12"
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center gap-4 px-4 py-6 md:px-6 md:py-10"
       >
         <h1 className="sr-only">{resume?.title || "只读简历"}</h1>
         {downloadError && (
@@ -135,7 +135,9 @@ function SharedResume({ token }: { token: string }) {
         )}
       </main>
 
-      <footer className="text-muted-foreground py-6 text-center text-xs">由简序提供只读展示</footer>
+      <footer className="bg-background text-muted-foreground border-t py-4 text-center text-xs">
+        由简序提供只读展示
+      </footer>
     </div>
   );
 }

@@ -24,7 +24,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { Empty, EmptyHeader, EmptyMedia, EmptyDescription } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   CVORY_CONTRACT_VERSION,
@@ -209,7 +208,7 @@ export function ResumeCard({
           <Link
             href={href}
             aria-label={"打开" + title + "的封面"}
-            className="bg-muted focus-visible:ring-ring block aspect-[1.8] overflow-hidden rounded-lg px-[10%] pt-[5%] focus-visible:ring-2"
+            className="bg-muted/50 focus-visible:ring-ring block aspect-[16/9] overflow-hidden rounded-lg border p-4 pb-0 focus-visible:ring-2"
           >
             {content && printable ? (
               <div inert aria-hidden className="shadow-sm">
@@ -222,14 +221,10 @@ export function ResumeCard({
             ) : !content && !failed ? (
               <Skeleton className="size-full" />
             ) : (
-              <Empty className="h-full p-0">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <FileText />
-                  </EmptyMedia>
-                  <EmptyDescription>{failed ? "封面未载入" : "空白简历"}</EmptyDescription>
-                </EmptyHeader>
-              </Empty>
+              <div className="text-muted-foreground flex size-full flex-col items-center justify-center gap-2 pb-4 text-sm">
+                <FileText className="size-5" aria-hidden="true" />
+                <span>{failed ? "封面未载入" : "空白简历"}</span>
+              </div>
             )}
           </Link>
         </CardContent>

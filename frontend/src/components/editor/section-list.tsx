@@ -18,7 +18,12 @@ import {
   Blocks,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { createDefaultSections, type ResumeSection } from "@/lib/contract/contract";
+import { cn } from "@/lib/utils";
 
 const sectionIcons = {
   basics: UserRound,
@@ -43,9 +49,17 @@ const sectionIcons = {
   summary: MessageSquareText,
   custom: Blocks,
 };
-export function SectionIcon({ type }: { type: ResumeSection["type"] | "basics" }) {
+export function SectionIcon({
+  type,
+  dataIcon,
+  className,
+}: {
+  type: ResumeSection["type"] | "basics";
+  dataIcon?: "inline-start" | "inline-end";
+  className?: string;
+}) {
   const Icon = sectionIcons[type];
-  return <Icon aria-hidden data-icon="inline-start" />;
+  return <Icon aria-hidden data-icon={dataIcon} className={className} />;
 }
 
 /** Imported and earlier documents may contain only the sections their author used. */
@@ -104,7 +118,7 @@ export function SectionList({
         const content = (handle: ReactNode) =>
           actions && renaming?.id === id ? (
             <form
-              className="flex w-full items-center gap-1"
+              className="w-full"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!renaming.title.trim()) return;
@@ -112,41 +126,41 @@ export function SectionList({
                 finishRename(id);
               }}
             >
-              <Input
-                autoFocus
-                aria-label="章节名称"
-                value={renaming.title}
-                onChange={(event) => setRenaming({ id, title: event.target.value })}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape" && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    finishRename(id);
-                  }
-                }}
-              />
-              <Button
-                type="submit"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="保存章节名称"
-                title="保存章节名称"
-                disabled={!renaming.title.trim()}
-              >
-                <Check aria-hidden="true" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="取消重命名"
-                title="取消重命名"
-                onClick={() => {
-                  finishRename(id);
-                }}
-              >
-                <X aria-hidden="true" />
-              </Button>
+              <InputGroup>
+                <InputGroupInput
+                  autoFocus
+                  aria-label="章节名称"
+                  value={renaming.title}
+                  onChange={(event) => setRenaming({ id, title: event.target.value })}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      finishRename(id);
+                    }
+                  }}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    type="submit"
+                    aria-label="保存章节名称"
+                    title="保存章节名称"
+                    disabled={!renaming.title.trim()}
+                  >
+                    <Check aria-hidden="true" />
+                  </InputGroupButton>
+                  <InputGroupButton
+                    type="button"
+                    aria-label="取消重命名"
+                    title="取消重命名"
+                    onClick={() => {
+                      finishRename(id);
+                    }}
+                  >
+                    <X aria-hidden="true" />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
             </form>
           ) : (
             <>
@@ -155,13 +169,16 @@ export function SectionList({
                 variant={activeId === id ? "secondary" : "ghost"}
                 size={compact ? "icon" : "default"}
                 aria-label={title}
-                className={compact ? "mx-auto" : "min-w-0 flex-1 justify-start"}
+                className={cn(compact ? "mx-auto" : "min-w-0 flex-1 justify-start")}
                 aria-current={activeId === id ? "location" : undefined}
                 disabled={!visible}
                 title={title}
                 onClick={() => onSelect(id)}
               >
-                <SectionIcon type={section?.type ?? "basics"} />
+                <SectionIcon
+                  type={section?.type ?? "basics"}
+                  dataIcon={compact ? undefined : "inline-start"}
+                />
                 {!compact && <span className="truncate">{title}</span>}
               </Button>
               {!compact && (
