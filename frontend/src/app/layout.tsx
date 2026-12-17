@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { AppearanceProvider } from "@/components/layout/theme-menu";
+import { ThemeProvider } from "@/components/layout/theme-menu";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,7 +29,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <AppearanceProvider>{children}</AppearanceProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+          storageKey="cvory:theme"
+        >
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );
