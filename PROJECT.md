@@ -83,7 +83,7 @@ frontend/
 
 ### 产品界面组件规范
 
-公共顶栏使用 Radix `NavigationMenu`。模板与稿件入口用 `NavigationMenuLink asChild` 组合 Next.js Link。访客从「登录」进入验证码卡片，已登录用户从头像菜单进入「我的账号」或退出。编辑器内的同步与分享复用同一份验证码表单。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方登录卡片](https://ui.shadcn.com/blocks/login#login-03)
+公共顶栏使用 Radix `NavigationMenu`。模板与稿件入口用 `NavigationMenuLink asChild` 组合 Next.js Link。访客点击「登录」原地打开登录验证码弹窗（`EmailAuthDialog`），已登录用户从头像菜单进入「我的账号」或退出。编辑器内的同步、分享与我的账号未登录态复用同一份登录弹窗。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方弹窗](https://ui.shadcn.com/docs/components/radix/dialog)
 
 外观由根布局的 `next-themes` 管理。浅色、深色与跟随系统保存在当前浏览器，公共顶栏和编辑器「更多」复用单选菜单。A4 纸张、正文和稿件主题色由模板控制。[Next.js 主题切换](https://ui.shadcn.com/docs/dark-mode/next)
 
@@ -93,7 +93,7 @@ frontend/
 - 界面文案以字段名、动作和结果为主。格式限制在文件选择处说明一次，保留分享范围、覆盖和删除的后果以及可执行的错误提示。
 - 纸面联系方式与求职字段使用对应的 Lucide 图标，保留字段值及有效链接。隐藏或空字段连同图标一起省略。
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
-- 浏览页共用 `BasicLayout`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。首页使用 `TemplateStudio`、`ToggleGroup` 与 `Card` 切换和预览纸样。稿件页的 `TemplateGallery` 与 `ResumeCard` 均使用官方 `Card`（`CardHeader`、`CardTitle`、`CardDescription`、`CardAction`、`CardContent`、`CardFooter`）保持统一视觉体系。独立详情 `/templates/[id]` 返回来源页面的原卡。屏幕纸样用 `PaperPreview` 等比缩放 `ResumePaper`。
+- 浏览页共用 `BasicLayout`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。首页使用 `TemplateStudio` 与无边框 `ToggleGroup` 在点阵画布上切换并实时预览 A4 纸样。稿件页的 `TemplateGallery` 与 `ResumeCard` 均使用官方 `Card`（`CardHeader`、`CardTitle`、`CardDescription`、`CardAction`、`CardContent`、`CardFooter`）保持统一视觉体系。独立详情 `/templates/[id]` 返回来源页面的原卡。屏幕纸样用 `PaperPreview` 等比缩放 `ResumePaper`。
 - 「已创建的简历」共用一套 `ResumeCard`，组合 CardHeader、CardAction、CardContent、CardFooter 与 DropdownMenu。封面使用本稿的 `PaperPreview`，按模板呈现可见照片、正文与个人排版。封面与标题分别链接到编辑器。卡片与列表均可搜索模板和稿名，显示模板、保存状态与更新时间。编辑、分享和下载直接可达，复制、改名、JSON 备份和删除从更多操作菜单进入。按最近编辑时间优先展示稿件，桌面宽屏最多三列，手机单列。下方提供模板、导入和 Markdown 速写，可用「新建简历」定位选款区。空态提供「新建空白简历」。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
 - 表单组合 `FieldGroup`、`Field`、`FieldSet`、`FieldLegend`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。校验状态同时标注 `Field` 的 `data-invalid` 与控件的 `aria-invalid`/`aria-describedby`。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，折叠参考用 `Collapsible` + `ItemGroup`，带动作的输入框及富文本输入区组合 `InputGroup`。对话、确认、侧栏和视图切换分别用 `Dialog`（取消使用 `DialogClose` + `variant="outline"`）、`AlertDialog`、`Sheet`（底部操作使用 `SheetFooter` + `SheetClose`）、`Tabs`。反馈与分隔使用 `Badge`、`Alert`、`Empty`（操作放在 `EmptyContent`）、`Separator`、`Skeleton`、`Spinner`。
 - 浏览页顶栏、底栏与编辑器分栏直接遵循 shadcn/ui 原生边框（`border-b`/`border-t`/`border-r`/`border-l`）、`Card` 表面与 `bg-muted/50` 语义画布，不叠加额外的自定义透明度、硬编码像素尺寸或手写伪卡片容器。输入框、选择器、富文本输入组和表格保留 Radix Nova 的默认边框与状态。

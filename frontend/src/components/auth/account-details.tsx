@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { UserIcon } from "lucide-react";
 import { getMeApiAuthMeGet } from "@/api/auth";
+import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
 import {
   getStoredAuthSession,
   getServerAuthSession,
@@ -18,25 +20,60 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Item, ItemTitle, ItemContent, ItemDescription } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export function AccountDetails() {
-  const router = useRouter();
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getStoredAuthSession,
     getServerAuthSession
   );
-  useEffect(() => {
-    if (!getStoredAuthSession()) router.replace("/login?next=%2Faccount");
-  }, [router, session]);
-  return session ? (
-    <Profile key={session.user.id} owner={session.user.id} />
-  ) : (
-    <Skeleton className="h-48 w-full max-w-sm" role="status" aria-label="正在读取账号" />
-  );
+  const [authOpen, setAuthOpen] = useState(false);
+  const loginButton = useRef<HTMLButtonElement>(null);
+
+  if (!session) {
+    return (
+      <>
+        <Empty className="max-w-sm">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <UserIcon />
+            </EmptyMedia>
+            <EmptyTitle>尚未登录账号</EmptyTitle>
+            <EmptyDescription>
+              使用邮箱验证码登录后，可查看账号信息并跨设备续写云端简历。
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button ref={loginButton} onClick={() => setAuthOpen(true)}>
+              登录简序
+            </Button>
+          </EmptyContent>
+        </Empty>
+        <EmailAuthDialog
+          open={authOpen}
+          onOpenChange={setAuthOpen}
+          onAuthenticated={() => setAuthOpen(false)}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            loginButton.current?.focus();
+          }}
+        />
+      </>
+    );
+  }
+
+  return <Profile key={session.user.id} owner={session.user.id} />;
 }
 
 function Profile({ owner }: { owner: string }) {

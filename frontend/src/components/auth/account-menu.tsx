@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { logoutApiAuthLogoutPost } from "@/api/auth";
+import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,23 +33,31 @@ import { getLocalDraftsSnapshot } from "@/lib/storage/local-drafts";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
 import { VersionConflictError } from "@/lib/request";
 
-export function AccountMenu({
-  disabled = false,
-  returnTo,
-}: {
-  disabled?: boolean;
-  returnTo?: string;
-}) {
-  const pathname = usePathname();
+export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getStoredAuthSession,
     getServerAuthSession
   );
+  const [authOpen, setAuthOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const working = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const loginTrigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("login") === "1") {
+      params.delete("login");
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+      window.history.replaceState(window.history.state, "", nextUrl);
+      if (!getStoredAuthSession()) {
+        queueMicrotask(() => setAuthOpen(true));
+      }
+    }
+  }, []);
 
   async function signOut() {
     if (!session || working.current) return;
@@ -80,12 +88,25 @@ export function AccountMenu({
     }
   }
 
-  if (!session)
-    return pathname === "/login" ? null : (
-      <Button asChild size="sm">
-        <Link href={`/login?next=${encodeURIComponent(returnTo ?? pathname)}`}>登录</Link>
-      </Button>
+  if (!session) {
+    return (
+      <>
+        <Button ref={loginTrigger} size="sm" onClick={() => setAuthOpen(true)}>
+          登录
+        </Button>
+        <EmailAuthDialog
+          open={authOpen}
+          onOpenChange={setAuthOpen}
+          onAuthenticated={() => setAuthOpen(false)}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            loginTrigger.current?.focus();
+          }}
+        />
+      </>
     );
+  }
+
   const email = session.user.email;
   return (
     <>

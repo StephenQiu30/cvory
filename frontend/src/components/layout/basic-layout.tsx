@@ -47,13 +47,13 @@ export function BasicLayout({
   children,
   onFocusCapture,
   accountBusy = false,
-  loginReturnTo,
   muted = false,
+  fullBleed = false,
 }: {
   readonly currentPage?: BrowseRoute;
   readonly accountBusy?: boolean;
-  readonly loginReturnTo?: string;
   readonly muted?: boolean;
+  readonly fullBleed?: boolean;
   readonly onFocusCapture?: FocusEventHandler<HTMLDivElement>;
   readonly children: ReactNode;
 }) {
@@ -66,7 +66,11 @@ export function BasicLayout({
       )}
     >
       <SkipToContent />
-      <header id="page-top" tabIndex={-1} className="bg-background sticky top-0 z-20 border-b">
+      <header
+        id="page-top"
+        tabIndex={-1}
+        className="bg-background/80 sticky top-0 z-20 border-b backdrop-blur-md"
+      >
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6">
           <BrandLink />
           <NavigationMenu aria-label="主导航" viewport={false}>
@@ -85,7 +89,7 @@ export function BasicLayout({
           </NavigationMenu>
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeMenu />
-            <AccountMenu disabled={accountBusy} returnTo={loginReturnTo} />
+            <AccountMenu disabled={accountBusy} />
           </div>
         </div>
       </header>
@@ -93,7 +97,10 @@ export function BasicLayout({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 outline-none md:gap-8 md:px-6 md:py-8"
+        className={cn(
+          "flex w-full flex-1 flex-col outline-none",
+          !fullBleed && "mx-auto max-w-6xl gap-6 px-4 py-6 md:gap-8 md:px-6 md:py-8"
+        )}
       >
         {children}
       </main>

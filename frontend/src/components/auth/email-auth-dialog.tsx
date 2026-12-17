@@ -4,14 +4,6 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { ArrowLeftIcon, MailIcon, RefreshCwIcon } from "lucide-react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
-import {
   InputOTP,
   InputOTPGroup,
   InputOTPSeparator,
@@ -32,7 +24,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import Link from "next/link";
 import { Spinner } from "@/components/ui/spinner";
 import { setStoredAuthSession, type AuthSession } from "@/lib/request";
 
@@ -51,23 +42,6 @@ interface Delivery {
 
 const loginDescription = "登录后可跨设备续写和分享简历，首次验证自动注册。";
 
-function AuthBrandBadge() {
-  return (
-    <div className="bg-muted flex size-10 items-center justify-center rounded-xl border">
-      <BrandMark />
-    </div>
-  );
-}
-
-function AuthSubtitle({ delivery }: { delivery: Delivery | null }) {
-  if (!delivery) return loginDescription;
-  return (
-    <>
-      验证码已发送至 <span className="text-foreground font-medium">{delivery.email}</span>
-    </>
-  );
-}
-
 function requestError(error: unknown) {
   if (isAxiosError(error)) {
     const response = error.response;
@@ -81,13 +55,11 @@ function requestError(error: unknown) {
 
 function VerificationForm({
   delivery,
-  inDialog = false,
   onDelivery,
   onChangeEmail,
   onAuthenticated,
 }: {
   delivery: Delivery | null;
-  inDialog?: boolean;
   onDelivery: (delivery: Delivery) => void;
   onChangeEmail: () => void;
   onAuthenticated: (session: AuthSession) => void;
@@ -173,22 +145,27 @@ function VerificationForm({
     onChangeEmail();
   }
 
-  const header = inDialog ? (
+  const header = (
     <DialogHeader className="items-center text-center">
-      <AuthBrandBadge />
+      <div className="bg-muted flex size-10 items-center justify-center rounded-xl border">
+        <BrandMark />
+      </div>
       <DialogTitle>{receipt ? "验证邮箱" : "登录简序"}</DialogTitle>
       <DialogDescription className="break-all">
-        <AuthSubtitle delivery={receipt} />
+        {receipt ? (
+          <>
+            验证码已发送至 <span className="text-foreground font-medium">{receipt.email}</span>
+          </>
+        ) : (
+          loginDescription
+        )}
       </DialogDescription>
     </DialogHeader>
-  ) : null;
+  );
 
   if (!receipt) {
     return (
-      <form
-        className={inDialog ? "grid gap-4" : undefined}
-        onSubmit={(event) => void submit(event, "send")}
-      >
+      <form className="grid gap-4" onSubmit={(event) => void submit(event, "send")}>
         {header}
         <FieldGroup>
           <Field data-invalid={isEmailInvalid || undefined}>
@@ -219,37 +196,24 @@ function VerificationForm({
             </InputGroup>
             {isEmailInvalid && <FieldError id="email-error">{error.message}</FieldError>}
           </Field>
-          {!inDialog && (
-            <Field>
-              <Button type="submit" className="w-full" disabled={!!pending || !address}>
-                {pending && <Spinner data-icon="inline-start" />}
-                {pending ? "发送中…" : "获取验证码"}
-              </Button>
-            </Field>
-          )}
         </FieldGroup>
-        {inDialog && (
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                取消
-              </Button>
-            </DialogClose>
-            <Button type="submit" disabled={!!pending || !address}>
-              {pending && <Spinner data-icon="inline-start" />}
-              {pending ? "发送中…" : "获取验证码"}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="outline">
+              取消
             </Button>
-          </DialogFooter>
-        )}
+          </DialogClose>
+          <Button type="submit" disabled={!!pending || !address}>
+            {pending && <Spinner data-icon="inline-start" />}
+            {pending ? "发送中…" : "获取验证码"}
+          </Button>
+        </DialogFooter>
       </form>
     );
   }
 
   return (
-    <form
-      className={inDialog ? "grid gap-4" : undefined}
-      onSubmit={(event) => void submit(event, "verify")}
-    >
+    <form className="grid gap-4" onSubmit={(event) => void submit(event, "verify")}>
       {header}
       <FieldGroup>
         <Field
@@ -318,81 +282,29 @@ function VerificationForm({
             </FieldError>
           )}
         </Field>
-        {!inDialog && (
-          <Field>
-            <Button type="submit" className="w-full" disabled={!!pending || !canVerify}>
-              {pending === "verify" && <Spinner data-icon="inline-start" />}
-              {pending === "verify" ? "验证中…" : "验证并继续"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!!pending}
-              onClick={handleChangeEmail}
-            >
-              <ArrowLeftIcon data-icon="inline-start" />
-              更换邮箱
-            </Button>
-          </Field>
-        )}
       </FieldGroup>
-      {inDialog && (
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={!!pending}
-            className="sm:mr-auto"
-            onClick={handleChangeEmail}
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            更换邮箱
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={!!pending}
+          className="sm:mr-auto"
+          onClick={handleChangeEmail}
+        >
+          <ArrowLeftIcon data-icon="inline-start" />
+          更换邮箱
+        </Button>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            取消
           </Button>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              取消
-            </Button>
-          </DialogClose>
-          <Button type="submit" disabled={!!pending || !canVerify}>
-            {pending === "verify" && <Spinner data-icon="inline-start" />}
-            {pending === "verify" ? "验证中…" : "验证并继续"}
-          </Button>
-        </DialogFooter>
-      )}
+        </DialogClose>
+        <Button type="submit" disabled={!!pending || !canVerify}>
+          {pending === "verify" && <Spinner data-icon="inline-start" />}
+          {pending === "verify" ? "验证中…" : "验证并继续"}
+        </Button>
+      </DialogFooter>
     </form>
-  );
-}
-
-export function EmailLoginCard({ onAuthenticated }: Pick<EmailAuthDialogProps, "onAuthenticated">) {
-  const [delivery, setDelivery] = useState<Delivery | null>(null);
-  return (
-    <Card className="w-full max-w-sm">
-      <CardHeader className="justify-items-center gap-2 text-center">
-        <AuthBrandBadge />
-        <CardTitle role="heading" aria-level={1}>
-          {delivery ? "验证邮箱" : "登录简序"}
-        </CardTitle>
-        <CardDescription className="break-all">
-          <AuthSubtitle delivery={delivery} />
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <VerificationForm
-          delivery={delivery}
-          onDelivery={setDelivery}
-          onChangeEmail={() => setDelivery(null)}
-          onAuthenticated={onAuthenticated}
-        />
-      </CardContent>
-      {!delivery && (
-        <CardFooter className="justify-center">
-          <Button variant="link" asChild>
-            <Link href="/">免登录制作简历</Link>
-          </Button>
-        </CardFooter>
-      )}
-    </Card>
   );
 }
 
@@ -408,7 +320,6 @@ export function EmailAuthDialog({
       <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="sm:max-w-sm">
         <VerificationForm
           delivery={delivery}
-          inDialog
           onDelivery={setDelivery}
           onChangeEmail={() => setDelivery(null)}
           onAuthenticated={(session) => {
