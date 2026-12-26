@@ -42,12 +42,32 @@ model Resume {
 }
 
 model User {
-  id            String        @id @db.VarChar(36)
-  email         String        @unique(map: "ix_users_email") @db.VarChar(255)
-  created_at    DateTime      @db.Timestamptz(6)
-  last_login_at DateTime?     @db.Timestamptz(6)
-  resume_claims ResumeClaim[]
-  resumes       Resume[]
+  identity        String?       @unique @db.VarChar(255)
+  role            Role          @default(user)
+  disabled        Boolean       @default(false)
+  session_version Int           @default(0)
+  id              String        @id @db.VarChar(36)
+  email           String        @unique(map: "ix_users_email") @db.VarChar(255)
+  created_at      DateTime      @db.Timestamptz(6)
+  last_login_at   DateTime?     @db.Timestamptz(6)
+  resume_claims   ResumeClaim[]
+  resumes         Resume[]
 
   @@map("users")
+}
+
+enum Role {
+  user
+  admin
+}
+
+model AdminEvent {
+  id         String   @id @default(uuid())
+  actor      String
+  target     String
+  action     String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at])
+  @@map("admin_events")
 }

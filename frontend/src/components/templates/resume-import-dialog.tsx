@@ -1,5 +1,9 @@
 "use client";
 
+import { DialogPanel } from "@/components/shared/dialogs";
+import { NameInput, FieldSelect, FieldInput } from "@/components/shared/form-controls";
+import { TemplateSelect } from "./template-select";
+import { SelectItem } from "@/components/ui/select";
 import { ChevronDown, FileUp } from "lucide-react";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
@@ -11,7 +15,6 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -19,16 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { PendingButton } from "@/components/shared/pending-button";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
@@ -39,7 +33,6 @@ import {
   resumeImportMaxMb,
   resumeImportHint,
 } from "@/lib/storage/import-formats";
-import { RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
 
 function validateFile(file: File) {
   if (!resumeImportExtensions.some((extension) => file.name.toLowerCase().endsWith(extension)))
@@ -307,21 +300,18 @@ export function ResumeImportDialog({
             </Field>
             <Field>
               <FieldLabel htmlFor="resume-destination">加入到</FieldLabel>
-              <Select value={destination} onValueChange={setDestination}>
-                <SelectTrigger id="resume-destination" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="separate">独立章节 · 补充信息</SelectItem>
-                    {parsed.review.destinations.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {s.title}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <FieldSelect
+                value={destination}
+                onValueChange={setDestination}
+                id="resume-destination"
+              >
+                <SelectItem value="separate">独立章节 · 补充信息</SelectItem>
+                {parsed.review.destinations.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.title}
+                  </SelectItem>
+                ))}
+              </FieldSelect>
             </Field>
           </>
         )}
@@ -334,35 +324,20 @@ export function ResumeImportDialog({
             {parsed.raw}
           </div>
         </details>
-        <Field>
-          <FieldLabel htmlFor="resume-import-title">简历名称</FieldLabel>
-          <Input
-            id="resume-import-title"
-            maxLength={120}
-            value={draftTitle}
-            onChange={(event) => setDraftTitle(event.target.value)}
-            placeholder="例如，导入的简历"
-          />
-        </Field>
+        <NameInput
+          id="resume-import-title"
+          value={draftTitle}
+          onChange={(event) => setDraftTitle(event.target.value)}
+          placeholder="例如，导入的简历"
+        />
+
         <Field>
           <FieldLabel htmlFor="resume-import-template">套用模板</FieldLabel>
-          <Select
+          <TemplateSelect
+            id="resume-import-template"
             value={templateId}
-            onValueChange={(value) => setTemplateId(value as SupportedTemplateId)}
-          >
-            <SelectTrigger id="resume-import-template" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {RESUME_TEMPLATE_PRESETS.map((preset) => (
-                  <SelectItem key={preset.id} value={preset.id}>
-                    {preset.name}（{preset.badge}）
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            onValueChange={setTemplateId}
+          />
         </Field>
         {candidate && (
           <details className="text-sm">
@@ -394,17 +369,15 @@ export function ResumeImportDialog({
   const actions = (
     <>
       {onCancelInline ? cancel : <DialogClose asChild>{cancel}</DialogClose>}
-      <Button
+      <PendingButton
+        busy={busy}
         disabled={
-          disabled ||
-          busy ||
-          (sourceMode === "file" ? !file || !!validateFile(file) : !pastedText.trim())
+          disabled || (sourceMode === "file" ? !file || !!validateFile(file) : !pastedText.trim())
         }
         type="submit"
       >
-        {busy && <Spinner data-icon="inline-start" />}
         {busy ? "正在识别…" : "识别并预览"}
-      </Button>
+      </PendingButton>
     </>
   );
 
@@ -437,7 +410,7 @@ export function ResumeImportDialog({
         {sourceMode === "file" ? (
           <Field data-invalid={!!error}>
             <FieldLabel htmlFor="resume-import-file">简历文件</FieldLabel>
-            <Input
+            <FieldInput
               type="file"
               id="resume-import-file"
               accept={resumeImportExtensions.join(",")}
@@ -500,22 +473,19 @@ export function ResumeImportDialog({
         }}
       />
       <ButtonGroup aria-label="导入已有简历" className="max-[820px]:w-full">
-        <Button
+        <PendingButton
           variant="outline"
           size="lg"
           className="min-h-10 min-w-26 max-[820px]:min-h-11 max-[820px]:flex-1"
-          disabled={disabled || busy || opening}
+          busy={busy || opening}
+          disabled={disabled}
+          icon={<FileUp data-icon="inline-start" />}
           onClick={() => picker.current?.click()}
           aria-live="polite"
           title="在本机识别文字版 PDF 并新建草稿"
         >
-          {busy || opening ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <FileUp data-icon="inline-start" />
-          )}
           {busy ? "正在识别…" : opening ? "正在打开…" : "导入 PDF"}
-        </Button>
+        </PendingButton>
         <DialogTrigger asChild>
           <Button
             aria-label="导入简历"
@@ -529,13 +499,13 @@ export function ResumeImportDialog({
           </Button>
         </DialogTrigger>
       </ButtonGroup>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogPanel size="large">
         <DialogHeader>
           <DialogTitle>{parsed ? "核对导入内容" : "导入简历"}</DialogTitle>
           <DialogDescription>{importDisclosure}</DialogDescription>
         </DialogHeader>
         {form}
-      </DialogContent>
+      </DialogPanel>
     </Dialog>
   );
 }

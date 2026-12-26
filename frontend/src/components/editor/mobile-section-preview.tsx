@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { PaperFrame, PreviewButton } from "@/components/preview/paper-frame";
 import { ResumePaper } from "@/components/preview/resume-paper";
-import { Button } from "@/components/ui/button";
 import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
 import { selectionFieldId, type Selection } from "@/lib/storage/authoring";
 
@@ -61,8 +61,8 @@ export function MobileSectionPreview({ content, templateId, selection, onPreview
     };
   }, [selection, content]);
   return (
-    <div
-      className="ring-foreground/10 relative mx-5 mb-3 shrink-0 overflow-hidden rounded-md ring-1"
+    <PaperFrame
+      className="relative mx-5 mb-3 shrink-0 overflow-hidden rounded-md"
       aria-label="当前段落实时预览"
       role="region"
     >
@@ -82,12 +82,7 @@ export function MobileSectionPreview({ content, templateId, selection, onPreview
           excerpt
         />
       </div>
-      <Button
-        variant="link"
-        className="absolute inset-0 size-full cursor-zoom-in"
-        onClick={onPreview}
-        aria-label="查看整份简历"
-      />
-    </div>
+      <PreviewButton label="查看整份简历" onPreview={onPreview} />
+    </PaperFrame>
   );
 }

@@ -50,90 +50,6 @@
         }
       }
     },
-    "/api/auth/otp/send": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "发送邮箱登录验证码（网易 163 邮箱 SMTP）",
-        "description": "Sends a 6-digit OTP code with per-email and per-IP Redis rate limits.",
-        "operationId": "send_otp_api_auth_otp_send_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendOtpRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SendOtpResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/auth/otp/verify": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "校验邮箱验证码并签发无状态 JWT Access/Refresh Token",
-        "description": "Verifies a single-use OTP code and returns stateless JWT tokens.",
-        "operationId": "verify_otp_api_auth_otp_verify_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerifyOtpRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthTokensResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/auth/refresh": {
       "post": {
         "tags": [
@@ -1096,6 +1012,179 @@
           }
         }
       }
+    },
+    "/api/auth/oauth/start": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "发起第三方授权",
+        "operationId": "start_oauth",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid authorization"
+          },
+          "422": {
+            "description": "Invalid request"
+          },
+          "503": {
+            "description": "Provider unavailable"
+          },
+          "429": {
+            "description": "Too many authorization requests"
+          }
+        }
+      }
+    },
+    "/api/auth/oauth/exchange": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "完成第三方登录",
+        "operationId": "exchange_oauth",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthExchange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid authorization"
+          },
+          "422": {
+            "description": "Invalid request"
+          },
+          "503": {
+            "description": "Provider unavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/users/query": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "分页查询用户和近期管理记录",
+        "operationId": "query_users",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Invalid request"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/action": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "管理用户角色、状态和会话",
+        "operationId": "manage_user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Invalid request"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1137,12 +1226,28 @@
             "type": "string",
             "format": "email",
             "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "github",
+              "google"
+            ]
           }
         },
         "type": "object",
         "required": [
           "id",
-          "email"
+          "email",
+          "role",
+          "provider"
         ],
         "title": "AuthUserResponse"
       },
@@ -2117,7 +2222,7 @@
           },
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "content": {
@@ -2133,43 +2238,6 @@
           "content"
         ],
         "title": "SaveResumeRequest"
-      },
-      "SendOtpRequest": {
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "title": "Email"
-          }
-        },
-        "type": "object",
-        "required": [
-          "email"
-        ],
-        "title": "SendOtpRequest"
-      },
-      "SendOtpResponse": {
-        "properties": {
-          "sent": {
-            "type": "boolean",
-            "title": "Sent"
-          },
-          "expires_in_seconds": {
-            "type": "integer",
-            "title": "Expires In Seconds"
-          },
-          "retry_after_seconds": {
-            "type": "integer",
-            "title": "Retry After Seconds"
-          }
-        },
-        "type": "object",
-        "required": [
-          "sent",
-          "expires_in_seconds",
-          "retry_after_seconds"
-        ],
-        "title": "SendOtpResponse"
       },
       "StyleOverrides": {
         "properties": {
@@ -2209,7 +2277,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 2.0,
+                "maximum": 2,
                 "minimum": 1.1
               },
               {
@@ -2333,25 +2401,222 @@
         ],
         "title": "ValidationError"
       },
-      "VerifyOtpRequest": {
+      "OAuthStart": {
+        "type": "object",
         "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "github",
+              "google"
+            ]
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "OAuthChallenge": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "proof": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        },
+        "required": [
+          "url",
+          "state",
+          "proof"
+        ]
+      },
+      "OAuthExchange": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "proof": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "state",
+          "proof",
+          "code"
+        ]
+      },
+      "UserQuery": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "filter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "admin",
+              "user",
+              "disabled",
+              "active"
+            ],
+            "default": "all"
+          }
+        },
+        "required": [
+          "search",
+          "page"
+        ]
+      },
+      "UserAction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 36
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "promote",
+              "demote",
+              "disable",
+              "enable",
+              "revoke"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ]
+      },
+      "ManagedUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
           "email": {
             "type": "string",
             "format": "email",
             "title": "Email"
           },
-          "code": {
+          "role": {
             "type": "string",
-            "pattern": "^\\d{6}$",
-            "title": "Code"
+            "enum": [
+              "user",
+              "admin"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
+          "id",
           "email",
-          "code"
-        ],
-        "title": "VerifyOtpRequest"
+          "role",
+          "disabled",
+          "created_at",
+          "last_login_at",
+          "provider"
+        ]
+      },
+      "AdminEvent": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "promote",
+              "demote",
+              "disable",
+              "enable",
+              "revoke",
+              "link"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "target",
+          "action",
+          "created_at"
+        ]
+      },
+      "UserPage": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagedUser"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminEvent"
+            }
+          }
+        },
+        "required": [
+          "users",
+          "total",
+          "events"
+        ]
       }
     },
     "securitySchemes": {

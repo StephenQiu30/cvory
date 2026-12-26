@@ -1,28 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PageHeader } from "@/components/layout/headings";
+import { ConfirmDialog } from "@/components/shared/dialogs";
+import { EmptyState, ErrorAlert, LoadingState } from "@/components/shared/feedback";
+import { ListToolbar, SearchField, NoResults } from "@/components/shared/list-controls";
+import { NameDialog } from "@/components/shared/name-dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { RESUME_TEMPLATE_PRESETS, getTemplatePreset } from "@/lib/templates/presets";
-import { FilePlus2, FileUp, Files, LayoutGrid, List, FileCode2, Search } from "lucide-react";
+import { FilePlus2, FileUp, Files, LayoutGrid, List, FileCode2 } from "lucide-react";
 import { MarkdownQuickCreate } from "./markdown-quick-create";
 import { ResumeImportDialog } from "./resume-import-dialog";
 import { UseTemplateButton } from "./use-template-button";
 import { TemplateGallery } from "./template-gallery";
 import { ResumeCard } from "./resume-card";
-import {
-  Empty,
-  EmptyContent,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyMedia,
-} from "@/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ItemGroup } from "@/components/ui/item";
-import { Badge } from "@/components/ui/badge";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { listResumesApiResumesGet } from "@/api/resumes";
 import {
   getStoredAuthSession,
@@ -42,31 +35,9 @@ import {
   type ResumeRow,
 } from "@/lib/storage/account-drafts";
 import { useRouter } from "next/navigation";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { draftStorageIssue } from "@/lib/storage/draft-cache";
 import { BasicLayout } from "@/components/layout/basic-layout";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import {
   exportDraftToJson,
@@ -74,6 +45,7 @@ import {
   getLocalDraftsSnapshot,
   subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
+
 export function ResumesManager() {
   const session = useSyncExternalStore(
     subscribeAuthSession,
@@ -124,7 +96,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   const [refresh, setRefresh] = useState(0);
   const [listError, setListError] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ResumeRow | null>(null);
-  const [renameValue, setRenameValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ResumeRow | null>(null);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -191,9 +162,8 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       setBusy(false);
     }
   };
-  const handleRenameSubmit = () =>
+  const handleRenameSubmit = (title: string) =>
     run(async () => {
-      const title = renameValue.trim();
       if (!renameTarget || !title) return;
       await renameRow(renameTarget, title);
       setRefresh((n) => n + 1);
@@ -234,42 +204,23 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
 
   return (
     <BasicLayout currentPage="/resumes" accountBusy={busy}>
-      {storageIssue && (
-        <Alert variant="destructive">
-          <AlertDescription>{storageIssue}</AlertDescription>
-        </Alert>
-      )}
+      {storageIssue && <ErrorAlert>{storageIssue}</ErrorAlert>}
       {listError && (
-        <Alert>
-          <AlertDescription>
-            云端列表加载失败。{localDrafts.length > 0 && "仍可编辑本机保存的简历。"}
-            <Button size="sm" variant="link" onClick={() => setRefresh((n) => n + 1)}>
-              重试
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <ErrorAlert onRetry={() => setRefresh((n) => n + 1)}>
+          云端列表加载失败。{localDrafts.length > 0 && "仍可编辑本机保存的简历。"}
+        </ErrorAlert>
       )}
-      {actionError && !deleteTarget && !renameTarget && (
-        <Alert variant="destructive">
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
-      )}
+      {actionError && !deleteTarget && !renameTarget && <ErrorAlert>{actionError}</ErrorAlert>}
       <div className="grid min-w-0 gap-8 md:gap-10">
         <section
           aria-labelledby="drafts-heading"
           className="flex min-w-0 flex-col gap-4 lg:min-h-0"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h1
-                id="drafts-heading"
-                tabIndex={-1}
-                className="text-2xl font-semibold tracking-tight sm:text-3xl"
-              >
-                我的简历
-              </h1>
-              {hasDrafts && <Badge variant="secondary">{drafts.length} 份</Badge>}
-            </div>
+          <PageHeader
+            id="drafts-heading"
+            title="我的简历"
+            count={hasDrafts ? `${drafts.length} 份` : undefined}
+          >
             {hasDrafts && (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -289,21 +240,15 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             {!hasDrafts && (
               <UseTemplateButton templateId="classic-single" prominent label="新建空白简历" />
             )}
-          </div>
+          </PageHeader>
           {hasDrafts && (
-            <div className="flex items-center justify-between gap-2">
-              <InputGroup className="max-w-md">
-                <InputGroupAddon align="inline-start">
-                  <Search aria-hidden="true" />
-                </InputGroupAddon>
-                <InputGroupInput
-                  type="search"
-                  aria-label="搜索我的简历"
-                  placeholder="搜索稿名或模板…"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                />
-              </InputGroup>
+            <ListToolbar>
+              <SearchField
+                aria-label="搜索我的简历"
+                placeholder="搜索稿名或模板…"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
               <ToggleGroup
                 type="single"
                 value={layout}
@@ -320,36 +265,19 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                   <List />
                 </ToggleGroupItem>
               </ToggleGroup>
-            </div>
+            </ListToolbar>
           )}
           <div className="min-w-0">
-            {loading && (
-              <Skeleton role="status" aria-label="正在读取云端简历" className="h-32 w-full" />
-            )}
+            {loading && <LoadingState label="正在读取云端简历" />}
             {!loading && !listError && !hasDrafts && (
-              <Empty>
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Files />
-                  </EmptyMedia>
-                  <EmptyTitle>还没有简历</EmptyTitle>
-                  <EmptyDescription>
-                    从下方选择模板、导入文件或使用 Markdown 速写。
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
+              <EmptyState
+                icon={Files}
+                title="还没有简历"
+                description="从下方选择模板、导入文件或使用 Markdown 速写。"
+              />
             )}
             {hasDrafts && visibleDrafts.length === 0 && (
-              <Empty>
-                <EmptyHeader>
-                  <EmptyTitle>没有匹配的简历</EmptyTitle>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button variant="outline" size="sm" onClick={() => setSearchQuery("")}>
-                    清除筛选
-                  </Button>
-                </EmptyContent>
-              </Empty>
+              <NoResults title="没有匹配的简历" onClear={() => setSearchQuery("")} />
             )}
             {visibleDrafts.length > 0 && (
               <ItemGroup
@@ -370,7 +298,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                       actionOrigin.current = button;
                       setActionError("");
                       setRenameTarget(draft);
-                      setRenameValue(draft.title);
                     }}
                     onDelete={(button) => {
                       actionOrigin.current = button;
@@ -424,106 +351,45 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
         )}
       </div>
 
-      <Dialog
-        open={renameTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !busy) {
+      {renameTarget && (
+        <NameDialog
+          kind="resume"
+          initialValue={renameTarget.title}
+          error={actionError}
+          busy={busy}
+          onSave={handleRenameSubmit}
+          onCloseAutoFocus={restoreFocus}
+          onDismiss={() => {
             setActionError("");
             setRenameTarget(null);
-          }
-        }}
-      >
-        <DialogContent
-          aria-describedby={undefined}
-          onCloseAutoFocus={restoreFocus}
-          className="sm:max-w-md"
-        >
-          <DialogHeader>
-            <DialogTitle>重命名简历</DialogTitle>
-          </DialogHeader>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="resume-rename-input">简历名称</FieldLabel>
-              <Input
-                id="resume-rename-input"
-                maxLength={120}
-                value={renameValue}
-                onChange={(e) => setRenameValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    handleRenameSubmit();
-                  }
-                }}
-                placeholder="例如，软件工程师"
-              />
-            </Field>
-          </FieldGroup>
-          {actionError && (
-            <Alert variant="destructive">
-              <AlertDescription>{actionError}</AlertDescription>
-            </Alert>
-          )}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                取消
-              </Button>
-            </DialogClose>
-            <Button
-              type="button"
-              disabled={busy || !renameValue.trim()}
-              onClick={handleRenameSubmit}
-            >
-              {busy && <Spinner data-icon="inline-start" />}
-              保存名称
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog
-        open={deleteTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !busy) {
-            setActionError("");
-            setDeleteTarget(null);
-          }
-        }}
-      >
-        <AlertDialogContent onCloseAutoFocus={restoreFocus}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除简历？</AlertDialogTitle>
-            <AlertDialogDescription className="min-w-0 wrap-anywhere">
+          }}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          title="确认删除简历？"
+          description={
+            <>
               <span className="mb-2 block max-h-[25dvh] overflow-auto">
-                「{deleteTarget?.title}」
+                「{deleteTarget.title}」
               </span>
-              {deleteTarget?.remote_id
+              {deleteTarget.remote_id
                 ? "该稿将从账号及同步设备移除，已有分享链接也会失效。"
                 : "删除后该草稿将从当前设备移除，且无法恢复。"}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {actionError && (
-            <Alert variant="destructive">
-              <AlertDescription>{actionError}</AlertDescription>
-            </Alert>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={busy}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleConfirmDelete();
-              }}
-              variant="destructive"
-              className="dark:text-foreground"
-            >
-              {busy && <Spinner data-icon="inline-start" />}
-              确认删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </>
+          }
+          destructive
+          confirmLabel="确认删除"
+          busy={busy}
+          error={actionError}
+          onConfirm={handleConfirmDelete}
+          onCloseAutoFocus={restoreFocus}
+          onDismiss={() => {
+            setActionError("");
+            setDeleteTarget(null);
+          }}
+        />
+      )}
     </BasicLayout>
   );
 }

@@ -16,7 +16,7 @@
 
 ## 使用 Docker Compose 统一启动
 
-从仓库根目录运行。先参考 [环境变量示例](.env.example) 在根目录配置 `.env`（PostgreSQL、Redis、SMTP、MinIO，替换 JWT 示例密钥；如需加速容器构建可设置 `NPM_REGISTRY=https://registry.npmmirror.com`）。首次启动前按[后端运行说明](backend/README.md)核对数据库结构，空库需先初始化。
+从仓库根目录运行。先参考 [环境变量示例](.env.example) 在根目录配置 `.env`（PostgreSQL、Redis、GitHub 与 Google OAuth、MinIO，替换 JWT 示例密钥；如需加速容器构建可设置 `NPM_REGISTRY=https://registry.npmmirror.com`）。首次启动前按[后端运行说明](backend/README.md)核对数据库结构，空库需先初始化。
 
 ```sh
 # 统一构建并启动全部服务（自动清理旧孤儿容器并等待健康检查通过）

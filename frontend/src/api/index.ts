@@ -8,6 +8,7 @@ import * as resumes from "./resumes";
 import * as share from "./share";
 import * as uploads from "./uploads";
 import * as openApiExport from "./openApiExport";
+import * as admin from "./admin";
 export default {
   health,
   auth,
@@ -15,4 +16,5 @@ export default {
   share,
   uploads,
   openApiExport,
+  admin,
 };

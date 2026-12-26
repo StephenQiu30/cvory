@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
 const { createApp } = require('../dist/main');
-const { MailService } = require('../dist/core');
+
 test('browser import, sign in, claim, edit, share, revoke and download', async (t) => {
   assert.equal(process.env.APP_ENV, 'test');
   const origin = process.env.FRONTEND_INTERNAL_URL;
@@ -11,14 +11,17 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   process.env.FRONTEND_ORIGIN = origin;
   const app = await createApp();
   t.after(() => app.close());
-  let code;
-  app.get(MailService).send = async (_, value) => {
-    code = value;
-  };
+  require('./oauth.cjs')(app);
   await app.listen(Number(process.env.BACKEND_PORT || 3001), '127.0.0.1');
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const p = await browser.newPage({ viewport: { width: 1440, height: 980 } });
+  await t.test('Google sign-in and administrator controls', () =>
+    require('./admin.cjs')(app, browser, origin)
+  );
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 980 },
+  });
+  const p = await context.newPage();
   p.setDefaultTimeout(10000);
   const click = (name) => p.getByText(name, { exact: true }).first().click();
   for (const route of ['docs', 'redoc']) {
@@ -42,14 +45,26 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   await p.waitForURL('**/resume/*');
   await p.getByRole('button', { name: '更多文档操作' }).click();
   await click('登录同步');
-  await p.locator('#auth-email').fill(randomUUID() + '@example.org');
-  await click('获取验证码');
-  await p.locator('#auth-otp').waitFor();
-  await p.locator('#auth-otp').fill(code);
+  await p
+    .context()
+    .route('https://github.com/login/oauth/authorize**', (route) => {
+      const url = new URL(route.request().url());
+      const callback = new URL(url.searchParams.get('redirect_uri'));
+      callback.searchParams.set('code', randomUUID());
+      callback.searchParams.set('state', url.searchParams.get('state'));
+      return route.fulfill({
+        status: 302,
+        headers: { location: callback.href },
+      });
+    });
+  assert.equal(
+    await p.getByRole('dialog').getByText('使用 Google 登录').count(),
+    1
+  );
   const claim = p.waitForResponse(
     (r) => r.url().endsWith('/resumes/claim') && r.request().method() === 'POST'
   );
-  await click('验证并继续');
+  await click('使用 GitHub 登录');
   assert.equal((await claim).status(), 200);
   const save = p.waitForResponse((r) => r.request().method() === 'PUT');
   await p.locator('#basics-name').fill('林杉甲');
@@ -96,6 +111,21 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   );
   await p.goto(origin + '/resumes');
   assert.equal((await loaded).status(), 200);
+  await p.getByRole('button', { name: '账号菜单' }).click();
+  await p.getByRole('menuitem', { name: '我的账号' }).waitFor();
+  assert.equal(await p.locator('a[href="/admin/users"]').count(), 0);
+  await p.keyboard.press('Escape');
+  const direct = await context.newPage();
+  direct.setDefaultTimeout(10000);
+  const adminRequests = [];
+  direct.on('request', (req) => {
+    if (req.url().includes('/api/admin/')) adminRequests.push(req.url());
+  });
+  await direct.goto(origin + '/admin/users');
+  await direct.getByText('仅管理员可访问').waitFor();
+  assert.deepEqual(adminRequests, []);
+  assert.equal(await direct.getByRole('table').count(), 0);
+  await direct.close();
   await p.getByText('林杉甲', { exact: true }).first().waitFor();
   assert.equal(
     await p.getByText('未归属的本机修改', { exact: true }).count(),

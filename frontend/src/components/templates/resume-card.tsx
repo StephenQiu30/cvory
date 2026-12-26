@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, Copy, Download, Ellipsis, FileText, Pencil, Share2, Trash2 } from "lucide-react";
+import { Copy, Download, FileText, Pencil, Share2, Trash2 } from "lucide-react";
+import { PaperCover } from "@/components/preview/paper-frame";
+import { MoreActions } from "@/components/shared/action-menu";
+import { DraftMenuItems, DraftStatus } from "@/components/shared/draft-controls";
+import { Timestamp } from "@/components/shared/timestamp";
 import { ResumeExportButton } from "@/components/export/resume-export-button";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
@@ -16,14 +20,10 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CVORY_CONTRACT_VERSION, hasVisibleResumeContent } from "@/lib/contract/contract";
 import { proofread } from "@/lib/storage/authoring";
@@ -80,16 +80,6 @@ export function ResumeCard({
   const titleId = `draft-title-${draft.id}`;
   const printable = !!content && hasVisibleResumeContent(content);
   const template = getTemplatePreset(draft.template_id);
-  const status = draft.pending_sync ? "待同步" : remoteId ? "已同步" : "本机草稿";
-  const modified = new Date(draft.updated_at);
-  const updated = modified.toLocaleString("zh-CN", {
-    year: modified.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
   function validateExport() {
     if (!printable) {
       onError("请至少填写一项可见内容后再下载。");
@@ -103,43 +93,22 @@ export function ResumeCard({
     return true;
   }
   const menu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={busy}
-          ref={menuTrigger}
-          aria-label={title + "的更多操作"}
-          title="更多操作"
-        >
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuGroup>
-          <DropdownMenuItem onSelect={() => onRename(menuTrigger.current)}>
-            <Pencil />
-            重命名
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onDuplicate}>
-            <Copy />
-            复制为独立稿
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onBackup}>
-            <Archive />
-            导出 JSON 备份
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuItem variant="destructive" onSelect={() => onDelete(menuTrigger.current)}>
-            <Trash2 />
-            删除草稿
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <MoreActions ref={menuTrigger} label={title + "的更多操作"} title="更多操作" disabled={busy}>
+      <DropdownMenuGroup>
+        <DropdownMenuItem onSelect={() => onRename(menuTrigger.current)}>
+          <Pencil />
+          重命名
+        </DropdownMenuItem>
+        <DraftMenuItems onDuplicate={onDuplicate} onBackup={onBackup} />
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuItem variant="destructive" onSelect={() => onDelete(menuTrigger.current)}>
+          <Trash2 />
+          删除草稿
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+    </MoreActions>
   );
   const actions = (
     <>
@@ -177,16 +146,19 @@ export function ResumeCard({
     <Card ref={card} role="listitem" size={compact ? "sm" : "default"} className="min-w-0">
       {!compact && (
         <CardContent>
-          <div className="ring-foreground/10 relative aspect-[16/10] overflow-hidden rounded-md ring-1">
+          <PaperCover
+            size="draft"
+            href={href}
+            label={"打开" + title + "的封面"}
+            badge={content && !printable && "空白简历"}
+          >
             {content ? (
-              <div inert aria-hidden>
-                <PaperPreview
-                  templateId={draft.template_id}
-                  content={content}
-                  showPlaceholders={!printable}
-                  linkProfiles={false}
-                />
-              </div>
+              <PaperPreview
+                templateId={draft.template_id}
+                content={content}
+                showPlaceholders={!printable}
+                linkProfiles={false}
+              />
             ) : !failed ? (
               <Skeleton className="size-full" />
             ) : (
@@ -195,17 +167,7 @@ export function ResumeCard({
                 <span>封面未载入</span>
               </div>
             )}
-            {content && !printable && (
-              <Badge variant="secondary" className="absolute right-2 bottom-2">
-                空白简历
-              </Badge>
-            )}
-            <Link
-              href={href}
-              aria-label={"打开" + title + "的封面"}
-              className="focus-visible:ring-ring absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-inset"
-            />
-          </div>
+          </PaperCover>
         </CardContent>
       )}
       <CardHeader className="min-w-0">
@@ -215,11 +177,9 @@ export function ResumeCard({
           </Link>
         </CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{status}</Badge>
+          <DraftStatus draft={draft} />
           <span>{template.name}</span>
-          <time className="tabular-nums" dateTime={draft.updated_at}>
-            {updated}
-          </time>
+          <Timestamp value={draft.updated_at} />
         </CardDescription>
         <CardAction className="flex items-center gap-1">
           {compact && actions}

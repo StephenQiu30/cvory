@@ -4,7 +4,7 @@ const { randomUUID } = require('node:crypto');
 const JSZip = require('jszip');
 const sharp = require('sharp');
 const { createApp } = require('../dist/main');
-const { MailService } = require('../dist/core');
+const { PrismaService } = require('../dist/core');
 const {
   extractPdfText: pdfText,
   OPENAPI_SPECIFICATION: specification,
@@ -60,8 +60,8 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
     assert.ok(process.env[k], k);
   const app = await createApp();
   t.after(() => app.close());
-  const codes = new Map();
-  app.get(MailService).send = async (email, code) => codes.set(email, code);
+  require('./oauth.cjs')(app);
+  const db = app.get(PrismaService);
   await app.listen(0, '127.0.0.1');
   const base = (await app.getUrl()) + '/api';
   const covered = new Set();
@@ -95,23 +95,115 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
       return response.json();
     return response;
   }
-  async function login() {
-    const email = randomUUID() + '@example.org';
-    await request('/auth/otp/send', 'POST', { email });
-    await request('/auth/otp/send', 'POST', { email }, null, 429);
-    const code = codes.get(email);
-    assert.match(code, /^\d{6}$/);
+  async function login(code = randomUUID(), provider = 'github', status = 200) {
+    const { state, proof, url } = await request('/auth/oauth/start', 'POST', {
+      provider,
+    });
+    assert.equal(new URL(url).searchParams.get('state'), state);
+    assert.equal(
+      new URL(url).searchParams.get('code_challenge_method'),
+      'S256'
+    );
+    assert(!url.includes(proof));
+    const exchange = { code, state, proof };
     await request(
-      '/auth/otp/verify',
+      '/auth/oauth/exchange',
       'POST',
-      { email, code: '000000' },
+      { ...exchange, proof: 'x'.repeat(43) },
       null,
       400
     );
-    const session = await request('/auth/otp/verify', 'POST', { email, code });
-    await request('/auth/otp/verify', 'POST', { email, code }, null, 400);
-    return session;
+    const result = await request(
+      '/auth/oauth/exchange',
+      'POST',
+      exchange,
+      null,
+      status
+    );
+    await request('/auth/oauth/exchange', 'POST', exchange, null, 400);
+    return result;
   }
+  await request('/auth/otp/send', 'POST', {}, null, 404);
+  await request(
+    '/auth/oauth/start',
+    'POST',
+    { provider: 'unknown' },
+    null,
+    422
+  );
+  const adminCode = randomUUID(),
+    targetCode = randomUUID();
+  const admin = await login(adminCode, 'google');
+  const target = await login(targetCode);
+  await login(targetCode, 'google', 400);
+  const query = { search: target.user.email, page: 1 };
+  const users = '/admin/users/query',
+    change = '/admin/users/action';
+  await request(users, 'POST', query, null, 401);
+  await request(users, 'POST', query, target.access_token, 403);
+  await request(
+    change,
+    'POST',
+    { id: target.user.id, action: 'promote' },
+    target.access_token,
+    403
+  );
+  await db.user.update({
+    where: { id: admin.user.id },
+    data: { role: 'admin' },
+  });
+  const root = (await login(adminCode, 'google')).access_token;
+  await request(
+    change,
+    'POST',
+    { id: admin.user.id, action: 'disable' },
+    root,
+    403
+  );
+  const manage = (action) =>
+    request(change, 'POST', { id: target.user.id, action }, root);
+  assert.equal((await manage('disable')).disabled, true);
+  await request('/auth/me', 'GET', null, target.access_token, 401);
+  await login(targetCode, 'github', 403);
+  assert.equal(
+    (await request(users, 'POST', { ...query, filter: 'disabled' }, root))
+      .total,
+    1
+  );
+  assert.equal(
+    (await request(users, 'POST', { ...query, filter: 'active' }, root)).total,
+    0
+  );
+  await manage('enable');
+  await request(
+    '/auth/refresh',
+    'POST',
+    { refresh_token: target.refresh_token },
+    null,
+    401
+  );
+  assert.equal((await manage('promote')).role, 'admin');
+  const promoted = await login(targetCode);
+  assert.equal(
+    (await request(users, 'POST', query, promoted.access_token)).total,
+    1
+  );
+  assert.equal(
+    (await request(users, 'POST', { ...query, filter: 'admin' }, root)).total,
+    1
+  );
+  await manage('demote');
+  await request(users, 'POST', query, promoted.access_token, 401);
+  const current = await login(targetCode);
+  await manage('revoke');
+  await request('/auth/me', 'GET', null, current.access_token, 401);
+  const directory = await request(users, 'POST', query, root);
+  assert.equal(directory.users[0].role, 'user');
+  assert.ok(
+    directory.events.some(
+      (e) => e.action === 'revoke' && e.target === target.user.email
+    )
+  );
   assert.equal((await request('/health')).contract_version, 1);
   assert.equal((await request('/health/ready')).status, 'ready');
   assert.deepEqual(await request('/openapi.json'), specification);
@@ -158,6 +250,7 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
   assert.equal(results.filter((r) => !r.already_claimed).length, 1);
   assert.equal((await request('/resumes', 'GET', null, token)).items.length, 2);
   await request(path, 'GET', null, other, 403);
+  await request(path, 'GET', null, root, 403);
   const update = async (size) =>
     fetch(base + path, {
       method: 'PUT',

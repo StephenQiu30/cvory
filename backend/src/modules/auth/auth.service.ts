@@ -1,44 +1,18 @@
 import { Injectable } from '@nestjs/common';
+import { OAuthService } from './oauth.service';
+import type { User } from '../../generated/prisma/client';
 import jwt from 'jsonwebtoken';
-import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { type ApiSchemas, generateId, throwHttpError } from '../../common';
 import { parsePositiveIntEnv } from '../../config';
-import { MailService, PrismaService, RedisService } from '../../core';
+import { PrismaService, RedisService } from '../../core';
 import type { AuthClaims, TokenType } from './auth.types';
 
-const OTP_CODE_MIN = 100000;
-const OTP_CODE_MAX = 1000000;
-const OTP_EXPIRES_SECONDS = 600;
-const OTP_RETRY_AFTER_SECONDS = 60;
 const MIN_JWT_SECRET_LENGTH = 16;
 const DEFAULT_ACCESS_EXPIRES_MINUTES = 15;
 const DEFAULT_REFRESH_EXPIRES_DAYS = 14;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_DAY = 86400;
-
-const RESERVE_OTP_LUA = `
-if redis.call('exists', KEYS[1]) == 1 then return 0 end
-for _,i in ipairs({5,2}) do
-  local n=redis.call('incr',KEYS[i])
-  if n==1 then redis.call('expire',KEYS[i],3600) end
-  if n>(i==5 and 20 or 10) then return 0 end
-end
-redis.call('set',KEYS[1],'1','EX',60)
-redis.call('set',KEYS[3],ARGV[1],'EX',600)
-redis.call('del',KEYS[4])
-return 1`;
-
-const RELEASE_OTP_LUA =
-  "if redis.call('get',KEYS[1])==ARGV[1] then redis.call('del',KEYS[1],KEYS[2]) end";
-
-const VERIFY_OTP_LUA = `
-local hash=redis.call('get',KEYS[1])
-if not hash then return 0 end
-if hash==ARGV[1] then redis.call('del',KEYS[1],KEYS[2]);return 1 end
-local n=redis.call('incr',KEYS[2])
-if n==1 then redis.call('expire',KEYS[2],600) end
-if n>=5 then redis.call('del',KEYS[1],KEYS[2]);return -2 end
-return -1`;
 
 function buildRevokedKey(jti: string): string {
   return `cvory:jwt:blacklist:${jti}`;
@@ -60,9 +34,6 @@ function resolveJwtSecret(kind: TokenType): string {
   return value;
 }
 
-/**
- * Handles email OTP issuance/verification and JWT session lifecycle.
- */
 @Injectable()
 export class AuthService {
   private readonly secrets: Record<TokenType, string> = {
@@ -86,85 +57,48 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    private readonly mailService: MailService
+    private readonly oauth: OAuthService
   ) {}
 
-  async sendOtp(
-    email: string,
-    clientIp: string
-  ): Promise<ApiSchemas['SendOtpResponse']> {
-    const normalizedEmail = email.trim().toLowerCase();
-    const code = String(randomInt(OTP_CODE_MIN, OTP_CODE_MAX));
-    const cooldownKey = `cvory:otp:cooldown:${normalizedEmail}`;
-    const hourlyKey = `cvory:otp:hourly:${normalizedEmail}`;
-    const codeKey = `cvory:otp:code:${normalizedEmail}`;
-    const attemptsKey = `cvory:otp:attempts:${normalizedEmail}`;
-    const ipKey = `cvory:otp:ip:${clientIp}`;
-    const codeHash = this.digestOtp(normalizedEmail, code);
-
-    // Reserve all three limits together. A failed send releases only its own code.
-    const reserved = await this.redis.eval(
-      RESERVE_OTP_LUA,
-      5,
-      cooldownKey,
-      hourlyKey,
-      codeKey,
-      attemptsKey,
-      ipKey,
-      codeHash
-    );
-    if (!reserved) {
-      throwHttpError(429, '发送过于频繁，请稍后再试');
-    }
-
+  async login(
+    body: ApiSchemas['OAuthExchange']
+  ): Promise<ApiSchemas['AuthTokensResponse']> {
+    const { identity, email } = await this.oauth.exchange(body);
+    const now = new Date();
     try {
-      await this.mailService.send(normalizedEmail, code);
+      return await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.upsert({
+          where: { identity },
+          create: {
+            identity,
+            email,
+            id: generateId(),
+            created_at: now,
+            last_login_at: now,
+          },
+          update: { email, last_login_at: now },
+        });
+        if (user.disabled) throwHttpError(403, '账号已停用');
+        return this.issueTokens(user);
+      });
     } catch (error) {
-      await this.redis.eval(RELEASE_OTP_LUA, 2, codeKey, cooldownKey, codeHash);
+      if (error instanceof Error && 'code' in error && error.code === 'P2002')
+        throwHttpError(400, '邮箱已被使用，请换用原账号或联系管理员');
       throw error;
     }
-
-    return {
-      sent: true,
-      expires_in_seconds: OTP_EXPIRES_SECONDS,
-      retry_after_seconds: OTP_RETRY_AFTER_SECONDS,
-    };
   }
 
-  async verifyOtp(
-    email: string,
-    code: string
-  ): Promise<ApiSchemas['AuthTokensResponse']> {
-    const normalizedEmail = email.trim().toLowerCase();
-    const result = await this.redis.eval(
-      VERIFY_OTP_LUA,
-      2,
-      `cvory:otp:code:${normalizedEmail}`,
-      `cvory:otp:attempts:${normalizedEmail}`,
-      this.digestOtp(normalizedEmail, code)
-    );
-    if (result !== 1) {
-      let message = '验证码已过期或不存在，请重新获取';
-      if (result === -1) {
-        message = '验证码不正确，请重新输入';
-      } else if (result === -2) {
-        message = '验证码错误次数过多，请重新获取';
-      }
-      throwHttpError(400, message);
-    }
-
-    const now = new Date();
-    const user = await this.prisma.user.upsert({
-      where: { email: normalizedEmail },
-      create: {
-        email: normalizedEmail,
-        id: generateId(),
-        created_at: now,
-        last_login_at: now,
-      },
-      update: { last_login_at: now },
+  private async current(claims: AuthClaims) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: claims.sub },
     });
-    return this.issueTokens(user);
+    if (
+      !user?.identity ||
+      user.disabled ||
+      user.session_version !== claims.version
+    )
+      throwHttpError(401, '会话已失效，请重新登录');
+    return user;
   }
 
   decodeToken(token: string, expectedType: TokenType): AuthClaims {
@@ -194,19 +128,17 @@ export class AuthService {
     if (isRevoked) {
       throwHttpError(401, '访问令牌已失效，请重新登录');
     }
-    return claims;
+    const user = await this.current(claims);
+    return { ...claims, role: user.role, email: user.email };
   }
 
   async refreshSession(
     refreshToken: string
   ): Promise<ApiSchemas['AuthTokensResponse']> {
     const claims = this.decodeToken(refreshToken, 'refresh');
-    const user = await this.prisma.user.findUnique({
-      where: { id: claims.sub },
-    });
-    if (!user || !(await this.revokeClaims(claims))) {
-      throwHttpError(401, '刷新令牌已失效，请重新验证邮箱');
-    }
+    const user = await this.current(claims);
+    if (!(await this.revokeClaims(claims)))
+      throwHttpError(401, '刷新令牌已失效，请重新登录');
     return this.issueTokens(user);
   }
 
@@ -229,18 +161,14 @@ export class AuthService {
     return { logged_out: true };
   }
 
-  private digestOtp(email: string, code: string): string {
-    return createHash('sha256')
-      .update([email, code, this.secrets.access].join(':'))
-      .digest('hex');
-  }
-
-  private issueTokens(
-    user: ApiSchemas['AuthUserResponse']
-  ): ApiSchemas['AuthTokensResponse'] {
+  private issueTokens(user: User): ApiSchemas['AuthTokensResponse'] {
+    const provider = user.identity?.startsWith('github:') ? 'github' : 'google';
     const signToken = (type: TokenType): string => {
       const tokenPayload: Omit<AuthClaims, 'exp'> = {
         sub: user.id,
+        provider,
+        role: user.role,
+        version: user.session_version,
         email: user.email,
         type,
         jti: randomUUID(),
@@ -255,7 +183,7 @@ export class AuthService {
       access_token: signToken('access'),
       refresh_token: signToken('refresh'),
       expires_in_seconds: this.ttlSeconds.access,
-      user: { id: user.id, email: user.email },
+      user: { id: user.id, provider, role: user.role, email: user.email },
     };
   }
 

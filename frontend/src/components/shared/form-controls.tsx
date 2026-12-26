@@ -1,0 +1,95 @@
+"use client";
+
+import { useId, type ComponentProps, type ReactNode } from "react";
+import { Field, FieldLabel, FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+
+const controlSize = "min-w-0 max-[820px]:min-h-11";
+
+export function FieldInput({ className, ...props }: ComponentProps<typeof Input>) {
+  return <Input className={cn(controlSize, className)} {...props} />;
+}
+
+export function FieldSelect({
+  id,
+  label,
+  className,
+  icon,
+  suffix,
+  displayValue,
+  children,
+  ...props
+}: ComponentProps<typeof Select> & {
+  id?: string;
+  label?: string;
+  className?: string;
+  icon?: ReactNode;
+  suffix?: ReactNode;
+  displayValue?: string;
+}) {
+  return (
+    <Select {...props}>
+      <SelectTrigger id={id} aria-label={label} className={cn("w-full", controlSize, className)}>
+        {icon}
+        <SelectValue>{displayValue}</SelectValue>
+        {suffix}
+      </SelectTrigger>
+      <SelectContent className="max-[820px]:[&_[role=option]]:min-h-11">
+        <SelectGroup>{children}</SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
+export function LabeledInput({
+  label,
+  error,
+  wide,
+  id,
+  ...props
+}: ComponentProps<typeof Input> & { label: string; error?: string; wide?: boolean }) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  return (
+    <Field
+      data-disabled={props.disabled || undefined}
+      className={wide ? "col-span-full min-w-0" : "min-w-0"}
+      data-invalid={!!error || props["aria-invalid"] || undefined}
+    >
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <FieldInput
+        id={inputId}
+        aria-invalid={!!error || undefined}
+        aria-describedby={error ? inputId + "-error" : undefined}
+        {...props}
+      />
+      {error && <FieldError id={inputId + "-error"}>{error}</FieldError>}
+    </Field>
+  );
+}
+
+export function NameInput({
+  kind = "resume",
+  ...props
+}: Omit<ComponentProps<typeof LabeledInput>, "label" | "maxLength"> & {
+  kind?: "resume" | "section" | "new-section";
+}) {
+  const resume = kind === "resume";
+  const adding = kind === "new-section";
+  return (
+    <LabeledInput
+      label={adding ? "自定义章节名称" : resume ? "简历名称" : "章节名称"}
+      maxLength={resume ? 120 : 60}
+      placeholder={adding ? "例如，开源贡献" : resume ? "例如，软件工程师" : undefined}
+      {...props}
+    />
+  );
+}

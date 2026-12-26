@@ -1,21 +1,16 @@
 "use client";
 
+import { ActionMenuContent } from "@/components/shared/action-menu";
+import { FieldSelect } from "@/components/shared/form-controls";
+import { ColorSwatch, ColorOption } from "./color-swatch";
+import { SelectItem } from "@/components/ui/select";
 import { useId, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   DropdownMenu,
   DropdownMenuTrigger,
-  DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -105,7 +100,7 @@ export function TypographyControls({
                   <ChevronDown data-icon="inline-end" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <ActionMenuContent align="start">
                 <DropdownMenuRadioGroup
                   value={String(overrides[key] ?? inherit)}
                   onValueChange={choose}
@@ -117,27 +112,25 @@ export function TypographyControls({
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
+              </ActionMenuContent>
             </DropdownMenu>
           );
         return (
           <Field key={key} className="min-w-0">
             <FieldLabel htmlFor={id + key}>{name}</FieldLabel>
-            <Select value={String(overrides[key] ?? inherit)} onValueChange={choose}>
-              <SelectTrigger id={id + key} className="w-full max-[820px]:min-h-11">
-                <SelectValue>{options.find(([v]) => v === selected)?.[1]}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value={inherit}>跟随模板</SelectItem>
-                  {options.map(([v, name]) => (
-                    <SelectItem key={v} value={v}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <FieldSelect
+              value={String(overrides[key] ?? inherit)}
+              onValueChange={choose}
+              id={id + key}
+              displayValue={caption}
+            >
+              <SelectItem value={inherit}>跟随模板</SelectItem>
+              {options.map(([v, name]) => (
+                <SelectItem key={v} value={v}>
+                  {name}
+                </SelectItem>
+              ))}
+            </FieldSelect>
           </Field>
         );
       })}
@@ -157,31 +150,20 @@ export function TypographyControls({
               aria-label={`主题色，当前为${swatchName}`}
             >
               <span className="flex min-w-0 items-center gap-1.5">
-                <span
-                  aria-hidden
-                  className="size-3 shrink-0 rounded-sm"
-                  style={{ backgroundColor: color }}
-                />
+                <ColorSwatch color={color} />
                 {!compact && <span className="truncate">{swatchName}</span>}
                 <ChevronDown data-icon="inline-end" />
               </span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <ActionMenuContent>
             <DropdownMenuRadioGroup
               value={overrides.accent_color ?? inherit}
               onValueChange={(v) => onUpdate("accent_color", v === inherit ? null : v)}
             >
               <DropdownMenuRadioItem value={inherit}>跟随模板</DropdownMenuRadioItem>
               {ACCENT_COLOR_PRESETS.map((c) => (
-                <DropdownMenuRadioItem key={c.value} value={c.value}>
-                  <span
-                    aria-hidden
-                    className="size-3 rounded-sm"
-                    style={{ backgroundColor: c.value }}
-                  />
-                  {c.name}
-                </DropdownMenuRadioItem>
+                <ColorOption key={c.value} value={c.value} name={c.name} />
               ))}
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
@@ -190,7 +172,7 @@ export function TypographyControls({
                 自定义颜色…
               </DropdownMenuItem>
             </DropdownMenuGroup>
-          </DropdownMenuContent>
+          </ActionMenuContent>
         </DropdownMenu>
         <input
           ref={picker}

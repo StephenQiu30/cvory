@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useId } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import LinkExtension from "@tiptap/extension-link";
@@ -18,28 +18,19 @@ import {
   Palette,
   Underline as UnderlineIcon,
 } from "lucide-react";
+import { ActionMenuContent } from "@/components/shared/action-menu";
+import { FormDialog } from "@/components/shared/dialogs";
+import { LoadingState } from "@/components/shared/feedback";
+import { LabeledInput } from "@/components/shared/form-controls";
+import { ColorOption } from "./color-swatch";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
-  DropdownMenuContent,
   DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 
 interface TiptapEditorProps {
   readonly focusRequest?: number;
@@ -65,7 +56,6 @@ export function TiptapEditor({
 }: TiptapEditorProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState("");
-  const linkId = useId();
   const isComposingRef = useRef(false);
   const lastEmittedRef = useRef(value);
 
@@ -159,13 +149,7 @@ export function TiptapEditor({
     if (editor && focusRequest) editor.commands.focus("end", { scrollIntoView: false });
   }, [editor, focusRequest]);
   if (!editor) {
-    return (
-      <Skeleton
-        className="h-32 w-full"
-        role="status"
-        aria-label={placeholder ?? "正在加载富文本编辑器"}
-      />
-    );
+    return <LoadingState label={placeholder ?? "正在加载富文本编辑器"} />;
   }
 
   const applyLink = () => {
@@ -256,7 +240,7 @@ export function TiptapEditor({
                   <Palette aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
+              <ActionMenuContent
                 onCloseAutoFocus={(event) => {
                   event.preventDefault();
                   editor.commands.focus();
@@ -271,61 +255,35 @@ export function TiptapEditor({
                   }}
                 >
                   {TEXT_COLOR_SWATCHES.map(([v, name]) => (
-                    <DropdownMenuRadioItem key={name} value={v}>
-                      <span
-                        aria-hidden
-                        className="size-3 rounded-sm"
-                        style={{ backgroundColor: v || "currentColor" }}
-                      />
-                      {name}
-                    </DropdownMenuRadioItem>
+                    <ColorOption key={name} value={v} name={name} />
                   ))}
                 </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
+              </ActionMenuContent>
             </DropdownMenu>
           </div>
         </InputGroupAddon>
         <EditorContent editor={editor} className="w-full" />
       </InputGroup>
-      <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
-        <DialogContent
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
+      {linkOpen && (
+        <FormDialog
+          title="编辑链接"
+          description="输入网址，或清空地址以移除链接。"
+          submitLabel="保存"
+          onSubmit={applyLink}
+          onDismiss={() => setLinkOpen(false)}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
             editor.commands.focus();
           }}
         >
-          <DialogHeader>
-            <DialogTitle>编辑链接</DialogTitle>
-            <DialogDescription>输入网址，或清空地址以移除链接。</DialogDescription>
-          </DialogHeader>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              applyLink();
-            }}
-          >
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor={linkId}>链接地址</FieldLabel>
-                <Input
-                  id={linkId}
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  inputMode="url"
-                />
-              </Field>
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button type="button" variant="outline">
-                    取消
-                  </Button>
-                </DialogClose>
-                <Button type="submit">保存</Button>
-              </DialogFooter>
-            </FieldGroup>
-          </form>
-        </DialogContent>
-      </Dialog>
+          <LabeledInput
+            label="链接地址"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            inputMode="url"
+          />
+        </FormDialog>
+      )}
     </>
   );
 }

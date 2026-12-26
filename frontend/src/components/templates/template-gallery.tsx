@@ -1,7 +1,9 @@
 "use client";
+
+import { TemplateCover } from "./template-cover";
+import { TemplateBadge } from "./template-sample";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,11 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-
 import { UseTemplateButton } from "./use-template-button";
-import { samples } from "@/lib/templates/samples";
-import { PaperPreview } from "@/components/preview/paper-preview";
-import { TemplateSample } from "./template-sample";
 import {
   RESUME_TEMPLATE_PRESETS,
   TEMPLATE_CATEGORY_FILTERS,
@@ -96,27 +94,16 @@ export function TemplateGallery() {
                   {preset.tagline} · {preset.scenario.split(" · ")[0]}
                 </CardDescription>
                 <CardAction>
-                  <Badge variant="secondary">{preset.badge}</Badge>
+                  <TemplateBadge preset={preset} />
                 </CardAction>
               </CardHeader>
               <CardContent>
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border">
-                  <div inert aria-hidden>
-                    <PaperPreview
-                      content={samples.career}
-                      templateId={preset.id}
-                      linkProfiles={false}
-                      placeholder={<TemplateSample preset={preset} />}
-                    />
-                  </div>
-                  <Link
-                    href={detailHref}
-                    onNavigate={() => rememberTemplate(preset.id)}
-                    tabIndex={-1}
-                    aria-label={`放大${preset.name}纸样`}
-                    className="focus-visible:ring-ring absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-inset"
-                  />
-                </div>
+                <TemplateCover
+                  compact
+                  preset={preset}
+                  href={detailHref}
+                  onNavigate={() => rememberTemplate(preset.id)}
+                />
               </CardContent>
               <CardFooter className="mt-auto justify-between gap-2">
                 <UseTemplateButton templateId={preset.id} />

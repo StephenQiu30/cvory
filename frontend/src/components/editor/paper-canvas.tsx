@@ -1,4 +1,5 @@
 "use client";
+
 import { useRef, useState, type ReactNode } from "react";
 import {
   Maximize2,
@@ -11,6 +12,8 @@ import {
   Scan,
   Type,
 } from "lucide-react";
+import { SectionHeading } from "@/components/layout/headings";
+import { PaperFrame } from "@/components/preview/paper-frame";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -87,7 +90,7 @@ export function PaperCanvas({
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="实时纸面预览">
       <div className="flex min-h-12 shrink-0 items-center justify-between gap-1 px-2 py-2 sm:px-3">
         {focusMode ? (
-          <h2 className="text-sm font-medium">专注预览</h2>
+          <SectionHeading size="compact">专注预览</SectionHeading>
         ) : compact ? (
           <span className="text-foreground/75 pl-1 text-xs">
             {adding ? "试填预览" : "点正文即可修改"}
@@ -162,7 +165,7 @@ export function PaperCanvas({
           className="mx-auto"
           style={{ width: width + "%", maxWidth: paperMode ? `${(width / 100) * 210}mm` : "38rem" }}
         >
-          <div className="ring-foreground/10 rounded-sm shadow-sm ring-1">
+          <PaperFrame className="rounded-sm">
             <PaperPreview
               fullPage={paperMode}
               showPlaceholders={hints}
@@ -175,7 +178,7 @@ export function PaperCanvas({
               linkProfiles={false}
               onLocateSection={(sectionId, itemId, field) => locate({ sectionId, itemId, field })}
             />
-          </div>
+          </PaperFrame>
         </div>
       </div>
       {paperMode && (

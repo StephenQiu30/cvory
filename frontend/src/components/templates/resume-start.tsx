@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { ArrowDown, ArrowRight, Plus } from "lucide-react";
+import { PaperFrame } from "@/components/preview/paper-frame";
 import { useScreenLayout } from "@/components/layout/use-screen-layout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -126,29 +127,29 @@ export function ResumeStart({
               aria-label={`预览${template.name}简历`}
               className="group focus-visible:ring-ring relative isolate block aspect-[210/297] focus-visible:ring-2 focus-visible:ring-offset-4"
             >
-              <div
+              <PaperFrame
                 aria-hidden
-                className="ring-foreground/10 absolute inset-0 -z-10 -translate-x-[17%] -rotate-[10deg] overflow-hidden shadow-lg ring-1 motion-safe:transition-transform motion-safe:group-hover:-rotate-[14deg]"
+                className="absolute inset-0 -z-10 -translate-x-[17%] -rotate-[10deg] overflow-hidden shadow-lg motion-safe:transition-transform motion-safe:group-hover:-rotate-[14deg]"
               >
                 <TemplateSample
                   priority
                   preset={featured[(index + 1) % featured.length]}
                   example={example}
                 />
-              </div>
-              <div
+              </PaperFrame>
+              <PaperFrame
                 aria-hidden
-                className="ring-foreground/10 absolute inset-0 -z-10 translate-x-[17%] rotate-[10deg] overflow-hidden shadow-lg ring-1 motion-safe:transition-transform motion-safe:group-hover:rotate-[14deg]"
+                className="absolute inset-0 -z-10 translate-x-[17%] rotate-[10deg] overflow-hidden shadow-lg motion-safe:transition-transform motion-safe:group-hover:rotate-[14deg]"
               >
                 <TemplateSample
                   priority
                   preset={featured[(index + 2) % featured.length]}
                   example={example}
                 />
-              </div>
-              <div className="ring-foreground/10 shadow-xl ring-1">
+              </PaperFrame>
+              <PaperFrame className="shadow-xl">
                 <TemplateSample preset={template} example={example} priority={index === 0} />
-              </div>
+              </PaperFrame>
             </Link>
           </TabsContent>
         ))}

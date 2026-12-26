@@ -1,29 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
-import { PaperPreview } from "@/components/preview/paper-preview";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { SectionHeading } from "@/components/layout/headings";
+import { TemplateCover } from "./template-cover";
+import { TemplateSelect } from "./template-select";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import {
-  Select,
-  SelectGroup,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from "@/components/ui/select";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import {
   RESUME_TEMPLATE_PRESETS as templates,
   type ResumeTemplatePreset,
 } from "@/lib/templates/presets";
-import { samples, type Example } from "@/lib/templates/samples";
+import type { Example } from "@/lib/templates/samples";
 import { cn } from "@/lib/utils";
-import { TemplateSample } from "./template-sample";
 import { UseTemplateButton } from "./use-template-button";
 import { ResumeStart } from "./resume-start";
 
@@ -36,7 +27,6 @@ function SampleTile({
   example: Example;
   selected: boolean;
 }) {
-  const [pages, setPages] = useState(1);
   return (
     <li
       id={preset.id}
@@ -45,34 +35,11 @@ function SampleTile({
         selected ? "flex" : "hidden"
       )}
     >
-      <div
-        className="ring-foreground/10 relative aspect-[210/297] overflow-hidden bg-white shadow-sm ring-1 hover:shadow-lg motion-safe:transition-shadow"
-        data-nosnippet
-      >
-        <div aria-hidden inert>
-          <PaperPreview
-            templateId={preset.id}
-            content={samples[example]}
-            linkProfiles={false}
-            onPageMetricsChange={(m) => setPages(m.pageCount)}
-            placeholder={<TemplateSample preset={preset} example={example} />}
-          />
-        </div>
-        {pages > 1 && (
-          <Badge className="absolute bottom-3 left-3" variant="secondary">
-            {pages} 页
-          </Badge>
-        )}
-        <Link
-          href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
-          aria-label={`放大${preset.name}纸样`}
-          className="group focus-visible:ring-ring absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-inset"
-        >
-          <span className="bg-background absolute right-3 bottom-3 flex size-8 items-center justify-center rounded-lg shadow-sm transition-opacity min-[821px]:opacity-0 min-[821px]:group-hover:opacity-100 min-[821px]:group-focus-visible:opacity-100">
-            <Expand className="size-4" aria-hidden />
-          </span>
-        </Link>
-      </div>
+      <TemplateCover
+        preset={preset}
+        example={example}
+        href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
+      />
       <Item className="hidden min-[821px]:flex">
         <ItemContent>
           <ItemTitle>
@@ -135,12 +102,9 @@ export function TemplateStudio() {
         className="mx-auto flex w-full max-w-md scroll-mt-20 flex-col gap-4 min-[821px]:max-w-none min-[821px]:gap-10 min-[821px]:pt-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="templates-heading"
-            className="text-3xl tracking-tight min-[821px]:text-[clamp(2.5rem,3.6vw,3.5rem)]"
-          >
+          <SectionHeading size="display" id="templates-heading">
             简历模板
-          </h2>
+          </SectionHeading>
           <div className="flex flex-wrap items-center gap-2">
             <ToggleGroup
               type="single"
@@ -165,24 +129,13 @@ export function TemplateStudio() {
           >
             <ChevronLeft />
           </Button>
-          <Select
+          <TemplateSelect
+            label="选择模板"
+            showPosition
+            className="flex-1"
             value={preset.id}
             onValueChange={(id) => setIndex(templates.findIndex((t) => t.id === id))}
-          >
-            <SelectTrigger aria-label="选择模板" className="min-h-11 flex-1">
-              <SelectValue />
-              {index + 1} / {templates.length}
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {templates.map((t) => (
-                  <SelectItem value={t.id} key={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          />
           <Button
             variant="ghost"
             size="icon-lg"

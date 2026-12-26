@@ -1,28 +1,23 @@
 "use client";
+
 import {
   ArrowLeft,
-  CheckCheck,
   ChevronDown,
   Cloud,
-  Copy,
-  Ellipsis,
   FileCheck2,
-  FileJson,
   LayoutTemplate,
-  PenLine,
   Redo2,
   RotateCcw,
   Share2,
   SquareCode,
   Undo2,
 } from "lucide-react";
+import { MoreActions } from "@/components/shared/action-menu";
+import { DraftMenuItems, DraftStatus } from "@/components/shared/draft-controls";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuGroup,
-  DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { BrandMark } from "@/components/layout/brand-mark";
@@ -52,11 +47,8 @@ export function EditorToolbar({
   copy,
   reset,
 }: Props) {
-  const { history, doc, authSession, status, unsaved } = state;
+  const { history, doc, authSession, cloudSyncState, unsaved } = state;
   const { pending, guard, feedback } = editor;
-  const trial = !!pending && !unsaved;
-  const saved = !unsaved && !doc.pending_sync && status !== "同步中…";
-  const message = trial ? "试填未保存" : saved && feedback ? feedback : status;
   return (
     <>
       <Button
@@ -84,18 +76,16 @@ export function EditorToolbar({
           <span className="truncate">{doc.title}</span>
           <ChevronDown data-icon="inline-end" />
         </Button>
-        <span
-          className="text-muted-foreground flex max-w-full min-w-0 items-center gap-1 pl-2 text-xs min-[821px]:pl-0"
-          role="status"
-          title={trial ? "确认添加后才会保存" : new Date(doc.updated_at).toLocaleString("zh-CN")}
-        >
-          {trial ? (
-            <PenLine className="size-3.5 shrink-0" aria-hidden />
-          ) : (
-            saved && <CheckCheck className="size-3.5 shrink-0" aria-hidden />
-          )}
-          <span className="truncate">{message}</span>
-        </span>
+        <div className="max-w-full min-w-0 pl-2 min-[821px]:pl-0">
+          <DraftStatus
+            draft={doc}
+            unsaved={unsaved}
+            trial={!!pending}
+            syncing={cloudSyncState === "saving"}
+            conflict={cloudSyncState === "conflict"}
+            feedback={feedback}
+          />
+        </div>
       </div>
       <div className="flex shrink-0 gap-1">
         <Button
@@ -134,59 +124,45 @@ export function EditorToolbar({
         <span className="hidden min-[821px]:inline">校对并导出</span>
         <span className="min-[821px]:hidden">导出</span>
       </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="更多文档操作" title="更多文档操作">
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              className="min-[821px]:hidden"
-              onSelect={() => undo(true)}
-              disabled={!!pending || !history.canRedo}
-            >
-              <Redo2 />
-              重做
+      <MoreActions label="更多文档操作">
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            className="min-[821px]:hidden"
+            onSelect={() => undo(true)}
+            disabled={!!pending || !history.canRedo}
+          >
+            <Redo2 />
+            重做
+          </DropdownMenuItem>
+          <DropdownMenuItem className="min-[821px]:hidden" onSelect={onTrial}>
+            <LayoutTemplate />
+            试换模板
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={unsaved} onSelect={() => guard(state.sync)}>
+            <Cloud />
+            {authSession ? "同步云端" : "登录同步"}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={unsaved} onSelect={() => guard(state.share)}>
+            <Share2 />
+            分享
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={onMarkdown}>
+            <SquareCode />
+            {editor.markdown === null ? "切换到 Markdown" : "切换到表单"}
+          </DropdownMenuItem>
+          <DraftMenuItems onDuplicate={() => guard(copy)} onBackup={state.backup} />
+          {reset && (
+            <DropdownMenuItem onSelect={() => guard(reset)}>
+              <RotateCcw />
+              重置示例
             </DropdownMenuItem>
-            <DropdownMenuItem className="min-[821px]:hidden" onSelect={onTrial}>
-              <LayoutTemplate />
-              试换模板
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={unsaved} onSelect={() => guard(state.sync)}>
-              <Cloud />
-              {authSession ? "同步云端" : "登录同步"}
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={unsaved} onSelect={() => guard(state.share)}>
-              <Share2 />
-              分享
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={onMarkdown}>
-              <SquareCode />
-              {editor.markdown === null ? "切换到 Markdown" : "切换到表单"}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => guard(copy)}>
-              <Copy />
-              复制为独立稿
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={state.backup}>
-              <FileJson />
-              备份 JSON
-            </DropdownMenuItem>
-            {reset && (
-              <DropdownMenuItem onSelect={() => guard(reset)}>
-                <RotateCcw />
-                重置示例
-              </DropdownMenuItem>
-            )}
-            <ThemeMenu submenu />
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          )}
+          <ThemeMenu submenu />
+        </DropdownMenuGroup>
+      </MoreActions>
     </>
   );
 }

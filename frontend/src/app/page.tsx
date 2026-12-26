@@ -1,7 +1,7 @@
+import { SectionHeading } from "@/components/layout/headings";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { StructuredData } from "@/components/layout/structured-data";
 import { TemplateStudio } from "@/components/templates/template-studio";
-
 import {
   Accordion,
   AccordionContent,
@@ -68,12 +68,9 @@ export default async function HomePage() {
         aria-labelledby="faq-heading"
         className="grid w-full scroll-mt-20 gap-8 py-20 min-[821px]:grid-cols-[1fr_2fr] min-[821px]:gap-12 min-[821px]:py-32"
       >
-        <h2
-          id="faq-heading"
-          className="text-3xl tracking-tight min-[821px]:text-[clamp(2.5rem,3.6vw,3.5rem)]"
-        >
+        <SectionHeading size="display" id="faq-heading">
           常见问题
-        </h2>
+        </SectionHeading>
         <Accordion type="single" collapsible>
           {resumeQuestions.map(({ question, answer }) => (
             <AccordionItem key={question} value={question}>

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { LayoutTemplate, Minimize2, RotateCcw, Scan } from "lucide-react";
+import { SectionHeading } from "@/components/layout/headings";
+import { PaperFrame, PreviewButton } from "@/components/preview/paper-frame";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
 import { hasVisibleResumeContent, type LocalResumeDocument } from "@/lib/contract/contract";
@@ -35,7 +37,7 @@ export function MobileTypography({
   return (
     <section className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-5 pt-2 pb-5">
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">排版</h2>
+        <SectionHeading>排版</SectionHeading>
         <Button
           variant="ghost"
           disabled={!hasStyleOverrides(overrides)}
@@ -50,7 +52,7 @@ export function MobileTypography({
         aria-label="排版预览"
         className="flex shrink-0 items-center justify-center gap-4 py-1"
       >
-        <div className="ring-foreground/10 relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0 overflow-clip rounded-sm shadow-sm ring-1">
+        <PaperFrame className="relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0 overflow-clip rounded-sm">
           <div inert className="absolute inset-0">
             <PaperPreview
               templateId={doc.template_id}
@@ -60,14 +62,8 @@ export function MobileTypography({
               onPageMetricsChange={setMetrics}
             />
           </div>
-          <Button
-            variant="link"
-            tabIndex={-1}
-            className="absolute inset-0 size-full cursor-zoom-in"
-            aria-label="打开整页预览"
-            onClick={onPreview}
-          />
-        </div>
+          <PreviewButton label="打开整页预览" onPreview={onPreview} tabIndex={-1} />
+        </PaperFrame>
         <div className="flex shrink-0 flex-col items-start gap-2">
           <div>
             <h3 className="text-sm font-medium">{getTemplatePreset(doc.template_id).name}</h3>

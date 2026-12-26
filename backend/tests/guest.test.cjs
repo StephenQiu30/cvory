@@ -288,11 +288,33 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await page.locator('article').getByText('虚构设计工作室').waitFor();
       await button('确认添加').click();
       await page.getByText('已添加到「工作经历」。', { exact: true }).waitFor();
+      // Choose the month as soon as the new entry mounts, before scheduled autofocus.
+      await start.evaluate((oldMonth) => {
+        const fields = document.getElementById('editor-fields');
+        const observer = new MutationObserver(() => {
+          const month = document.getElementById(oldMonth.id);
+          if (!month || month === oldMonth) return;
+          observer.disconnect();
+          month.focus();
+        });
+        observer.observe(fields, { childList: true, subtree: true });
+      });
       await button('填写项目经历').click();
       await page.getByText('试填未保存', { exact: true }).waitFor();
+      assert.ok(
+        await start.evaluate(
+          (month) =>
+            new Promise((resolve) => {
+              requestAnimationFrame(() =>
+                resolve(document.activeElement === month)
+              );
+            })
+        )
+      );
       assert.equal(await page.getByText('已添加到「工作经历」。').count(), 0);
       await page.getByLabel('项目名称').fill('虚构项目');
       await start.fill('2023.7');
+      assert.equal(await page.getByLabel('项目名称').inputValue(), '虚构项目');
       await button('确认添加').click();
       await button('填写教育经历').waitFor();
       await page.reload();
@@ -393,6 +415,19 @@ test('guest can add an experience with live preview and reopen the saved draft',
       assert.equal(saved.template_id, 'classic-single');
       assert.equal(saved.content.style_overrides.spacing, 'compact');
       assert.equal(saved.content.basics.full_name, '林杉');
+      const editName = page.getByRole('button', { name: /^修改稿名，/ });
+      await editName.click();
+      const rename = page.getByRole('dialog', { name: '重命名简历' });
+      const title = rename.getByRole('textbox', { name: '简历名称' });
+      await title.fill('  ');
+      assert.ok(
+        await rename.getByRole('button', { name: '保存名称' }).isDisabled()
+      );
+      await title.fill('产品设计实习');
+      await title.press('Enter');
+      await page
+        .getByRole('button', { name: '修改稿名，产品设计实习' })
+        .waitFor();
       await page.getByLabel('返回我的简历').click();
       await page
         .getByRole('list', { name: '我的简历' })
@@ -400,10 +435,20 @@ test('guest can add an experience with live preview and reopen the saved draft',
         .filter({ hasText: '经典单栏' })
         .waitFor();
       const more = page.getByRole('button', { name: /的更多操作$/ }).first();
+      const search = page.getByRole('searchbox', { name: '搜索我的简历' });
+      await search.fill('没有对应稿件的筛选词');
+      await page.getByText('没有匹配的简历').waitFor();
+      await button('清除筛选').click();
+      assert.equal(await search.inputValue(), '');
+      await more.click();
+      await page.getByRole('menuitem', { name: '重命名' }).click();
+      assert.equal(await title.inputValue(), '产品设计实习');
+      await title.press('Escape');
+      await more.and(page.locator(':focus')).waitFor();
       await more.click();
       await page.getByRole('menuitem', { name: '重命名' }).click();
       const name = '设计实习' + 'A'.repeat(111);
-      await page.locator('#resume-rename-input').fill(name);
+      await title.fill(name);
       await button('保存名称').click();
       await page.getByRole('link', { name, exact: true }).waitFor();
       await page.getByLabel('列表视图').click();

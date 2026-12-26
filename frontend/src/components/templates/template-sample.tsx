@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Badge } from "@/components/ui/badge";
 import type { ResumeTemplatePreset } from "@/lib/templates/presets";
 import type { Example } from "@/lib/templates/samples";
 
@@ -22,4 +23,8 @@ export function TemplateSample({
       className="block h-auto w-full bg-white"
     />
   );
+}
+
+export function TemplateBadge({ preset }: { preset: ResumeTemplatePreset }) {
+  return <Badge variant="secondary">{preset.badge}</Badge>;
 }

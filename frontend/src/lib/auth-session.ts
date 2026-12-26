@@ -5,10 +5,7 @@ const AUTH_STORAGE_KEY = "cvory:v1:auth";
 export interface AuthSession {
   readonly access_token: string;
   readonly refresh_token: string;
-  readonly user: {
-    readonly id: string;
-    readonly email: string;
-  };
+  readonly user: Readonly<API.AuthUserResponse>;
 }
 
 const AUTH_CHANGED_EVENT = "cvory:auth-changed";
@@ -21,7 +18,10 @@ export function getStoredAuthSession(): AuthSession | null {
     const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
     if (raw === cachedRaw) return cachedSession;
     const parsed = raw ? (JSON.parse(raw) as AuthSession) : null;
-    cachedSession = parsed?.user?.id && parsed.access_token && parsed.refresh_token ? parsed : null;
+    cachedSession =
+      parsed?.user?.id && parsed.user.role && parsed.access_token && parsed.refresh_token
+        ? parsed
+        : null;
     cachedRaw = raw;
     return cachedSession;
   } catch {

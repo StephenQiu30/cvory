@@ -1,4 +1,11 @@
 declare namespace API {
+  type AdminEvent = {
+    actor: string;
+    target: string;
+    action: "promote" | "demote" | "disable" | "enable" | "revoke" | "link";
+    created_at: string;
+  };
+
   type AuthTokensResponse = {
     /** Access Token */
     access_token: string;
@@ -14,6 +21,8 @@ declare namespace API {
     id: string;
     /** Email */
     email: string;
+    role: "user" | "admin";
+    provider: "github" | "google";
   };
 
   type AvatarUploadRequest = {
@@ -224,6 +233,34 @@ declare namespace API {
     logged_out: boolean;
   };
 
+  type ManagedUser = {
+    /** Id */
+    id: string;
+    /** Email */
+    email: string;
+    role: "user" | "admin";
+    disabled: boolean;
+    created_at: string;
+    last_login_at: string | null;
+    provider: string;
+  };
+
+  type OAuthChallenge = {
+    url: string;
+    state: string;
+    proof: string;
+  };
+
+  type OAuthExchange = {
+    state: string;
+    proof: string;
+    code: string;
+  };
+
+  type OAuthStart = {
+    provider: "github" | "google";
+  };
+
   type PublicSharedResumeResponse = {
     /** Title */
     title: string;
@@ -432,20 +469,6 @@ declare namespace API {
     content: ResumeContent;
   };
 
-  type SendOtpRequest = {
-    /** Email */
-    email: string;
-  };
-
-  type SendOtpResponse = {
-    /** Sent */
-    sent: boolean;
-    /** Expires In Seconds */
-    expires_in_seconds: number;
-    /** Retry After Seconds */
-    retry_after_seconds: number;
-  };
-
   type StyleOverrides = {
     /** Font Family */
     font_family?: "sans" | "serif" | null;
@@ -477,6 +500,23 @@ declare namespace API {
     share_token?: string | null;
   };
 
+  type UserAction = {
+    id: string;
+    action: "promote" | "demote" | "disable" | "enable" | "revoke";
+  };
+
+  type UserPage = {
+    users: ManagedUser[];
+    total: number;
+    events: AdminEvent[];
+  };
+
+  type UserQuery = {
+    search: string;
+    page: number;
+    filter?: "all" | "admin" | "user" | "disabled" | "active";
+  };
+
   type ValidationError = {
     /** Location */
     loc: (string | number)[];
@@ -488,12 +528,5 @@ declare namespace API {
     input?: any;
     /** Context */
     ctx?: Record<string, any>;
-  };
-
-  type VerifyOtpRequest = {
-    /** Email */
-    email: string;
-    /** Code */
-    code: string;
   };
 }

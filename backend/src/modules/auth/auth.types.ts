@@ -4,6 +4,9 @@ export type TokenType = 'access' | 'refresh';
 
 export interface AuthClaims {
   sub: string;
+  role: 'user' | 'admin';
+  provider: 'github' | 'google';
+  version: number;
   email: string;
   jti: string;
   exp: number;

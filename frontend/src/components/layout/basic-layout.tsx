@@ -1,26 +1,30 @@
-import { BrandMark } from "./brand-mark";
-import type { FocusEventHandler, ReactNode } from "react";
-import { AccountMenu } from "@/components/auth/account-menu";
-import { ThemeMenu } from "./theme-menu";
-import { MobileNavigation, SiteNavigation } from "./site-navigation";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { AccountMenu } from "@/components/auth/account-menu";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { BrandMark } from "./brand-mark";
+import { MobileNavigation, SiteNavigation } from "./site-navigation";
+import { ThemeMenu } from "./theme-menu";
 
+type LayoutMode = "site" | "share" | "editor" | "print";
+type LayoutProps = {
+  mode?: LayoutMode;
+  children: ReactNode;
+  currentPage?: "/" | "/resumes";
+  accountBusy?: boolean;
+  toolbar?: ReactNode;
+  footer?: ReactNode;
+  notice?: ReactNode;
+  contentClassName?: string;
+  flush?: boolean;
+};
+
+// The navbar, content and footer always align to the same page gutters.
 const container = "mx-auto w-full max-w-[92rem] px-4 sm:px-6 lg:px-10";
 
-export function SkipToContent() {
-  return (
-    <Button
-      asChild
-      className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
-    >
-      <a href="#main-content">跳到主要内容</a>
-    </Button>
-  );
-}
-
-export function BrandLink({ compact = true }: { compact?: boolean }) {
+function BrandLink({ compact }: { compact: boolean }) {
   return (
     <Link
       href="/"
@@ -36,64 +40,115 @@ export function BrandLink({ compact = true }: { compact?: boolean }) {
   );
 }
 
-export function BasicLayout({
-  currentPage,
-  children,
-  onFocusCapture,
-  accountBusy = false,
-  flush = false,
-}: {
-  readonly currentPage?: "/" | "/resumes";
-  readonly accountBusy?: boolean;
-  readonly flush?: boolean;
-  readonly onFocusCapture?: FocusEventHandler<HTMLDivElement>;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div
-      onFocusCapture={onFocusCapture}
-      className="bg-background text-foreground flex min-h-dvh min-w-0 flex-col"
-    >
-      <SkipToContent />
-      <header id="page-top" tabIndex={-1} className="bg-background sticky top-0 z-20">
-        <div
-          className={cn(container, "flex h-14 items-center justify-between gap-3 sm:h-16 sm:gap-6")}
-        >
-          <BrandLink compact={false} />
-          <SiteNavigation inResumes={currentPage === "/resumes"} />
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <ThemeMenu />
-            <AccountMenu disabled={accountBusy} />
-            <MobileNavigation />
-          </div>
-        </div>
+function Navbar({ mode, toolbar, currentPage, accountBusy }: Omit<LayoutProps, "children">) {
+  if (mode === "editor")
+    return toolbar ? (
+      <header
+        data-slot="navbar"
+        className="flex h-14 shrink-0 items-center gap-1 px-2 min-[821px]:h-16 min-[821px]:gap-3 min-[821px]:px-4"
+      >
+        {toolbar}
       </header>
+    ) : null;
+  return (
+    <header
+      data-slot="navbar"
+      id="page-top"
+      tabIndex={-1}
+      className="bg-background sticky top-0 z-20"
+    >
+      <div
+        className={cn(container, "flex h-14 items-center justify-between gap-3 sm:h-16 sm:gap-6")}
+      >
+        <div className="flex items-center gap-2 sm:gap-3">
+          <BrandLink compact={mode !== "site"} />
+          {mode === "share" && <Badge variant="secondary">只读</Badge>}
+        </div>
+        {mode === "site" && <SiteNavigation inResumes={currentPage === "/resumes"} />}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <ThemeMenu />
+          {mode === "share" ? toolbar : <AccountMenu disabled={accountBusy} />}
+          {mode === "site" && <MobileNavigation />}
+        </div>
+      </div>
+    </header>
+  );
+}
 
-      <main
-        id="main-content"
-        tabIndex={-1}
+function Content({ mode, children, contentClassName, flush }: LayoutProps) {
+  return (
+    <main
+      id="main-content"
+      data-slot="content"
+      tabIndex={-1}
+      className={cn(
+        "min-w-0 outline-none",
+        mode !== "print" && "flex min-h-0 w-full flex-1 flex-col",
+        mode !== "editor" && mode !== "print" && container,
+        !flush && mode !== "editor" && mode !== "print" && "gap-6 py-6 md:gap-8 md:py-8",
+        mode === "share" && "items-center",
+        contentClassName
+      )}
+    >
+      {children}
+    </main>
+  );
+}
+
+function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
+  if (mode === "editor")
+    return footer ? (
+      <footer
+        data-slot="footer"
+        className="shrink-0 px-3 pt-1 pb-[max(.375rem,env(safe-area-inset-bottom))]"
+      >
+        {footer}
+      </footer>
+    ) : null;
+  return (
+    <footer data-slot="footer" className="bg-background">
+      <div
         className={cn(
           container,
-          "flex min-h-0 min-w-0 flex-1 flex-col outline-none",
-          !flush && "gap-6 py-6 md:gap-8 md:py-8"
+          "text-muted-foreground flex min-h-16 items-center justify-between gap-3 text-xs sm:min-h-20"
         )}
       >
-        {children}
-      </main>
+        <span>简序 CVory</span>
+        <Button asChild variant="ghost" size="sm">
+          <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
+        </Button>
+      </div>
+    </footer>
+  );
+}
 
-      <footer className="bg-background">
-        <div
-          className={cn(
-            container,
-            "text-muted-foreground flex min-h-16 items-center justify-between gap-3 text-xs sm:min-h-20"
-          )}
-        >
-          <span>简序 CVory</span>
-          <Button asChild variant="ghost" size="sm">
-            <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
-          </Button>
-        </div>
-      </footer>
+export function BasicLayout({ mode = "site", children, notice, ...props }: LayoutProps) {
+  if (mode === "print")
+    return (
+      <Content mode={mode} contentClassName={props.contentClassName}>
+        {children}
+      </Content>
+    );
+  return (
+    <div
+      data-layout={mode}
+      className={cn(
+        "bg-background text-foreground flex min-w-0 flex-col",
+        mode === "editor" ? "h-full min-h-0 flex-1 overflow-hidden" : "min-h-dvh"
+      )}
+    >
+      <Button
+        asChild
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
+      >
+        <a href="#main-content">跳到主要内容</a>
+      </Button>
+      <Navbar mode={mode} {...props} />
+      {notice}
+      <Content mode={mode} flush={props.flush} contentClassName={props.contentClassName}>
+        {children}
+      </Content>
+      <Footer mode={mode} footer={props.footer} />
     </div>
   );
 }

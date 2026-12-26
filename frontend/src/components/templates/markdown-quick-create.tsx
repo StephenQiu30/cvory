@@ -3,23 +3,16 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileCode2, RotateCcw } from "lucide-react";
+import { NameInput } from "@/components/shared/form-controls";
+import { TemplateSelect } from "./template-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
 import { parseImportedResume, summarizeResumeContent } from "@/lib/storage/resume-import";
-import { RESUME_TEMPLATE_PRESETS, STARTER_RESUME_MARKDOWN } from "@/lib/templates/presets";
+import { STARTER_RESUME_MARKDOWN } from "@/lib/templates/presets";
 
 export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: boolean }) {
   const router = useRouter();
@@ -63,37 +56,22 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
     <form onSubmit={handleCreate} className="mt-5 grid max-w-2xl gap-5">
       <FieldGroup>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="md-quick-title">简历名称</FieldLabel>
-            <Input
-              id="md-quick-title"
-              maxLength={120}
-              value={title}
-              disabled={disabled || opening}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="例如，全栈开发工程师"
-            />
-          </Field>
+          <NameInput
+            id="md-quick-title"
+            value={title}
+            disabled={disabled || opening}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="例如，全栈开发工程师"
+          />
+
           <Field>
             <FieldLabel htmlFor="md-quick-template">初始纸样模板</FieldLabel>
-            <Select
+            <TemplateSelect
+              id="md-quick-template"
               value={templateId}
+              onValueChange={setTemplateId}
               disabled={disabled || opening}
-              onValueChange={(value) => setTemplateId(value as SupportedTemplateId)}
-            >
-              <SelectTrigger id="md-quick-template" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {RESUME_TEMPLATE_PRESETS.map((preset) => (
-                    <SelectItem key={preset.id} value={preset.id}>
-                      {preset.name}（{preset.badge}）
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            />
           </Field>
         </div>
 

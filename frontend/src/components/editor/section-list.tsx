@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/layout/headings";
 import { SortableList, SortableRow } from "./sortable-list";
 import {
   LayoutTemplate,
@@ -136,7 +137,7 @@ export function SectionList({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-1 px-1">
-        <h2 className="text-sm font-semibold">简历章节</h2>
+        <SectionHeading size="compact">简历章节</SectionHeading>
         <Button
           variant={manage ? "secondary" : "ghost"}
           size="sm"

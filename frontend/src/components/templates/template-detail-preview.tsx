@@ -1,23 +1,17 @@
 "use client";
 
+import { PaperFrame } from "@/components/preview/paper-frame";
+import { DialogPanel } from "@/components/shared/dialogs";
 import { samples, type Example } from "@/lib/templates/samples";
 import { useState } from "react";
 import { Expand, RotateCcw } from "lucide-react";
 import { TypographyControls, type UpdateStyle } from "@/components/editor/typography-controls";
 import { PaperPreview } from "@/components/preview/paper-preview";
-import { TemplateSample } from "@/components/templates/template-sample";
+import { TemplateSample, TemplateBadge } from "@/components/templates/template-sample";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-
 import type { StyleOverrides } from "@/lib/contract/contract";
 import {
   hasStyleOverrides,
@@ -60,7 +54,7 @@ export function TemplateDetailPreview({
 
         <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">
           <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{preset.name}</h1>
-          <Badge variant="secondary">{preset.badge}</Badge>
+          <TemplateBadge preset={preset} />
         </div>
 
         <div className="grid gap-1.5">
@@ -129,10 +123,7 @@ export function TemplateDetailPreview({
               <Expand />
             </Button>
           </DialogTrigger>
-          <DialogContent
-            aria-describedby={undefined}
-            className="flex max-h-[90dvh] flex-col sm:max-w-[min(94vw,54rem)]"
-          >
+          <DialogPanel aria-describedby={undefined} size="paper">
             <DialogHeader>
               <DialogTitle>{preset.name}</DialogTitle>
             </DialogHeader>
@@ -150,19 +141,16 @@ export function TemplateDetailPreview({
                 />
               </div>
             </div>
-          </DialogContent>
+          </DialogPanel>
         </Dialog>
-        <div
-          className="ring-foreground/10 mx-auto max-w-[min(100%,36svh)] shadow-sm ring-1 md:max-w-none"
-          data-nosnippet
-        >
+        <PaperFrame className="mx-auto max-w-[min(100%,36svh)] md:max-w-none" data-nosnippet>
           <PaperPreview
             templateId={preset.id}
             content={previewContent}
             linkProfiles={false}
             placeholder={<TemplateSample preset={preset} example={example} priority />}
           />
-        </div>
+        </PaperFrame>
       </div>
     </div>
   );

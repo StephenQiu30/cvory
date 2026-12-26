@@ -1,19 +1,10 @@
 "use client";
 
 import { PenLine, type LucideIcon } from "lucide-react";
-import { Spinner } from "@/components/ui/spinner";
+import { ConfirmDialog } from "@/components/shared/dialogs";
+import { PendingButton } from "@/components/shared/pending-button";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
   createEmptyResumeContent,
   type StyleOverrides,
@@ -84,44 +75,34 @@ export function UseTemplateButton({
 
   return (
     <>
-      <Button
+      <PendingButton
         size={prominent ? "lg" : "default"}
         variant={example ? "ghost" : prominent ? "default" : "outline"}
         className={cn("max-[820px]:min-h-11", className)}
         ref={button}
-        disabled={opening || loading}
+        busy={opening || loading}
+        icon={
+          example ? (
+            <PenLine data-icon="inline-start" />
+          ) : Icon ? (
+            <Icon data-icon="inline-start" />
+          ) : null
+        }
         onClick={createDraft}
       >
-        {opening || loading ? (
-          <Spinner data-icon="inline-start" />
-        ) : example ? (
-          <PenLine data-icon="inline-start" />
-        ) : Icon ? (
-          <Icon data-icon="inline-start" />
-        ) : null}
         {opening || loading ? "正在创建…" : example ? "试写示例" : label}
-      </Button>
-      <AlertDialog
-        open={!!error}
-        onOpenChange={(open) => {
-          if (!open) setError(null);
-        }}
-      >
-        <AlertDialogContent
+      </PendingButton>
+      {error && (
+        <ConfirmDialog
+          title="无法创建本机草稿"
+          description={error}
+          onDismiss={() => setError(null)}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             button.current?.focus();
           }}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle>无法创建本机草稿</AlertDialogTitle>
-            <AlertDialogDescription>{error}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction>知道了</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        />
+      )}
     </>
   );
 }

@@ -6,21 +6,19 @@ import {
   ArrowUp,
   ChevronLeft,
   ChevronRight,
-  Ellipsis,
   EyeOff,
   Link2,
   PenLine,
   Trash2,
 } from "lucide-react";
+import { MoreActions } from "@/components/shared/action-menu";
+import { LabeledInput } from "@/components/shared/form-controls";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldGroup, FieldTitle } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -38,7 +36,6 @@ import {
 import { appendExampleHtml } from "@/lib/templates/writing-examples";
 import { TiptapEditor } from "./tiptap-editor";
 import { WritingExamplesHelper } from "./writing-examples-helper";
-import { LabeledInput } from "./labeled-input";
 
 type Commands = {
   select: (target: Selection) => void;
@@ -91,53 +88,46 @@ export function SectionActions({
           </Button>
         </>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="章节操作" title="章节操作">
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {item && (
-            <>
-              <DropdownMenuGroup>
-                <DropdownMenuItem
-                  disabled={!previous}
-                  onSelect={() => commands.move(item.id, previous.id)}
-                >
-                  <ArrowUp />
-                  上移这条经历
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled={!next} onSelect={() => commands.move(item.id, next.id)}>
-                  <ArrowDown />
-                  下移这条经历
-                </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onSelect={() => commands.remove(item)}>
-                  <Trash2 />
-                  删除这条经历
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-            </>
-          )}
-          <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={commands.rename}>
-              <PenLine />
-              重命名章节
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={commands.hide}>
-              <EyeOff />
-              隐藏章节
-            </DropdownMenuItem>
-            {section.type === "custom" && (
-              <DropdownMenuItem variant="destructive" onSelect={() => commands.remove()}>
-                <Trash2 />
-                删除章节
+      <MoreActions label="章节操作">
+        {item && (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                disabled={!previous}
+                onSelect={() => commands.move(item.id, previous.id)}
+              >
+                <ArrowUp />
+                上移这条经历
               </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+              <DropdownMenuItem disabled={!next} onSelect={() => commands.move(item.id, next.id)}>
+                <ArrowDown />
+                下移这条经历
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={() => commands.remove(item)}>
+                <Trash2 />
+                删除这条经历
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={commands.rename}>
+            <PenLine />
+            重命名章节
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={commands.hide}>
+            <EyeOff />
+            隐藏章节
+          </DropdownMenuItem>
+          {section.type === "custom" && (
+            <DropdownMenuItem variant="destructive" onSelect={() => commands.remove()}>
+              <Trash2 />
+              删除章节
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuGroup>
+      </MoreActions>
     </div>
   );
 }

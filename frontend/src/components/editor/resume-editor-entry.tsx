@@ -1,11 +1,12 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/shared/feedback";
+import { BasicLayout } from "@/components/layout/basic-layout";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { ResumeEditorWorkspace } from "./resume-editor-workspace";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   getStoredAuthSession,
   getServerAuthSession,
@@ -79,31 +80,26 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
   if (draft) return <ResumeEditorWorkspace key={draft.id} doc={draft} openShare={openShare} />;
   const waiting = !hydrated || Boolean(remoteId && !error);
   return (
-    <main id="main-content" className="grid min-h-dvh place-items-center px-4">
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle role="status">
-            {waiting ? "正在打开简历…" : error || "当前设备或账号未找到这份简历"}
-          </EmptyTitle>
-        </EmptyHeader>
-        {!waiting && (
-          <EmptyContent className="flex-row justify-center">
-            <Button asChild variant="secondary">
-              <Link href="/resumes">我的简历</Link>
-            </Button>
-            {remoteId && (
-              <Button
-                onClick={() => {
+    <BasicLayout>
+      {waiting ? (
+        <LoadingState label="正在打开简历…" />
+      ) : (
+        <EmptyState
+          title={error || "当前设备或账号未找到这份简历"}
+          onRetry={
+            remoteId
+              ? () => {
                   setFailure(null);
                   setAttempt((n) => n + 1);
-                }}
-              >
-                重试
-              </Button>
-            )}
-          </EmptyContent>
-        )}
-      </Empty>
-    </main>
+                }
+              : undefined
+          }
+        >
+          <Button asChild size="sm" variant="secondary">
+            <Link href="/resumes">返回我的简历</Link>
+          </Button>
+        </EmptyState>
+      )}
+    </BasicLayout>
   );
 }

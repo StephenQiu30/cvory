@@ -6,7 +6,7 @@ const CONNECT_TIMEOUT_MS = 2000;
 const COMMAND_TIMEOUT_MS = 3000;
 
 /**
- * Managed Redis client for OTP state, rate limiting, and JWT revocation lists.
+ * Managed Redis client for OAuth state, rate limiting, and JWT revocation lists.
  */
 @Injectable()
 export class RedisService extends Redis implements OnModuleDestroy {

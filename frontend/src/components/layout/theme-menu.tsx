@@ -3,10 +3,10 @@
 import * as React from "react";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
+import { ActionMenuContent } from "@/components/shared/action-menu";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -68,12 +68,12 @@ export function ModeToggle({ submenu = false }: { submenu?: boolean }) {
           <span className="sr-only">切换主题</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-36">
+      <ActionMenuContent className="w-36">
         <DropdownMenuGroup>
           <DropdownMenuLabel>外观主题</DropdownMenuLabel>
           {choices}
         </DropdownMenuGroup>
-      </DropdownMenuContent>
+      </ActionMenuContent>
     </DropdownMenu>
   );
 }

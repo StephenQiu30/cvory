@@ -96,7 +96,7 @@ httpClient.interceptors.response.use(
       originalConfig &&
       !originalConfig._retried &&
       !url.includes("/api/auth/refresh") &&
-      !url.includes("/api/auth/otp/")
+      !url.includes("/api/auth/oauth/")
     ) {
       originalConfig._retried = true;
       const current = getStoredAuthSession();
@@ -116,7 +116,7 @@ httpClient.interceptors.response.use(
       }
     }
 
-    if (statusCode === 409) {
+    if (statusCode === 409 && url.startsWith("/api/resumes")) {
       const detail = (
         error?.response?.data as {
           detail?: { message?: string; current_version?: number; updated_at?: string };

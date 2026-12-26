@@ -82,27 +82,30 @@ export function useAuthoring({
   function change(fn: (content: ResumeContent) => ResumeContent, typing = false) {
     history.change((current) => ({ ...current, content: fn(current.content) }), typing);
   }
-  function targetField(target: Selection) {
-    const fields = document.getElementById("editor-fields");
-    const input =
-      target.field === "body"
-        ? fields?.querySelector<HTMLElement>('[contenteditable="true"]')
-        : document.getElementById(selectionFieldId(target));
-    if (input) {
-      input.focus({ preventScroll: true });
-      input.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-    }
-  }
-  function focus(target: Selection) {
-    if (prompt) afterDialog.current = target;
-    setRequest((n) => ({ index: n.index + 1, body: target.field === "body" }));
+  function scheduleFieldFocus(target: Selection, restoring = false) {
+    const origin = document.activeElement;
     nextFocus.current = target;
     requestAnimationFrame(() => {
       if (nextFocus.current !== target) return;
-      document.getElementById("editor-fields")?.scrollTo(0, 0);
-      if (target.field) targetField(target);
       nextFocus.current = null;
+      const fields = document.getElementById("editor-fields");
+      const active = document.activeElement;
+      // A field chosen after navigation takes priority over deferred autofocus.
+      if (!fields || (fields.contains(active) && (restoring || active !== origin))) return;
+      fields.scrollTo(0, 0);
+      if (!target.field && !restoring) return;
+      const input =
+        target.field === "body"
+          ? fields.querySelector<HTMLElement>('[contenteditable="true"]')
+          : document.getElementById(selectionFieldId(target));
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     });
+  }
+  function focus(target: Selection) {
+    setRequest((n) => ({ index: n.index + 1, body: target.field === "body" }));
+    if (prompt) afterDialog.current = target;
+    else scheduleFieldFocus(target);
   }
   function commit(target: Selection) {
     setFeedback(undefined);
@@ -305,7 +308,7 @@ export function useAuthoring({
             if (destination) {
               // Radix restores its trigger after the field first mounts. Finish the transfer here.
               event.preventDefault();
-              requestAnimationFrame(() => targetField(destination));
+              scheduleFieldFocus(destination, true);
               return;
             }
             restoreFocus(event);

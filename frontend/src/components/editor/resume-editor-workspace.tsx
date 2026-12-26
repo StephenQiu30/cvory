@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
+import { SectionHeading } from "@/components/layout/headings";
+import { StatusAlert } from "@/components/shared/feedback";
 import type { ExportFormat } from "@/components/export/resume-export-button";
-import { ArrowRight, Eye, EyeOff, X } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
-import { SkipToContent } from "@/components/layout/basic-layout";
 import { EditorLayout, useEditorLayout } from "@/components/layout/editor-layout";
 import {
   type LocalResumeDocument,
@@ -236,35 +236,23 @@ export function ResumeEditorWorkspace({
   const resetStyle = () => setStyle({});
   const message =
     unsaved || notice ? (
-      <Alert role="status">
-        <AlertDescription>
-          <div className="flex w-full flex-wrap items-center gap-2">
-            <span className="min-w-0 flex-1">
-              {unsaved ? "修改未保存，请保留此页。" + (notice ?? "请检查本机空间。") : notice}
-            </span>
-            {unsaved ? (
-              <>
-                <Button size="sm" variant="outline" onClick={state.retry}>
-                  重试保存
-                </Button>
-                <Button size="sm" onClick={state.backup}>
-                  备份 JSON
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                title="关闭提示"
-                aria-label="关闭提示"
-                onClick={() => setNotice(null)}
-              >
-                <X />
+      <StatusAlert
+        onDismiss={unsaved ? undefined : () => setNotice(null)}
+        actions={
+          unsaved && (
+            <>
+              <Button size="sm" variant="outline" onClick={state.retry}>
+                重试保存
               </Button>
-            )}
-          </div>
-        </AlertDescription>
-      </Alert>
+              <Button size="sm" onClick={state.backup}>
+                备份 JSON
+              </Button>
+            </>
+          )
+        }
+      >
+        {unsaved ? "修改未保存，请保留此页。" + (notice ?? "请检查本机空间。") : notice}
+      </StatusAlert>
     ) : null;
   function preview() {
     if (mobile) {
@@ -288,9 +276,9 @@ export function ResumeEditorWorkspace({
           "flex shrink-0 items-center gap-1 px-5 " + (compactHeight ? "min-h-10" : "min-h-14")
         }
       >
-        <h2 className="min-w-0 truncate text-lg font-semibold">
+        <SectionHeading className="min-w-0 truncate">
           {markdown !== null ? "Markdown" : (section?.title ?? "基本信息")}
-        </h2>
+        </SectionHeading>
         {mobile && !compactHeight && markdown === null && (
           <Button
             variant="ghost"
@@ -375,9 +363,8 @@ export function ResumeEditorWorkspace({
       onKeyDownCapture={keys}
       onFocusCapture={state.rememberTrigger}
       onBlurCapture={history.endGroup}
-      className="bg-background text-foreground flex h-dvh min-h-0 flex-col overflow-hidden"
+      className="flex h-dvh min-h-0 flex-col overflow-hidden"
     >
-      <SkipToContent />
       {screen === "trial" || screen === "fit" || screen === "proof-fit" ? (
         <TemplateTrial
           doc={doc}

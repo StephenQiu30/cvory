@@ -1,5 +1,6 @@
-import { Controller, Get, HttpCode, Ip, Post, UseGuards } from '@nestjs/common';
+import { Controller, Get, Ip, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { type ApiSchemas, ContractBody } from '../../common';
+import { OAuthService } from './oauth.service';
 import { AuthService } from './auth.service';
 import type { AuthClaims } from './auth.types';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -7,23 +8,26 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly oauth: OAuthService
+  ) {}
 
-  @Post('otp/send')
+  @Post('oauth/start')
   @HttpCode(200)
-  sendOtp(
-    @Ip() clientIp: string,
-    @ContractBody('SendOtpRequest') body: ApiSchemas['SendOtpRequest']
-  ): Promise<ApiSchemas['SendOtpResponse']> {
-    return this.authService.sendOtp(body.email, clientIp);
+  start(
+    @Ip() ip: string,
+    @ContractBody('OAuthStart') body: ApiSchemas['OAuthStart']
+  ): Promise<ApiSchemas['OAuthChallenge']> {
+    return this.oauth.start(body.provider, ip);
   }
 
-  @Post('otp/verify')
+  @Post('oauth/exchange')
   @HttpCode(200)
-  verifyOtp(
-    @ContractBody('VerifyOtpRequest') body: ApiSchemas['VerifyOtpRequest']
+  login(
+    @ContractBody('OAuthExchange') body: ApiSchemas['OAuthExchange']
   ): Promise<ApiSchemas['AuthTokensResponse']> {
-    return this.authService.verifyOtp(body.email, body.code);
+    return this.authService.login(body);
   }
 
   @Post('refresh')
@@ -49,6 +53,11 @@ export class AuthController {
   getCurrentUser(
     @CurrentUser() claims: AuthClaims
   ): ApiSchemas['AuthUserResponse'] {
-    return { id: claims.sub, email: claims.email };
+    return {
+      id: claims.sub,
+      email: claims.email,
+      role: claims.role,
+      provider: claims.provider,
+    };
   }
 }

@@ -1,19 +1,21 @@
 "use client";
+
 import { useCallback, useEffect, useState, useSyncExternalStore, useRef } from "react";
+import { DialogPanel } from "@/components/shared/dialogs";
+import { Timestamp } from "@/components/shared/timestamp";
 import { useEditionHistory } from "@/hooks/use-edition-history";
 import { useOverlayFocus } from "@/hooks/use-overlay-focus";
-import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
+import { AuthDialog } from "@/components/auth/auth-dialog";
 import { ShareDialog } from "./share-dialog";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogTitle,
   DialogHeader,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { PendingButton } from "@/components/shared/pending-button";
 import { sameEdition } from "@/lib/storage/authoring";
 import {
   resumeJsonBackupSchema,
@@ -39,20 +41,6 @@ import {
   toggleShareApiResumesResumeIdSharePatch,
 } from "@/api/resumes";
 import { uploadAvatarApiUploadsAvatarPost } from "@/api/uploads";
-function formatTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("zh-CN", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-  } catch {
-    return "";
-  }
-}
 
 export function useEditorDocument(stored: LocalResumeDocument, openShare: boolean) {
   const [buffer, setBuffer] = useState<{
@@ -419,7 +407,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
 
   const dialogs = (
     <>
-      <EmailAuthDialog
+      <AuthDialog
         onCloseAutoFocus={restoreFocus}
         open={authDialogOpen}
         onOpenChange={(open) => {
@@ -455,7 +443,11 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
           }
         }}
       >
-        <DialogContent onCloseAutoFocus={restoreFocus}>
+        <DialogPanel
+          size="large"
+          onCloseAutoFocus={restoreFocus}
+          showCloseButton={!isResolvingConflict}
+        >
           <DialogHeader>
             <DialogTitle>
               {resolution === "local"
@@ -465,8 +457,9 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
                   : "版本冲突"}
             </DialogTitle>
             <DialogDescription>
-              本机修改于 {formatTime(doc.updated_at)}，云端修改于{" "}
-              {conflictState && formatTime(conflictState.updatedAt)}。
+              本机修改于 <Timestamp value={doc.updated_at} showSeconds />
+              ，云端修改于{" "}
+              {conflictState && <Timestamp value={conflictState.updatedAt} showSeconds />}。
               {resolution === "local"
                 ? "云端版本会被本机稿替换，另一台设备的修改将丢失。"
                 : resolution === "cloud"
@@ -485,24 +478,22 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
                 >
                   返回选择
                 </Button>
-                <Button
+                <PendingButton
                   type="button"
                   variant="destructive"
-                  className="dark:text-foreground"
-                  disabled={isResolvingConflict}
+                  busy={isResolvingConflict}
                   onClick={() =>
                     void (resolution === "local"
                       ? handleOverwriteCloud()
                       : handlePullLatestFromCloud())
                   }
                 >
-                  {isResolvingConflict && <Spinner data-icon="inline-start" />}
                   {isResolvingConflict
                     ? "处理中…"
                     : resolution === "local"
                       ? "确认覆盖云端"
                       : "确认替换本机稿"}
-                </Button>
+                </PendingButton>
               </>
             ) : (
               <>
@@ -518,23 +509,14 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
               </>
             )}
           </DialogFooter>
-        </DialogContent>
+        </DialogPanel>
       </Dialog>
     </>
   );
-  const status = buffer
-    ? "未保存"
-    : cloudSyncState === "saving"
-      ? "同步中…"
-      : cloudSyncState === "conflict" || doc.pending_sync
-        ? "待同步"
-        : doc.remote_id
-          ? "已同步到云端"
-          : "已保存到本机";
   return {
     doc,
     history,
-    status,
+    cloudSyncState,
     notice,
     setNotice,
     rememberTrigger,

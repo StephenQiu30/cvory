@@ -25,12 +25,9 @@ export async function getMeApiAuthMeGet(options?: { [key: string]: any }) {
   });
 }
 
-/** 发送邮箱登录验证码（网易 163 邮箱 SMTP） Sends a 6-digit OTP code with per-email and per-IP Redis rate limits. POST /api/auth/otp/send */
-export async function sendOtpApiAuthOtpSendPost(
-  body: API.SendOtpRequest,
-  options?: { [key: string]: any }
-) {
-  return request<API.SendOtpResponse>("/api/auth/otp/send", {
+/** 完成第三方登录 POST /api/auth/oauth/exchange */
+export async function exchangeOauth(body: API.OAuthExchange, options?: { [key: string]: any }) {
+  return request<API.AuthTokensResponse>("/api/auth/oauth/exchange", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -40,12 +37,9 @@ export async function sendOtpApiAuthOtpSendPost(
   });
 }
 
-/** 校验邮箱验证码并签发无状态 JWT Access/Refresh Token Verifies a single-use OTP code and returns stateless JWT tokens. POST /api/auth/otp/verify */
-export async function verifyOtpApiAuthOtpVerifyPost(
-  body: API.VerifyOtpRequest,
-  options?: { [key: string]: any }
-) {
-  return request<API.AuthTokensResponse>("/api/auth/otp/verify", {
+/** 发起第三方授权 POST /api/auth/oauth/start */
+export async function startOauth(body: API.OAuthStart, options?: { [key: string]: any }) {
+  return request<API.OAuthChallenge>("/api/auth/oauth/start", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

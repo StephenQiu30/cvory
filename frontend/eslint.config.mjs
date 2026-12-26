@@ -3,6 +3,16 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettierConfig from "eslint-config-prettier";
 
+const sharedControls = [
+  ["dialog", "DialogContent", "dialogs", "DialogPanel 或 FormDialog"],
+  ["alert-dialog", "AlertDialogContent", "dialogs", "ConfirmDialog"],
+  ["dropdown-menu", "DropdownMenuContent", "action-menu", "ActionMenuContent 或 MoreActions"],
+  ["empty", "Empty", "feedback", "EmptyState"],
+  ["alert", "Alert", "feedback", "ErrorAlert 或 StatusAlert"],
+  ["select", "SelectTrigger", "form-controls", "FieldSelect"],
+  ["input", "Input", "form-controls", "FieldInput 或 LabeledInput"],
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -12,6 +22,22 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/consistent-type-imports": "error",
       eqeqeq: ["error", "always"],
+    },
+  },
+  {
+    files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
+    ignores: ["src/components/ui/**", "src/components/shared/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: sharedControls.map(([source, name, module, replacement]) => ({
+            regex: `/ui/${source}$`,
+            importNames: [name],
+            message: `请复用 @/components/shared/${module} 中的 ${replacement}。`,
+          })),
+        },
+      ],
     },
   },
   // Override default ignores of eslint-config-next.

@@ -1,15 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { DialogPanel } from "@/components/shared/dialogs";
+import { ErrorAlert } from "@/components/shared/feedback";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -70,13 +65,12 @@ export function ShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <DialogPanel
         onOpenAutoFocus={() => {
           setMessage("");
           setError("");
         }}
         onCloseAutoFocus={onCloseAutoFocus}
-        className="sm:max-w-md"
       >
         <DialogHeader>
           <DialogTitle>在线只读分享</DialogTitle>
@@ -106,11 +100,7 @@ export function ShareDialog({
                 </InputGroupAddon>
               </InputGroup>
             )}
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+            {error && <ErrorAlert>{error}</ErrorAlert>}
             <p className="text-muted-foreground text-sm empty:hidden" role="status">
               {busy ? "正在更新分享状态…" : message}
             </p>
@@ -120,7 +110,7 @@ export function ShareDialog({
             登录后开启分享
           </Button>
         )}
-      </DialogContent>
+      </DialogPanel>
     </Dialog>
   );
 }

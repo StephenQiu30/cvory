@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionMenuContent } from "@/components/shared/action-menu";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { resumeJsonBackupSchema, type LocalResumeDocument } from "@/lib/contract/contract";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Download } from "lucide-react";
@@ -10,10 +12,9 @@ import {
 } from "@/api/openApiExport";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
-import { Spinner } from "@/components/ui/spinner";
+import { PendingButton } from "@/components/shared/pending-button";
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -24,22 +25,64 @@ import { getExportErrorMessage } from "@/lib/request";
 const formats = [
   {
     extension: "pdf",
+    label: "PDF",
+    description: "保留纸面布局，适合投递。",
     name: "PDF 文档",
     download: exportSnapshotPdfApiExportPdfPost,
   },
   {
     extension: "docx",
+    label: "Word",
+    description: "可继续编辑，分页可能随字体和阅读器变化。",
     name: "Word 文档",
     download: exportSnapshotDocxApiExportDocxPost,
   },
   {
     extension: "png",
+    label: "PNG",
+    description: "每页一张图片，多页打包为 ZIP。",
     name: "PNG 图片",
     download: exportSnapshotPngApiExportPngPost,
   },
 ] as const;
 
 export type ExportFormat = (typeof formats)[number]["extension"];
+
+export function ExportFormatPicker({
+  value,
+  onValueChange,
+  disabled,
+}: {
+  value: ExportFormat;
+  onValueChange: (format: ExportFormat) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <>
+      <ToggleGroup
+        className="w-full"
+        type="single"
+        aria-label="导出格式"
+        disabled={disabled}
+        variant="outline"
+        value={value}
+        onValueChange={(next) => {
+          const selected = formats.find((item) => item.extension === next);
+          if (selected) onValueChange(selected.extension);
+        }}
+      >
+        {formats.map((item) => (
+          <ToggleGroupItem key={item.extension} value={item.extension} className="min-h-11 flex-1">
+            {item.label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <p className="text-muted-foreground text-sm max-[820px]:text-center max-[820px]:text-xs [@media(max-height:480px)]:hidden">
+        {formats.find((item) => item.extension === value)?.description}
+      </p>
+    </>
+  );
+}
 
 type ExportSnapshot = Pick<
   LocalResumeDocument,
@@ -143,19 +186,16 @@ export function ResumeExportButton({
   if (format) {
     const chosen = formats.find((item) => item.extension === format)!;
     return (
-      <Button
+      <PendingButton
         size="lg"
         className="min-h-11 w-full"
-        disabled={disabled || busy}
+        busy={busy}
+        disabled={disabled}
+        icon={<Download data-icon="inline-start" />}
         onClick={() => void download(chosen)}
       >
-        {busy ? (
-          <Spinner aria-hidden data-icon="inline-start" />
-        ) : (
-          <Download data-icon="inline-start" />
-        )}
         {busy ? "正在生成文件…" : "下载 " + chosen.name}
-      </Button>
+      </PendingButton>
     );
   }
 
@@ -172,7 +212,7 @@ export function ResumeExportButton({
           {compact ? <Download aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <ActionMenuContent>
         <DropdownMenuGroup>
           {formats.map((format) => (
             <DropdownMenuItem
@@ -187,16 +227,15 @@ export function ResumeExportButton({
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-      </DropdownMenuContent>
+      </ActionMenuContent>
     </DropdownMenu>
   );
   if (compact) return menu;
   return (
     <ButtonGroup aria-label="下载简历" aria-busy={busy} className={className}>
-      <Button size={size} disabled={busy} onClick={() => void download(formats[0])}>
-        {busy && <Spinner aria-hidden data-icon="inline-start" />}
+      <PendingButton size={size} busy={busy} onClick={() => void download(formats[0])}>
         {busy ? "导出中…" : "下载 PDF"}
-      </Button>
+      </PendingButton>
       <ButtonGroupSeparator />
       {menu}
     </ButtonGroup>

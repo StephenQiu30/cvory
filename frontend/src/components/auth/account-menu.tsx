@@ -1,21 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { Files, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { ActionMenuContent } from "@/components/shared/action-menu";
+import { ConfirmDialog } from "@/components/shared/dialogs";
 import { logoutApiAuthLogoutPost } from "@/api/auth";
-import { EmailAuthDialog } from "@/components/auth/email-auth-dialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { LoginButton } from "@/components/auth/auth-dialog";
+import { AccountAvatar, AccountMeta } from "./account-identity";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -39,25 +34,10 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
     getStoredAuthSession,
     getServerAuthSession
   );
-  const [authOpen, setAuthOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const working = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const loginTrigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("login") === "1") {
-      params.delete("login");
-      const query = params.toString();
-      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
-      window.history.replaceState(window.history.state, "", nextUrl);
-      if (!getStoredAuthSession()) {
-        queueMicrotask(() => setAuthOpen(true));
-      }
-    }
-  }, []);
 
   async function signOut() {
     if (!session || working.current) return;
@@ -88,26 +68,9 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
     }
   }
 
-  if (!session) {
-    return (
-      <>
-        <Button ref={loginTrigger} size="sm" onClick={() => setAuthOpen(true)}>
-          登录
-        </Button>
-        <EmailAuthDialog
-          open={authOpen}
-          onOpenChange={setAuthOpen}
-          onAuthenticated={() => setAuthOpen(false)}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            loginTrigger.current?.focus();
-          }}
-        />
-      </>
-    );
-  }
+  if (!session) return <LoginButton compact />;
 
-  const email = session.user.email;
+  const { user } = session;
   return (
     <>
       <DropdownMenu>
@@ -116,50 +79,65 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
             ref={trigger}
             variant="ghost"
             size="icon"
+            className="rounded-full"
             aria-label="账号菜单"
-            title={email}
+            title={user.email}
             disabled={disabled || pending}
             aria-busy={pending}
           >
-            <Avatar size="sm">
-              <AvatarFallback>{email.slice(0, 1).toUpperCase()}</AvatarFallback>
-            </Avatar>
+            <AccountAvatar email={user.email} />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)] min-w-48">
+        <ActionMenuContent sideOffset={8} className="w-56">
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="break-all">{email}</DropdownMenuLabel>
-            <DropdownMenuItem asChild>
-              <Link href="/account">我的账号</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/resumes">我的简历</Link>
-            </DropdownMenuItem>
+            <DropdownMenuLabel className="flex flex-col gap-1 py-2">
+              <span className="text-foreground text-sm break-all">{user.email}</span>
+              <AccountMeta user={user} />
+            </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={() => void signOut()}>退出登录</DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/account">
+                <UserRound />
+                我的账号
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/resumes">
+                <Files />
+                我的简历
+              </Link>
+            </DropdownMenuItem>
+            {user.role === "admin" && (
+              <DropdownMenuItem asChild>
+                <Link href="/admin/users">
+                  <ShieldCheck />
+                  用户管理
+                </Link>
+              </DropdownMenuItem>
+            )}
           </DropdownMenuGroup>
-        </DropdownMenuContent>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem onSelect={() => void signOut()}>
+              <LogOut />
+              退出登录
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </ActionMenuContent>
       </DropdownMenu>
-      <Dialog
-        open={!!error}
-        onOpenChange={(open) => {
-          if (!open) setError("");
-        }}
-      >
-        <DialogContent
+      {error && (
+        <ConfirmDialog
+          title="退出未完成"
+          description={error}
+          onDismiss={() => setError("")}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             trigger.current?.focus();
           }}
-        >
-          <DialogHeader>
-            <DialogTitle>退出未完成</DialogTitle>
-            <DialogDescription>{error}</DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+        />
+      )}
     </>
   );
 }

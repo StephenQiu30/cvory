@@ -1,13 +1,15 @@
+import { ActionMenuContent } from "@/components/shared/action-menu";
+import { LabeledInput, FieldSelect, FieldInput } from "@/components/shared/form-controls";
+import { SelectItem } from "@/components/ui/select";
 import { useRef, useState } from "react";
 import { AlignLeft, AlignRight, ChevronDown, EyeOff, ImageUp, Plus, Trash2 } from "lucide-react";
-import { Spinner } from "@/components/ui/spinner";
+import { PendingButton } from "@/components/shared/pending-button";
 import type { PortraitLayout } from "@/lib/templates/presets";
 import { ResumePortrait } from "@/components/preview/resume-portrait";
 import { Button } from "@/components/ui/button";
 import { emailIssue } from "@/lib/storage/authoring";
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -22,15 +24,6 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   getVisibleOptionalFields,
@@ -42,7 +35,6 @@ import {
   type OptionalBasicField,
 } from "@/lib/contract/contract";
 import { generateStableId } from "@/lib/storage/local-drafts";
-import { LabeledInput } from "./labeled-input";
 
 const grid = "grid min-w-0 grid-cols-1 items-end gap-3 @min-[19rem]/basics:grid-cols-2";
 
@@ -96,25 +88,20 @@ function ChoiceField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Select
+    <FieldSelect
       value={value || "__empty"}
       onValueChange={(next) => onChange(next === "__empty" ? "" : next)}
+      id={id}
+      label={label}
     >
-      <SelectTrigger id={id} aria-label={label} className="w-full min-w-0">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectGroup>
-          <SelectItem value="__empty">未填写</SelectItem>
-          {value && !options.includes(value) && <SelectItem value={value}>{value}</SelectItem>}
-          {options.map((option) => (
-            <SelectItem key={option} value={option}>
-              {option}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+      <SelectItem value="__empty">未填写</SelectItem>
+      {value && !options.includes(value) && <SelectItem value={value}>{value}</SelectItem>}
+      {options.map((option) => (
+        <SelectItem key={option} value={option}>
+          {option}
+        </SelectItem>
+      ))}
+    </FieldSelect>
   );
 }
 
@@ -261,7 +248,7 @@ export function BasicInfoEditor({
             onChange={change}
           />
         ) : (
-          <Input
+          <FieldInput
             id={id}
             type={spec.type || "text"}
             placeholder={spec.placeholder}
@@ -361,7 +348,7 @@ export function BasicInfoEditor({
               }}
             />
             <div className="flex flex-wrap items-center gap-1 self-end">
-              <Button
+              <PendingButton
                 id="basics-avatar-upload"
                 aria-describedby={basics.avatar_url ? undefined : "avatar-hint"}
                 aria-label={
@@ -370,16 +357,12 @@ export function BasicInfoEditor({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={uploading}
+                busy={uploading}
+                icon={<ImageUp data-icon="inline-start" aria-hidden />}
                 onClick={() => avatarInput.current?.click()}
               >
-                {uploading ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <ImageUp data-icon="inline-start" aria-hidden="true" />
-                )}
                 {uploading ? "处理中…" : basics.avatar_url ? "更换头像" : "上传头像"}
-              </Button>
+              </PendingButton>
               {basics.avatar_url && (
                 <Button
                   type="button"
@@ -499,7 +482,7 @@ export function BasicInfoEditor({
                     <ChevronDown data-icon="inline-end" aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent
+                <ActionMenuContent
                   align="start"
                   onCloseAutoFocus={(e) => {
                     const id = focusAfterMenu.current;
@@ -540,7 +523,7 @@ export function BasicInfoEditor({
                       ))}
                     </DropdownMenuGroup>
                   )}
-                </DropdownMenuContent>
+                </ActionMenuContent>
               </DropdownMenu>
             )}
           </div>
