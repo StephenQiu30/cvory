@@ -130,7 +130,7 @@ export function useAuthoring({
       },
     });
   }
-  function begin(s: ResumeSection) {
+  function begin(s: ResumeSection, field?: string) {
     setFeedback(undefined);
     const temp = isRichTextOnlySection(s.type) ? undefined : blankItem(generateStableId("entry"));
     const existing = doc.content.sections.find((section) => section.id === s.id);
@@ -145,7 +145,7 @@ export function useAuthoring({
     setPrompt(undefined);
     setMarkdown(null);
     setTab("edit");
-    focus({ sectionId: s.id, itemId: temp?.id, field: temp ? "title" : "body" });
+    focus({ sectionId: s.id, itemId: temp?.id, field: field ?? (temp ? "title" : "body") });
   }
   function select(target: Selection) {
     if (pending && target.sectionId === selection.sectionId && target.itemId === selection.itemId) {
@@ -155,7 +155,8 @@ export function useAuthoring({
     }
     guard(() => {
       const next = doc.content.sections.find((s) => s.id === target.sectionId);
-      if (next && !isRichTextOnlySection(next.type) && !next.items.length) begin(next);
+      if (next && !isRichTextOnlySection(next.type) && !next.items.length)
+        begin(next, target.field);
       else commit(resolveSelection(doc.content, target));
     });
   }

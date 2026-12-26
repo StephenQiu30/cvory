@@ -100,8 +100,8 @@ export function TemplateGallery() {
                 </CardAction>
               </CardHeader>
               <CardContent>
-                <div className="bg-muted/50 relative aspect-[4/3] w-full overflow-hidden rounded-lg border p-4 pb-0">
-                  <div className="shadow-sm" inert aria-hidden>
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border">
+                  <div inert aria-hidden>
                     <PaperPreview
                       content={samples.career}
                       templateId={preset.id}

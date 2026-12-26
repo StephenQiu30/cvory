@@ -1,6 +1,12 @@
 # 简序 CVory 前端
 
-在本目录运行 `pnpm install`，然后运行 `pnpm dev --hostname 127.0.0.1 --port 4396`。打开 [本机首页](http://127.0.0.1:4396/)。导入及下载成品需要启动项目 NestJS 后端，并将 `FRONTEND_ORIGIN`、`FRONTEND_INTERNAL_URL` 对应到前端的实际地址。
+在本目录运行 `pnpm install`，然后运行 `pnpm dev --hostname 127.0.0.1 --port 4396`。打开 [本机首页](http://127.0.0.1:4396/)。首页「导入 PDF」在浏览器读取本地文件，文字版 PDF 和粘贴文本可直接建本机稿。Word、TXT、Markdown 文件的正文提取及下载成品需要启动项目 NestJS 后端，并将 `FRONTEND_ORIGIN`、`FRONTEND_INTERNAL_URL` 对应到前端的实际地址。
+
+## PDF 与纸面
+
+选择 PDF 时才加载随前端发布的 PDF.js 和同源 Worker。文件上限为 5 MiB，最多读取 200 页、10 万字。`pdf-reader.ts` 读取文字、字体、结构标记、图形圆点和首页单一头像，`pdf-layout.ts` 还原单栏章节与排版设置。识别有疑问时先核对，不会自动转发文件。纯图片和加密 PDF 需要另选文字版。导入后仍走现有本机稿、主动同步和下载流程。
+
+编辑器用 `ResumePaper` 的 `showPlaceholders` 显示空位，手机填写区沿用它渲染当前段落。打印、校对、分享和备份不生成占位内容。测试时使用虚构文件并检查网络请求，确认只在选择 PDF 后加载解析器，取消或重复导入不影响已有稿件。
 
 ## 接口与验证
 

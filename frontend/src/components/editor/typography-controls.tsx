@@ -22,6 +22,7 @@ import {
   DropdownMenuItem,
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
+import { LINE_HEIGHTS } from "@/lib/templates/smart-one-page";
 import { ACCENT_COLOR_PRESETS } from "@/lib/templates/presets";
 import type { ResumeStyleSettings, StyleOverrides } from "@/lib/contract/contract";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,7 @@ const choices = {
     ["standard", "标准"],
     ["relaxed", "宽松"],
   ],
-  line_height: [1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.65].map((n) => [String(n), n + " 倍"]),
+  line_height: LINE_HEIGHTS.map((n) => [String(n), n + " 倍"]),
 };
 const labels = { font_family: "字体", font_size_pt: "字号", line_height: "行距", spacing: "间距" };
 const inherit = "template";

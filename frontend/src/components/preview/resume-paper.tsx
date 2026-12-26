@@ -24,7 +24,7 @@ import {
 import { ResumeRichText } from "./resume-rich-text";
 import { ResumePortrait } from "./resume-portrait";
 import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
-import type { Selection } from "@/lib/storage/authoring";
+import { blankItem, entryLabels, type Selection } from "@/lib/storage/authoring";
 import {
   getBasicHeader,
   HEADER_FIELD_LABELS,
@@ -66,6 +66,9 @@ interface ResumePaperProps {
   readonly templateId: SupportedTemplateId;
   readonly content: ResumeContent;
   readonly interactive?: boolean;
+  /** Editor only. Never write hints into the shared document or a public output. */
+  readonly showPlaceholders?: boolean;
+  readonly excerpt?: boolean;
   readonly linkProfiles?: boolean;
   readonly selection?: Selection;
   readonly onLocateSection?: (sectionId: string, itemId?: string, field?: string) => void;
@@ -75,12 +78,14 @@ export function ResumePaper({
   templateId,
   content,
   interactive = false,
+  showPlaceholders = false,
+  excerpt = false,
   linkProfiles = !interactive,
   onLocateSection,
   selection,
 }: ResumePaperProps) {
   const style = resolveEffectiveStyle(templateId, content.style_overrides);
-  const header = getBasicHeader(content.basics);
+  const header = getBasicHeader(content.basics, showPlaceholders);
   const { portrait, theme, entryLayout, source } = getTemplatePreset(templateId);
   const side =
     content.basics.avatar_alignment === "template"
@@ -111,7 +116,6 @@ export function ResumePaper({
       }
     : {};
   const split = entryLayout === "split";
-  const inline = entryLayout === "inline";
   const locationFirst = entryLayout === "location-first";
   const clickableClass = interactive ? "paper-editable" : "";
   function editTarget(sectionId: string, itemId?: string, defaultField?: string) {
@@ -145,6 +149,7 @@ export function ResumePaper({
   return (
     <article
       data-paper-style={templateId}
+      data-excerpt={excerpt || undefined}
       data-section-title={theme?.section_titles.type}
       data-centered={(source && templateId !== "rendercv-ink") || undefined}
       data-spacing={style.spacing}
@@ -158,23 +163,35 @@ export function ResumePaper({
       }
       className="resume-paper"
     >
-      {header.hasContent ? (
+      {(!excerpt || selection?.sectionId === "basics") &&
+      (header.hasContent || showPlaceholders) ? (
         <header
           data-resume-section="basics"
+          data-paper-placeholder={!header.hasContent || undefined}
+          aria-label={interactive && !header.name ? "填写姓名" : undefined}
           {...editTarget("basics", undefined, "full_name")}
           className={cn("paper-header", side === "left" && "flex-row-reverse", clickableClass)}
         >
           <div className="min-w-0 flex-1">
-            {header.name && <h2 data-field="full_name">{header.name}</h2>}
+            {(header.name || showPlaceholders) && (
+              <h2 data-paper-placeholder={!header.name || undefined} data-field="full_name">
+                {header.name || "姓名"}
+              </h2>
+            )}
             {header.rows.map(
               (row, index) =>
                 row.length > 0 && (
-                  <p key={index} className="paper-contact">
+                  <p
+                    key={index}
+                    className="paper-contact"
+                    data-paper-placeholder={!row.some((f) => f.text) || undefined}
+                  >
                     {row.map(({ kind, text, href, customId }, fieldIndex) => {
                       const Icon = fieldIcons[kind];
                       return (
                         <span
                           data-resume-field={kind}
+                          data-paper-placeholder={!text || undefined}
                           data-field={customId ? `custom-${customId}` : kind}
                           title={HEADER_FIELD_LABELS[kind]}
                           key={fieldIndex}
@@ -204,7 +221,13 @@ export function ResumePaper({
                               {text}
                             </a>
                           ) : (
-                            <span className="min-w-0">{text}</span>
+                            <span className="min-w-0">
+                              {text ||
+                                (customId &&
+                                  content.basics.custom_fields.find((f) => f.id === customId)
+                                    ?.label) ||
+                                HEADER_FIELD_LABELS[kind]}
+                            </span>
                           )}
                         </span>
                       );
@@ -214,23 +237,30 @@ export function ResumePaper({
             )}
           </div>
 
-          {header.avatarUrl ? <ResumePortrait src={header.avatarUrl} layout={portrait} /> : null}
+          {(header.avatarUrl || (showPlaceholders && side !== "hidden")) && (
+            <ResumePortrait
+              src={header.avatarUrl}
+              layout={portrait}
+              placeholder={showPlaceholders && !header.avatarUrl}
+            />
+          )}
         </header>
       ) : null}
 
       {content.sections.map((section) => {
-        if (!section.visible) {
+        if (!section.visible || (excerpt && section.id !== selection?.sectionId)) {
           return null;
         }
 
         if (isRichTextOnlySection(section.type)) {
-          if (!stripHtmlToText(section.rich_text_html)) {
-            return null;
-          }
+          const empty = !stripHtmlToText(section.rich_text_html);
+          if (empty && !showPlaceholders) return null;
           return (
             <section
               key={section.id}
               data-resume-section={section.id}
+              data-paper-placeholder={empty || undefined}
+              aria-label={interactive && empty ? `编辑${section.title}正文` : undefined}
               {...editTarget(section.id, undefined, "body")}
               className={clickableClass}
             >
@@ -238,24 +268,48 @@ export function ResumePaper({
                 <h3>{section.title}</h3>
                 {split && <span aria-hidden="true" className="h-px flex-1 bg-current" />}
               </div>
-              <ResumeRichText html={section.rich_text_html} links={linkProfiles} />
+              {empty ? (
+                <p data-field="body" className="paper-hint">
+                  点击填写{section.title}
+                </p>
+              ) : (
+                <ResumeRichText html={section.rich_text_html} links={linkProfiles} />
+              )}
             </section>
           );
         }
 
-        const visibleItems = section.items.filter(hasPrintableItemContent);
-        if (visibleItems.length === 0) {
-          return null;
-        }
+        const empty = !section.items.some(hasPrintableItemContent);
+        if (empty && !showPlaceholders) return null;
+        const inline =
+          entryLayout === "inline" ||
+          (templateId === "classic-single" &&
+            style.spacing === "compact" &&
+            section.type === "education");
+        const names = entryLabels(section.type);
+        const visibleItems = showPlaceholders
+          ? section.items.length
+            ? section.items
+            : [blankItem("")]
+          : section.items.filter(hasPrintableItemContent);
 
         return (
-          <section key={section.id} data-resume-section={section.id}>
+          <section
+            key={section.id}
+            data-resume-section={section.id}
+            data-paper-placeholder={empty || undefined}
+          >
             <div className="paper-heading">
               <h3>{section.title}</h3>
               {split && <span aria-hidden="true" className="h-px flex-1 bg-current" />}
             </div>
             <div className="paper-entries">
               {visibleItems.map((item) => {
+                if (excerpt && selection?.itemId && selection.itemId !== item.id) return null;
+                const blank = !hasPrintableItemContent(item);
+                const hints =
+                  showPlaceholders &&
+                  (blank || (selection?.sectionId === section.id && selection.itemId === item.id));
                 const start = item.start_month.trim();
                 const end = item.is_current ? "至今" : item.end_month.trim();
                 const dateRange =
@@ -267,24 +321,38 @@ export function ResumePaper({
                         <span data-field={item.is_current ? "is_current" : "end_month"}>{end}</span>
                       )}
                     </>
+                  ) : hints ? (
+                    <span data-field="start_month" data-paper-placeholder>
+                      起止年月
+                    </span>
                   ) : null;
                 return (
                   <div
                     key={item.id}
-                    data-resume-item={item.id}
-                    {...editTarget(section.id, item.id, "title")}
+                    data-resume-item={item.id || undefined}
+                    data-paper-placeholder={blank || undefined}
+                    aria-label={interactive && blank ? `编辑${section.title}条目` : undefined}
+                    {...editTarget(section.id, item.id || undefined, "title")}
                     className={cn("paper-entry", clickableClass)}
                   >
-                    {(item.title.trim() ||
+                    {(hints ||
+                      item.title.trim() ||
                       (!split && dateRange) ||
                       ((inline || locationFirst || split) && item.location.trim()) ||
                       (inline && item.subtitle.trim())) && (
                       <div data-resume-item-heading className="paper-entry-heading">
                         <div className="min-w-0">
-                          {item.title.trim() && (
-                            <strong data-field="title">{item.title.trim()}</strong>
+                          {(hints || item.title.trim()) && (
+                            <strong
+                              data-field="title"
+                              data-paper-placeholder={!item.title.trim() || undefined}
+                            >
+                              {item.title.trim() || names[0]}
+                            </strong>
                           )}
-                          {inline && <EntryDetails item={item} />}
+                          {inline && (
+                            <EntryDetails item={item} hint={hints ? names[1] : undefined} />
+                          )}
                           {locationFirst && item.location.trim() && (
                             <span data-field="location" className="paper-location">
                               {item.location.trim()}
@@ -302,22 +370,34 @@ export function ResumePaper({
                     )}
                     {split && (item.subtitle.trim() || dateRange) && (
                       <div data-resume-item-heading className="paper-entry-heading paper-meta">
-                        <span data-field="subtitle" className="paper-role">
-                          {item.subtitle.trim()}
+                        <span
+                          data-field="subtitle"
+                          data-paper-placeholder={(!item.subtitle.trim() && hints) || undefined}
+                          className="paper-role"
+                        >
+                          {item.subtitle.trim() || (hints ? names[1] : null)}
                         </span>
                         {dateRange && <span className="paper-date">{dateRange}</span>}
                       </div>
                     )}
                     {!split &&
                       !inline &&
-                      (item.subtitle.trim() || (!locationFirst && item.location.trim())) && (
-                        <p className="paper-meta">
+                      (hints ||
+                        item.subtitle.trim() ||
+                        (!locationFirst && item.location.trim())) && (
+                        <p
+                          className="paper-meta"
+                          data-paper-placeholder={
+                            (!item.subtitle.trim() && (locationFirst || !item.location.trim())) ||
+                            undefined
+                          }
+                        >
                           {locationFirst ? (
                             <span data-field="subtitle" className="paper-role">
-                              {item.subtitle.trim()}
+                              {item.subtitle.trim() || names[1]}
                             </span>
                           ) : (
-                            <EntryDetails item={item} />
+                            <EntryDetails item={item} hint={hints ? names[1] : undefined} />
                           )}
                         </p>
                       )}
@@ -338,6 +418,10 @@ export function ResumePaper({
                         links={linkProfiles}
                         className="paper-description"
                       />
+                    ) : hints ? (
+                      <p data-field="body" className="paper-description" data-paper-placeholder>
+                        填写{names[2]}
+                      </p>
                     ) : null}
                   </div>
                 );
@@ -350,12 +434,22 @@ export function ResumePaper({
   );
 }
 
-function EntryDetails({ item }: { item: Pick<ResumeSectionItem, "subtitle" | "location"> }) {
+function EntryDetails({
+  item,
+  hint,
+}: {
+  item: Pick<ResumeSectionItem, "subtitle" | "location">;
+  hint?: string;
+}) {
   return (
     <>
-      {item.subtitle.trim() && (
-        <span data-field="subtitle" className="paper-role">
-          {item.subtitle.trim()}
+      {(hint || item.subtitle.trim()) && (
+        <span
+          data-field="subtitle"
+          data-paper-placeholder={!item.subtitle.trim() || undefined}
+          className="paper-role"
+        >
+          {item.subtitle.trim() || hint}
         </span>
       )}
       {item.location.trim() && (

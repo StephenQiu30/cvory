@@ -123,10 +123,10 @@ export function PrintReview({
         <section
           aria-label="导出纸面"
           tabIndex={0}
-          className="bg-muted min-h-0 p-4 min-[821px]:overflow-auto min-[821px]:p-8 min-[540px]:landscape:overflow-auto"
+          className="min-h-0 p-4 min-[821px]:overflow-auto min-[821px]:p-8 min-[540px]:landscape:overflow-auto"
         >
           {ready ? (
-            <div className="mx-auto max-w-[210mm] shadow-sm">
+            <div className="ring-foreground/10 mx-auto max-w-[210mm] shadow-sm ring-1">
               <PaperPreview
                 templateId={doc.template_id}
                 content={doc.content}

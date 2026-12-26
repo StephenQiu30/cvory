@@ -47,12 +47,12 @@ function SampleTile({
     <li
       id={preset.id}
       className={cn(
-        "min-w-0 scroll-mt-24 flex-col gap-4 min-[821px]:flex [@media(min-width:821px)_and_(max-height:660px)]:flex-col-reverse",
+        "min-w-0 scroll-mt-24 flex-col gap-4 min-[821px]:flex min-[821px]:flex-col-reverse",
         selected ? "flex" : "hidden"
       )}
     >
       <div
-        className="ring-foreground/5 relative aspect-[210/297] overflow-hidden rounded-sm bg-white shadow-sm ring-1 transition-shadow hover:shadow-md"
+        className="ring-foreground/10 relative aspect-[210/297] overflow-hidden rounded-lg bg-white shadow-xs ring-1 transition-shadow hover:shadow-md"
         data-nosnippet
       >
         <div aria-hidden inert>
@@ -83,12 +83,12 @@ function SampleTile({
       </div>
       <div className="hidden min-w-0 items-center justify-between gap-2 min-[821px]:flex">
         <div className="min-w-0">
-          <h2 className="truncate font-semibold">{preset.name}</h2>
+          <h3 className="truncate font-medium">{preset.name}</h3>
           <p className="text-muted-foreground mt-1 truncate text-sm" title={preset.tagline}>
             {preset.tagline}
           </p>
         </div>
-        <UseTemplateButton templateId={preset.id} prominent />
+        <UseTemplateButton templateId={preset.id} />
       </div>
     </li>
   );
@@ -127,35 +127,38 @@ export function TemplateStudio({ initialExample }: { initialExample: Example }) 
   return (
     <section
       aria-labelledby="studio-title"
-      className="mx-auto flex w-full max-w-[86rem] flex-col gap-4 px-4 pt-5 min-[821px]:gap-6 min-[821px]:pt-[clamp(1rem,5svh,4rem)] sm:px-8"
+      className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 min-[821px]:gap-6 sm:px-8"
     >
-      <div className="mx-auto flex w-full flex-wrap items-end justify-between gap-2 min-[821px]:max-w-[clamp(48rem,143svh,82rem)]">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight" id="studio-title">
-            新建简历
+      <div className="flex flex-col items-center justify-between gap-5 py-6 text-center min-[821px]:flex-row min-[821px]:py-[clamp(2rem,6svh,5rem)] min-[821px]:text-left">
+        <div className="min-w-0">
+          <h1
+            className="text-4xl font-medium tracking-tight text-balance min-[821px]:text-5xl lg:text-[3.5rem]"
+            id="studio-title"
+          >
+            制作你的简历
           </h1>
-          {recent ? (
-            <Button
-              asChild
-              variant="link"
-              size="sm"
-              className="mt-1 max-w-[min(85vw,22rem)] justify-start px-0"
-            >
+          <p className="text-muted-foreground mt-3 text-sm text-pretty sm:text-base">
+            边写边预览，免费导出 PDF、Word 和图片。
+          </p>
+        </div>
+        <div className="flex flex-col items-center gap-3 min-[821px]:items-end">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <UseTemplateButton templateId={preset.id} prominent label="新建简历" />
+            <ResumeImportDialog />
+          </div>
+          {recent && (
+            <Button asChild variant="link" size="sm" className="max-w-[min(85vw,20rem)]">
               <Link href={`/resume/${recent.id}`}>
                 <span className="truncate">继续编辑「{recent.title}」</span>
                 <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
-          ) : (
-            <p className="text-muted-foreground mt-2 hidden text-sm min-[821px]:block">
-              选好版式就能写，免费导出无水印 PDF。
-            </p>
           )}
         </div>
-        <div className="ml-auto sm:hidden">
-          <ResumeImportDialog disabled={false} />
-        </div>
-        <div className="flex w-full flex-row-reverse items-center justify-between gap-3 min-[821px]:w-auto min-[821px]:flex-row">
+      </div>
+      <div className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-2 min-[821px]:max-w-none">
+        <h2 className="text-base font-medium tracking-tight sm:text-xl">选择模板</h2>
+        <div className="flex items-center gap-2">
           <UseTemplateButton templateId={preset.id} example={example} />
           <ToggleGroup
             type="single"
@@ -209,7 +212,7 @@ export function TemplateStudio({ initialExample }: { initialExample: Example }) 
       </div>
       <ul
         aria-label="简历模板"
-        className="mx-auto grid w-full max-w-md gap-y-10 min-[821px]:max-w-[clamp(48rem,143svh,82rem)] min-[821px]:grid-cols-3 min-[821px]:gap-x-[clamp(1.25rem,2.5vw,3rem)]"
+        className="mx-auto grid w-full max-w-md gap-y-10 min-[821px]:max-w-none min-[821px]:grid-cols-3 min-[821px]:gap-x-[clamp(1.25rem,2.5vw,3rem)]"
       >
         {templates.map((t, i) => (
           <SampleTile key={t.id} preset={t} index={i} example={example} selected={i === index} />
@@ -217,7 +220,7 @@ export function TemplateStudio({ initialExample }: { initialExample: Example }) 
       </ul>
       <div className="bg-background sticky bottom-0 -mx-4 flex items-center justify-between gap-2 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] min-[821px]:hidden sm:-mx-8 sm:px-8">
         <div className="min-w-0">
-          <h2 className="truncate font-semibold">{preset.name}</h2>
+          <h3 className="truncate font-medium">{preset.name}</h3>
           <p className="text-muted-foreground truncate text-xs">
             {getTemplatePreset(preset.id).tagline}
           </p>

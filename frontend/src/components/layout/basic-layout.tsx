@@ -1,4 +1,3 @@
-import { ResumeImportDialog } from "@/components/templates/resume-import-dialog";
 import { BrandMark } from "./brand-mark";
 import type { FocusEventHandler, ReactNode } from "react";
 import { AccountMenu } from "@/components/auth/account-menu";
@@ -47,12 +46,10 @@ export function BasicLayout({
   children,
   onFocusCapture,
   accountBusy = false,
-  muted = false,
   fullBleed = false,
 }: {
   readonly currentPage?: BrowseRoute;
   readonly accountBusy?: boolean;
-  readonly muted?: boolean;
   readonly fullBleed?: boolean;
   readonly onFocusCapture?: FocusEventHandler<HTMLDivElement>;
   readonly children: ReactNode;
@@ -60,14 +57,11 @@ export function BasicLayout({
   return (
     <div
       onFocusCapture={onFocusCapture}
-      className={cn(
-        "text-foreground flex min-h-dvh flex-col",
-        muted ? "bg-muted/50" : "bg-background"
-      )}
+      className="bg-background text-foreground flex min-h-dvh flex-col"
     >
       <SkipToContent />
       <header id="page-top" tabIndex={-1} className="bg-background sticky top-0 z-20">
-        <div className="mx-auto flex h-14 w-full max-w-[86rem] items-center gap-1 px-2 sm:h-16 sm:gap-6 sm:px-8">
+        <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-1 px-2 sm:h-16 sm:gap-6 sm:px-6">
           <BrandLink />
           <NavigationMenu aria-label="主导航" viewport={false}>
             <NavigationMenuList>
@@ -83,11 +77,6 @@ export function BasicLayout({
             </NavigationMenuList>
           </NavigationMenu>
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            {currentPage === "/" && (
-              <div className="hidden sm:block">
-                <ResumeImportDialog disabled={false} prominent />
-              </div>
-            )}
             <ThemeMenu />
             <AccountMenu disabled={accountBusy} />
           </div>
@@ -105,8 +94,8 @@ export function BasicLayout({
         {children}
       </main>
 
-      <footer className="bg-background border-t">
-        <div className="text-muted-foreground mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 text-xs sm:px-6">
+      <footer className="bg-background">
+        <div className="text-muted-foreground mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-3 px-4 text-xs sm:px-8">
           <span>简序 CVory</span>
           <Button asChild variant="ghost" size="sm">
             <a href="https://github.com/StephenQiu30/cvory">GitHub</a>

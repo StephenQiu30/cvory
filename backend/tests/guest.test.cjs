@@ -31,6 +31,52 @@ test('guest can add an experience with live preview and reopen the saved draft',
       }
     }
   );
+  for (const tagged of [true, false]) {
+    await t.test(
+      `opens a ${tagged ? 'tagged' : 'vector-list'} PDF as an editable local draft without uploading the file`,
+      async (t) => {
+        const page = await browser.newPage();
+        t.after(() => page.close());
+        await page.setContent(`<h1>Robin Chen</h1><p>robin@example.org</p>
+      <h2>Experience</h2>
+      <h3 style="display:flex;justify-content:space-between"><span>Sample Company</span><span>2022-01 ~ Present</span></h3>
+      <ul><li>Built an accessible form.</li><li>Reduced errors by <strong>12%</strong>.</li></ul>`);
+        const buffer = await page.pdf({
+          format: 'A4',
+          tagged,
+          margin: { top: '9mm', left: '9mm', right: '9mm' },
+        });
+        const uploads = [];
+        page.on('request', (request) => {
+          if (request.url().includes('/resumes/import'))
+            uploads.push(request.method());
+        });
+        await page.goto(origin);
+        const choose = page.waitForEvent('filechooser');
+        await page
+          .getByRole('button', { name: '导入 PDF', exact: true })
+          .click();
+        await (
+          await choose
+        ).setFiles({ name: 'sample.pdf', mimeType: 'application/pdf', buffer });
+        await page.waitForURL('**/resume/*');
+        assert.equal(
+          await page.locator('#basics-name').inputValue(),
+          'Robin Chen'
+        );
+        const [draft] = await page.evaluate(() =>
+          JSON.parse(localStorage.getItem('cvory:v1:drafts'))
+        );
+        const [job] = draft.content.sections[0].items;
+        assert.equal(job.title, 'Sample Company');
+        assert.equal(job.start_month, '2022-01');
+        assert.equal(job.is_current, true);
+        assert.equal(job.content_html.match(/<li>/g)?.length, 2);
+        assert.deepEqual(uploads, []);
+      }
+    );
+  }
+
   for (const width of [1440, 390]) {
     await t.test(String(width), async (t) => {
       const mobile = width <= 820;
@@ -82,9 +128,23 @@ test('guest can add an experience with live preview and reopen the saved draft',
           .click();
       await page.waitForURL('**/resume/*');
       if (mobile) await preview();
+      const hints = page.locator('article section[data-paper-placeholder]');
+      await hints.first().waitFor();
+      assert.equal(await hints.count(), 4);
       await button('填写姓名').click();
       await page.locator('#basics-name').fill('林杉');
       await page.locator('#basics-role').fill('产品设计师');
+      await page
+        .locator('article [data-field="target_role"]')
+        .getByText('产品设计师')
+        .waitFor();
+      if (!mobile) {
+        assert.equal(await hints.count(), 4);
+        const toggle = page.getByRole('switch', { name: '显示占位' });
+        await toggle.click();
+        await hints.first().waitFor({ state: 'detached' });
+        await toggle.click();
+      }
       await button('填写工作经历').click();
       await button('跳过本章').click();
       await page.getByLabel('项目名称').waitFor();
@@ -183,6 +243,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await review.click();
       const filename = page.getByRole('textbox', { name: '文件名' });
       assert.equal(await filename.inputValue(), '林杉-产品设计师');
+      assert.equal(await page.locator('[data-paper-placeholder]').count(), 0);
       await filename.fill('投递稿.pdf');
       await page.getByRole('radio', { name: 'Word' }).click();
       await page.getByText('.docx', { exact: true }).waitFor();

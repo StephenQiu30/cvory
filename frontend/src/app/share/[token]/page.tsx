@@ -57,9 +57,9 @@ function SharedResume({ token }: { token: string }) {
   }, [attempt, token]);
 
   return (
-    <div className="bg-muted/50 flex min-h-dvh flex-col">
+    <div className="bg-background flex min-h-dvh flex-col">
       <SkipToContent />
-      <header className="bg-background sticky top-0 z-20 border-b">
+      <header className="bg-background sticky top-0 z-20">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-1">
             <BrandLink />
@@ -129,15 +129,13 @@ function SharedResume({ token }: { token: string }) {
             </EmptyContent>
           </Empty>
         ) : (
-          <div className="w-full max-w-[min(100%,44rem)] shadow-sm">
+          <div className="ring-foreground/10 w-full max-w-[min(100%,44rem)] shadow-sm ring-1">
             <PaperPreview templateId={resume.template_id} content={resume.content} />
           </div>
         )}
       </main>
 
-      <footer className="bg-background text-muted-foreground border-t py-4 text-center text-xs">
-        由简序提供只读展示
-      </footer>
+      <footer className="text-muted-foreground py-4 text-center text-xs">由简序提供只读展示</footer>
     </div>
   );
 }

@@ -295,6 +295,20 @@
       }
     }
   }
+  .resume-paper [data-paper-placeholder]:is(h2, span, p, strong),
+  .resume-paper .paper-hint {
+    color: #717171;
+  }
+  .resume-paper [data-resume-portrait][data-paper-placeholder] {
+    background: #fafafa;
+    border: 1px dashed #b8b8b8;
+  }
+  .resume-paper[data-output-only] [data-paper-placeholder] {
+    display: none;
+  }
+  .resume-paper[data-excerpt] {
+    padding: 0.8em 1em;
+  }
   .paper-editable {
     cursor: pointer;
     outline-offset: 3px;
@@ -306,11 +320,24 @@
   }
   .resume-paper .paper-editable[data-selected],
   .resume-paper .paper-editable:focus-visible {
-    outline: 1.5px solid #4377b2;
+    outline: 1px solid #a3a3a3;
     border-radius: 3px;
-    background: #f3f8fe;
-    box-shadow: -4px 0 #4377b2;
+    background: #fafafa;
     box-decoration-break: clone;
+  }
+  .resume-paper .paper-editable:focus-visible {
+    outline: 2px solid #171717;
+  }
+  .resume-paper[data-paper-style="classic-single"][data-spacing="compact"] {
+    .paper-header h2 {
+      font-size: 1.65em;
+    }
+    .paper-contact {
+      font-size: 1em;
+    }
+    .resume-richtext li {
+      break-inside: auto;
+    }
   }
   .resume-paper[data-paper-style="compact-single"] {
     .paper-header h2 {

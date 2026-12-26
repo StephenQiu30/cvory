@@ -3,14 +3,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { ExportFormat } from "@/components/export/resume-export-button";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
 import { SkipToContent } from "@/components/layout/basic-layout";
 import { EditorLayout, useEditorLayout } from "@/components/layout/editor-layout";
 import {
-  hasVisibleResumeContent,
   type LocalResumeDocument,
   type ResumeSection,
   type StyleOverrides,
@@ -34,6 +33,7 @@ import { SectionNavigation, AdditionActions } from "./section-navigation";
 import { SectionList } from "./section-list";
 import { StructureDialogs } from "./structure-dialogs";
 import { TemplateTrial } from "./template-trial";
+import { MobileSectionPreview } from "./mobile-section-preview";
 import { MobileTypography } from "./mobile-typography";
 import type { UpdateStyle } from "./typography-controls";
 import { useEditorDocument } from "./use-editor-document";
@@ -54,6 +54,8 @@ export function ResumeEditorWorkspace({
   const { section, item, pending, selection, tab, markdown, guard, openPrompt } = editor;
   const layout = useEditorLayout();
   const mobile = layout === "mobile";
+  const [excerpt, setExcerpt] = useState(true);
+  const [showHints, setShowHints] = useState(true);
   const [lowViewport, setLowViewport] = useState(false);
   const compactHeight = mobile && lowViewport;
   const [format, setFormat] = useState<ExportFormat>("pdf");
@@ -137,17 +139,7 @@ export function ResumeEditorWorkspace({
     );
   }
   function openTrial(fit = false) {
-    guard(() => {
-      if (!hasVisibleResumeContent(doc.content)) {
-        openPrompt({
-          kind: "confirm",
-          title: "用虚构示例试排？",
-          description: "这份简历还没有正文。应用后只带回版式，示例内容和照片不会写入。",
-          action: "使用示例",
-          proceed: () => navigate("trial"),
-        });
-      } else navigate(fit ? (screen === "proof" ? "proof-fit" : "fit") : "trial");
-    });
+    guard(() => navigate(fit ? (screen === "proof" ? "proof-fit" : "fit") : "trial"));
   }
   function select(target: Selection) {
     setDrawer(false);
@@ -299,6 +291,18 @@ export function ResumeEditorWorkspace({
         <h2 className="min-w-0 truncate text-lg font-semibold">
           {markdown !== null ? "Markdown" : (section?.title ?? "基本信息")}
         </h2>
+        {mobile && !compactHeight && markdown === null && (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            aria-label="实时预览"
+            aria-pressed={excerpt}
+            title={excerpt ? "收起实时预览" : "展开实时预览"}
+            onClick={() => setExcerpt(!excerpt)}
+          >
+            {excerpt ? <Eye /> : <EyeOff />}
+          </Button>
+        )}
         {markdown !== null ? (
           <Button variant="outline" size="sm" className="ml-auto" onClick={toggleMarkdown}>
             返回表单
@@ -318,6 +322,14 @@ export function ResumeEditorWorkspace({
           !pending && <SectionActions section={section} item={item} commands={editor.commands} />
         )}
       </div>
+      {mobile && !compactHeight && excerpt && markdown === null && (
+        <MobileSectionPreview
+          content={editor.content}
+          templateId={doc.template_id}
+          selection={selection}
+          onPreview={() => editor.switchTab("preview")}
+        />
+      )}
       <div
         id="editor-fields"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-8"
@@ -445,6 +457,8 @@ export function ResumeEditorWorkspace({
           edit={edit}
           preview={
             <PaperCanvas
+              showHints={showHints}
+              onShowHintsChange={setShowHints}
               content={editor.content}
               templateId={doc.template_id}
               selection={selection}
@@ -465,6 +479,7 @@ export function ResumeEditorWorkspace({
           }
           style={
             <MobileTypography
+              showHints={showHints}
               doc={doc}
               onPreview={preview}
               onTrial={openTrial}

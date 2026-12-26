@@ -113,11 +113,12 @@ export function TemplateDetailPreview({
           <UseTemplateButton
             templateId={preset.id}
             styleOverrides={overrides}
+            prominent
             label={hasOverrides ? "按此配置创建" : "用此模板"}
           />
         </div>
       </section>
-      <div className="bg-muted/50 relative order-1 min-w-0 rounded-xl p-4 md:p-6">
+      <div className="relative order-1 min-w-0">
         <Dialog>
           <DialogTrigger asChild>
             <Button
@@ -152,7 +153,10 @@ export function TemplateDetailPreview({
             </div>
           </DialogContent>
         </Dialog>
-        <div className="mx-auto max-w-[min(100%,32svh)] shadow-sm md:max-w-none" data-nosnippet>
+        <div
+          className="ring-foreground/10 mx-auto max-w-[min(100%,36svh)] shadow-sm ring-1 md:max-w-none"
+          data-nosnippet
+        >
           <PaperPreview
             templateId={preset.id}
             content={previewContent}

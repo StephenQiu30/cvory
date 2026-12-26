@@ -13,13 +13,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-} from "@/components/ui/empty";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import {
   hasVisibleResumeContent,
@@ -48,6 +43,8 @@ interface CanvasProps {
   onFit: () => void;
   full: boolean;
   toggleFull: () => void;
+  showHints: boolean;
+  onShowHintsChange: (next: boolean) => void;
   footer?: ReactNode;
 }
 export function PaperCanvas({
@@ -66,6 +63,8 @@ export function PaperCanvas({
   onFit,
   full,
   toggleFull,
+  showHints,
+  onShowHintsChange,
   footer,
 }: CanvasProps) {
   const [metrics, setMetrics] = useState<PaperPageMetrics>();
@@ -74,17 +73,18 @@ export function PaperCanvas({
   const container = useRef<HTMLDivElement>(null);
   const paperMode = !compact || full || focusMode;
   const hasContent = hasVisibleResumeContent(content);
+  const hints = !hasContent || (!focusMode && showHints);
+  const placeholderSwitch = hasContent && !focusMode && (
+    <Label className="shrink-0">
+      <Switch size="sm" checked={showHints} onCheckedChange={onShowHintsChange} />
+      显示占位
+    </Label>
+  );
   const width = paperMode ? zoom : 100;
   const focusName = focusMode ? "退出专注预览" : "专注预览";
   const railName = rail ? "收起章节栏" : "展开章节栏";
   return (
-    <section
-      className={cn(
-        "bg-muted flex min-h-0 min-w-0 flex-1 flex-col",
-        !compact && !focusMode && "rounded-t-2xl"
-      )}
-      aria-label="实时纸面预览"
-    >
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="实时纸面预览">
       <div className="flex min-h-12 shrink-0 items-center justify-between gap-1 px-2 py-2 sm:px-3">
         {focusMode ? (
           <h2 className="text-sm font-medium">专注预览</h2>
@@ -129,6 +129,7 @@ export function PaperCanvas({
             </div>
           )
         )}
+        {compact && !adding && placeholderSwitch}
         {compact && !focusMode ? (
           <Button variant="outline" onClick={toggleFull}>
             {full ? <Type data-icon="inline-start" /> : <Scan data-icon="inline-start" />}
@@ -161,73 +162,49 @@ export function PaperCanvas({
           className="mx-auto"
           style={{ width: width + "%", maxWidth: paperMode ? `${(width / 100) * 210}mm` : "38rem" }}
         >
-          {hasContent ? (
-            <div className="rounded-sm shadow-sm">
-              <PaperPreview
-                fullPage={paperMode}
-                content={content}
-                templateId={templateId}
-                selection={focusMode ? undefined : selection}
-                focusItem={JSON.stringify([selection.sectionId, selection.itemId])}
-                onPageMetricsChange={setMetrics}
-                interactive={!focusMode}
-                linkProfiles={false}
-                onLocateSection={(sectionId, itemId, field) => locate({ sectionId, itemId, field })}
-              />
-            </div>
-          ) : (
-            <div className="flex aspect-[210/297] flex-col items-center rounded-sm bg-white pt-[min(15dvh,9rem)] text-black [color-scheme:light] shadow-sm">
-              <Empty className="flex-none">
-                <EmptyHeader>
-                  <EmptyTitle>{adding ? "填写后在这里预览" : "从一段经历开始"}</EmptyTitle>
-                  <EmptyDescription>
-                    {adding ? "确认添加后才会保存。" : "可以先写姓名，也可以直接写工作或教育经历。"}
-                  </EmptyDescription>
-                </EmptyHeader>
-                {!focusMode && !adding && (
-                  <EmptyContent className="flex-row flex-wrap justify-center">
-                    <Button
-                      variant="outline"
-                      onClick={() => locate({ sectionId: "basics", field: "full_name" })}
-                    >
-                      填写姓名
-                    </Button>
-                    {content.sections
-                      .filter((s) => s.visible && (s.type === "work" || s.type === "education"))
-                      .map((s) => (
-                        <Button
-                          variant="outline"
-                          key={s.id}
-                          onClick={() => locate({ sectionId: s.id })}
-                        >
-                          {s.title}
-                        </Button>
-                      ))}
-                  </EmptyContent>
-                )}
-              </Empty>
-            </div>
-          )}
+          <div className="ring-foreground/10 rounded-sm shadow-sm ring-1">
+            <PaperPreview
+              fullPage={paperMode}
+              showPlaceholders={hints}
+              content={content}
+              templateId={templateId}
+              selection={focusMode ? undefined : selection}
+              focusItem={JSON.stringify([selection.sectionId, selection.itemId])}
+              onPageMetricsChange={setMetrics}
+              interactive={!focusMode}
+              linkProfiles={false}
+              onLocateSection={(sectionId, itemId, field) => locate({ sectionId, itemId, field })}
+            />
+          </div>
         </div>
       </div>
       {paperMode && (
         <div className="text-foreground/75 flex min-h-11 shrink-0 items-center justify-between gap-2 px-3 text-xs">
           <span>
-            A4 · {hasContent && metrics?.estimated ? "预计" : ""}
-            {hasContent ? pages : 1} 页
+            {hasContent ? (
+              <>
+                {adding ? "试填 " : hints ? "成品 " : ""}A4 · {metrics?.estimated ? "预计" : ""}
+                {pages} 页
+              </>
+            ) : (
+              "A4 · 空白简历"
+            )}
           </span>
+          {!compact && placeholderSwitch}
           {hasContent && pages > 1 && !compact && !adding && !focusMode ? (
             <Button size="sm" variant="ghost" onClick={onFit}>
               <Minimize2 data-icon="inline-start" />
               试试排成一页
             </Button>
           ) : (
-            <span className="hidden xl:inline">
+            <span className="hidden 2xl:inline">
               {focusMode
                 ? "按 Esc 退出专注预览"
                 : adding
                   ? "试填内容还没有保存"
-                  : "点击纸面可定位到对应字段"}
+                  : hints
+                    ? "点击纸面填写，灰字不会导出"
+                    : "点击纸面填写"}
             </span>
           )}
           <div className="flex items-center">

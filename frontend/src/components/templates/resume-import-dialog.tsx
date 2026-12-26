@@ -1,14 +1,16 @@
 "use client";
 
-import { FileUp } from "lucide-react";
+import { ChevronDown, FileUp } from "lucide-react";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { importResumeContentApiResumesImportPost } from "@/api/resumes";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -59,30 +61,31 @@ function importError(cause: unknown) {
 
 interface ParsedDraftCandidate {
   readonly raw: string;
+  readonly notice?: string;
   readonly format: string;
   readonly review: ReturnType<typeof reviewImportedResume>;
   readonly suggestedTitle: string;
 }
 
+const defaultTemplate = "classic-single";
+
 export function ResumeImportDialog({
-  disabled,
-  prominent = false,
-  template = "classic-single",
+  disabled = false,
   onCancelInline,
 }: {
-  disabled: boolean;
-  prominent?: boolean;
-  template?: SupportedTemplateId;
+  disabled?: boolean;
   onCancelInline?: () => void;
 }) {
   const router = useRouter();
+  const [opening, navigate] = useTransition();
+  const picker = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [sourceMode, setSourceMode] = useState<"file" | "text">("file");
   const [file, setFile] = useState<File | null>(null);
   const [pastedText, setPastedText] = useState("");
   const [parsed, setParsed] = useState<ParsedDraftCandidate | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
-  const [templateId, setTemplateId] = useState<SupportedTemplateId>("classic-single");
+  const [templateId, setTemplateId] = useState<SupportedTemplateId>(defaultTemplate);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -106,9 +109,10 @@ export function ResumeImportDialog({
     raw: string,
     format: string,
     suggestedTitle: string,
-    review: ParsedDraftCandidate["review"]
+    review: ParsedDraftCandidate["review"],
+    notice?: string
   ) {
-    setParsed({ review, raw, format, suggestedTitle });
+    setParsed({ review, raw, format, suggestedTitle, notice });
     setPending(review.pending);
     setDestination("separate");
     setDraftTitle(suggestedTitle);
@@ -123,17 +127,16 @@ export function ResumeImportDialog({
     setPastedText("");
     setParsed(null);
     setDraftTitle("");
-    setTemplateId("classic-single");
+    setTemplateId(defaultTemplate);
     setError("");
   }
 
   function changeOpen(next: boolean) {
     if (!next) resetState();
-    else setTemplateId(template);
     setOpen(next);
   }
 
-  async function parseSource(event: FormEvent) {
+  function parseSource(event: FormEvent) {
     event.preventDefault();
     if (sourceMode === "text") {
       if (!pastedText.trim()) {
@@ -155,27 +158,72 @@ export function ResumeImportDialog({
       return;
     }
 
-    if (!file || request.current || validateFile(file)) return;
+    if (file) void readFile(file, false);
+  }
+
+  function startDraft(
+    template: SupportedTemplateId,
+    title: string,
+    content: ParsedDraftCandidate["review"]["content"]
+  ) {
+    const draft = createLocalDraft(template, title, content);
+    changeOpen(false);
+    navigate(() => router.push(`/resume/${draft.id}`));
+  }
+
+  async function readFile(file: File, quick: boolean) {
+    if (request.current || opening) return;
+    const issue = validateFile(file);
+    const pdf = file.name.toLowerCase().endsWith(".pdf");
+    if (issue || (quick && !pdf)) {
+      if (quick) changeOpen(true);
+      setError(issue || "请在这里选择其他格式的简历。");
+      return;
+    }
     const controller = new AbortController();
     request.current = controller;
+    const { signal } = controller;
     setError("");
     setBusy(true);
+    const title =
+      file.name
+        .replace(/\.[^.]+$/, "")
+        .trim()
+        .slice(0, 120) || "导入的简历";
     try {
-      // The generated multipart signature represents OpenAPI binary fields as strings.
-      const { text, format } = await importResumeContentApiResumesImportPost(
-        { file },
-        { signal: controller.signal }
-      );
-      if (controller.signal.aborted) return;
-      const review = reviewImportedResume(text, format);
-      const suggestedTitle =
-        file.name
-          .replace(/\.[^.]+$/, "")
-          .trim()
-          .slice(0, 120) || "导入的简历";
-      preview(text, format, suggestedTitle, review);
+      if (pdf) {
+        const { readResumePdf } = await import("@/lib/storage/pdf-reader");
+        if (signal.aborted) return;
+        const { text, content, unreadable } = await readResumePdf(file, signal);
+        if (signal.aborted) return;
+        if (quick && content && !unreadable.length) {
+          startDraft(defaultTemplate, title, content);
+          return;
+        }
+        if (quick) changeOpen(true);
+        preview(
+          text,
+          "pdf",
+          title,
+          content ? { content, pending: "", destinations: [] } : reviewImportedResume(text, "pdf"),
+          unreadable.length
+            ? `第 ${unreadable.slice(0, 5).join("、")}${unreadable.length > 5 ? " 等" : ""} 页没有可提取的文字，请核对后补充。`
+            : content
+              ? undefined
+              : "部分格式无法确定，请核对章节和原文。"
+        );
+      } else {
+        const { text, format } = await importResumeContentApiResumesImportPost(
+          { file },
+          { signal }
+        );
+        if (!signal.aborted) preview(text, format, title, reviewImportedResume(text, format));
+      }
     } catch (cause) {
-      if (!controller.signal.aborted) setError(importError(cause));
+      if (!signal.aborted) {
+        if (quick) changeOpen(true);
+        setError(importError(cause));
+      }
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -189,9 +237,7 @@ export function ResumeImportDialog({
     if (!parsed || !candidate) return;
     try {
       const title = (draftTitle.trim() || parsed.suggestedTitle).slice(0, 120);
-      const draft = createLocalDraft(templateId, title, candidate.content);
-      changeOpen(false);
-      router.push(`/resume/${draft.id}`);
+      startDraft(templateId, title, candidate.content);
     } catch (cause) {
       setError(importError(cause));
     }
@@ -199,7 +245,7 @@ export function ResumeImportDialog({
 
   const importDisclosure = parsed
     ? "核对后新建独立本机稿，不会覆盖已有简历。"
-    : "上传文件到简序提取正文，或直接粘贴文字。确认后才会创建简历。";
+    : "PDF 在本机识别，其他文件发送至简序提取正文。也可以直接粘贴文字。";
 
   const previewActions = (
     <>
@@ -208,12 +254,13 @@ export function ResumeImportDialog({
         type="button"
         onClick={() => {
           setParsed(null);
+          setFile(null);
           setError("");
         }}
       >
         重新选择
       </Button>
-      <Button type="submit" disabled={!candidate}>
+      <Button type="submit" disabled={disabled || !candidate || opening}>
         创建并编辑
       </Button>
     </>
@@ -222,6 +269,7 @@ export function ResumeImportDialog({
   const previewStep = parsed && (
     <form onSubmit={commitParsedDraft}>
       <FieldGroup className="gap-4">
+        {parsed.notice && <FieldDescription role="status">{parsed.notice}</FieldDescription>}
         {candidate && (
           <div className="flex flex-col gap-2 text-sm">
             <p className="flex items-center justify-between gap-2">
@@ -318,7 +366,7 @@ export function ResumeImportDialog({
         {candidate && (
           <details className="text-sm">
             <summary className="cursor-pointer">查看排版</summary>
-            <div className="bg-muted mt-2 rounded-lg p-3">
+            <div className="mt-2">
               <PaperPreview
                 templateId={templateId}
                 content={candidate.content}
@@ -337,22 +385,19 @@ export function ResumeImportDialog({
     </form>
   );
 
+  const cancel = (
+    <Button variant="outline" type="button" onClick={onCancelInline}>
+      取消
+    </Button>
+  );
   const actions = (
     <>
-      <Button
-        variant="outline"
-        type="button"
-        onClick={() => {
-          changeOpen(false);
-          onCancelInline?.();
-        }}
-      >
-        取消
-      </Button>
-
+      {onCancelInline ? cancel : <DialogClose asChild>{cancel}</DialogClose>}
       <Button
         disabled={
-          busy || (sourceMode === "file" ? !file || !!validateFile(file) : !pastedText.trim())
+          disabled ||
+          busy ||
+          (sourceMode === "file" ? !file || !!validateFile(file) : !pastedText.trim())
         }
         type="submit"
       >
@@ -383,7 +428,7 @@ export function ResumeImportDialog({
               }
             }}
           >
-            <ToggleGroupItem value="file">上传文件</ToggleGroupItem>
+            <ToggleGroupItem value="file">选择文件</ToggleGroupItem>
             <ToggleGroupItem value="text">粘贴文本 / Markdown</ToggleGroupItem>
           </ToggleGroup>
         </Field>
@@ -441,17 +486,48 @@ export function ResumeImportDialog({
   if (onCancelInline) return form;
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogTrigger asChild>
+      <input
+        hidden
+        type="file"
+        accept=".pdf,application/pdf"
+        aria-label="选择本机 PDF"
+        ref={picker}
+        onChange={(event) => {
+          const selected = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (selected) void readFile(selected, true);
+        }}
+      />
+      <ButtonGroup aria-label="导入已有简历">
         <Button
-          type="button"
-          variant={prominent ? "outline" : "ghost"}
-          size={prominent ? "lg" : "sm"}
-          disabled={disabled}
+          variant="outline"
+          size="lg"
+          className="max-[820px]:min-h-11"
+          disabled={disabled || busy || opening}
+          onClick={() => picker.current?.click()}
+          aria-live="polite"
+          title="在本机识别文字版 PDF 并新建草稿"
         >
-          <FileUp data-icon="inline-start" />
-          导入简历
+          {busy || opening ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <FileUp data-icon="inline-start" />
+          )}
+          {busy ? "正在识别…" : opening ? "正在打开…" : "导入 PDF"}
         </Button>
-      </DialogTrigger>
+        <DialogTrigger asChild>
+          <Button
+            aria-label="导入简历"
+            title="导入 Word、文本或核对 PDF"
+            variant="outline"
+            size="icon-lg"
+            className="max-[820px]:size-11"
+            disabled={disabled || busy || opening}
+          >
+            <ChevronDown />
+          </Button>
+        </DialogTrigger>
+      </ButtonGroup>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{parsed ? "核对导入内容" : "导入简历"}</DialogTitle>

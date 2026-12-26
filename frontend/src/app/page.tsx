@@ -14,7 +14,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const url = `${origin}/`;
 
   return (
-    <BasicLayout currentPage="/" fullBleed muted>
+    <BasicLayout currentPage="/" fullBleed>
       <StructuredData
         data={{
           "@context": "https://schema.org",
@@ -61,7 +61,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <section
         id="faq"
         aria-labelledby="faq-heading"
-        className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-14 sm:px-6 md:grid-cols-[1fr_2fr] md:gap-12 md:pb-20"
+        className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-14 sm:px-8 md:grid-cols-[1fr_2fr] md:gap-12 md:pb-20"
       >
         <div>
           <h2 id="faq-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">
@@ -71,7 +71,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             关于免费使用、文档导入与导出格式的说明。
           </p>
         </div>
-        <dl className="divide-y border-t border-b">
+        <dl className="divide-y">
           {resumeQuestions.map(({ question, answer }) => (
             <div key={question} className="py-5">
               <dt className="font-medium">{question}</dt>

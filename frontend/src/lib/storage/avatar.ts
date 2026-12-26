@@ -20,12 +20,16 @@ export async function prepareDraftAvatar(file: File): Promise<string> {
     context.fillStyle = "#fff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const photo = canvas.toDataURL("image/jpeg", 0.78);
-    if (photo.length > 131072 || !photo.startsWith("data:image/jpeg;base64,")) throw new Error();
-    return photo;
+    return draftPhoto(canvas);
   } catch {
     throw new Error("无法读取这张图片，请重新选择 JPEG、PNG 或 WebP 文件。");
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export function draftPhoto(canvas: HTMLCanvasElement) {
+  const photo = canvas.toDataURL("image/jpeg", 0.78);
+  if (photo.length > 131072 || !photo.startsWith("data:image/jpeg;base64,")) throw new Error();
+  return photo;
 }

@@ -177,22 +177,28 @@ export function ResumeCard({
     <Card ref={card} role="listitem" size={compact ? "sm" : "default"} className="min-w-0">
       {!compact && (
         <CardContent>
-          <div className="bg-muted relative aspect-[16/10] overflow-hidden rounded-lg px-[11%] pt-5">
-            {content && printable ? (
-              <div inert aria-hidden className="shadow-sm">
+          <div className="ring-foreground/10 relative aspect-[16/10] overflow-hidden rounded-md ring-1">
+            {content ? (
+              <div inert aria-hidden>
                 <PaperPreview
                   templateId={draft.template_id}
                   content={content}
+                  showPlaceholders={!printable}
                   linkProfiles={false}
                 />
               </div>
-            ) : !content && !failed ? (
+            ) : !failed ? (
               <Skeleton className="size-full" />
             ) : (
               <div className="text-foreground/75 flex size-full flex-col items-center justify-center gap-2 pb-4 text-sm">
                 <FileText className="size-5" aria-hidden="true" />
-                <span>{failed ? "封面未载入" : "空白简历"}</span>
+                <span>封面未载入</span>
               </div>
+            )}
+            {content && !printable && (
+              <Badge variant="secondary" className="absolute right-2 bottom-2">
+                空白简历
+              </Badge>
             )}
             <Link
               href={href}

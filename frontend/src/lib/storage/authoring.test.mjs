@@ -13,7 +13,8 @@ const hooks = registerHooks({
   },
 });
 const { downloadStem, suggestedDownloadName } = await import("./download-name.ts");
-const { createEmptyResumeContent } = await import("../contract/contract.ts");
+const { createEmptyResumeContent, getBasicHeader, hasVisibleResumeContent } =
+  await import("../contract/contract.ts");
 const {
   addToContent,
   monthInput,
@@ -290,4 +291,32 @@ test("download names are independent of the stored title, private contacts and s
   assert.equal(downloadStem("..."), "");
   assert.equal(downloadStem("  .zip "), "");
   assert.ok(Buffer.byteLength(downloadStem("简历📄".repeat(100))) <= 230);
+});
+
+test("editor hints preserve the field positions without exposing hidden values or creating content", () => {
+  const empty = createEmptyResumeContent();
+  const basics = {
+    ...empty.basics,
+    visible_optional_fields: ["wechat"],
+    github: "hidden.example",
+    custom_fields: [
+      { id: "one", label: "备用联系方式", value: "", visible: true },
+      { id: "two", label: "内部备注", value: "private", visible: false },
+    ],
+  };
+  const editor = getBasicHeader(basics, true);
+  assert.deepEqual(
+    editor.rows.map((row) => row.map((f) => f.kind)),
+    [
+      ["phone", "email"],
+      ["wechat", "custom"],
+      ["job_status", "target_role", "expected_city"],
+    ]
+  );
+  assert.equal(editor.hasContent, false);
+  assert.equal(hasVisibleResumeContent({ ...empty, basics }), false);
+  assert.deepEqual(getBasicHeader(basics).rows, [[], [], []]);
+  const filled = getBasicHeader({ ...basics, email: "test@example.org" }, true);
+  assert.equal(filled.rows[0][1].text, "test@example.org");
+  assert.equal(filled.hasContent, true);
 });

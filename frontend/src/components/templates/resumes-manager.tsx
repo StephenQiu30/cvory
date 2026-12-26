@@ -233,7 +233,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     });
 
   return (
-    <BasicLayout currentPage="/resumes" accountBusy={busy} muted>
+    <BasicLayout currentPage="/resumes" accountBusy={busy}>
       {storageIssue && (
         <Alert variant="destructive">
           <AlertDescription>{storageIssue}</AlertDescription>
@@ -286,7 +286,9 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 </Button>
               </div>
             )}
-            {!hasDrafts && <UseTemplateButton templateId="classic-single" label="新建空白简历" />}
+            {!hasDrafts && (
+              <UseTemplateButton templateId="classic-single" prominent label="新建空白简历" />
+            )}
           </div>
           {hasDrafts && (
             <div className="flex items-center justify-between gap-2">

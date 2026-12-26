@@ -69,7 +69,7 @@ export function PaperPreview({
   const host = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
-  const [bounds, setBounds] = useState({ pages: 1, height: A4_HEIGHT_PX });
+  const [bounds, setBounds] = useState({ pages: 1, height: A4_HEIGHT_PX, extra: false });
   const notify = useRef(onPageMetricsChange);
   useLayoutEffect(() => {
     notify.current = onPageMetricsChange;
@@ -95,12 +95,29 @@ export function PaperPreview({
       const height = next.estimated
         ? Math.max(next.contentHeightPx, A4_HEIGHT_PX)
         : next.pageCount * stride - gutter;
+      let output = next;
+      // Page guides describe the editing canvas. Fit and export need the count
+      // of the finished document, which may be shorter by entire sections.
+      if (
+        notify.current &&
+        next.pageCount > 1 &&
+        props.showPlaceholders &&
+        article.querySelector("[data-paper-placeholder]")
+      ) {
+        article.dataset.outputOnly = "";
+        try {
+          output = measurePages(article, scale);
+        } finally {
+          delete article.dataset.outputOnly;
+        }
+      }
+      const extra = next.pageCount > output.pageCount;
       setBounds((prev) =>
-        prev.pages === next.pageCount && prev.height === height
+        prev.pages === next.pageCount && prev.height === height && prev.extra === extra
           ? prev
-          : { pages: next.pageCount, height }
+          : { pages: next.pageCount, height, extra }
       );
-      notify.current?.(next);
+      notify.current?.(output);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -111,7 +128,15 @@ export function PaperPreview({
       observer.disconnect();
       document.fonts.removeEventListener("loadingdone", measure);
     };
-  }, [scale, props.content, props.templateId, fullPage]);
+  }, [
+    scale,
+    props.content,
+    props.templateId,
+    props.showPlaceholders,
+    props.selection?.sectionId,
+    props.selection?.itemId,
+    fullPage,
+  ]);
 
   useLayoutEffect(() => {
     if (focusItem && scale) revealSelection(host.current);
@@ -155,6 +180,7 @@ export function PaperPreview({
                 className="bg-muted text-muted-foreground pointer-events-none absolute inset-x-0 hidden items-center justify-center text-xs tabular-nums supports-[column-wrap:wrap]:flex print:hidden"
                 style={{ top: (index + 1) * stride - gutter, height: gutter }}
               >
+                {bounds.extra && "编辑预览（含占位） · "}
                 {index + 2} / {bounds.pages}
               </div>
             ))}

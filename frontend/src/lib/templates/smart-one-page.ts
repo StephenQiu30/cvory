@@ -41,7 +41,7 @@ export function calculatePageMetrics(
   };
 }
 
-const LINE_HEIGHT_STEPS = [1.5, 1.4, 1.3, 1.25, 1.2, 1.15] as const;
+export const LINE_HEIGHTS = [1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.65, 1.75] as const;
 const FONT_SIZE_STEPS: readonly (10 | 11)[] = [11, 10];
 
 /**
@@ -76,7 +76,7 @@ export function buildSmartCompressionLadder(
     pushUnique({ ...currentOverrides, spacing: "compact" });
   }
 
-  for (const lh of LINE_HEIGHT_STEPS) {
+  for (const lh of LINE_HEIGHTS.toReversed()) {
     if (lh < effective.line_height - 0.01) {
       pushUnique({
         ...currentOverrides,

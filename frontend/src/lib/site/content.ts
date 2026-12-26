@@ -12,7 +12,7 @@ export const resumeQuestions = [
   },
   {
     question: "已有的 Word 或 PDF 简历可以导入吗？",
-    answer: `${resumeImportHint}仅导入正文，版式和图片可在编辑器中设置。`,
+    answer: `${resumeImportHint}PDF 在本机识别，支持提取常见单栏简历的经历、列表和头像。其他格式通过简序提取正文。导入后可修改内容和版式。`,
   },
   {
     question: "可以调整哪些排版细节？",

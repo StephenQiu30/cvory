@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { registerHooks } from "node:module";
+
+const hook = registerHooks({
+  resolve(name, context, next) {
+    if (name.startsWith("@/lib/"))
+      return next(new URL("../" + name.slice(6) + ".ts", import.meta.url).href, context);
+    if (name === "./authoring" || name === "./resume-import") return next(name + ".ts", context);
+    return next(name, context);
+  },
+});
+const { pdfLines, structuredPdf } = await import("./pdf-layout.ts");
+hook.deregister();
+
+function run(text, top, x, options = {}) {
+  return { text, top, x, size: 12, width: text.length * 12, bold: false, ...options };
+}
+const header = [
+  run("林沐", 25, 20, { size: 18, bold: true }),
+  run("13900000123", 52, 20, { width: 78 }),
+  run("lin@example.org", 52, 124, { width: 102 }),
+  run("在职", 75, 20),
+  run("产品设计师", 75, 80),
+  run("苏州", 75, 200),
+];
+const work = [
+  run("工作经历", 105, 20, { size: 15, bold: true }),
+  run("云上设计", 133, 20, { bold: true }),
+  run("2022.7 — 至今", 133, 444),
+  run("体验组 交互设计师 苏州", 152, 20),
+];
+
+test("PDF columns, month ranges and typography stay independently editable", () => {
+  const doc = structuredPdf(
+    pdfLines(
+      [
+        ...header,
+        ...work,
+        run("体验改版", 173, 20, { bold: true, block: "P1" }),
+        run("梳理注册表单，", 194, 20, { block: "P1" }),
+        run("减少两次必填操作。", 215, 20, { block: "P1" }),
+        run("教育经历", 249, 20, { size: 15, bold: true }),
+        run("示例大学", 277, 20, { bold: true }),
+        run("工业设计", 277, 100),
+        run("本科", 277, 182),
+        run("2018-09 ~ 2022-06", 277, 445),
+      ],
+      1
+    )
+  );
+  assert.equal(doc.basics.full_name, "林沐");
+  assert.equal(doc.basics.email, "lin@example.org");
+  assert.equal(doc.basics.target_role, "产品设计师");
+  assert.equal(doc.basics.expected_city, "苏州");
+  assert.deepEqual(
+    doc.sections.map((s) => s.type),
+    ["work", "education"]
+  );
+  const [w, e] = doc.sections.map((s) => s.items[0]);
+  assert.equal(w.title, "云上设计");
+  assert.equal(w.subtitle, "体验组 交互设计师");
+  assert.equal(w.location, "苏州");
+  assert.equal(w.start_month, "2022-07");
+  assert(w.is_current);
+  assert.equal(
+    w.content_html,
+    "<p><strong>体验改版</strong></p><p>梳理注册表单，减少两次必填操作。</p>"
+  );
+  assert.equal(e.subtitle, "工业设计 本科");
+  assert.equal(e.end_month, "2022-06");
+  assert.deepEqual(doc.style_overrides, {
+    font_size_pt: 12,
+    line_height: 1.75,
+    spacing: "compact",
+  });
+});
+
+test("a wrapped bullet continues on the next page, without losing emphasis or rendering imported markup", () => {
+  const first = pdfLines(
+    [
+      ...header,
+      ...work,
+      run("覆盖", 790, 38, { block: "LI-1" }),
+      run("30%", 790, 62, { block: "LI-1", bold: true }),
+      run("的注册用户，", 811, 38, { block: "LI-1" }),
+    ],
+    1
+  );
+  const second = pdfLines(
+    [
+      run("保留<示例>。", 24, 38, { block: "LI-2" }),
+      run("开展 A/B 测试。", 45, 38, { block: "LI-3" }),
+      run("专业技能", 78, 20, { bold: true }),
+      run("• HTML & CSS", 108, 20),
+    ],
+    2
+  );
+  const [job, skills] = structuredPdf([...first, ...second]).sections;
+  assert.equal(
+    job.items[0].content_html,
+    "<ul><li><p>覆盖<strong>30%</strong>的注册用户，保留&lt;示例&gt;。</p></li><li><p>开展 A/B 测试。</p></li></ul>"
+  );
+  assert.equal(skills.rich_text_html, "<ul><li><p>HTML &amp; CSS</p></li></ul>");
+});
+
+test("unlabelled role, city, degree and untagged vector lists stay editable", () => {
+  const doc = structuredPdf(
+    pdfLines(
+      [
+        ...header.slice(0, 3),
+        run("产品经理", 75, 20),
+        run("苏州", 75, 110),
+        ...work,
+        run("分析用户反馈，", 180, 35),
+        run("缩短操作路径。", 201, 35),
+        run("减少两次输入。", 224, 35),
+        run("教育经历", 249, 20, { bold: true }),
+        run("示例大学", 277, 20, { bold: true }),
+        run("2017-09 – 2021-06", 277, 380),
+        run("工业设计 · 本科", 299, 20),
+        run("上海", 299, 168),
+        run("参与设计实践。", 320, 20),
+      ],
+      1,
+      [
+        { x: 23, y: 220 },
+        { x: 380, y: 198 },
+        { x: 23, y: 176 },
+      ]
+    )
+  );
+  assert.equal(doc.basics.job_status, "");
+  assert.equal(doc.basics.target_role, "产品经理");
+  assert.equal(doc.basics.expected_city, "苏州");
+  const [job, school] = doc.sections.map((s) => s.items[0]);
+  assert.equal(
+    job.content_html,
+    "<ul><li><p>分析用户反馈，缩短操作路径。</p></li><li><p>减少两次输入。</p></li></ul>"
+  );
+  assert.equal(school.subtitle, "工业设计 · 本科");
+  assert.equal(school.location, "上海");
+  assert.equal(school.content_html, "<p>参与设计实践。</p>");
+});
+
+test("incomplete identities, ambiguous headers and unparseable experience rows need review", () => {
+  for (const runs of [
+    work,
+    [...header, run("尚未分类的个人信息", 90, 20), ...work],
+    [...header, work[0], run("没有起止年月的介绍", 135, 20)],
+    [...header, work[0], run("未分类文字", 115, 20), ...work.slice(1)],
+    [
+      ...header,
+      work[0],
+      run("测试".repeat(81), 135, 20, { bold: true }),
+      run("2022-04 ~ 至今", 135, 2300),
+    ],
+  ]) {
+    assert.equal(structuredPdf(pdfLines(runs, 1)), undefined);
+  }
+});

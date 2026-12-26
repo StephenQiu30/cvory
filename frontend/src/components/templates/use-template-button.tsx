@@ -81,7 +81,7 @@ export function UseTemplateButton({
     <>
       <Button
         size={prominent ? "lg" : "default"}
-        variant={example ? "ghost" : "default"}
+        variant={example ? "ghost" : prominent ? "default" : "outline"}
         className="max-[820px]:min-h-11"
         ref={button}
         disabled={opening || loading}

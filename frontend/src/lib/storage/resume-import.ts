@@ -44,6 +44,16 @@ for (const [type, names] of Object.entries(aliases)) {
   for (const name of names) sectionTypes.set(name, type as ResumeSectionType);
 }
 
+export function sectionTypeFor(title: string) {
+  return sectionTypes.get(
+    title
+      .replace(/^【(.+)】$/, "$1")
+      .replace(/[:：]$/, "")
+      .trim()
+      .toLowerCase()
+  );
+}
+
 const profileHeadings =
   /^(?:个人简历|求职简历|简历|基本信息|个人信息|联系方式|求职意向|résumé|resume|curriculum vitae|contact(?: information)?|personal information)$/i;
 const email = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -60,7 +70,7 @@ const basicLabels = {
   location: /^(?:城市|居住地|所在地|location)$/i,
 };
 type ProfileKey = keyof typeof basicLabels;
-const profileLimits: Record<ProfileKey, number> = {
+export const profileLimits: Record<ProfileKey, number> = {
   full_name: 80,
   phone: 40,
   email: 120,
@@ -75,7 +85,7 @@ function profileKey(label: string) {
   return (Object.keys(basicLabels) as ProfileKey[]).find((key) => basicLabels[key].test(name));
 }
 
-function profilePart(part: string, allowName: boolean): [ProfileKey, string] | undefined {
+export function profilePart(part: string, allowName: boolean): [ProfileKey, string] | undefined {
   const plain = part.replace(/\*\*([^*]+)\*\*/g, "$1");
   const label = /^([^:：]{1,24})\s*[:：]\s*(.+)$/.exec(plain);
   if (label) {
@@ -94,7 +104,7 @@ function profilePart(part: string, allowName: boolean): [ProfileKey, string] | u
   if (allowName && person.test(name)) return ["full_name", name];
 }
 
-const escape = (s: string) =>
+export const escapeImportText = (s: string) =>
   s
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -102,20 +112,20 @@ const escape = (s: string) =>
     .replaceAll('"', "&quot;");
 
 function inline(text: string, markdown: boolean): string {
-  if (!markdown) return escape(text);
+  if (!markdown) return escapeImportText(text);
   // Escape every source slice, including raw HTML. Only these text marks create elements.
   const marks =
     /\*\*([^*\n]+)\*\*|__([^_\n]+)__|`([^`\n]+)`|\[([^\[\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/gi;
   let result = "";
   let end = 0;
   for (const m of text.matchAll(marks)) {
-    result += escape(text.slice(end, m.index));
-    if (m[4]) result += `<a href="${escape(m[5])}">${escape(m[4])}</a>`;
-    else if (m[3]) result += `<code>${escape(m[3])}</code>`;
-    else result += `<strong>${escape(m[1] ?? m[2])}</strong>`;
+    result += escapeImportText(text.slice(end, m.index));
+    if (m[4]) result += `<a href="${escapeImportText(m[5])}">${escapeImportText(m[4])}</a>`;
+    else if (m[3]) result += `<code>${escapeImportText(m[3])}</code>`;
+    else result += `<strong>${escapeImportText(m[1] ?? m[2])}</strong>`;
     end = m.index + m[0].length;
   }
-  return result + escape(text.slice(end));
+  return result + escapeImportText(text.slice(end));
 }
 
 const listMarker = /^(?:(?:[-*+]\s+|[•●▪]\s*)|(\d{1,3})[.)、]\s+)(.+)$/;
@@ -155,7 +165,7 @@ interface ImportedSection {
   lines: string[];
 }
 
-const range =
+export const monthRange =
   /\b((?:19|20)\d{2})[-./年](0?[1-9]|1[0-2])月?\s*(?:[~～—–-]|至|to)\s*(?:((?:19|20)\d{2})[-./年](0?[1-9]|1[0-2])月?|至今|现在|present|current)(?!\d)/i;
 
 function experienceItems(
@@ -168,7 +178,7 @@ function experienceItems(
   let body: string[] = [];
   function finish() {
     if (!heading && !body.some(Boolean)) return;
-    const match = range.exec(heading);
+    const match = monthRange.exec(heading);
     const date = match && heading.replace(match[0], "").replace(/[|｜\s]/g, "") ? match : null;
     const columns = (date ? heading.replace(date[0], "") : heading)
       .split(/[|｜\t]/)
@@ -193,7 +203,7 @@ function experienceItems(
     body = [];
   }
   for (const line of section.lines) {
-    if (heading && !range.test(heading) && range.exec(line)?.[0] === line) {
+    if (heading && !monthRange.test(heading) && monthRange.exec(line)?.[0] === line) {
       heading += " | " + line;
       continue;
     }
@@ -205,7 +215,7 @@ function experienceItems(
       !listMarker.test(candidate) &&
       (subheading ||
         (!heading && !body.some(Boolean)) ||
-        (range.test(candidate) && /[|｜\t]/.test(candidate)))
+        (monthRange.test(candidate) && /[|｜\t]/.test(candidate)))
     ) {
       finish();
       heading = candidate;
@@ -251,7 +261,7 @@ export function reviewImportedResume(
       .replace(/[:：]$/, "")
       .trim()
       .toLowerCase();
-    const type = sectionTypes.get(key);
+    const type = sectionTypeFor(key);
     if (type) {
       section = { title: title.replace(/[:：]$/, ""), type, lines: [] };
       groups.push(section);

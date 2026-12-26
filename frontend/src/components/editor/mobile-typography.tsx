@@ -15,12 +15,14 @@ import { TypographyControls, type UpdateStyle } from "./typography-controls";
 
 export function MobileTypography({
   doc,
+  showHints,
   onPreview,
   onTrial,
   onReset,
   onUpdate,
 }: {
   doc: LocalResumeDocument;
+  showHints: boolean;
   onPreview: () => void;
   onTrial: (fit?: boolean) => void;
   onReset: () => void;
@@ -46,42 +48,40 @@ export function MobileTypography({
       </div>
       <section
         aria-label="排版预览"
-        className="bg-muted flex shrink-0 items-center justify-center gap-3 rounded-xl p-3"
+        className="flex shrink-0 items-center justify-center gap-4 py-1"
       >
-        {hasContent && (
-          <div className="relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0 overflow-clip rounded-sm shadow-sm">
-            <div inert className="absolute inset-0">
-              <PaperPreview
-                templateId={doc.template_id}
-                content={doc.content}
-                linkProfiles={false}
-                onPageMetricsChange={setMetrics}
-              />
-            </div>
-            <Button
-              variant="link"
-              tabIndex={-1}
-              className="absolute inset-0 size-full cursor-zoom-in"
-              aria-label="打开整页预览"
-              onClick={onPreview}
+        <div className="ring-foreground/10 relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0 overflow-clip rounded-sm shadow-sm ring-1">
+          <div inert className="absolute inset-0">
+            <PaperPreview
+              templateId={doc.template_id}
+              content={doc.content}
+              linkProfiles={false}
+              showPlaceholders={showHints || !hasContent}
+              onPageMetricsChange={setMetrics}
             />
           </div>
-        )}
+          <Button
+            variant="link"
+            tabIndex={-1}
+            className="absolute inset-0 size-full cursor-zoom-in"
+            aria-label="打开整页预览"
+            onClick={onPreview}
+          />
+        </div>
         <div className="flex shrink-0 flex-col items-start gap-2">
           <div>
             <h3 className="text-sm font-medium">{getTemplatePreset(doc.template_id).name}</h3>
             <p className="text-foreground/75 text-xs" role="status">
               {hasContent
                 ? `A4 · ${metrics?.estimated ? "预计" : ""}${metrics?.pageCount ?? "…"} 页`
-                : "填写后可预览"}
+                : "A4 · 空白简历"}
             </p>
           </div>
-          {hasContent && (
-            <Button variant="outline" className="min-h-11" onClick={onPreview}>
-              <Scan data-icon="inline-start" />
-              放大预览
-            </Button>
-          )}
+
+          <Button variant="outline" className="min-h-11" onClick={onPreview}>
+            <Scan data-icon="inline-start" />
+            放大预览
+          </Button>
           <Button variant="outline" className="min-h-11" onClick={() => onTrial()}>
             <LayoutTemplate data-icon="inline-start" />
             试换模板

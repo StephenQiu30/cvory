@@ -45,6 +45,19 @@ export function replaceItem(section: ResumeSection, item: ResumeSectionItem): Re
   return { ...section, items: section.items.map((i) => (i.id === item.id ? item : i)) };
 }
 
+const labels = {
+  work: ["公司名称", "岗位名称", "工作成果"],
+  education: ["学校名称", "专业与学历", "学习经历"],
+  projects: ["项目名称", "项目角色", "项目成果"],
+  portfolio: ["作品名称", "作品类型", "作品说明"],
+  research: ["课题名称", "研究方向", "研究成果"],
+  awards: ["奖项名称", "颁发单位", "获奖说明"],
+  campus: ["组织名称", "担任职务", "活动经历"],
+};
+export function entryLabels(type: ResumeSection["type"]) {
+  return type in labels ? labels[type as keyof typeof labels] : ["名称", "补充说明", "经历说明"];
+}
+
 export function blankItem(id: string): ResumeSectionItem {
   return {
     id,

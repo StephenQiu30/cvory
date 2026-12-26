@@ -30,7 +30,6 @@ import {
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 import { sameRevision } from "@/lib/storage/authoring";
-import { samples } from "@/lib/templates/samples";
 import { buildSmartCompressionLadder, type PaperPageMetrics } from "@/lib/templates/smart-one-page";
 import {
   RESUME_TEMPLATE_PRESETS,
@@ -64,13 +63,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
   const trial = useRef<HTMLDivElement>(null);
   const old = useRef<HTMLDivElement>(null);
   const real = hasVisibleResumeContent(source.content);
-  const content = useMemo(
-    () =>
-      real
-        ? source.content
-        : { ...samples.career, style_overrides: source.content.style_overrides },
-    [source, real]
-  );
+  const content = source.content;
   const ladder = useMemo(
     () => [
       settings,
@@ -247,11 +240,8 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
             {controls}
           </div>
         </aside>
-        <section
-          className="bg-muted flex min-h-0 min-w-0 flex-col min-[1001px]:rounded-tl-2xl"
-          aria-label="同稿对比"
-        >
-          {!real && <p className="pt-2 text-center text-sm">示例预览，应用后只带回排版。</p>}
+        <section className="flex min-h-0 min-w-0 flex-col" aria-label="同稿对比">
+          {!real && <p className="pt-2 text-center text-sm">灰色文字仅作占位，不会写入简历。</p>}
           <div className="flex shrink-0 justify-center py-3 min-[821px]:hidden">
             <ToggleGroup
               type="single"
@@ -300,11 +290,12 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
                     tabIndex={0}
                     className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-4"
                   >
-                    <div className="mx-auto max-w-[210mm] shadow-sm">
+                    <div className="ring-foreground/10 mx-auto max-w-[210mm] shadow-sm ring-1">
                       <PaperPreview
                         templateId={id}
                         key={!was && busy ? "fit" : "actual"}
                         content={was ? content : preview}
+                        showPlaceholders={!real}
                         linkProfiles={false}
                         onPageMetricsChange={was ? setOriginal : measured}
                       />

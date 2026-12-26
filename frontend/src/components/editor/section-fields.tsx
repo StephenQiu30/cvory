@@ -23,7 +23,13 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { dateIssue, monthInput, normalizeMonth, type Selection } from "@/lib/storage/authoring";
+import {
+  entryLabels,
+  dateIssue,
+  monthInput,
+  normalizeMonth,
+  type Selection,
+} from "@/lib/storage/authoring";
 import {
   isRichTextOnlySection,
   type ResumeSection,
@@ -34,15 +40,6 @@ import { TiptapEditor } from "./tiptap-editor";
 import { WritingExamplesHelper } from "./writing-examples-helper";
 import { LabeledInput } from "./labeled-input";
 
-const labels = {
-  work: ["公司名称", "岗位名称", "工作成果"],
-  education: ["学校名称", "专业与学历", "学习经历"],
-  projects: ["项目名称", "项目角色", "项目成果"],
-  portfolio: ["作品名称", "作品类型", "作品说明"],
-  research: ["课题名称", "研究方向", "研究成果"],
-  awards: ["奖项名称", "颁发单位", "获奖说明"],
-  campus: ["组织名称", "担任职务", "活动经历"],
-};
 type Commands = {
   select: (target: Selection) => void;
   move: (itemId: string, targetId: string) => void;
@@ -201,10 +198,7 @@ export function SectionFields({
 }: FieldsProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const rich = isRichTextOnlySection(section.type);
-  const names =
-    section.type in labels
-      ? labels[section.type as keyof typeof labels]
-      : ["名称", "补充说明", "经历说明"];
+  const names = entryLabels(section.type);
   const description = rich ? section.title : names[2];
   const body = rich ? section.rich_text_html : (item?.content_html ?? "");
   const error = item ? dateIssue(item) : undefined;
