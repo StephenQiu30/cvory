@@ -2,7 +2,6 @@
 
 import { samples, type Example } from "@/lib/templates/samples";
 import { useState } from "react";
-import Link from "next/link";
 import { Expand, RotateCcw } from "lucide-react";
 import { TypographyControls, type UpdateStyle } from "@/components/editor/typography-controls";
 import { PaperPreview } from "@/components/preview/paper-preview";
@@ -52,11 +51,11 @@ export function TemplateDetailPreview({
     <div className="grid gap-5 md:grid-cols-[2fr_3fr] md:items-start md:gap-x-12">
       <section className="contents md:sticky md:top-20 md:flex md:flex-col md:items-start md:gap-5">
         <Button asChild variant="ghost" size="sm" className="justify-self-start">
-          <Link
+          <a
             href={`${fromResumes ? "/resumes" : example === "graduate" ? "/?example=graduate" : "/"}#${preset.id}`}
           >
             {fromResumes ? "返回我的简历" : "返回模板库"}
-          </Link>
+          </a>
         </Button>
 
         <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">

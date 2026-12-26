@@ -83,7 +83,7 @@ frontend/
 
 ### 产品界面组件规范
 
-公共顶栏使用 Radix `NavigationMenu`。模板与稿件入口用 `NavigationMenuLink asChild` 组合 Next.js Link。访客点击「登录」原地打开登录验证码弹窗（`EmailAuthDialog`），已登录用户从头像菜单进入「我的账号」或退出。编辑器内的同步、分享与我的账号未登录态复用同一份登录弹窗。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方弹窗](https://ui.shadcn.com/docs/components/radix/dialog)
+桌面公共顶栏使用 `NavigationMenu`。模板和示例按组展开，`NavigationMenuLink asChild` 组合 Next.js Link。820 px 及以下使用顶部 `Sheet`，选择后关闭，Esc 返回触发按钮。访客点击「登录」原地打开登录验证码弹窗（`EmailAuthDialog`），已登录用户从头像菜单进入「我的账号」或退出。编辑器内的同步、分享与我的账号未登录态复用同一份登录弹窗。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方弹窗](https://ui.shadcn.com/docs/components/radix/dialog)
 
 外观由根布局的 `next-themes` 管理。浅色、深色与跟随系统保存在当前浏览器，公共顶栏和编辑器「更多」复用单选菜单。A4 纸张、正文和稿件主题色由模板控制。[Next.js 主题切换](https://ui.shadcn.com/docs/dark-mode/next)
 
@@ -93,7 +93,9 @@ frontend/
 - 界面文案以字段名、动作和结果为主。格式限制在文件选择处说明一次，保留分享范围、覆盖和删除的后果以及可执行的错误提示。
 - 纸面联系方式与求职字段使用对应的 Lucide 图标，保留字段值及有效链接。隐藏或空字段连同图标一起省略。
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
-- 浏览页共用 `BasicLayout`，工作台共用 `EditorLayout`。首页用 `TemplateStudio` 展示八款模板，桌面三列，窄屏逐款切换。`ToggleGroup` 切换职场、应届两份虚构内容。`/templates/[id]` 沿用示例，并能回到来源卡片。「用此模板」只带入版式，「试写示例」独立建稿。`TemplateGallery` 供稿件页选用，屏幕纸样由 `PaperPreview` 等比缩放 `ResumePaper`。
+- 浏览页共用 `BasicLayout`，工作台共用 `EditorLayout`。
+- 首页 `ResumeStart` 以 `Tabs` 切换三款纸样，选款与新建、导入共用模板 ID。`Tabs` 将 `orientation` 传给 Radix，确保键盘方向与布局一致。常见问题用 `Accordion`，和 FAQ 结构化数据共用文案。
+- `TemplateStudio` 在首屏下方展示全部八款模板，桌面三列，窄屏逐款切换。`ToggleGroup` 切换职场、应届两份虚构内容。`/templates/[id]` 沿用示例，并能回到来源卡片。「用此模板」只带入版式，「试写示例」独立建稿。`TemplateGallery` 供稿件页选用，屏幕纸样由 `PaperPreview` 等比缩放 `ResumePaper`。
 - 「我的简历」使用 `ResumeCard` 组合 Card、DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，显示保存位置。复制为独立稿、分享、下载可直接操作，更多菜单保留改名、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
 - 表单组合 `FieldGroup`、`Field`、`FieldSet`、`FieldLegend`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。校验状态同时标注 `Field` 的 `data-invalid` 与控件的 `aria-invalid`/`aria-describedby`。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，折叠参考用 `Collapsible` + `ItemGroup`，带动作的输入框及富文本输入区组合 `InputGroup`。对话、确认、侧栏和视图切换分别用 `Dialog`（取消使用 `DialogClose` + `variant="outline"`）、`AlertDialog`、`Sheet`（底部操作使用 `SheetFooter` + `SheetClose`）、`Tabs`。反馈与分隔使用 `Badge`、`Alert`、`Empty`（操作放在 `EmptyContent`）、`Separator`、`Skeleton`、`Spinner`。
 - 页面主要区域用留白、底色与对齐区分，避免在顶栏和各分栏之间叠加分隔线。输入框、选择器、富文本输入组、卡片和表格保留 Radix Nova 默认边框、焦点和校验状态。纸张保留白底与清楚的页间距。

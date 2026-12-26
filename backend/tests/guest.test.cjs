@@ -52,6 +52,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
             uploads.push(request.method());
         });
         await page.goto(origin);
+        if (!tagged) {
+          await page.getByRole('tab', { name: /紧凑单栏/ }).click();
+          await page.getByRole('link', { name: '预览紧凑单栏简历' }).waitFor();
+        }
         const choose = page.waitForEvent('filechooser');
         await page
           .getByRole('button', { name: '导入 PDF', exact: true })
@@ -67,6 +71,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
         const [draft] = await page.evaluate(() =>
           JSON.parse(localStorage.getItem('cvory:v1:drafts'))
         );
+        assert.equal(
+          draft.template_id,
+          tagged ? 'classic-single' : 'compact-single'
+        );
         const [job] = draft.content.sections[0].items;
         assert.equal(job.title, 'Sample Company');
         assert.equal(job.start_month, '2022-01');
@@ -78,6 +86,84 @@ test('guest can add an experience with live preview and reopen the saved draft',
   }
 
   for (const width of [1440, 390]) {
+    await t.test(
+      `home navigation uses the featured template at ${width}px`,
+      async (t) => {
+        const mobile = width <= 820;
+        const page = await browser.newPage({
+          viewport: { width, height: 844 },
+          isMobile: mobile,
+          hasTouch: mobile,
+        });
+        t.after(() => page.close());
+        page.setDefaultTimeout(10000);
+        const button = (name) =>
+          page.getByRole('button', { name, exact: true });
+        const link = (name) => page.getByRole('link', { name, exact: true });
+        await page.goto(origin);
+        await page.locator('li#classic-single .resume-paper').waitFor();
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          width
+        );
+        const styles = page.getByRole('tablist', { name: '简历版式' });
+        assert.equal(
+          await styles.getAttribute('aria-orientation'),
+          mobile ? 'horizontal' : 'vertical'
+        );
+        await styles.getByRole('tab', { name: /经典单栏/ }).focus();
+        await page.keyboard.press(mobile ? 'ArrowRight' : 'ArrowDown');
+        await link('预览紧凑单栏简历').waitFor();
+
+        await button(mobile ? '打开导航' : '简历示例').click();
+        await link(mobile ? '应届毕业生示例' : '应届毕业生').click();
+        await page.waitForURL('**/?example=graduate#templates');
+        await page
+          .locator('li#compact-single')
+          .getByText('陈知行', { exact: true })
+          .waitFor();
+        await page.waitForFunction(() => {
+          const top = document
+            .getElementById('templates-heading')
+            .getBoundingClientRect().top;
+          return (
+            top >=
+              document.querySelector('header').getBoundingClientRect().bottom &&
+            top < innerHeight
+          );
+        });
+        if (mobile) await button('打开导航').click();
+        await link('常见问题').click();
+        await page.waitForURL('**/?example=graduate#faq');
+        const question = button('已有的 Word 或 PDF 简历可以导入吗？');
+        await question.click();
+        assert.equal(await question.getAttribute('aria-expanded'), 'true');
+
+        // Reload a deep link to make sure a return trip does not concatenate two fragments.
+        await page.reload();
+        await page.locator('li#classic-single .resume-paper').waitFor();
+        if (mobile) await button('下一款').click();
+        await link('放大紧凑单栏纸样').click();
+        await link('返回模板库').click();
+        await page.waitForURL('**/?example=graduate#compact-single');
+        await page.waitForFunction(
+          () => document.activeElement?.closest('li')?.id === 'compact-single'
+        );
+        assert.equal(
+          await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
+          null
+        );
+
+        await button('新建简历').click();
+        await page.waitForURL('**/resume/*');
+        const [draft] = await page.evaluate(() =>
+          JSON.parse(localStorage.getItem('cvory:v1:drafts'))
+        );
+        assert.equal(draft.template_id, 'compact-single');
+        assert.equal(draft.content.basics.full_name, '');
+      }
+    );
+
     await t.test(String(width), async (t) => {
       const mobile = width <= 820;
       const page = await browser.newPage({
@@ -131,8 +217,17 @@ test('guest can add an experience with live preview and reopen the saved draft',
       const hints = page.locator('article section[data-paper-placeholder]');
       await hints.first().waitFor();
       assert.equal(await hints.count(), 4);
-      await button('填写姓名').click();
-      await page.locator('#basics-name').fill('林杉');
+      // The header also contains live links to the individual contact fields.
+      await button('填写姓名').locator('[data-field="full_name"]').click();
+      const nameField = page.locator('#basics-name');
+      await page.locator('#basics-name:focus').waitFor();
+      await nameField.fill('林杉');
+      assert.equal(await nameField.inputValue(), '林杉');
+      await page
+        .locator('article h2[data-field="full_name"]')
+        .filter({ hasText: /^林杉$/ })
+        .first()
+        .waitFor();
       await page.locator('#basics-role').fill('产品设计师');
       await page
         .locator('article [data-field="target_role"]')
@@ -231,6 +326,8 @@ test('guest can add an experience with live preview and reopen the saved draft',
         page.evaluate(() => localStorage.getItem('cvory:v1:drafts'));
       const before = await cache();
       const draft = JSON.parse(before)[0];
+      assert.equal(draft.content.basics.full_name, '林杉');
+      assert.equal(draft.content.basics.target_role, '产品设计师');
       const projects = draft.content.sections.find(
         (s) => s.type === 'projects'
       );

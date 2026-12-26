@@ -62,7 +62,7 @@ export function ModeToggle({ submenu = false }: { submenu?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" aria-label="切换主题" title="外观主题">
+        <Button variant="ghost" size="icon" aria-label="切换主题" title="外观主题">
           <SunIcon className="scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
           <MoonIcon className="absolute scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
           <span className="sr-only">切换主题</span>

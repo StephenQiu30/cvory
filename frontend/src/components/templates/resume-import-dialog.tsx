@@ -67,13 +67,13 @@ interface ParsedDraftCandidate {
   readonly suggestedTitle: string;
 }
 
-const defaultTemplate = "classic-single";
-
 export function ResumeImportDialog({
   disabled = false,
+  defaultTemplate = "classic-single",
   onCancelInline,
 }: {
   disabled?: boolean;
+  defaultTemplate?: SupportedTemplateId;
   onCancelInline?: () => void;
 }) {
   const router = useRouter();
@@ -85,7 +85,8 @@ export function ResumeImportDialog({
   const [pastedText, setPastedText] = useState("");
   const [parsed, setParsed] = useState<ParsedDraftCandidate | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
-  const [templateId, setTemplateId] = useState<SupportedTemplateId>(defaultTemplate);
+  const [selectedTemplate, setTemplateId] = useState<SupportedTemplateId | null>(null);
+  const templateId = selectedTemplate ?? defaultTemplate;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -127,7 +128,7 @@ export function ResumeImportDialog({
     setPastedText("");
     setParsed(null);
     setDraftTitle("");
-    setTemplateId(defaultTemplate);
+    setTemplateId(null);
     setError("");
   }
 
@@ -498,11 +499,11 @@ export function ResumeImportDialog({
           if (selected) void readFile(selected, true);
         }}
       />
-      <ButtonGroup aria-label="导入已有简历">
+      <ButtonGroup aria-label="导入已有简历" className="max-[820px]:w-full">
         <Button
           variant="outline"
           size="lg"
-          className="max-[820px]:min-h-11"
+          className="min-h-10 min-w-26 max-[820px]:min-h-11 max-[820px]:flex-1"
           disabled={disabled || busy || opening}
           onClick={() => picker.current?.click()}
           aria-live="polite"
@@ -521,7 +522,7 @@ export function ResumeImportDialog({
             title="导入 Word、文本或核对 PDF"
             variant="outline"
             size="icon-lg"
-            className="max-[820px]:size-11"
+            className="size-10 max-[820px]:size-11"
             disabled={disabled || busy || opening}
           >
             <ChevronDown />

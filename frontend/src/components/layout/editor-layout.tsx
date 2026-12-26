@@ -1,27 +1,13 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Eye, FilePenLine, ListTree, SlidersHorizontal } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { useScreenLayout } from "./use-screen-layout";
 
-const queries = ["(min-width:821px)", "(min-width:1081px)"];
-function subscribe(notify: () => void) {
-  const media = queries.map((s) => window.matchMedia(s));
-  media.forEach((q) => q.addEventListener("change", notify));
-  return () => media.forEach((q) => q.removeEventListener("change", notify));
-}
-function screenLayout() {
-  return window.matchMedia(queries[1]).matches
-    ? "wide"
-    : window.matchMedia(queries[0]).matches
-      ? "compact"
-      : "mobile";
-}
-export function useEditorLayout() {
-  return useSyncExternalStore(subscribe, screenLayout, () => "mobile" as const);
-}
+export { useScreenLayout as useEditorLayout };
 
 const tabs = [
   { value: "sections", label: "章节", icon: ListTree },
@@ -31,7 +17,7 @@ const tabs = [
 ] as const;
 export type EditorTab = (typeof tabs)[number]["value"];
 interface LayoutProps {
-  layout: ReturnType<typeof useEditorLayout>;
+  layout: ReturnType<typeof useScreenLayout>;
   tab: EditorTab;
   onTabChange: (value: EditorTab) => void;
   rail: boolean;

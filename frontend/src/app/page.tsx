@@ -2,6 +2,12 @@ import { BasicLayout } from "@/components/layout/basic-layout";
 import { StructuredData } from "@/components/layout/structured-data";
 import { TemplateStudio } from "@/components/templates/template-studio";
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { homeTitle, homeDescription, resumeQuestions, siteName } from "@/lib/site/content";
 import { getSite, publicMetadata } from "@/lib/site/metadata";
 
@@ -9,12 +15,12 @@ export function generateMetadata() {
   return publicMetadata("/", homeTitle, homeDescription);
 }
 
-export default async function HomePage({ searchParams }: PageProps<"/">) {
+export default async function HomePage() {
   const { origin } = await getSite();
   const url = `${origin}/`;
 
   return (
-    <BasicLayout currentPage="/" fullBleed>
+    <BasicLayout currentPage="/" flush>
       <StructuredData
         data={{
           "@context": "https://schema.org",
@@ -54,31 +60,28 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         }}
       />
 
-      <TemplateStudio
-        initialExample={(await searchParams).example === "graduate" ? "graduate" : "career"}
-      />
+      <TemplateStudio />
 
       <section
         id="faq"
+        tabIndex={-1}
         aria-labelledby="faq-heading"
-        className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-14 sm:px-8 md:grid-cols-[1fr_2fr] md:gap-12 md:pb-20"
+        className="grid w-full scroll-mt-20 gap-8 py-20 min-[821px]:grid-cols-[1fr_2fr] min-[821px]:gap-12 min-[821px]:py-32"
       >
-        <div>
-          <h2 id="faq-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">
-            常见问题
-          </h2>
-          <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-            关于免费使用、文档导入与导出格式的说明。
-          </p>
-        </div>
-        <dl className="divide-y">
+        <h2
+          id="faq-heading"
+          className="text-3xl tracking-tight min-[821px]:text-[clamp(2.5rem,3.6vw,3.5rem)]"
+        >
+          常见问题
+        </h2>
+        <Accordion type="single" collapsible>
           {resumeQuestions.map(({ question, answer }) => (
-            <div key={question} className="py-5">
-              <dt className="font-medium">{question}</dt>
-              <dd className="text-muted-foreground mt-2 text-sm leading-7">{answer}</dd>
-            </div>
+            <AccordionItem key={question} value={question}>
+              <AccordionTrigger className="min-h-14 items-center">{question}</AccordionTrigger>
+              <AccordionContent>{answer}</AccordionContent>
+            </AccordionItem>
           ))}
-        </dl>
+        </Accordion>
       </section>
     </BasicLayout>
   );
