@@ -27,6 +27,7 @@ import {
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 import { hasStyleOverrides, resolveEffectiveStyle } from "@/lib/templates/presets";
+import type { PaperPageMetrics } from "@/lib/templates/smart-one-page";
 import { type Selection } from "@/lib/storage/authoring";
 import { cn } from "@/lib/utils";
 import { TypographyControls, type UpdateStyle } from "./typography-controls";
@@ -44,6 +45,7 @@ interface CanvasProps {
   adding: boolean;
   onUpdate: UpdateStyle;
   onReset: () => void;
+  onFit: () => void;
   full: boolean;
   toggleFull: () => void;
   footer?: ReactNode;
@@ -61,11 +63,13 @@ export function PaperCanvas({
   adding,
   onUpdate,
   onReset,
+  onFit,
   full,
   toggleFull,
   footer,
 }: CanvasProps) {
-  const [pages, setPages] = useState(1);
+  const [metrics, setMetrics] = useState<PaperPageMetrics>();
+  const pages = metrics?.pageCount ?? 1;
   const [zoom, setZoom] = useState(100);
   const container = useRef<HTMLDivElement>(null);
   const paperMode = !compact || full || focusMode;
@@ -165,15 +169,15 @@ export function PaperCanvas({
                 templateId={templateId}
                 selection={focusMode ? undefined : selection}
                 focusItem={JSON.stringify([selection.sectionId, selection.itemId])}
-                onPageMetricsChange={(m) => setPages(m.pageCount)}
+                onPageMetricsChange={setMetrics}
                 interactive={!focusMode}
                 linkProfiles={false}
                 onLocateSection={(sectionId, itemId, field) => locate({ sectionId, itemId, field })}
               />
             </div>
           ) : (
-            <div className="flex aspect-[210/297] flex-col items-center rounded-sm bg-white pt-12 text-black [color-scheme:light] shadow-sm">
-              <Empty>
+            <div className="flex aspect-[210/297] flex-col items-center rounded-sm bg-white pt-[min(15dvh,9rem)] text-black [color-scheme:light] shadow-sm">
+              <Empty className="flex-none">
                 <EmptyHeader>
                   <EmptyTitle>{adding ? "填写后在这里预览" : "从一段经历开始"}</EmptyTitle>
                   <EmptyDescription>
@@ -208,14 +212,24 @@ export function PaperCanvas({
       </div>
       {paperMode && (
         <div className="text-foreground/75 flex min-h-11 shrink-0 items-center justify-between gap-2 px-3 text-xs">
-          <span>A4 · {hasContent ? pages : 1} 页</span>
-          <span className="hidden xl:inline">
-            {focusMode
-              ? "按 Esc 退出专注预览"
-              : adding
-                ? "试填内容还没有保存"
-                : "点击纸面可定位到对应字段"}
+          <span>
+            A4 · {hasContent && metrics?.estimated ? "预计" : ""}
+            {hasContent ? pages : 1} 页
           </span>
+          {hasContent && pages > 1 && !compact && !adding && !focusMode ? (
+            <Button size="sm" variant="ghost" onClick={onFit}>
+              <Minimize2 data-icon="inline-start" />
+              试试排成一页
+            </Button>
+          ) : (
+            <span className="hidden xl:inline">
+              {focusMode
+                ? "按 Esc 退出专注预览"
+                : adding
+                  ? "试填内容还没有保存"
+                  : "点击纸面可定位到对应字段"}
+            </span>
+          )}
           <div className="flex items-center">
             <Button
               size="icon"

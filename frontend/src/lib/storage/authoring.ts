@@ -27,6 +27,12 @@ export function resolveSelection(content: ResumeContent, requested: Selection): 
   return { sectionId: section.id, itemId: item?.id, field: requested.field };
 }
 
+/** Follow the current visible order even after renaming, hiding or dragging chapters. */
+export function nextSection(content: ResumeContent, sectionId: string) {
+  const visible = content.sections.filter((section) => section.visible);
+  return visible[visible.findIndex((section) => section.id === sectionId) + 1];
+}
+
 export function updateSection(
   content: ResumeContent,
   id: string,
@@ -89,19 +95,28 @@ export function emailIssue(value: string) {
   return email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "请核对邮箱格式" : "";
 }
 
-// The phone numeric keypad has no hyphen. Keep incomplete values editable.
+// Keep partial values editable on numeric keyboards. Complete month 1 can still become 10–12.
 export function monthInput(value: string) {
-  return value.replace(/^(\d{4})[./年]?(\d{1,2})$/, "$1-$2");
+  return value
+    .normalize("NFKC")
+    .trim()
+    .replace(/^(\d{4})[-./年]?(\d{1,2})月?$/, "$1-$2");
+}
+
+export function normalizeMonth(value: string) {
+  return monthInput(value).replace(/^(\d{4})-([1-9])$/, "$1-0$2");
 }
 
 export function dateIssue(item: ResumeSectionItem) {
   const start = item.start_month.trim(),
     end = item.is_current ? "" : item.end_month.trim();
   const month = /^\d{4}-(0[1-9]|1[0-2])$/;
+  function hint(value: string) {
+    return /^\d{4}-\d{1,2}$/.test(value) ? "应在 01 到 12 之间" : "请填写年月，例如 2024-06";
+  }
   if (start && !month.test(start))
-    return { field: "start_month", message: "开始月份请使用 YYYY-MM 格式" };
-  if (end && !month.test(end))
-    return { field: "end_month", message: "结束月份请使用 YYYY-MM 格式" };
+    return { field: "start_month", message: "开始月份" + hint(start) };
+  if (end && !month.test(end)) return { field: "end_month", message: "结束月份" + hint(end) };
   if (start && end && end < start)
     return { field: "end_month", message: "结束月份不能早于开始月份" };
 }

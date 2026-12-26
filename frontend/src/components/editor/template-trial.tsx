@@ -167,7 +167,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
   const status = busy ? "正在试排…" : feedback;
   return (
     <>
-      <ReviewHeader title="试换模板" doc={source} onClose={onCancel}>
+      <ReviewHeader title={fit ? "试排一页" : "试换模板"} doc={source} onClose={onCancel}>
         <div className="min-[1001px]:hidden">
           <Dialog>
             <DialogTrigger asChild>

@@ -10,7 +10,6 @@ import {
   EyeOff,
   Link2,
   PenLine,
-  Plus,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,7 +23,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { dateIssue, monthInput, type Selection } from "@/lib/storage/authoring";
+import { dateIssue, monthInput, normalizeMonth, type Selection } from "@/lib/storage/authoring";
 import {
   isRichTextOnlySection,
   type ResumeSection,
@@ -146,25 +145,59 @@ export function SectionActions({
   );
 }
 
+function MonthField({
+  name,
+  value,
+  error,
+  disabled,
+  onChange,
+}: {
+  name: "start_month" | "end_month";
+  value: string;
+  error?: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [typing, setTyping] = useState<string>();
+  // The model stays exportable even when the user goes straight from a one-digit month to confirm.
+  const draft = typing !== undefined && normalizeMonth(typing) === value ? typing : undefined;
+  const incomplete = draft !== undefined && /^\d{0,4}([-./年][01]?)?$/.test(draft);
+  return (
+    <LabeledInput
+      id={"entry-" + name}
+      inputMode="numeric"
+      placeholder={disabled ? "至今" : "例如 2024-06"}
+      maxLength={16}
+      autoComplete="off"
+      label={name === "start_month" ? "开始月份" : "结束月份"}
+      value={disabled ? "" : (draft ?? value)}
+      disabled={disabled}
+      error={incomplete ? undefined : error}
+      onChange={(e) => {
+        const next = monthInput(e.target.value);
+        setTyping(next);
+        onChange(normalizeMonth(next));
+      }}
+      onBlur={() => setTyping(undefined)}
+    />
+  );
+}
+
 interface FieldsProps {
   section: ResumeSection;
   item?: ResumeSectionItem;
-  adding: boolean;
   focusBody?: number;
   showLink: boolean;
   patch: (change: Partial<ResumeSectionItem>) => void;
   editBody: (value: string) => void;
-  onAdd: () => void;
 }
 export function SectionFields({
   section,
   item,
   focusBody,
   showLink,
-  adding,
   patch,
   editBody,
-  onAdd,
 }: FieldsProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const rich = isRichTextOnlySection(section.type);
@@ -203,30 +236,18 @@ export function SectionFields({
             />
           </FieldGroup>
           <FieldGroup className="grid grid-cols-2 items-start gap-x-3 gap-y-2">
-            <LabeledInput
-              id="entry-start_month"
-              type="text"
-              inputMode="numeric"
-              placeholder="YYYY-MM"
-              maxLength={7}
-              autoComplete="off"
-              label="开始月份"
+            <MonthField
+              name="start_month"
               value={item.start_month}
               error={error?.field === "start_month" ? error.message : undefined}
-              onChange={(e) => patch({ start_month: monthInput(e.target.value) })}
+              onChange={(start_month) => patch({ start_month })}
             />
-            <LabeledInput
-              id="entry-end_month"
-              type="text"
-              inputMode="numeric"
-              placeholder="YYYY-MM"
-              maxLength={7}
-              autoComplete="off"
-              label="结束月份"
-              value={item.is_current ? "" : item.end_month}
+            <MonthField
+              name="end_month"
+              value={item.end_month}
               disabled={item.is_current}
               error={error?.field === "end_month" ? error.message : undefined}
-              onChange={(e) => patch({ end_month: monthInput(e.target.value) })}
+              onChange={(end_month) => patch({ end_month })}
             />
             <div className="col-span-full flex items-center justify-between gap-2">
               {!linkOpen && !item.link && !showLink && section.type !== "portfolio" ? (
@@ -287,15 +308,6 @@ export function SectionFields({
             onInsertHtml={(snippet) => editBody(appendExampleHtml(body, snippet))}
           />
         </Field>
-      )}
-      {!adding && !rich && (
-        <Button variant="outline" className="w-full max-[820px]:min-h-11" onClick={onAdd}>
-          <Plus data-icon="inline-start" />
-          <span className="truncate">
-            {item ? "再加一段" : "添加"}
-            {section.title}
-          </span>
-        </Button>
       )}
     </FieldGroup>
   );

@@ -123,7 +123,7 @@ export function TypographyControls({
           <Field key={key} className="min-w-0">
             <FieldLabel htmlFor={id + key}>{name}</FieldLabel>
             <Select value={String(overrides[key] ?? inherit)} onValueChange={choose}>
-              <SelectTrigger id={id + key} className="w-full">
+              <SelectTrigger id={id + key} className="w-full max-[820px]:min-h-11">
                 <SelectValue>{options.find(([v]) => v === selected)?.[1]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -152,7 +152,7 @@ export function TypographyControls({
               variant={compact ? "ghost" : "outline"}
               size={compact ? "sm" : "default"}
               title="主题色"
-              className={cn(!compact && "w-full justify-between")}
+              className={cn(!compact && "w-full justify-between max-[820px]:min-h-11")}
               aria-label={`主题色，当前为${swatchName}`}
             >
               <span className="flex min-w-0 items-center gap-1.5">

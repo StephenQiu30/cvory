@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { ExportFormat } from "@/components/export/resume-export-button";
-import { LayoutTemplate, Minimize2, RotateCcw, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,11 +15,7 @@ import {
   type ResumeSection,
   type StyleOverrides,
 } from "@/lib/contract/contract";
-import {
-  getTemplatePreset,
-  hasStyleOverrides,
-  resolveEffectiveStyle,
-} from "@/lib/templates/presets";
+import { getTemplatePreset } from "@/lib/templates/presets";
 import { editableSample, type Example } from "@/lib/templates/samples";
 import {
   applyMarkdownToResume,
@@ -34,14 +30,16 @@ import { EditorToolbar } from "./editor-toolbar";
 import { PaperCanvas } from "./paper-canvas";
 import { PrintReview } from "./print-review";
 import { SectionFields, SectionActions } from "./section-fields";
+import { SectionNavigation, AdditionActions } from "./section-navigation";
 import { SectionList } from "./section-list";
 import { StructureDialogs } from "./structure-dialogs";
 import { TemplateTrial } from "./template-trial";
-import { TypographyControls, type UpdateStyle } from "./typography-controls";
+import { MobileTypography } from "./mobile-typography";
+import type { UpdateStyle } from "./typography-controls";
 import { useEditorDocument } from "./use-editor-document";
 import { useAuthoring } from "./use-authoring";
 
-type Screen = "edit" | "trial" | "proof" | "fit";
+type Screen = "edit" | "trial" | "proof" | "fit" | "proof-fit";
 export function ResumeEditorWorkspace({
   doc: stored,
   openShare = false,
@@ -56,8 +54,12 @@ export function ResumeEditorWorkspace({
   const { section, item, pending, selection, tab, markdown, guard, openPrompt } = editor;
   const layout = useEditorLayout();
   const mobile = layout === "mobile";
+  const [lowViewport, setLowViewport] = useState(false);
+  const compactHeight = mobile && lowViewport;
   const [format, setFormat] = useState<ExportFormat>("pdf");
+  const [fileName, setFileName] = useState<string>();
   const [screen, setScreen] = useState<Screen>("edit");
+  const returnScreen = screen === "proof-fit" ? "proof" : "edit";
   const [focusMode, setFocusMode] = useState(false);
   const [full, setFull] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -76,7 +78,7 @@ export function ResumeEditorWorkspace({
   const template = getTemplatePreset(doc.template_id);
   const settings = doc.content.style_overrides;
   useEffect(() => {
-    if (!pending && !unsaved) return;
+    if ((!pending || pending.untouched) && !unsaved) return;
     function warn(e: BeforeUnloadEvent) {
       e.preventDefault();
       e.returnValue = true;
@@ -91,6 +93,7 @@ export function ResumeEditorWorkspace({
     const resize = () => {
       if (!el || viewport.scale !== 1) return;
       el.style.height = viewport.height + "px";
+      setLowViewport(viewport.height < 540);
       if (document.activeElement instanceof HTMLElement && el.contains(document.activeElement)) {
         document.activeElement.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
@@ -143,7 +146,7 @@ export function ResumeEditorWorkspace({
           action: "使用示例",
           proceed: () => navigate("trial"),
         });
-      } else navigate(fit ? "fit" : "trial");
+      } else navigate(fit ? (screen === "proof" ? "proof-fit" : "fit") : "trial");
     });
   }
   function select(target: Selection) {
@@ -153,6 +156,7 @@ export function ResumeEditorWorkspace({
   function undo(forward: boolean) {
     if (pending) return;
     history.step(forward);
+    editor.setFeedback(undefined);
     editor.setMarkdown(null);
     setNotice(null);
   }
@@ -218,7 +222,7 @@ export function ResumeEditorWorkspace({
         toggleFocus();
       } else if (screen !== "edit") {
         e.preventDefault();
-        navigate(screen === "fit" ? "proof" : "edit");
+        navigate(returnScreen);
       }
       return;
     }
@@ -270,43 +274,44 @@ export function ResumeEditorWorkspace({
         </AlertDescription>
       </Alert>
     ) : null;
+  function preview() {
+    if (mobile) {
+      setFull(true);
+      editor.switchTab("preview");
+    } else toggleFocus();
+  }
+  const sectionActions = !pending && markdown === null && (
+    <SectionNavigation editor={editor} onPreview={preview} />
+  );
   const additionActions = pending && (
-    <div className="bg-background flex shrink-0 flex-col gap-2 px-5 py-3">
-      <p className="text-muted-foreground text-xs" role="status">
-        {editor.stale
-          ? "其他页面更新了简历。载入最新稿会保留本次试填。"
-          : editor.canAdd
-            ? "尚未添加，确认后保存到这份简历。"
-            : "尚未添加。请填写名称或正文，并检查日期。"}
-      </p>
-      <div className="flex gap-2">
-        <Button variant="outline" className="min-h-11 flex-1" onClick={editor.cancel}>
-          取消
-        </Button>
-        {editor.stale ? (
-          <Button className="min-h-11 flex-1" onClick={editor.reviewAddition}>
-            载入最新稿
-          </Button>
-        ) : (
-          <Button className="min-h-11 flex-1" onClick={editor.add} disabled={!editor.canAdd}>
-            确认添加
-          </Button>
-        )}
-      </div>
-    </div>
+    <AdditionActions editor={editor} compactHeight={compactHeight} />
   );
   const edit = (
     <section
       aria-label="简历填写区"
       className="bg-background mx-auto flex min-h-0 w-full max-w-xl min-w-0 flex-1 flex-col"
     >
-      <div className="flex min-h-14 shrink-0 items-center gap-1 px-5">
+      <div
+        className={
+          "flex shrink-0 items-center gap-1 px-5 " + (compactHeight ? "min-h-10" : "min-h-14")
+        }
+      >
         <h2 className="min-w-0 truncate text-lg font-semibold">
           {markdown !== null ? "Markdown" : (section?.title ?? "基本信息")}
         </h2>
         {markdown !== null ? (
           <Button variant="outline" size="sm" className="ml-auto" onClick={toggleMarkdown}>
             返回表单
+          </Button>
+        ) : pending?.untouched && !pending.section.items.length && editor.following ? (
+          <Button
+            variant="ghost"
+            className="ml-auto max-[820px]:min-h-11"
+            title={"继续填写" + editor.following.title}
+            onClick={editor.advance}
+          >
+            跳过本章
+            <ArrowRight data-icon="inline-end" />
           </Button>
         ) : (
           section &&
@@ -338,48 +343,18 @@ export function ResumeEditorWorkspace({
             key={JSON.stringify([section.id, item?.id])}
             section={section}
             item={item}
-            adding={!!pending}
             focusBody={editor.focusBody}
             showLink={selection.field === "link"}
-            onAdd={() => editor.begin(section)}
             patch={editor.patch}
             editBody={editor.editBody}
           />
         ) : (
           <BasicInfoEditor portrait={template.portrait} {...state.profile} />
         )}
+        {compactHeight && sectionActions}
       </div>
+      {!compactHeight && sectionActions}
       {additionActions}
-    </section>
-  );
-  const style = (
-    <section className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
-      <h2 className="text-lg font-semibold">排版</h2>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm">{template.name}</span>
-        <Button variant="outline" onClick={() => openTrial()}>
-          <LayoutTemplate data-icon="inline-start" />
-          试换模板
-        </Button>
-      </div>
-      <TypographyControls
-        style={resolveEffectiveStyle(doc.template_id, settings)}
-        overrides={settings}
-        onUpdate={updateStyle}
-      />
-      <Button
-        variant="outline"
-        disabled={!hasStyleOverrides(settings)}
-        className="min-h-11"
-        onClick={resetStyle}
-      >
-        <RotateCcw data-icon="inline-start" />
-        恢复默认排版
-      </Button>
-      <Button variant="outline" className="min-h-11" onClick={() => openTrial(true)}>
-        <Minimize2 data-icon="inline-start" />
-        试试排成一页
-      </Button>
     </section>
   );
   return (
@@ -391,11 +366,11 @@ export function ResumeEditorWorkspace({
       className="bg-background text-foreground flex h-dvh min-h-0 flex-col overflow-hidden"
     >
       <SkipToContent />
-      {screen === "trial" || screen === "fit" ? (
+      {screen === "trial" || screen === "fit" || screen === "proof-fit" ? (
         <TemplateTrial
           doc={doc}
-          fit={screen === "fit"}
-          onCancel={() => navigate(screen === "fit" ? "proof" : "edit")}
+          fit={screen !== "trial"}
+          onCancel={() => navigate(returnScreen)}
           onApply={(template_id, style_overrides) => {
             history.change(
               (prev) => ({ ...prev, template_id, content: { ...prev.content, style_overrides } }),
@@ -403,15 +378,17 @@ export function ResumeEditorWorkspace({
             );
             if (screen === "trial") {
               if (mobile) editor.switchTab("preview");
-              setNotice(`已应用「${getTemplatePreset(template_id).name}」。`);
+              editor.setFeedback(`已应用「${getTemplatePreset(template_id).name}」。`);
             }
-            navigate(screen === "fit" ? "proof" : "edit");
+            navigate(returnScreen);
           }}
         />
       ) : screen === "proof" ? (
         <PrintReview
           doc={doc}
           format={format}
+          fileName={fileName}
+          setFileName={setFileName}
           setFormat={setFormat}
           onClose={() => navigate("edit")}
           onFix={(target) => {
@@ -480,12 +457,21 @@ export function ResumeEditorWorkspace({
               adding={!!pending}
               onUpdate={updateStyle}
               onReset={resetStyle}
+              onFit={() => openTrial(true)}
               full={full}
               toggleFull={() => setFull(!full)}
               footer={mobile ? additionActions : undefined}
             />
           }
-          style={style}
+          style={
+            <MobileTypography
+              doc={doc}
+              onPreview={preview}
+              onTrial={openTrial}
+              onUpdate={updateStyle}
+              onReset={resetStyle}
+            />
+          }
         />
       )}
       {state.dialogs}

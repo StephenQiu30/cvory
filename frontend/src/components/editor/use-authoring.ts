@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   addToContent,
   blankItem,
@@ -7,6 +7,7 @@ import {
   replaceItem,
   resolveSelection,
   sameRevision,
+  nextSection,
   selectionFieldId,
   startSelection,
   updateSection,
@@ -29,6 +30,7 @@ import type { useEditorDocument } from "./use-editor-document";
 
 interface Pending extends Addition {
   base: LocalResumeDocument;
+  untouched: boolean;
 }
 
 export function useAuthoring({
@@ -43,6 +45,12 @@ export function useAuthoring({
   const [prompt, setPrompt] = useState<Prompt>();
   const [request, setRequest] = useState({ index: 0, body: false });
   const [markdown, setMarkdown] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string>();
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(undefined), 2600);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
   const nextFocus = useRef<Selection | null>(null);
   const afterDialog = useRef<Selection | null>(null);
   const content = pending ? addToContent(pending.base.content, pending) : doc.content;
@@ -52,6 +60,7 @@ export function useAuthoring({
   );
   const section = content.sections.find((s) => s.id === selection.sectionId);
   const item = section?.items.find((i) => i.id === selection.itemId);
+  const following = nextSection(doc.content, selection.sectionId);
   const stale = !!pending && !sameRevision(pending.base, doc);
   const destination = doc.content.sections.find((s) => s.id === pending?.section.id);
   function reviewAddition() {
@@ -96,13 +105,15 @@ export function useAuthoring({
     });
   }
   function commit(target: Selection) {
+    setFeedback(undefined);
     setMarkdown(null);
     setPosition(target);
     setTab("edit");
     focus(target);
   }
   function guard(action: () => void) {
-    if (!pending) {
+    if (!pending || pending.untouched) {
+      if (pending) setPending(undefined);
       action();
       return;
     }
@@ -120,11 +131,15 @@ export function useAuthoring({
     });
   }
   function begin(s: ResumeSection) {
+    setFeedback(undefined);
     const temp = isRichTextOnlySection(s.type) ? undefined : blankItem(generateStableId("entry"));
+    const existing = doc.content.sections.find((section) => section.id === s.id);
     setPending({
+      // Entering a visible, empty chapter has no side effects. A newly named chapter is already work.
+      untouched: !!existing?.visible && !!temp,
       section: { ...s, visible: true },
       item: temp,
-      createSection: !doc.content.sections.some((existing) => existing.id === s.id),
+      createSection: !existing,
       base: doc,
     });
     setPrompt(undefined);
@@ -144,10 +159,17 @@ export function useAuthoring({
       else commit(resolveSelection(doc.content, target));
     });
   }
+  function advance() {
+    if (following)
+      select({
+        sectionId: following.id,
+        field: isRichTextOnlySection(following.type) ? "body" : "title",
+      });
+  }
   function patch(delta: Partial<ResumeSectionItem>) {
     if (!item || !section) return;
     const updated = { ...item, ...delta };
-    if (pending) setPending({ ...pending, item: updated });
+    if (pending) setPending({ ...pending, item: updated, untouched: false });
     else change((c) => updateSection(c, section.id, (s) => replaceItem(s, updated)), true);
   }
   function editBody(value: string) {
@@ -163,7 +185,7 @@ export function useAuthoring({
     change((c) => addToContent(c, pending));
     setPending(undefined);
     commit(selection);
-    setNotice("已添加到「" + pending.section.title + "」。");
+    setFeedback("已添加到「" + pending.section.title + "」。");
   }
   function cancel() {
     setPending(undefined);
@@ -213,6 +235,7 @@ export function useAuthoring({
     });
   }
   function switchTab(next: EditorTab) {
+    setFeedback(undefined);
     if (pending && next !== "edit" && next !== "preview") guard(() => setTab(next));
     else setTab(next);
   }
@@ -220,6 +243,8 @@ export function useAuthoring({
     selection,
     section,
     item,
+    following,
+    advance,
     pending,
     stale,
     reviewAddition,
@@ -227,6 +252,8 @@ export function useAuthoring({
     content,
     tab,
     switchTab,
+    feedback,
+    setFeedback,
     select,
     commit,
     guard,

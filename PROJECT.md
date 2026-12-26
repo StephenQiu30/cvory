@@ -97,12 +97,12 @@ frontend/
 - 「我的简历」使用 `ResumeCard` 组合 Card、DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，显示保存位置。复制为独立稿、分享、下载可直接操作，更多菜单保留改名、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
 - 表单组合 `FieldGroup`、`Field`、`FieldSet`、`FieldLegend`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。校验状态同时标注 `Field` 的 `data-invalid` 与控件的 `aria-invalid`/`aria-describedby`。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，折叠参考用 `Collapsible` + `ItemGroup`，带动作的输入框及富文本输入区组合 `InputGroup`。对话、确认、侧栏和视图切换分别用 `Dialog`（取消使用 `DialogClose` + `variant="outline"`）、`AlertDialog`、`Sheet`（底部操作使用 `SheetFooter` + `SheetClose`）、`Tabs`。反馈与分隔使用 `Badge`、`Alert`、`Empty`（操作放在 `EmptyContent`）、`Separator`、`Skeleton`、`Spinner`。
 - 页面主要区域用留白、底色与对齐区分，避免在顶栏和各分栏之间叠加分隔线。输入框、选择器、富文本输入组、卡片和表格保留 Radix Nova 默认边框、焦点和校验状态。纸张保留白底与清楚的页间距。
-- 工作台按 CSS 视口宽度适配。1081px 起左侧章节、中央纸面、右侧当前条目，分区滚动。821–1080px 的章节栏通过 Sheet 打开。820px 及以下共用一组「章节、填写、预览、排版」Tabs。点击纸面按章节 ID、条目 ID、字段定位。已有内容即时写回，新条目与自定义章节先试填再确认。键盘撤销要区分文本输入与文档操作。隐藏保留私稿，公开和成品只含可见内容。
+- 工作台按 CSS 视口宽度适配。1081px 起左侧章节、中央纸面、右侧当前条目，分区滚动。821–1080px 的章节栏通过 Sheet 打开。820px 及以下共用一组「章节、填写、预览、排版」Tabs。点击纸面按章节 ID、条目 ID、字段定位。已有内容即时写回，新条目与自定义章节先试填再确认。下一章跟随可见顺序，未输入的空章可跳过。键盘撤销要区分文本输入与文档操作。隐藏保留私稿，公开和成品只含可见内容。
 - 管理章节与经历条目复用 `SortableList`。两端支持拖拽、键盘及上移／下移，确认移动后按稳定 ID 更新当前稿的顺序，预览与 Markdown 读取同一份数据。
 - 「我的简历」按账号合并远端摘要与本机缓存。摘要中的头像遵循本稿可见设置。登录及退出后重新核对稿件归属；缺失或无权访问的稿件在编辑入口显示状态和返回操作。
 - 「我的简历」提供「导入简历」。文件发送至简序服务提取正文，确认后按所选模板新建本机稿。每张稿件卡另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
-- 编辑器通过 `PrintReview` 先校对再下载，可返回定位具体错误。稿件卡的下载菜单与有效分享页使用 `ResumeExportButton`，三处共用文件生成逻辑。提供 PDF、可编辑 Word 与 PNG，多页 PNG 打包为 ZIP。下载不会自动公开。
-- 字体、字号、行距、段间距和强调色可跟随模板或写入本稿的 `content.style_overrides`。试换及一页试排先比较再应用，取消保留原值。照片、显隐和手动对齐随稿保存，默认位置和图框取自模板。空稿不带示例内容。[八款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
+- 编辑器通过 `PrintReview` 先校对再下载，可返回定位具体错误。稿件卡的下载菜单与有效分享页使用 `ResumeExportButton`，三处共用文件生成逻辑。文件名建议与清理集中在 `lib/storage/download-name.ts`，校对页可改本次下载名，不回写稿件或请求快照。提供 PDF、可编辑 Word 与 PNG，多页 PNG 打包为 ZIP。下载不会自动公开。
+- 字体、字号、行距、段间距和强调色可跟随模板或写入本稿的 `content.style_overrides`。手机「排版」用 `PaperPreview` 同屏显示当前稿的 A4 首页与页数。试换及一页试排先比较再应用，取消保留原值。照片、显隐和手动对齐随稿保存，默认位置和图框取自模板。空稿不带示例内容。[八款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
 - 交接以[工作台设计](workspace/content/design/05-以纸面为中心的简历制作.md)、组件实现和 Chrome 双端实图为准。核对弹层回焦、键盘导航、字段错误和低矮视口。整页模式在支持 `column-wrap: wrap` 的浏览器按 A4 分片，其他浏览器标记估算。按屏阅读只改变显示。预览、分享、打印复用纸面与本地字体，页数以实际导出核验。
 
 ---

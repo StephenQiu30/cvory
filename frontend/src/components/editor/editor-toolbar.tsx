@@ -9,6 +9,7 @@ import {
   FileCheck2,
   FileJson,
   LayoutTemplate,
+  PenLine,
   Redo2,
   RotateCcw,
   Share2,
@@ -52,7 +53,10 @@ export function EditorToolbar({
   reset,
 }: Props) {
   const { history, doc, authSession, status, unsaved } = state;
-  const { pending, guard } = editor;
+  const { pending, guard, feedback } = editor;
+  const trial = !!pending && !unsaved;
+  const saved = !unsaved && !doc.pending_sync && status !== "同步中…";
+  const message = trial ? "试填未保存" : saved && feedback ? feedback : status;
   return (
     <>
       <Button
@@ -83,12 +87,14 @@ export function EditorToolbar({
         <span
           className="text-muted-foreground flex max-w-full min-w-0 items-center gap-1 pl-2 text-xs min-[821px]:pl-0"
           role="status"
-          title={new Date(doc.updated_at).toLocaleString("zh-CN")}
+          title={trial ? "确认添加后才会保存" : new Date(doc.updated_at).toLocaleString("zh-CN")}
         >
-          {!unsaved && !doc.pending_sync && status !== "同步中…" && (
-            <CheckCheck className="size-3.5 shrink-0" aria-hidden />
+          {trial ? (
+            <PenLine className="size-3.5 shrink-0" aria-hidden />
+          ) : (
+            saved && <CheckCheck className="size-3.5 shrink-0" aria-hidden />
           )}
-          <span className="truncate">{status}</span>
+          <span className="truncate">{message}</span>
         </span>
       </div>
       <div className="flex shrink-0 gap-1">

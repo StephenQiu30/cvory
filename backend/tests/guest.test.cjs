@@ -84,6 +84,17 @@ test('guest can add an experience with live preview and reopen the saved draft',
       if (mobile) await preview();
       await button('填写姓名').click();
       await page.locator('#basics-name').fill('林杉');
+      await page.locator('#basics-role').fill('产品设计师');
+      await button('填写工作经历').click();
+      await button('跳过本章').click();
+      await page.getByLabel('项目名称').waitFor();
+      await button('取消').click();
+      await button('填写工作经历').click();
+      await page.getByText('试填未保存', { exact: true }).waitFor();
+      await page.getByLabel('公司名称').fill('仅试填');
+      assert.equal(await button('跳过本章').count(), 0);
+      await button('取消').click();
+      await button('填写工作经历').waitFor();
       if (!mobile) {
         await button('收起章节栏').click();
         await button('展开章节栏').click();
@@ -106,7 +117,15 @@ test('guest can add an experience with live preview and reopen the saved draft',
         .getByRole('button', { name: '工作经历', exact: true })
         .click();
       await page.getByLabel('公司名称').fill('虚构设计工作室');
-      await page.getByLabel('开始月份').fill('2024-01');
+      const start = page.getByLabel('开始月份', { exact: true });
+      await start.pressSequentially('202412');
+      assert.equal(await start.inputValue(), '2024-12');
+      await start.press('Backspace');
+      await start.press('1');
+      assert.equal(await start.inputValue(), '2024-11');
+      await start.fill('2024年1月');
+      await start.blur();
+      assert.equal(await start.inputValue(), '2024-01');
       await page.getByLabel('结束月份').fill('2023-09');
       assert.ok(await button('确认添加').isDisabled());
       await page.locator('#entry-is_current').click();
@@ -114,6 +133,13 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await page.locator('article').getByText('虚构设计工作室').waitFor();
       await button('确认添加').click();
       await page.getByText('已添加到「工作经历」。', { exact: true }).waitFor();
+      await button('填写项目经历').click();
+      await page.getByText('试填未保存', { exact: true }).waitFor();
+      assert.equal(await page.getByText('已添加到「工作经历」。').count(), 0);
+      await page.getByLabel('项目名称').fill('虚构项目');
+      await start.fill('2023.7');
+      await button('确认添加').click();
+      await button('填写教育经历').waitFor();
       await page.reload();
       if (mobile) await preview();
       await page
@@ -126,7 +152,67 @@ test('guest can add an experience with live preview and reopen the saved draft',
           () => document.documentElement.scrollWidth <= innerWidth
         )
       );
-      if (mobile) await tab('排版').click();
+      if (mobile) {
+        await tab('排版').click();
+        const style = page.getByRole('region', { name: '排版预览' });
+        await style.locator('[data-page-count="1"]').waitFor();
+        await select('字号').click();
+        await option('12 pt').click();
+        await style.getByText('虚构项目', { exact: true }).waitFor();
+        await button('打开整页预览').tap();
+        await button('按屏阅读').waitFor();
+        await tab('排版').tap();
+        await button('放大预览').tap();
+        await button('按屏阅读').waitFor();
+        await tab('排版').tap();
+        await button('恢复默认排版').click();
+      }
+      const cache = () =>
+        page.evaluate(() => localStorage.getItem('cvory:v1:drafts'));
+      const before = await cache();
+      const draft = JSON.parse(before)[0];
+      const projects = draft.content.sections.find(
+        (s) => s.type === 'projects'
+      );
+      assert.equal(projects.items[0].start_month, '2023-07');
+      assert.equal(
+        draft.content.sections.find((s) => s.type === 'work').items.length,
+        1
+      );
+      const review = button(mobile ? '导出' : '校对并导出');
+      await review.click();
+      const filename = page.getByRole('textbox', { name: '文件名' });
+      assert.equal(await filename.inputValue(), '林杉-产品设计师');
+      await filename.fill('投递稿.pdf');
+      await page.getByRole('radio', { name: 'Word' }).click();
+      await page.getByText('.docx', { exact: true }).waitFor();
+      const release = Promise.withResolvers();
+      const endpoint = '**/api/export/docx';
+      await page.route(
+        endpoint,
+        async (route) => {
+          await release.promise;
+          await route.abort();
+        },
+        { times: 1 }
+      );
+      try {
+        const started = page.waitForRequest(endpoint);
+        await button('下载 Word 文档').click();
+        await started;
+        await page.getByText('正在生成文件，离开校对页会取消下载').waitFor();
+        assert.ok(await filename.isDisabled());
+        await button('取消下载并返回').click();
+        await review.waitFor();
+      } finally {
+        release.resolve();
+      }
+      await review.click();
+      assert.equal(await filename.inputValue(), '投递稿');
+      assert.ok(await filename.isEnabled());
+      await button('下载 Word 文档').waitFor();
+      assert.equal(await cache(), before);
+      await button('返回修改').click();
       await button('试换模板').click();
       const trial = page.getByRole('region', { name: '试排纸面' });
       await trial.getByText('虚构设计工作室').waitFor();

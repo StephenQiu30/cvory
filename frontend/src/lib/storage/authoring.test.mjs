@@ -12,10 +12,14 @@ const hooks = registerHooks({
     );
   },
 });
+const { downloadStem, suggestedDownloadName } = await import("./download-name.ts");
 const { createEmptyResumeContent } = await import("../contract/contract.ts");
 const {
   addToContent,
   monthInput,
+  normalizeMonth,
+  dateIssue,
+  nextSection,
   blankItem,
   canAdd,
   edition,
@@ -236,4 +240,54 @@ test("numeric keyboards can enter dates without a hyphen and still backspace", (
     ["202", "2024", "20240", "202402", "2024-", "2024.02", "2024-01"].map(monthInput),
     ["202", "2024", "2024-0", "2024-02", "2024-", "2024-02", "2024-01"]
   );
+});
+
+test("month entry accepts common Chinese shorthand without accepting invalid dates", () => {
+  for (const value of [
+    "2023.7",
+    "2023/7",
+    "2023-7",
+    "202307",
+    "20237",
+    "2023年7月",
+    " ２０２３年０７月 ",
+  ]) {
+    assert.equal(normalizeMonth(value), "2023-07");
+  }
+  for (const value of ["2023-0", "2023-00", "202313", "2023年13月", "2023", "2023-11-04"]) {
+    assert.equal(
+      dateIssue({ ...blankItem("test"), start_month: normalizeMonth(value) })?.field,
+      "start_month"
+    );
+  }
+  assert.equal(normalizeMonth(""), "");
+  assert.equal(monthInput("20231"), "2023-1");
+  assert.equal(normalizeMonth("2023-12"), "2023-12");
+});
+
+test("next chapter follows IDs and only visits visible chapters in document order", () => {
+  const doc = createEmptyResumeContent();
+  const [work, projects, education] = doc.sections;
+  const content = {
+    ...doc,
+    sections: [{ ...projects, visible: false }, education, { ...work, title: education.title }],
+  };
+  assert.equal(nextSection(content, "basics").id, education.id);
+  assert.equal(nextSection(content, education.id).id, work.id);
+  assert.equal(nextSection(content, work.id), undefined);
+  assert.equal(nextSection({ ...content, sections: [] }, "basics"), undefined);
+});
+
+test("download names are independent of the stored title, private contacts and selected format", () => {
+  const doc = { title: "未命名简历", content: createEmptyResumeContent() };
+  Object.assign(doc.content.basics, { phone: "13800000027", email: "shenhe@example.com" });
+  assert.equal(suggestedDownloadName(doc), "个人简历");
+  Object.assign(doc.content.basics, { full_name: " 沈禾 ", target_role: "产品经理" });
+  assert.equal(suggestedDownloadName(doc), "沈禾-产品经理");
+  assert.equal(doc.title, "未命名简历");
+  assert.equal(suggestedDownloadName({ ...doc, title: " 已有稿名 " }), "已有稿名");
+  assert.equal(downloadStem("  应聘/产品:一组.PDF.docx  "), "应聘_产品_一组");
+  assert.equal(downloadStem("..."), "");
+  assert.equal(downloadStem("  .zip "), "");
+  assert.ok(Buffer.byteLength(downloadStem("简历📄".repeat(100))) <= 230);
 });

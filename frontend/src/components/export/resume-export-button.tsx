@@ -18,6 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { downloadStem, suggestedDownloadName } from "@/lib/storage/download-name";
 import { getExportErrorMessage } from "@/lib/request";
 
 const formats = [
@@ -47,6 +48,7 @@ type ExportSnapshot = Pick<
 
 interface ResumeExportButtonProps {
   snapshot: ExportSnapshot;
+  fileName?: string;
   beforeExport?: () => boolean;
   onGenerated?: (extension: string | null) => void;
   onGenerating?: (busy: boolean) => void;
@@ -60,6 +62,7 @@ interface ResumeExportButtonProps {
 
 export function ResumeExportButton({
   snapshot,
+  fileName,
   beforeExport,
   onGenerated,
   onGenerating,
@@ -116,11 +119,7 @@ export function ResumeExportButton({
       if (controller.signal.aborted) return;
       if (!(blob instanceof Blob) || !blob.size) throw new Error("导出文件为空");
       const extension = blob.type.split(";")[0] === "application/zip" ? "zip" : format.extension;
-      const title =
-        snapshot.title
-          .replace(/[\\/:*?"<>|]/g, "_")
-          .trim()
-          .replace(/[. ]+$/, "") || "cvory-resume";
+      const title = downloadStem(fileName ?? "") || suggestedDownloadName(snapshot);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -128,7 +127,7 @@ export function ResumeExportButton({
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
-      onGenerated?.(extension.toUpperCase());
+      onGenerated?.(extension === "docx" ? "Word" : extension.toUpperCase());
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       if (!controller.signal.aborted) onError(getExportErrorMessage(error));
@@ -150,7 +149,11 @@ export function ResumeExportButton({
         disabled={disabled || busy}
         onClick={() => void download(chosen)}
       >
-        {busy ? <Spinner data-icon="inline-start" /> : <Download data-icon="inline-start" />}
+        {busy ? (
+          <Spinner aria-hidden data-icon="inline-start" />
+        ) : (
+          <Download data-icon="inline-start" />
+        )}
         {busy ? "正在生成文件…" : "下载 " + chosen.name}
       </Button>
     );
@@ -191,7 +194,7 @@ export function ResumeExportButton({
   return (
     <ButtonGroup aria-label="下载简历" aria-busy={busy} className={className}>
       <Button size={size} disabled={busy} onClick={() => void download(formats[0])}>
-        {busy && <Spinner data-icon="inline-start" />}
+        {busy && <Spinner aria-hidden data-icon="inline-start" />}
         {busy ? "导出中…" : "下载 PDF"}
       </Button>
       <ButtonGroupSeparator />
