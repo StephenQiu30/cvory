@@ -15,6 +15,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { UseTemplateButton } from "./use-template-button";
+import { samples } from "@/lib/templates/samples";
+import { PaperPreview } from "@/components/preview/paper-preview";
 import { TemplateSample } from "./template-sample";
 import {
   RESUME_TEMPLATE_PRESETS,
@@ -62,6 +64,7 @@ export function TemplateGallery() {
         <ToggleGroup
           type="single"
           size="sm"
+          className="max-w-full flex-wrap"
           variant="outline"
           value={category}
           aria-label="按版式筛选模板"
@@ -79,7 +82,7 @@ export function TemplateGallery() {
       <div
         role="list"
         aria-labelledby="template-heading"
-        className="mt-4 grid gap-4 @min-[36rem]:grid-cols-2 @min-[55rem]:grid-cols-3"
+        className="mt-4 grid min-w-0 gap-4 @min-[36rem]:grid-cols-2 @min-[55rem]:grid-cols-3"
       >
         {visiblePresets.map((preset) => {
           const detailHref = `/templates/${preset.id}?from=resumes`;
@@ -97,17 +100,23 @@ export function TemplateGallery() {
                 </CardAction>
               </CardHeader>
               <CardContent>
-                <Link
-                  href={detailHref}
-                  onNavigate={() => rememberTemplate(preset.id)}
-                  tabIndex={-1}
-                  aria-label={`放大${preset.name}纸样`}
-                  className="bg-muted/50 focus-visible:ring-ring block aspect-[4/3] w-full overflow-hidden rounded-lg border p-4 pb-0 focus-visible:ring-2"
-                >
-                  <div className="shadow-sm">
-                    <TemplateSample preset={preset} />
+                <div className="bg-muted/50 relative aspect-[4/3] w-full overflow-hidden rounded-lg border p-4 pb-0">
+                  <div className="shadow-sm" inert aria-hidden>
+                    <PaperPreview
+                      content={samples.career}
+                      templateId={preset.id}
+                      linkProfiles={false}
+                      placeholder={<TemplateSample preset={preset} />}
+                    />
                   </div>
-                </Link>
+                  <Link
+                    href={detailHref}
+                    onNavigate={() => rememberTemplate(preset.id)}
+                    tabIndex={-1}
+                    aria-label={`放大${preset.name}纸样`}
+                    className="focus-visible:ring-ring absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-inset"
+                  />
+                </div>
               </CardContent>
               <CardFooter className="mt-auto justify-between gap-2">
                 <UseTemplateButton templateId={preset.id} />

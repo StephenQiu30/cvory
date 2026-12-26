@@ -9,6 +9,8 @@ export interface PaperPageMetrics {
   readonly pageCount: number;
   readonly contentHeightPx: number;
   readonly overflowPx: number;
+  readonly nextSection?: string;
+  readonly estimated?: boolean;
 }
 
 export function calculatePageMetrics(
@@ -40,7 +42,7 @@ export function calculatePageMetrics(
 }
 
 const LINE_HEIGHT_STEPS = [1.5, 1.4, 1.3, 1.25, 1.2, 1.15] as const;
-const FONT_SIZE_STEPS: readonly (9 | 10 | 11)[] = [11, 10, 9];
+const FONT_SIZE_STEPS: readonly (10 | 11)[] = [11, 10];
 
 /**
  * Generates progressively tighter typography overrides while preserving readability first:
@@ -89,7 +91,7 @@ export function buildSmartCompressionLadder(
       const startLh = Math.min(effective.line_height, 1.3);
       for (const lh of [startLh, 1.25, 1.2, 1.15]) {
         const roundedLh = Math.round(lh * 100) / 100;
-        if (roundedLh >= 1.1) {
+        if (roundedLh >= 1.1 && roundedLh <= effective.line_height) {
           pushUnique({
             ...currentOverrides,
             spacing: "compact",

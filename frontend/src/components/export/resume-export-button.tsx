@@ -1,7 +1,7 @@
 "use client";
 
 import { resumeJsonBackupSchema, type LocalResumeDocument } from "@/lib/contract/contract";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Download } from "lucide-react";
 import {
   exportSnapshotDocxApiExportDocxPost,
@@ -38,6 +38,8 @@ const formats = [
   },
 ] as const;
 
+export type ExportFormat = (typeof formats)[number]["extension"];
+
 type ExportSnapshot = Pick<
   LocalResumeDocument,
   "title" | "contract_version" | "template_id" | "content"
@@ -46,27 +48,41 @@ type ExportSnapshot = Pick<
 interface ResumeExportButtonProps {
   snapshot: ExportSnapshot;
   beforeExport?: () => boolean;
+  onGenerated?: (extension: string | null) => void;
+  onGenerating?: (busy: boolean) => void;
   onError: (error: string | null) => void;
   size?: "default" | "sm";
   className?: string;
   compact?: boolean;
+  format?: ExportFormat;
+  disabled?: boolean;
 }
 
 export function ResumeExportButton({
   snapshot,
   beforeExport,
+  onGenerated,
+  onGenerating,
   onError,
   size = "default",
   className,
   compact = false,
+  format,
+  disabled,
 }: ResumeExportButtonProps) {
   const current = useRef<{
     controller: AbortController;
     snapshot: ExportSnapshot;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => () => current.current?.controller.abort(), []);
-  useEffect(() => {
+  useEffect(
+    () => () => {
+      current.current?.controller.abort();
+      current.current = null;
+    },
+    []
+  );
+  useLayoutEffect(() => {
     const pending = current.current;
     if (!pending) return;
     const previous = pending.snapshot;
@@ -78,12 +94,18 @@ export function ResumeExportButton({
     )
       pending.controller.abort();
   }, [snapshot]);
+  const report = useRef(onError);
+  useLayoutEffect(() => {
+    report.current = onError;
+  }, [onError]);
 
   async function download(format: (typeof formats)[number]) {
     if (current.current || beforeExport?.() === false) return;
     const controller = new AbortController();
     current.current = { controller, snapshot };
     setBusy(true);
+    onGenerating?.(true);
+    onGenerated?.(null);
     onError(null);
     try {
       const blob = await format.download(resumeJsonBackupSchema.parse(snapshot), {
@@ -106,13 +128,32 @@ export function ResumeExportButton({
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
+      onGenerated?.(extension.toUpperCase());
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       if (!controller.signal.aborted) onError(getExportErrorMessage(error));
     } finally {
+      if (controller.signal.aborted && current.current)
+        report.current("稿件已更新，请重新校对后下载。");
       current.current = null;
       setBusy(false);
+      onGenerating?.(false);
     }
+  }
+
+  if (format) {
+    const chosen = formats.find((item) => item.extension === format)!;
+    return (
+      <Button
+        size="lg"
+        className="min-h-11 w-full"
+        disabled={disabled || busy}
+        onClick={() => void download(chosen)}
+      >
+        {busy ? <Spinner data-icon="inline-start" /> : <Download data-icon="inline-start" />}
+        {busy ? "正在生成文件…" : "下载 " + chosen.name}
+      </Button>
+    );
   }
 
   const menu = (

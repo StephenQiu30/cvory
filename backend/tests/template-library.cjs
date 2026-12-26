@@ -12,7 +12,7 @@ module.exports = async function checkTemplateLibrary(t, browser, origin) {
   for (const id of ids)
     for (const width of [1440, 390])
       await t.test(id + ' ' + width, async (t) => {
-        const mobile = width < 1024;
+        const mobile = width <= 820;
         const page = await browser.newPage({
           viewport: { width, height: 900 },
           isMobile: mobile,
@@ -32,61 +32,97 @@ module.exports = async function checkTemplateLibrary(t, browser, origin) {
             await page.getByRole('tab', { name: '预览', exact: true }).click();
         };
         await page.goto(origin);
-        await click('对比模板');
-        const gallery = page.getByRole('dialog', { name: '对比模板' });
-        const card = gallery.locator('a[href="/templates/' + id + '"]');
+        const index = ids.indexOf(id);
+        if (mobile) {
+          await page.getByRole('combobox', { name: '选择模板' }).click();
+          await page.getByRole('option').nth(index).click();
+        }
+        const card = page.locator('a[href="/templates/' + id + '"]');
         await card.scrollIntoViewIfNeeded();
-        await card.locator('img').evaluate((img) => img.decode());
+        await page
+          .locator('li#' + id)
+          .locator('img[data-resume-portrait]')
+          .evaluate((img) => img.decode());
         await card.click();
         await page.waitForURL('**/templates/' + id);
-        await paper.getByText('林叙白', { exact: true }).waitFor();
+        await paper.getByText('林知夏', { exact: true }).waitFor();
         assert.ok(
           await paper.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
         );
-        await click('使用模板');
+        await click('用此模板');
         await page.waitForURL('**/resume/*');
-        await showPreview();
-        await click('填写基本信息');
-        await page.locator('#basics-name').fill('林杉');
-        await page.getByLabel('邮箱', { exact: true }).fill('lin@example.org');
-        await click('添加工作经历');
+        const name = page.locator('#basics-name');
+        await name.waitFor();
+        assert.equal(await name.inputValue(), '');
+        await name.fill('林杉');
+        await page.locator('#basics-email').fill('lin@example.org');
+        if (mobile)
+          await page.getByRole('tab', { name: '章节', exact: true }).click();
+        await page
+          .getByRole('navigation', { name: '章节导航' })
+          .getByRole('button', { name: '工作经历', exact: true })
+          .click();
         await page.getByLabel('公司名称').fill('虚构设计工作室');
         await page.getByLabel('岗位名称').fill('产品设计师');
         await page.getByLabel('开始月份').fill('2024-01');
-        await page.locator('#entry-current').click();
+        await page.locator('#entry-is_current').click();
         await page
-          .locator('[role=dialog] [contenteditable=true]')
-          .first()
+          .locator('#editor-fields [contenteditable=true]')
           .fill('完成排版验收');
-        await click('保存经历');
-        await page.getByRole('dialog').waitFor({ state: 'hidden' });
+        const saved = () =>
+          page.evaluate(
+            () => JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0]
+          );
+        assert.equal(
+          (await saved()).content.sections.find((s) => s.type === 'work').items
+            .length,
+          0
+        );
+        await click('确认添加');
         await showPreview();
         await paper.getByText('完成排版验收').waitFor();
-        await page.getByRole('button', { name: /切换模板，当前/ }).click();
-        const sheet = page.getByRole('dialog', { name: '模板与排版' });
-        const radios = sheet
-          .locator('[role="radio"]')
-          .filter({ hasNotText: /示例简历|当前简历/ });
-        const current = await radios.evaluateAll((buttons) =>
-          buttons.findIndex(
-            (button) => button.getAttribute('aria-checked') === 'true'
-          )
-        );
-        assert.equal(current, ids.indexOf(id));
-        await radios.nth((current + 1) % ids.length).click();
-        await click('完成');
-        await page
-          .locator(
-            'article[data-paper-style="' +
-              ids[(current + 1) % ids.length] +
-              '"]'
-          )
-          .first()
-          .getByText('完成排版验收')
-          .waitFor();
-        await page.getByRole('button', { name: /切换模板，当前/ }).click();
-        await radios.nth(current).click();
-        await click('完成');
+        const choose = async (from, to, apply) => {
+          if (mobile)
+            await page.getByRole('tab', { name: '排版', exact: true }).click();
+          await click('试换模板');
+          const active = await saved();
+          assert.equal(active.template_id, ids[from]);
+          if (mobile) {
+            await page.getByRole('combobox', { name: '选择试排模板' }).click();
+            const options = page.getByRole('option');
+            assert.equal(await options.count(), ids.length);
+            await options.nth(to).click();
+          } else {
+            const radios = page
+              .getByRole('radiogroup', { name: '选择试排模板' })
+              .getByRole('radio');
+            assert.equal(await radios.count(), ids.length);
+            assert.equal(
+              await radios.nth(from).getAttribute('aria-checked'),
+              'true'
+            );
+            await radios.nth(to).click();
+          }
+          await page
+            .getByRole('region', { name: '试排纸面' })
+            .getByText('完成排版验收')
+            .waitFor();
+          assert.deepEqual(await saved(), active);
+          await click(apply ? '应用版式' : '取消');
+          await showPreview();
+          const expected = ids[apply ? to : from];
+          await page
+            .locator('article[data-paper-style="' + expected + '"]')
+            .getByText('完成排版验收')
+            .waitFor();
+          const result = await saved();
+          assert.equal(result.template_id, expected);
+          assert.deepEqual(result.content, active.content);
+        };
+        const other = (index + 1) % ids.length;
+        await choose(index, other, false);
+        await choose(index, other, true);
+        await choose(other, index, true);
         await page.reload();
         await showPreview();
         await paper.getByText('虚构设计工作室', { exact: false }).waitFor();
@@ -107,14 +143,17 @@ module.exports = async function checkTemplateLibrary(t, browser, origin) {
             assert.ok(text.replace(/\s/g, '').includes(value), value);
         };
         check(await paper.innerText());
+        await click(mobile ? '导出' : '校对并导出');
         for (const [name, ext] of [
           ['PDF 文档', 'pdf'],
           ['Word 文档', 'docx'],
           ['PNG 图片', 'png'],
         ]) {
-          await click('选择导出格式');
+          await page
+            .getByRole('radio', { name: name.split(' ')[0], exact: true })
+            .click();
           const pending = page.waitForEvent('download', { timeout: 30000 });
-          await page.getByRole('menuitem', { name: new RegExp(name) }).click();
+          await click('下载 ' + name);
           const download = await pending;
           assert.ok(download.suggestedFilename().endsWith('.' + ext));
           const data = await readFile(await download.path());

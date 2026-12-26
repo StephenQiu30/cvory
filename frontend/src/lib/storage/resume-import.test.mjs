@@ -12,7 +12,8 @@ const hook = registerHooks({
     return next(source, context);
   },
 });
-const { parseImportedResume, summarizeResumeContent } = await import("./resume-import.ts");
+const { parseImportedResume, summarizeResumeContent, reviewImportedResume } =
+  await import("./resume-import.ts");
 hook.deregister();
 
 test("Word and PDF contact rows keep trailing details after the email", () => {
@@ -65,5 +66,25 @@ test("Markdown preserves unknown sections, lists and literal HTML through the ri
   assert.equal(
     sections[1].items.map((item) => item.content_html.replace(/<\/?p>/g, "")).join(""),
     body
+  );
+});
+
+test("unassigned lines survive preview, editing and choosing a destination exactly once", () => {
+  const text = ["# 周亦可", "需要核对的材料", "## 专业技能", "- 用户调研"].join("\n");
+  const scan = reviewImportedResume(text, "md");
+  assert.equal(scan.pending, "需要核对的材料");
+  assert.equal(scan.destinations.length, 1);
+  const merged = reviewImportedResume(text, "md", {
+    target: scan.destinations[0].id,
+    text: "整理后的材料",
+  });
+  assert.equal(merged.content.sections.length, 1);
+  const html = merged.content.sections[0].rich_text_html;
+  assert.equal(html.split("整理后的材料").length, 2);
+  assert.ok(!html.includes("需要核对的材料"));
+  const separate = reviewImportedResume(text, "md", { target: "", text: scan.pending });
+  assert.deepEqual(
+    separate.content.sections.map((s) => s.title),
+    ["补充信息", "专业技能"]
   );
 });

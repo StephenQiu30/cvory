@@ -6,7 +6,13 @@
 
 执行 `pnpm openapi:gen` 从 `../backend/openapi.json` 生成并格式化 `src/api/`。需要使用独立契约时可传入 `OPENAPI_SCHEMA_URL`。生成目录由工具维护。上传用 File，下载用 Blob，简历数据在加载、保存和下载时按现行契约校验。仅有明确账号归属的云端缓存可继续同步。
 
-执行 `pnpm test` 验证文件导入、排版和写作示例。浏览器与真实 API 联验见[后端运行说明](../backend/README.md)。
+执行 `pnpm test` 验证试填、排序、导入、排版和写作示例。执行 `pnpm format:check`、`pnpm lint`、`pnpm types:check` 与 `pnpm build` 检查交付。浏览器与真实 API 联验见[后端运行说明](../backend/README.md)。回归只使用独立数据库、虚构稿件及浏览器上下文。
+
+## 纸面工作台
+
+`/resume/:id` 沿用稿件 ID、`cvory:v1:drafts` 与原有服务。继续本机稿需要相同的协议、主机、端口及浏览器配置。Compose 默认入口为 [4399](http://127.0.0.1:4399/)，另开开发端口会使用独立存储。
+
+桌面可点击纸面定位到右侧单条表单。窄桌面折叠章节，手机在章节、填写、预览和排版之间切换。试填与试排只在确认后写稿。排版采用随包提供的 Noto Sans SC、Noto Serif SC [字体子集](public/licenses/noto-sc.txt)，整页视图保留 A4 行宽，校对页显示下载前的问题。详见[两端设计和操作状态](../workspace/content/design/05-以纸面为中心的简历制作.md)。
 
 ## 公开首页与检索
 
@@ -14,6 +20,6 @@
 
 对外发布时，在运行前端的环境或本目录的 `.env.local` 设置 `SITE_URL` 为实际 HTTPS 根地址，再重启服务。Compose 从仓库根目录的 `.env` 读取该项。首页和模板详情使用同一地址生成 canonical、Open Graph、JSON-LD 和网站地图。我的简历、编辑、分享和打印页面始终标记为禁止收录。
 
-公开问答写在 `src/lib/site/content.ts`，模板名和场景取自 `src/lib/templates/presets.ts`。修改示例内容或模板排版后，使用示例稿和八款模板各导出一页 PNG，更新 `public/templates` 中的 WebP 缩略图及 `public/brand/share.png`。详情页放大纸样和编辑器共用实时纸面组件。
+公开问答写在 `src/lib/site/content.ts`，模板定义见 `src/lib/templates/presets.ts`。`src/lib/templates/samples.ts` 提供职场和应届示例。示例或版式变更后分别试写，按八个模板导出首页 PNG。将首屏占位图存为 `public/templates/{id}.webp` 与 `graduate-{id}.webp`（960 × 1358），用前三款职场纸样更新 `public/brand/share.png`（1200 × 630）。详情和编辑器使用实时纸面组件。
 
 改动公开页面时，在本机核对首页和模板详情的标题、规范网址与分享图，确认站点地图仅列出公开页面，个人稿件及分享、打印入口均返回禁止索引指令。

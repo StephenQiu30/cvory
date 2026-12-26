@@ -25,7 +25,8 @@ export async function generateMetadata({ params }: TemplatePageProps) {
 
 export default async function TemplatePreview({ params, searchParams }: TemplatePageProps) {
   const preset = findTemplate((await params).id);
-  const fromResumes = (await searchParams).from === "resumes";
+  const query = await searchParams;
+  const fromResumes = query.from === "resumes";
   const { origin } = await getSite();
   return (
     <BasicLayout currentPage={fromResumes ? "/resumes" : "/"}>
@@ -44,7 +45,11 @@ export default async function TemplatePreview({ params, searchParams }: Template
           ],
         }}
       />
-      <TemplateDetailPreview preset={preset} fromResumes={fromResumes} />
+      <TemplateDetailPreview
+        preset={preset}
+        fromResumes={fromResumes}
+        example={query.example === "graduate" ? "graduate" : "career"}
+      />
     </BasicLayout>
   );
 }

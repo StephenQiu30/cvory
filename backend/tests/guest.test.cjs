@@ -10,9 +10,30 @@ test('guest can add an experience with live preview and reopen the saved draft',
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.launch();
   t.after(() => browser.close());
+  await t.test(
+    'template covers match each example before hydration',
+    async (t) => {
+      const page = await browser.newPage({ javaScriptEnabled: false });
+      t.after(() => page.close());
+      for (const [search, prefix] of [
+        ['', ''],
+        ['?example=graduate', 'graduate-'],
+      ]) {
+        await page.goto(origin + '/' + search);
+        for (const id of templateIds) {
+          const cover = page.locator('li#' + id + ' img');
+          assert.equal(
+            await cover.getAttribute('src'),
+            '/templates/' + prefix + id + '.webp'
+          );
+          await cover.evaluate((img) => img.decode());
+        }
+      }
+    }
+  );
   for (const width of [1440, 390]) {
     await t.test(String(width), async (t) => {
-      const mobile = width < 1280;
+      const mobile = width <= 820;
       const page = await browser.newPage({
         viewport: { width, height: 844 },
         isMobile: mobile,
@@ -26,29 +47,50 @@ test('guest can add an experience with live preview and reopen the saved draft',
       const preview = () =>
         page.getByRole('tab', { name: '预览', exact: true }).click();
       await page.goto(origin);
-      await button('对比模板').click();
-      const gallery = page.getByRole('dialog', { name: '对比模板' });
-      await gallery.waitFor();
+      const option = (name) => page.getByRole('option', { name, exact: true });
+      const tab = (name) => page.getByRole('tab', { name, exact: true });
+      const select = (name) =>
+        page.getByRole('combobox', { name, exact: true });
+      const id = 'chinese-letter';
+      await page.getByRole('radio', { name: '应届' }).click();
+      if (mobile) {
+        await select('选择模板').click();
+        assert.equal(
+          await page.getByRole('option').count(),
+          templateIds.length
+        );
+        await page.getByRole('option').nth(templateIds.indexOf(id)).click();
+      } else {
+        assert.equal(
+          await page.getByRole('link', { name: /放大.*纸样/ }).count(),
+          templateIds.length
+        );
+      }
+      await page
+        .locator('li#' + id)
+        .getByText('陈知行', { exact: true })
+        .waitFor();
       assert.equal(
-        await gallery.getByRole('link', { name: /完整纸样/ }).count(),
-        templateIds.length
+        await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
+        null
       );
-      assert.ok(
-        await gallery.evaluate((el) => el.scrollWidth <= el.clientWidth)
-      );
-      await page.keyboard.press('Escape');
-      await gallery.waitFor({ state: 'hidden' });
-      await page.getByRole('radio', { name: '中文书简' }).click();
-      await button('新建空白简历').click();
+      if (mobile) await button('用此模板').click();
+      else
+        await page
+          .locator('li#' + id)
+          .getByRole('button', { name: '用此模板' })
+          .click();
       await page.waitForURL('**/resume/*');
       if (mobile) await preview();
-      await button('填写基本信息').click();
+      await button('填写姓名').click();
       await page.locator('#basics-name').fill('林杉');
       if (!mobile) {
-        await button('收起模块栏').click();
-        await button('展开模块栏').click();
+        await button('收起章节栏').click();
+        await button('展开章节栏').click();
+        await button('管理').click();
         await button('上移项目经历').click();
         await button('下移项目经历').click();
+        await button('完成').click();
       }
       await button('添加GitHub').click();
       await page.locator('#basics-github').fill('https://example.org/profile');
@@ -58,14 +100,20 @@ test('guest can add an experience with live preview and reopen the saved draft',
         await page.locator('#basics-github').inputValue(),
         'https://example.org/profile'
       );
-      await button('添加工作经历').click();
+      if (mobile) await tab('章节').click();
+      await page
+        .getByRole('navigation', { name: '章节导航' })
+        .getByRole('button', { name: '工作经历', exact: true })
+        .click();
       await page.getByLabel('公司名称').fill('虚构设计工作室');
       await page.getByLabel('开始月份').fill('2024-01');
       await page.getByLabel('结束月份').fill('2023-09');
-      assert.ok(await button('保存经历').isDisabled());
-      await page.locator('#entry-current').click();
-      await button('保存经历').click();
-      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      assert.ok(await button('确认添加').isDisabled());
+      await page.locator('#entry-is_current').click();
+      if (mobile) await preview();
+      await page.locator('article').getByText('虚构设计工作室').waitFor();
+      await button('确认添加').click();
+      await page.getByText('已添加到「工作经历」。', { exact: true }).waitFor();
       await page.reload();
       if (mobile) await preview();
       await page
@@ -78,23 +126,21 @@ test('guest can add an experience with live preview and reopen the saved draft',
           () => document.documentElement.scrollWidth <= innerWidth
         )
       );
-      await page.getByRole('button', { name: /切换模板，当前/ }).click();
-      const sheet = page.getByRole('dialog', { name: '模板与排版' });
-      const papers = sheet.locator('article');
-      await papers.nth(templateIds.length - 1).waitFor();
-      assert.equal(
-        await papers.filter({ hasText: '虚构设计工作室' }).count(),
-        templateIds.length
-      );
-      await sheet.getByRole('radio', { name: '示例简历' }).click();
-      assert.equal(
-        await papers.filter({ hasText: '虚构设计工作室' }).count(),
-        0
-      );
-      await sheet.getByRole('radio', { name: '经典单栏' }).click();
-      await sheet.getByRole('tab', { name: '调整排版' }).click();
-      await sheet.getByRole('radio', { name: '紧凑' }).click();
-      await button('完成').click();
+      if (mobile) await tab('排版').click();
+      await button('试换模板').click();
+      const trial = page.getByRole('region', { name: '试排纸面' });
+      await trial.getByText('虚构设计工作室').waitFor();
+      assert.equal(await trial.getByText('陈知行').count(), 0);
+      if (mobile) {
+        await select('选择试排模板').click();
+        await page.getByRole('option').first().click();
+        await button('排版').click();
+      } else await page.getByRole('radio', { name: '经典单栏' }).click();
+      await select('间距').click();
+      await option('紧凑').click();
+      if (mobile) await button('继续对比').click();
+      await button('应用版式').click();
+      await page.getByRole('button', { name: '返回我的简历' }).waitFor();
       await page.reload();
       await page.locator('#basics-name').waitFor();
       const saved = await page.evaluate(
@@ -104,7 +150,11 @@ test('guest can add an experience with live preview and reopen the saved draft',
       assert.equal(saved.content.style_overrides.spacing, 'compact');
       assert.equal(saved.content.basics.full_name, '林杉');
       await page.getByLabel('返回我的简历').click();
-      await page.getByText('经典单栏', { exact: true }).first().waitFor();
+      await page
+        .getByRole('list', { name: '我的简历' })
+        .getByRole('listitem')
+        .filter({ hasText: '经典单栏' })
+        .waitFor();
       const more = page.getByRole('button', { name: /的更多操作$/ }).first();
       await more.click();
       await page.getByRole('menuitem', { name: '重命名' }).click();

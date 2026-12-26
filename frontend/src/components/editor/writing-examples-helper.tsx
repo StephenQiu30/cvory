@@ -50,7 +50,7 @@ export function WritingExamplesHelper({
         <CollapsibleTrigger asChild>
           <Button type="button" variant="ghost" size="xs">
             <BookOpen data-icon="inline-start" aria-hidden="true" />
-            STAR 范文与写作参考
+            参考写法
             {open ? (
               <ChevronUp data-icon="inline-end" aria-hidden="true" />
             ) : (

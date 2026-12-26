@@ -1,0 +1,288 @@
+"use client";
+import { useRef, useState } from "react";
+import {
+  addToContent,
+  blankItem,
+  canAdd,
+  replaceItem,
+  resolveSelection,
+  sameRevision,
+  selectionFieldId,
+  startSelection,
+  updateSection,
+  type Addition,
+  type Selection,
+} from "@/lib/storage/authoring";
+import { generateStableId } from "@/lib/storage/local-drafts";
+import {
+  isRichTextOnlySection,
+  stripHtmlToText,
+  type LocalResumeDocument,
+  type ResumeContent,
+  type ResumeSection,
+  type ResumeSectionItem,
+} from "@/lib/contract/contract";
+import type { EditorTab } from "@/components/layout/editor-layout";
+import { moveById } from "./sortable-list";
+import type { Prompt } from "./structure-dialogs";
+import type { useEditorDocument } from "./use-editor-document";
+
+interface Pending extends Addition {
+  base: LocalResumeDocument;
+}
+
+export function useAuthoring({
+  doc,
+  history,
+  setNotice,
+  restoreFocus,
+}: ReturnType<typeof useEditorDocument>) {
+  const [position, setPosition] = useState<Selection>(startSelection);
+  const [tab, setTab] = useState<EditorTab>("edit");
+  const [pending, setPending] = useState<Pending>();
+  const [prompt, setPrompt] = useState<Prompt>();
+  const [request, setRequest] = useState({ index: 0, body: false });
+  const [markdown, setMarkdown] = useState<string | null>(null);
+  const nextFocus = useRef<Selection | null>(null);
+  const afterDialog = useRef<Selection | null>(null);
+  const content = pending ? addToContent(pending.base.content, pending) : doc.content;
+  const selection = resolveSelection(
+    content,
+    pending ? { sectionId: pending.section.id, itemId: pending.item?.id } : position
+  );
+  const section = content.sections.find((s) => s.id === selection.sectionId);
+  const item = section?.items.find((i) => i.id === selection.itemId);
+  const stale = !!pending && !sameRevision(pending.base, doc);
+  const destination = doc.content.sections.find((s) => s.id === pending?.section.id);
+  function reviewAddition() {
+    if (!pending) return;
+    // Keep the user's text even if a second tab removed or edited its destination.
+    const reusable =
+      destination &&
+      destination.type === pending.section.type &&
+      !destination.items.some((row) => row.id === pending.item?.id) &&
+      (pending.item || !stripHtmlToText(destination.rich_text_html));
+    const section = reusable
+      ? { ...destination, rich_text_html: pending.section.rich_text_html, visible: true }
+      : { ...pending.section, id: generateStableId("sec"), items: [] };
+    setPending({ ...pending, section, createSection: !reusable, base: doc });
+    setNotice(
+      reusable ? "已载入最新稿，试填内容已保留。" : "试填内容已保留为独立新章节，请核对后再添加。"
+    );
+  }
+  function change(fn: (content: ResumeContent) => ResumeContent, typing = false) {
+    history.change((current) => ({ ...current, content: fn(current.content) }), typing);
+  }
+  function targetField(target: Selection) {
+    const fields = document.getElementById("editor-fields");
+    const input =
+      target.field === "body"
+        ? fields?.querySelector<HTMLElement>('[contenteditable="true"]')
+        : document.getElementById(selectionFieldId(target));
+    if (input) {
+      input.focus({ preventScroll: true });
+      input.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    }
+  }
+  function focus(target: Selection) {
+    if (prompt) afterDialog.current = target;
+    setRequest((n) => ({ index: n.index + 1, body: target.field === "body" }));
+    nextFocus.current = target;
+    requestAnimationFrame(() => {
+      if (nextFocus.current !== target) return;
+      document.getElementById("editor-fields")?.scrollTo(0, 0);
+      if (target.field) targetField(target);
+      nextFocus.current = null;
+    });
+  }
+  function commit(target: Selection) {
+    setMarkdown(null);
+    setPosition(target);
+    setTab("edit");
+    focus(target);
+  }
+  function guard(action: () => void) {
+    if (!pending) {
+      action();
+      return;
+    }
+    setPrompt({
+      kind: "confirm",
+      title: "放弃这次新增？",
+      description: "试填内容还没加入简历，放弃后不会保留。",
+      destructive: true,
+      action: "放弃新增",
+      proceed: () => {
+        setPending(undefined);
+        setTab("edit");
+        action();
+      },
+    });
+  }
+  function begin(s: ResumeSection) {
+    const temp = isRichTextOnlySection(s.type) ? undefined : blankItem(generateStableId("entry"));
+    setPending({
+      section: { ...s, visible: true },
+      item: temp,
+      createSection: !doc.content.sections.some((existing) => existing.id === s.id),
+      base: doc,
+    });
+    setPrompt(undefined);
+    setMarkdown(null);
+    setTab("edit");
+    focus({ sectionId: s.id, itemId: temp?.id, field: temp ? "title" : "body" });
+  }
+  function select(target: Selection) {
+    if (pending && target.sectionId === selection.sectionId && target.itemId === selection.itemId) {
+      setTab("edit");
+      focus(target);
+      return;
+    }
+    guard(() => {
+      const next = doc.content.sections.find((s) => s.id === target.sectionId);
+      if (next && !isRichTextOnlySection(next.type) && !next.items.length) begin(next);
+      else commit(resolveSelection(doc.content, target));
+    });
+  }
+  function patch(delta: Partial<ResumeSectionItem>) {
+    if (!item || !section) return;
+    const updated = { ...item, ...delta };
+    if (pending) setPending({ ...pending, item: updated });
+    else change((c) => updateSection(c, section.id, (s) => replaceItem(s, updated)), true);
+  }
+  function editBody(value: string) {
+    if (!section) return;
+    if (item) patch({ content_html: value });
+    else if (pending)
+      setPending({ ...pending, section: { ...pending.section, rich_text_html: value } });
+    else
+      change((c) => updateSection(c, section.id, (s) => ({ ...s, rich_text_html: value })), true);
+  }
+  function add() {
+    if (!pending || !canAdd(pending) || stale) return;
+    change((c) => addToContent(c, pending));
+    setPending(undefined);
+    commit(selection);
+    setNotice("已添加到「" + pending.section.title + "」。");
+  }
+  function cancel() {
+    setPending(undefined);
+    commit(resolveSelection(doc.content, position));
+  }
+  function toggle(s: ResumeSection) {
+    guard(() => {
+      change((c) => updateSection(c, s.id, (old) => ({ ...old, visible: !old.visible })));
+      if (s.visible && position.sectionId === s.id) setPosition(startSelection);
+      setNotice(s.visible ? `已隐藏「${s.title}」，可在管理中恢复。` : `已恢复「${s.title}」。`);
+    });
+  }
+  function move(from: string, to: string) {
+    guard(() => change((c) => ({ ...c, sections: moveById(c.sections, from, to) })));
+  }
+  function moveItem(id: string, from: string, to: string) {
+    guard(() =>
+      change((c) => updateSection(c, id, (s) => ({ ...s, items: moveById(s.items, from, to) })))
+    );
+  }
+  function remove(entry?: ResumeSectionItem) {
+    if (!section) return;
+    const title = entry?.title || entry?.subtitle || section.title;
+    setPrompt({
+      kind: "confirm",
+      title: `删除「${title}」？`,
+      description: entry
+        ? "将从本稿移除这一条经历。可用撤销恢复。"
+        : "章节和其中所有经历会一起移除。可用撤销恢复。",
+      destructive: true,
+      action: "确认删除",
+      proceed: () => {
+        if (entry) {
+          const others = section.items.filter((i) => i.id !== entry.id);
+          change((c) =>
+            updateSection(c, section.id, (s) => ({
+              ...s,
+              items: s.items.filter((i) => i.id !== entry.id),
+            }))
+          );
+          commit({ sectionId: section.id, itemId: others[0]?.id });
+        } else {
+          change((c) => ({ ...c, sections: c.sections.filter((s) => s.id !== section.id) }));
+          commit(startSelection);
+        }
+      },
+    });
+  }
+  function switchTab(next: EditorTab) {
+    if (pending && next !== "edit" && next !== "preview") guard(() => setTab(next));
+    else setTab(next);
+  }
+  return {
+    selection,
+    section,
+    item,
+    pending,
+    stale,
+    reviewAddition,
+    canAdd: !!pending && canAdd(pending) && !stale,
+    content,
+    tab,
+    switchTab,
+    select,
+    commit,
+    guard,
+    patch,
+    editBody,
+    add,
+    cancel,
+    markdown,
+    setMarkdown,
+    focusBody: request.body ? request.index : undefined,
+    openPrompt: setPrompt,
+    list: {
+      sections: doc.content.sections,
+      selection,
+      toggle,
+      move,
+      moveItem,
+      onAdd: () => guard(() => setPrompt({ kind: "add" })),
+    },
+    begin,
+    change,
+    commands: {
+      select,
+      move: (id: string, to: string) => section && moveItem(section.id, id, to),
+      remove,
+      rename: () => section && setPrompt({ kind: "name", section, value: section.title }),
+      hide: () => section && toggle(section),
+    },
+    dialogs: prompt
+      ? {
+          prompt,
+          sections: doc.content.sections,
+          onCancel: () => setPrompt(undefined),
+          add: begin,
+          restore: (s: ResumeSection) => {
+            setPrompt(undefined);
+            toggle(s);
+            commit({ sectionId: s.id });
+          },
+          rename: (title: string, target?: ResumeSection) => {
+            if (target) change((c) => updateSection(c, target.id, (s) => ({ ...s, title })));
+            else history.change((d) => ({ ...d, title }), false);
+            setPrompt(undefined);
+          },
+          restoreFocus: (event: Event) => {
+            const destination = afterDialog.current;
+            afterDialog.current = null;
+            if (destination) {
+              // Radix restores its trigger after the field first mounts. Finish the transfer here.
+              event.preventDefault();
+              requestAnimationFrame(() => targetField(destination));
+              return;
+            }
+            restoreFocus(event);
+          },
+        }
+      : undefined,
+  };
+}

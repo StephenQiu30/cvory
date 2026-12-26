@@ -1,244 +1,228 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
-import { ArrowUpRight, Check, Clock3, Columns3, SlidersHorizontal } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import {
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemMedia,
-  ItemActions,
-  ItemDescription,
-} from "@/components/ui/item";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  getLocalDraftsServerSnapshot,
+  Select,
+  SelectGroup,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   getLocalDraftsSnapshot,
+  getLocalDraftsServerSnapshot,
   subscribeLocalDrafts,
 } from "@/lib/storage/local-drafts";
-import { RESUME_TEMPLATE_PRESETS, getTemplatePreset } from "@/lib/templates/presets";
+import {
+  RESUME_TEMPLATE_PRESETS as templates,
+  getTemplatePreset,
+  type ResumeTemplatePreset,
+} from "@/lib/templates/presets";
+import { samples, type Example } from "@/lib/templates/samples";
+import { cn } from "@/lib/utils";
 import { TemplateSample } from "./template-sample";
 import { UseTemplateButton } from "./use-template-button";
 import { ResumeImportDialog } from "./resume-import-dialog";
 
-function CompareTemplates({ current }: { current: string }) {
+function SampleTile({
+  preset,
+  example,
+  index,
+  selected,
+}: {
+  preset: ResumeTemplatePreset;
+  example: Example;
+  index: number;
+  selected: boolean;
+}) {
+  const [pages, setPages] = useState(1);
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <Columns3 data-icon="inline-start" />
-          对比模板
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="flex max-h-[94dvh] flex-col sm:max-w-[min(94vw,82rem)]">
-        <DialogHeader>
-          <DialogTitle>对比模板</DialogTitle>
-          <DialogDescription>
-            同一份示例简历，按各模板的默认排版展示。点击纸样可放大并调整样式。
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid min-h-0 gap-6 overflow-y-auto overscroll-contain p-1 md:grid-cols-3">
-          {RESUME_TEMPLATE_PRESETS.map((p) => (
-            <section key={p.id} className="flex min-w-0 flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <h3 className="font-semibold">{p.name}</h3>
-                {p.id === current && <Badge variant="secondary">当前选择</Badge>}
-              </div>
-              <p className="text-muted-foreground text-sm">{p.tagline}</p>
-              <Link
-                href={"/templates/" + p.id}
-                className="bg-muted/50 focus-visible:ring-ring block rounded-lg p-3 focus-visible:ring-2"
-                aria-label={"查看" + p.name + "完整纸样"}
-              >
-                <div className="ring-border mx-auto max-w-[min(100%,44svh)] shadow-sm ring-1">
-                  <TemplateSample preset={p} />
-                </div>
-              </Link>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {p.defaults.font_size_pt} pt · {p.defaults.line_height} 倍行距
-                </span>
-                <UseTemplateButton templateId={p.id} />
-              </div>
-            </section>
-          ))}
+    <li
+      id={preset.id}
+      className={cn(
+        "min-w-0 scroll-mt-24 flex-col gap-4 min-[821px]:flex [@media(min-width:821px)_and_(max-height:660px)]:flex-col-reverse",
+        selected ? "flex" : "hidden"
+      )}
+    >
+      <div
+        className="ring-foreground/5 relative aspect-[210/297] overflow-hidden rounded-sm bg-white shadow-sm ring-1 transition-shadow hover:shadow-md"
+        data-nosnippet
+      >
+        <div aria-hidden inert>
+          <PaperPreview
+            templateId={preset.id}
+            content={samples[example]}
+            linkProfiles={false}
+            onPageMetricsChange={(m) => setPages(m.pageCount)}
+            placeholder={
+              <TemplateSample preset={preset} example={example} priority={index === 0} />
+            }
+          />
         </div>
-      </DialogContent>
-    </Dialog>
+        {pages > 1 && (
+          <Badge className="absolute bottom-3 left-3" variant="secondary">
+            {pages} 页
+          </Badge>
+        )}
+        <Link
+          href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
+          aria-label={`放大${preset.name}纸样`}
+          className="group focus-visible:ring-ring absolute inset-0 rounded-sm focus-visible:ring-2 focus-visible:ring-inset"
+        >
+          <span className="bg-background absolute right-3 bottom-3 flex size-8 items-center justify-center rounded-lg shadow-sm transition-opacity min-[821px]:opacity-0 min-[821px]:group-hover:opacity-100 min-[821px]:group-focus-visible:opacity-100">
+            <Expand className="size-4" aria-hidden />
+          </span>
+        </Link>
+      </div>
+      <div className="hidden min-w-0 items-center justify-between gap-2 min-[821px]:flex">
+        <div className="min-w-0">
+          <h2 className="truncate font-semibold">{preset.name}</h2>
+          <p className="text-muted-foreground mt-1 truncate text-sm" title={preset.tagline}>
+            {preset.tagline}
+          </p>
+        </div>
+        <UseTemplateButton templateId={preset.id} prominent />
+      </div>
+    </li>
   );
 }
-
-function RecentDraft() {
-  const [latest] = useSyncExternalStore(
+export function TemplateStudio({ initialExample }: { initialExample: Example }) {
+  const [example, setExample] = useState(initialExample);
+  const [index, setIndex] = useState(0);
+  const preset = templates[index];
+  const recent = useSyncExternalStore(
     subscribeLocalDrafts,
     getLocalDraftsSnapshot,
     getLocalDraftsServerSnapshot
-  );
-  if (!latest) return null;
-  return (
-    <Item variant="muted" size="sm">
-      <ItemMedia variant="icon">
-        <Clock3 />
-      </ItemMedia>
-      <ItemContent className="min-w-0">
-        <ItemDescription>最近编辑</ItemDescription>
-        <ItemTitle className="max-w-full">
-          <span className="truncate">{latest.title || "未命名简历"}</span>
-        </ItemTitle>
-      </ItemContent>
-      <ItemActions>
-        <Button asChild size="sm" variant="outline">
-          <Link href={`/resume/${latest.remote_id ?? latest.id}`}>
-            继续编辑
-            <ArrowUpRight data-icon="inline-end" />
-          </Link>
-        </Button>
-      </ItemActions>
-    </Item>
-  );
-}
-
-function subscribeHash(onChange: () => void) {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-}
-const readHash = () => window.location.hash.slice(1);
-const initialHash = () => "";
-
-export function TemplateStudio() {
-  const hash = useSyncExternalStore(subscribeHash, readHash, initialHash);
+  )[0];
   useEffect(() => {
-    const selected = RESUME_TEMPLATE_PRESETS.find((p) => p.id === window.location.hash.slice(1));
-    if (selected) document.getElementById(selected.id)?.focus({ preventScroll: true });
+    let frame = 0;
+    function jump() {
+      const target = templates.findIndex((t) => t.id === location.hash.slice(1));
+      if (target < 0) return;
+      setIndex(target);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const tile = document.getElementById(templates[target].id);
+        tile?.querySelector("a")?.focus({ preventScroll: true });
+        tile?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+    }
+    jump();
+    window.addEventListener("hashchange", jump);
+    window.addEventListener("pageshow", jump);
+    return () => {
+      window.removeEventListener("pageshow", jump);
+      window.removeEventListener("hashchange", jump);
+      cancelAnimationFrame(frame);
+    };
   }, []);
-
-  const active =
-    RESUME_TEMPLATE_PRESETS.find((p) => p.id === hash) ?? getTemplatePreset("classic-single");
-  const detail = "/templates/" + active.id;
-
   return (
     <section
-      id="templates"
-      aria-labelledby="home-title"
-      className="bg-muted/30 w-full border-b bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:24px_24px]"
+      aria-labelledby="studio-title"
+      className="mx-auto flex w-full max-w-[86rem] flex-col gap-4 px-4 pt-5 min-[821px]:gap-6 min-[821px]:pt-[clamp(1rem,5svh,4rem)] sm:px-8"
     >
-      <div className="mx-auto grid w-full max-w-6xl min-w-0 items-center gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16 lg:py-16">
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <Badge variant="secondary" className="w-fit">
-              开源免费 · 免登录即写即导
-            </Badge>
-            <h1
-              id="home-title"
-              className="text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl lg:leading-[1.12]"
+      <div className="mx-auto flex w-full flex-wrap items-end justify-between gap-2 min-[821px]:max-w-[clamp(48rem,143svh,82rem)]">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight" id="studio-title">
+            新建简历
+          </h1>
+          {recent ? (
+            <Button
+              asChild
+              variant="link"
+              size="sm"
+              className="mt-1 max-w-[min(85vw,22rem)] justify-start px-0"
             >
-              制作极简求职简历
-            </h1>
-            <p className="text-muted-foreground max-w-md text-sm leading-relaxed sm:text-base">
-              打开即写，实时呈现在 A4 纸面。免费导出无水印 PDF、可编辑 Word 与 PNG。
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <UseTemplateButton templateId={active.id} prominent label="新建空白简历" />
-            <ResumeImportDialog disabled={false} prominent template={active.id} />
-          </div>
-
-          <RecentDraft />
-
-          <div className="grid gap-3 border-t pt-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-medium" id="template-heading">
-                选择模板 · {RESUME_TEMPLATE_PRESETS.length} 款
-              </h2>
-              <CompareTemplates current={active.id} />
-            </div>
-            <ToggleGroup
-              orientation="horizontal"
-              type="single"
-              spacing={1}
-              value={active.id}
-              onValueChange={(value) => {
-                if (value) {
-                  window.history.replaceState(null, "", "#" + value);
-                  window.dispatchEvent(new HashChangeEvent("hashchange"));
-                }
-              }}
-              className="grid w-full grid-cols-2 gap-1.5"
-              aria-labelledby="template-heading"
-            >
-              {RESUME_TEMPLATE_PRESETS.map((preset) => (
-                <ToggleGroupItem
-                  id={preset.id}
-                  key={preset.id}
-                  value={preset.id}
-                  aria-label={preset.name}
-                  className="hover:bg-background/70 data-[state=on]:bg-background data-[state=on]:ring-border h-auto w-full min-w-0 justify-start gap-2.5 rounded-lg px-2.5 py-2 transition-colors data-[state=on]:shadow-xs data-[state=on]:ring-1"
-                >
-                  <span
-                    aria-hidden
-                    className="ring-border block aspect-[210/297] w-7 shrink-0 overflow-hidden shadow-xs ring-1 lg:w-8"
-                  >
-                    <TemplateSample preset={preset} />
-                  </span>
-                  <span className="grid min-w-0 gap-0.5 text-left">
-                    <span className="truncate">{preset.name}</span>
-                    <span className="text-muted-foreground hidden truncate text-xs font-normal xl:block">
-                      {preset.badge}
-                    </span>
-                  </span>
-                  {preset.id === active.id && (
-                    <Check data-icon="inline-end" className="ml-auto" aria-hidden />
-                  )}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span aria-live="polite" className="truncate text-sm font-medium">
-                {active.name}
-              </span>
-              <Badge variant="outline">A4</Badge>
-              <span className="text-muted-foreground hidden truncate text-xs sm:inline">
-                {active.tagline}
-              </span>
-            </div>
-            <Button asChild size="sm" variant="ghost">
-              <Link href={detail}>
-                <SlidersHorizontal data-icon="inline-start" />
-                预览与排版
+              <Link href={`/resume/${recent.id}`}>
+                <span className="truncate">继续编辑「{recent.title}」</span>
+                <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
-          </div>
-
-          <Link
-            href={detail}
-            aria-label={`查看纸样：${active.name}`}
-            className="focus-visible:ring-ring ring-border mx-auto block aspect-[210/297] w-full max-w-[min(32rem,58svh)] overflow-hidden shadow-xl ring-1 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2"
+          ) : (
+            <p className="text-muted-foreground mt-2 hidden text-sm min-[821px]:block">
+              选好版式就能写，免费导出无水印 PDF。
+            </p>
+          )}
+        </div>
+        <div className="ml-auto sm:hidden">
+          <ResumeImportDialog disabled={false} />
+        </div>
+        <div className="flex w-full flex-row-reverse items-center justify-between gap-3 min-[821px]:w-auto min-[821px]:flex-row">
+          <UseTemplateButton templateId={preset.id} example={example} />
+          <ToggleGroup
+            type="single"
+            aria-label="示例经历"
+            value={example}
+            onValueChange={(v) => {
+              if (v === "career" || v === "graduate") setExample(v);
+            }}
+            variant="outline"
           >
-            <TemplateSample preset={active} priority />
-          </Link>
-
-          <p className="text-muted-foreground text-center text-xs tabular-nums">
-            {active.defaults.font_size_pt} pt · {active.defaults.line_height} 倍行距 ·
-            点击纸面调整样式
+            <ToggleGroupItem value="career">职场</ToggleGroupItem>
+            <ToggleGroupItem value="graduate">应届</ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      </div>
+      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 min-[821px]:hidden">
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label="上一款"
+          onClick={() => setIndex((index + templates.length - 1) % templates.length)}
+        >
+          <ChevronLeft />
+        </Button>
+        <Select
+          value={preset.id}
+          onValueChange={(id) => setIndex(templates.findIndex((t) => t.id === id))}
+        >
+          <SelectTrigger aria-label="选择模板" className="flex-1">
+            <SelectValue />
+            {index + 1} / {templates.length}
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {templates.map((t) => (
+                <SelectItem value={t.id} key={t.id}>
+                  {t.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label="下一款"
+          onClick={() => setIndex((index + 1) % templates.length)}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+      <ul
+        aria-label="简历模板"
+        className="mx-auto grid w-full max-w-md gap-y-10 min-[821px]:max-w-[clamp(48rem,143svh,82rem)] min-[821px]:grid-cols-3 min-[821px]:gap-x-[clamp(1.25rem,2.5vw,3rem)]"
+      >
+        {templates.map((t, i) => (
+          <SampleTile key={t.id} preset={t} index={i} example={example} selected={i === index} />
+        ))}
+      </ul>
+      <div className="bg-background sticky bottom-0 -mx-4 flex items-center justify-between gap-2 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] min-[821px]:hidden sm:-mx-8 sm:px-8">
+        <div className="min-w-0">
+          <h2 className="truncate font-semibold">{preset.name}</h2>
+          <p className="text-muted-foreground truncate text-xs">
+            {getTemplatePreset(preset.id).tagline}
           </p>
         </div>
+        <UseTemplateButton templateId={preset.id} prominent />
       </div>
     </section>
   );

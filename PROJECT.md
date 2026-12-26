@@ -39,7 +39,7 @@ frontend/
 ├── src/
 │   ├── app/                   # Next.js App Router 路由层
 │   │   ├── layout.tsx         # 根布局与字体
-│   │   ├── page.tsx           # `/` 模板页（八款免费极简纸样对比、放大预览、使用模板）
+│   │   ├── page.tsx           # `/` 模板库（八款纸样，职场／应届示例，放大、试写、建空稿与续写）
 │   │   ├── login/             # 邮箱发码、验证与返回来源页
 │   │   ├── account/           # 当前登录账号与稿件管理入口
 │   │   ├── resumes/
@@ -49,7 +49,7 @@ frontend/
 │   │   │       └── page.tsx   # `/templates/:id` 模板纸样详情页（实时试色、字体与间距试排，带入配置新建草稿）
 │   │   ├── resume/
 │   │   │   └── [id]/
-│   │   │       └── page.tsx   # `/resume/:id` 自定义编辑器（左栏模块开关/自定义模块、中栏表单与 Markdown 双模切换/STAR 例句参考、右栏 A4 分页感知预览与智能一页）
+│   │   │       └── page.tsx   # `/resume/:id` 章节导航、中央 A4、当前条目。手机分屏切换，整稿试排与投递前校对
 │   │   ├── share/
 │   │   │   └── [token]/
 │   │   │       └── page.tsx   # `/share/:token` 在线只读分享页
@@ -58,9 +58,9 @@ frontend/
 │   │           └── page.tsx   # `/print/:id` 纯净 A4 打印路由（本地预览，服务端打印使用 /print/render）
 │   ├── components/
 │   │   ├── ui/                # shadcn/ui (Radix Primitives) 基础组件，严禁混入业务逻辑
-│   │   ├── editor/            # 模块管理栏、结构化表单、头像上传裁剪、Tiptap 富文本、Markdown 互转、排版与 STAR 例句辅助
-│   │   ├── preview/           # 唯一纸面模板组件与 A4 分页/智能一页容器（同时服务实时预览、分享页与 Playwright 打印页）
-│   │   ├── templates/         # 无边框纸样网格与筛选、模板试色详情页、Markdown 速写、多稿管理列表与导入预览
+│   │   ├── editor/            # 条目表单、试填与撤销、照片、Tiptap、Markdown、STAR 参考、试排与校对
+│   │   ├── preview/           # ResumePaper 统一渲染，PaperPreview 测量分页并缩放屏幕纸样
+│   │   ├── templates/         # 模板库与详情、Markdown 速写、多稿管理列表与导入预览
 │   │   └── auth/              # 邮箱验证表单、账号菜单与游客单稿认领
 │   ├── api/                   # @umijs/openapi 自动生成的接口与类型（禁止手工修改）
 │   ├── lib/
@@ -93,17 +93,17 @@ frontend/
 - 界面文案以字段名、动作和结果为主。格式限制在文件选择处说明一次，保留分享范围、覆盖和删除的后果以及可执行的错误提示。
 - 纸面联系方式与求职字段使用对应的 Lucide 图标，保留字段值及有效链接。隐藏或空字段连同图标一起省略。
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
-- 浏览页共用 `BasicLayout`，工作台共用 `EditorLayout`。复合业务组件组合官方 primitives。首页使用 `TemplateStudio` 与无边框 `ToggleGroup` 在点阵画布上切换并实时预览 A4 纸样。稿件页的 `TemplateGallery` 与 `ResumeCard` 均使用官方 `Card`（`CardHeader`、`CardTitle`、`CardDescription`、`CardAction`、`CardContent`、`CardFooter`）保持统一视觉体系。独立详情 `/templates/[id]` 返回来源页面的原卡。屏幕纸样用 `PaperPreview` 等比缩放 `ResumePaper`。
-- 「已创建的简历」共用一套 `ResumeCard`，组合 CardHeader、CardAction、CardContent、CardFooter 与 DropdownMenu。封面使用本稿的 `PaperPreview`，按模板呈现可见照片、正文与个人排版。封面与标题分别链接到编辑器。卡片与列表均可搜索模板和稿名，显示模板、保存状态与更新时间。编辑、分享和下载直接可达，复制、改名、JSON 备份和删除从更多操作菜单进入。按最近编辑时间优先展示稿件，桌面宽屏最多三列，手机单列。下方提供模板、导入和 Markdown 速写，可用「新建简历」定位选款区。空态提供「新建空白简历」。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
+- 浏览页共用 `BasicLayout`，工作台共用 `EditorLayout`。首页用 `TemplateStudio` 展示八款模板，桌面三列，窄屏逐款切换。`ToggleGroup` 切换职场、应届两份虚构内容。`/templates/[id]` 沿用示例，并能回到来源卡片。「用此模板」只带入版式，「试写示例」独立建稿。`TemplateGallery` 供稿件页选用，屏幕纸样由 `PaperPreview` 等比缩放 `ResumePaper`。
+- 「我的简历」使用 `ResumeCard` 组合 Card、DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，显示保存位置。复制为独立稿、分享、下载可直接操作，更多菜单保留改名、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
 - 表单组合 `FieldGroup`、`Field`、`FieldSet`、`FieldLegend`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。校验状态同时标注 `Field` 的 `data-invalid` 与控件的 `aria-invalid`/`aria-describedby`。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，折叠参考用 `Collapsible` + `ItemGroup`，带动作的输入框及富文本输入区组合 `InputGroup`。对话、确认、侧栏和视图切换分别用 `Dialog`（取消使用 `DialogClose` + `variant="outline"`）、`AlertDialog`、`Sheet`（底部操作使用 `SheetFooter` + `SheetClose`）、`Tabs`。反馈与分隔使用 `Badge`、`Alert`、`Empty`（操作放在 `EmptyContent`）、`Separator`、`Skeleton`、`Spinner`。
-- 浏览页顶栏、底栏与编辑器分栏直接遵循 shadcn/ui 原生边框（`border-b`/`border-t`/`border-r`/`border-l`）、`Card` 表面与 `bg-muted/50` 语义画布，不叠加额外的自定义透明度、硬编码像素尺寸或手写伪卡片容器。输入框、选择器、富文本输入组和表格保留 Radix Nova 的默认边框与状态。
-- 编辑器两端共用一份字段与操作实现。先填写姓名、电话、邮箱，再设置头像和已选个人资料。「求职意向」集中提供当前状态、职位名称和期望工作地。「其他信息」提供学历、网站及按需增减的字段。隐藏保留私稿原值，公开分享响应和导出文件只携带可见内容。从 1024px 起使用可独立滚动的模块栏、填写区和 A4 预览。1280px 以下默认收起模块栏。章节标题提供排序、重命名、隐藏及折叠，桌面侧栏直接启停模块，手机「管理章节」复用同一份清单。手机顶栏首行提供返回、稿名和下载，次行提供保存状态、同步、分享、排版和更多操作。
+- 页面主要区域用留白、底色与对齐区分，避免在顶栏和各分栏之间叠加分隔线。输入框、选择器、富文本输入组、卡片和表格保留 Radix Nova 默认边框、焦点和校验状态。纸张保留白底与清楚的页间距。
+- 工作台按 CSS 视口宽度适配。1081px 起左侧章节、中央纸面、右侧当前条目，分区滚动。821–1080px 的章节栏通过 Sheet 打开。820px 及以下共用一组「章节、填写、预览、排版」Tabs。点击纸面按章节 ID、条目 ID、字段定位。已有内容即时写回，新条目与自定义章节先试填再确认。键盘撤销要区分文本输入与文档操作。隐藏保留私稿，公开和成品只含可见内容。
 - 管理章节与经历条目复用 `SortableList`。两端支持拖拽、键盘及上移／下移，确认移动后按稳定 ID 更新当前稿的顺序，预览与 Markdown 读取同一份数据。
 - 「我的简历」按账号合并远端摘要与本机缓存。摘要中的头像遵循本稿可见设置。登录及退出后重新核对稿件归属；缺失或无权访问的稿件在编辑入口显示状态和返回操作。
 - 「我的简历」提供「导入简历」。文件发送至简序服务提取正文，确认后按所选模板新建本机稿。每张稿件卡另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
-- 稿件卡、编辑器与有效分享页复用 `ResumeExportButton`。稿件卡的下载图标直接打开格式菜单。编辑器和分享页使用 shadcn ButtonGroup 和 DropdownMenu。主按钮直接下载 PDF，下拉项依次提供 PDF、可编辑 Word 与 PNG。多页 PNG 作为一个 ZIP 下载。
-- 桌面纸面上方提供字体、字号、行距与主题色四个直接控件。手机通过「排版」打开同一组控件。每项支持跟随模板，用户修改写入本稿的 `content.style_overrides`。富文本和照片使用共享纸面组件，预览、分享与 PDF 读取同一份稿件。照片属于个人稿，图框尺寸、形状与默认侧别由模板预设统一维护。手动对齐和隐藏随稿保留。空稿的照片栏收起，示例照仅用于公开模板纸样。[八款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
-- 评审核对桌面和手机、键盘操作、弹层回焦、字段标签与错误。Figma 在组件页维护母版，页面复用实例。组件更新时以项目预设的 registry 实现为准，同时核对设计稿。A4 文档由 `ResumePaper` 及模板预设统一控制，字号、页边距和主题色随当前稿件，编辑预览、分享和打印共用同一实现。编辑时默认显示到正文末尾，小于 640px 时正文按屏宽换行；「整页预览」恢复 A4 行宽和纸高。
+- 编辑器通过 `PrintReview` 先校对再下载，可返回定位具体错误。稿件卡的下载菜单与有效分享页使用 `ResumeExportButton`，三处共用文件生成逻辑。提供 PDF、可编辑 Word 与 PNG，多页 PNG 打包为 ZIP。下载不会自动公开。
+- 字体、字号、行距、段间距和强调色可跟随模板或写入本稿的 `content.style_overrides`。试换及一页试排先比较再应用，取消保留原值。照片、显隐和手动对齐随稿保存，默认位置和图框取自模板。空稿不带示例内容。[八款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
+- 交接以[工作台设计](workspace/content/design/05-以纸面为中心的简历制作.md)、组件实现和 Chrome 双端实图为准。核对弹层回焦、键盘导航、字段错误和低矮视口。整页模式在支持 `column-wrap: wrap` 的浏览器按 A4 分片，其他浏览器标记估算。按屏阅读只改变显示。预览、分享、打印复用纸面与本地字体，页数以实际导出核验。
 
 ---
 
@@ -192,6 +192,6 @@ flowchart TB
 
 首页提供挑选模板、导入旧简历和返回本机稿的入口。桌面和手机共用八款公开模板、产品说明和问答。首页及模板详情的标题、正文、规范网址和导航链接随服务端 HTML 返回。模板预览使用虚构示例稿。
 
-SEO 和生成式搜索使用同一份公开内容。首页输出 WebSite、WebApplication 与可见问答的结构化数据，模板详情输出面包屑。通过 `/sitemap.xml` 枚举这四个页面，`/llms.txt` 提供可引用的说明和详情链接。个人稿件、快照、分享口令与内部知识库均在公开目录之外。分享页和分享 API 都发送禁止索引指令，访问权限仍由服务端独立校验。
+SEO 和生成式搜索使用同一份公开内容。首页输出 WebSite、WebApplication 与可见问答的结构化数据，模板详情输出面包屑。通过 `/sitemap.xml` 枚举首页与八个模板详情页，`/llms.txt` 提供可引用的说明和详情链接。个人稿件、快照、分享口令与内部知识库均在公开目录之外。分享页和分享 API 都发送禁止索引指令，访问权限仍由服务端独立校验。
 
 本地无需域名，回环地址默认禁止索引。正式服务启用 `SITE_URL` 后再验证公网收录。验收覆盖禁用 JavaScript 的访问、手机布局、未知模板 404、规范网址、分享图及私人路由的抓取指令。[前端运行配置](frontend/README.md) · [Google 搜索的 AI 功能](https://developers.google.com/search/docs/appearance/ai-features) · [禁止索引指令](https://developers.google.com/search/docs/crawling-indexing/block-indexing)

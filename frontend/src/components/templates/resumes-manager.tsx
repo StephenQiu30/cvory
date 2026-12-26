@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { getTemplatePreset } from "@/lib/templates/presets";
+import { RESUME_TEMPLATE_PRESETS, getTemplatePreset } from "@/lib/templates/presets";
 import { FilePlus2, FileUp, Files, LayoutGrid, List, FileCode2, Search } from "lucide-react";
 import { MarkdownQuickCreate } from "./markdown-quick-create";
 import { ResumeImportDialog } from "./resume-import-dialog";
@@ -63,6 +63,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { draftStorageIssue } from "@/lib/storage/draft-cache";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -96,8 +97,27 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     getLocalDraftsSnapshot,
     getLocalDraftsServerSnapshot
   );
+  const storageIssue = useSyncExternalStore(subscribeLocalDrafts, draftStorageIssue, () => null);
   const owner = session?.user.id;
   const [summaries, setSummaries] = useState<API.ResumeListItem[] | null>(null);
+  const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    if (
+      RESUME_TEMPLATE_PRESETS.some((t) => location.hash === "#" + t.id) ||
+      location.hash === "#create-resume"
+    ) {
+      queueMicrotask(() => setCreating(true));
+    }
+  }, []);
+  function openCreation(tab: string) {
+    setCreateTab(tab);
+    setCreating(true);
+    requestAnimationFrame(() => {
+      const node = document.getElementById("create-resume");
+      node?.scrollIntoView({ block: "start" });
+      node?.focus({ preventScroll: true });
+    });
+  }
   const [createTab, setCreateTab] = useState("templates");
   const [layout, setLayout] = useState("grid");
   const [searchQuery, setSearchQuery] = useState("");
@@ -213,7 +233,12 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     });
 
   return (
-    <BasicLayout currentPage="/resumes" accountBusy={busy}>
+    <BasicLayout currentPage="/resumes" accountBusy={busy} muted>
+      {storageIssue && (
+        <Alert variant="destructive">
+          <AlertDescription>{storageIssue}</AlertDescription>
+        </Alert>
+      )}
       {listError && (
         <Alert>
           <AlertDescription>
@@ -234,7 +259,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           aria-labelledby="drafts-heading"
           className="flex min-w-0 flex-col gap-4 lg:min-h-0"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h1
                 id="drafts-heading"
@@ -246,12 +271,20 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               {hasDrafts && <Badge variant="secondary">{drafts.length} 份</Badge>}
             </div>
             {hasDrafts && (
-              <Button asChild>
-                <a href="#create-resume" onClick={() => setCreateTab("templates")}>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  className="hidden sm:inline-flex"
+                  onClick={() => openCreation("import")}
+                >
+                  <FileUp data-icon="inline-start" />
+                  导入简历
+                </Button>
+                <Button className="max-[820px]:min-h-11" onClick={() => openCreation("templates")}>
                   <FilePlus2 data-icon="inline-start" />
                   新建简历
-                </a>
-              </Button>
+                </Button>
+              </div>
             )}
             {!hasDrafts && <UseTemplateButton templateId="classic-single" label="新建空白简历" />}
           </div>
@@ -350,41 +383,43 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             )}
           </div>
         </section>
-        <section
-          id="create-resume"
-          tabIndex={-1}
-          aria-label="创建简历"
-          className="flex min-w-0 scroll-mt-20 flex-col lg:min-h-0"
-        >
-          <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
-            <TabsList className="max-w-full shrink-0" aria-label="创建简历">
-              <TabsTrigger value="templates">
-                <FilePlus2 data-icon="inline-start" className="hidden sm:block" />
-                从模板新建
-              </TabsTrigger>
-              <TabsTrigger value="import">
-                <FileUp data-icon="inline-start" className="hidden sm:block" />
-                导入简历
-              </TabsTrigger>
-              <TabsTrigger value="markdown">
-                <FileCode2 data-icon="inline-start" className="hidden sm:block" />
-                Markdown 速写
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="templates" className="mt-3 min-w-0">
-              <TemplateGallery />
-            </TabsContent>
-            <TabsContent value="markdown" className="mt-3 min-w-0">
-              <MarkdownQuickCreate disabled={busy} />
-            </TabsContent>
-            <TabsContent value="import" className="mt-4 max-w-xl min-w-0">
-              <ResumeImportDialog
-                disabled={busy}
-                onCancelInline={() => setCreateTab("templates")}
-              />
-            </TabsContent>
-          </Tabs>
-        </section>
+        {(!hasDrafts || creating) && (
+          <section
+            id="create-resume"
+            tabIndex={-1}
+            aria-label="创建简历"
+            className="flex min-w-0 scroll-mt-20 flex-col lg:min-h-0"
+          >
+            <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
+              <TabsList className="max-w-full shrink-0" aria-label="创建简历">
+                <TabsTrigger value="templates">
+                  <FilePlus2 data-icon="inline-start" className="hidden sm:block" />
+                  从模板新建
+                </TabsTrigger>
+                <TabsTrigger value="import">
+                  <FileUp data-icon="inline-start" className="hidden sm:block" />
+                  导入简历
+                </TabsTrigger>
+                <TabsTrigger value="markdown">
+                  <FileCode2 data-icon="inline-start" className="hidden sm:block" />
+                  Markdown 速写
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="templates" className="mt-3 min-w-0">
+                <TemplateGallery />
+              </TabsContent>
+              <TabsContent value="markdown" className="mt-3 min-w-0">
+                <MarkdownQuickCreate disabled={busy} />
+              </TabsContent>
+              <TabsContent value="import" className="mt-4 max-w-xl min-w-0">
+                <ResumeImportDialog
+                  disabled={busy}
+                  onCancelInline={() => setCreateTab("templates")}
+                />
+              </TabsContent>
+            </Tabs>
+          </section>
+        )}
       </div>
 
       <Dialog
@@ -479,6 +514,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 void handleConfirmDelete();
               }}
               variant="destructive"
+              className="dark:text-foreground"
             >
               {busy && <Spinner data-icon="inline-start" />}
               确认删除

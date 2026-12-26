@@ -143,6 +143,7 @@
     background: white;
     color: #18181b;
     color-scheme: light;
+    box-decoration-break: clone;
     overflow-wrap: anywhere;
     print-color-adjust: exact;
     font-variant-numeric: tabular-nums;
@@ -282,6 +283,18 @@
   .resume-paper .resume-richtext li {
     break-inside: avoid;
   }
+  /* The preview fragments the same flow as print. The gutter is outside the A4 page. */
+  @supports (column-wrap: wrap) {
+    @media screen {
+      [data-paginate] > .resume-paper {
+        column-count: 1;
+        column-height: calc(297mm - 2 * var(--paper-y));
+        column-fill: auto;
+        column-wrap: wrap;
+        row-gap: calc(2 * var(--paper-y) + var(--page-gutter));
+      }
+    }
+  }
   .paper-editable {
     cursor: pointer;
     outline-offset: 3px;
@@ -290,6 +303,14 @@
   .paper-editable:focus-visible {
     background: color-mix(in srgb, var(--ink) 4%, white);
     outline: 1px solid color-mix(in srgb, var(--ink) 24%, white);
+  }
+  .resume-paper .paper-editable[data-selected],
+  .resume-paper .paper-editable:focus-visible {
+    outline: 1.5px solid #4377b2;
+    border-radius: 3px;
+    background: #f3f8fe;
+    box-shadow: -4px 0 #4377b2;
+    box-decoration-break: clone;
   }
   .resume-paper[data-paper-style="compact-single"] {
     .paper-header h2 {

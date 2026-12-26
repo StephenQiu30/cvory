@@ -219,6 +219,15 @@ function experienceItems(
 
 /** Map extracted document text into the same independently editable sections as a new resume. */
 export function parseImportedResume(text: string, format: string): ResumeContent {
+  return reviewImportedResume(text, format).content;
+}
+
+/** Keep the original unclassified lines separate until the user confirms their destination. */
+export function reviewImportedResume(
+  text: string,
+  format: string,
+  assignment?: { text: string; target: string }
+) {
   const markdown = /^(?:\.)?(?:md|markdown)$/i.test(format);
   const basics = { ...createEmptyBasics() };
   const groups: ImportedSection[] = [];
@@ -285,7 +294,17 @@ export function parseImportedResume(text: string, format: string): ResumeContent
     else if (line) unassigned.push(line);
   }
 
-  if (unassigned.length) groups.unshift({ title: "导入正文", type: "custom", lines: unassigned });
+  const pending = unassigned.join("\n");
+  const lines = assignment ? assignment.text.split(/\r?\n/).map((line) => line.trim()) : unassigned;
+  const destinations = groups.map((group, index) => ({ id: String(index), title: group.title }));
+  if (lines.some(Boolean)) {
+    const target = assignment?.target ? groups[Number(assignment.target)] : undefined;
+    if (target) {
+      target.lines.push(...lines);
+    } else {
+      groups.unshift({ title: assignment ? "补充信息" : "导入正文", type: "custom", lines });
+    }
+  }
   const sections: ResumeSection[] = [];
   for (const [index, group] of groups.entries()) {
     const id = `sec-import-${index + 1}`;
@@ -306,7 +325,7 @@ export function parseImportedResume(text: string, format: string): ResumeContent
   const content: ResumeContent = { basics, sections, style_overrides: {} };
   if (!hasVisibleResumeContent(content))
     throw new Error("未找到可导入的简历正文，请检查文件内容。");
-  return content;
+  return { content, pending, destinations };
 }
 
 export interface ImportedResumeSummary {

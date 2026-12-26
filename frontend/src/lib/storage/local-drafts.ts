@@ -12,7 +12,13 @@ import {
 } from "@/lib/contract/contract";
 
 import { getStoredAuthSession, subscribeAuthSession } from "@/lib/auth-session";
-import { readAllDrafts, writeAllDrafts, STORAGE_KEY, subscribeDraftCache } from "./draft-cache";
+import {
+  draftStorageIssue,
+  readAllDrafts,
+  writeAllDrafts,
+  STORAGE_KEY,
+  subscribeDraftCache,
+} from "./draft-cache";
 
 const EMPTY_DRAFTS: readonly LocalResumeDocument[] = [];
 let cachedRaw: string | null | undefined;
@@ -81,7 +87,8 @@ export function createLocalDraft(
     updated_at: now,
   };
   const existing = readAllDrafts();
-  if (!writeAllDrafts([created, ...existing])) throw new Error("本机空间不足，无法保存简历。");
+  if (!writeAllDrafts([created, ...existing]))
+    throw new Error(draftStorageIssue() ?? "无法保存简历，请检查浏览器的存储权限和可用空间。");
   return created;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { samples, type Example } from "@/lib/templates/samples";
 import { useState } from "react";
 import Link from "next/link";
 import { Expand, RotateCcw } from "lucide-react";
@@ -16,11 +17,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { ResumeSpacingPreset, StyleOverrides } from "@/lib/contract/contract";
+import { FieldGroup } from "@/components/ui/field";
+
+import type { StyleOverrides } from "@/lib/contract/contract";
 import {
-  FICTIONAL_SAMPLE_RESUME,
   hasStyleOverrides,
   resolveEffectiveStyle,
   type ResumeTemplatePreset,
@@ -29,9 +29,11 @@ import {
 export function TemplateDetailPreview({
   preset,
   fromResumes,
+  example,
 }: {
   readonly preset: ResumeTemplatePreset;
   readonly fromResumes: boolean;
+  readonly example: Example;
 }) {
   const [overrides, setOverrides] = useState<StyleOverrides>({});
   const effectiveStyle = resolveEffectiveStyle(preset.id, overrides);
@@ -42,7 +44,7 @@ export function TemplateDetailPreview({
   };
 
   const previewContent = {
-    ...FICTIONAL_SAMPLE_RESUME.content,
+    ...samples[example],
     style_overrides: overrides,
   };
 
@@ -50,7 +52,9 @@ export function TemplateDetailPreview({
     <div className="grid gap-5 md:grid-cols-[2fr_3fr] md:items-start md:gap-x-12">
       <section className="contents md:sticky md:top-20 md:flex md:flex-col md:items-start md:gap-5">
         <Button asChild variant="ghost" size="sm" className="justify-self-start">
-          <Link href={`${fromResumes ? "/resumes" : "/"}#${preset.id}`}>
+          <Link
+            href={`${fromResumes ? "/resumes" : example === "graduate" ? "/?example=graduate" : "/"}#${preset.id}`}
+          >
             {fromResumes ? "返回我的简历" : "返回模板库"}
           </Link>
         </Button>
@@ -102,48 +106,33 @@ export function TemplateDetailPreview({
             overrides={overrides}
             onUpdate={handleUpdate}
           />
-          <FieldSet>
-            <FieldLegend variant="label">页边距与间距</FieldLegend>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={effectiveStyle.spacing}
-              aria-label="页边距与间距"
-              onValueChange={(value) => {
-                if (value === "compact" || value === "standard" || value === "relaxed") {
-                  handleUpdate("spacing", value as ResumeSpacingPreset);
-                }
-              }}
-            >
-              <ToggleGroupItem value="compact">紧凑</ToggleGroupItem>
-              <ToggleGroupItem value="standard">标准</ToggleGroupItem>
-              <ToggleGroupItem value="relaxed">宽松</ToggleGroupItem>
-            </ToggleGroup>
-          </FieldSet>
         </FieldGroup>
 
         <div className="bg-background sticky bottom-0 z-10 order-3 flex w-full items-center justify-between gap-2 py-3 md:static md:py-0">
-          <span className="text-muted-foreground text-sm md:hidden">{preset.tagline}</span>
+          <UseTemplateButton templateId={preset.id} example={example} styleOverrides={overrides} />
           <UseTemplateButton
             templateId={preset.id}
             styleOverrides={overrides}
-            label={hasOverrides ? "按此配置创建" : "使用模板"}
+            label={hasOverrides ? "按此配置创建" : "用此模板"}
           />
         </div>
       </section>
-      <div className="bg-muted/50 relative order-1 min-w-0 rounded-xl border p-4 md:p-6">
+      <div className="bg-muted/50 relative order-1 min-w-0 rounded-xl p-4 md:p-6">
         <Dialog>
           <DialogTrigger asChild>
             <Button
               variant="secondary"
               size="icon"
-              className="absolute top-2 right-2 z-10 md:hidden"
+              className="absolute top-2 right-2 z-10"
               aria-label="放大纸样"
             >
               <Expand />
             </Button>
           </DialogTrigger>
-          <DialogContent aria-describedby={undefined} className="flex max-h-[90dvh] flex-col">
+          <DialogContent
+            aria-describedby={undefined}
+            className="flex max-h-[90dvh] flex-col sm:max-w-[min(94vw,54rem)]"
+          >
             <DialogHeader>
               <DialogTitle>{preset.name}</DialogTitle>
             </DialogHeader>
@@ -168,7 +157,7 @@ export function TemplateDetailPreview({
             templateId={preset.id}
             content={previewContent}
             linkProfiles={false}
-            placeholder={<TemplateSample preset={preset} priority />}
+            placeholder={<TemplateSample preset={preset} example={example} priority />}
           />
         </div>
       </div>

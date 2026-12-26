@@ -8,9 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { ResumePaper } from "@/components/preview/resume-paper";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { ResumePaper } from "./resume-paper";
 import {
   A4_HEIGHT_PX,
   A4_WIDTH_PX,
@@ -19,7 +17,41 @@ import {
 } from "@/lib/templates/smart-one-page";
 import { cn } from "@/lib/utils";
 
-/** Keep print-width wrapping for sheets. The compact editor view reflows text on phones. */
+const gutter = 18;
+const stride = A4_HEIGHT_PX + gutter;
+
+/** Keep a single selection target even if its entry flows over a page break. */
+export function revealSelection(root: HTMLElement | null) {
+  const selected = root?.querySelector<HTMLElement>("[data-selected]");
+  if (!selected) return;
+  selected.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+}
+
+function measurePages(article: HTMLElement, scale: number): PaperPageMetrics {
+  const wrapped = CSS.supports("column-wrap", "wrap");
+  const height = article.offsetHeight;
+  const css = getComputedStyle(article);
+  const padding = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+  const metrics = wrapped
+    ? {
+        pageCount: Math.max(1, Math.ceil((height + gutter - 1) / stride)),
+        overflowPx: Math.max(0, Math.round(height - A4_HEIGHT_PX)),
+        contentHeightPx: height,
+      }
+    : calculatePageMetrics(height, padding);
+  if (metrics.pageCount === 1) return metrics;
+  const pageEnd = article.getBoundingClientRect().top + A4_HEIGHT_PX * scale;
+  const crossing = [...article.querySelectorAll("section")].find((section) =>
+    Array.from(section.getClientRects()).some((rect) => rect.bottom > pageEnd + 1)
+  );
+  return {
+    ...metrics,
+    estimated: !wrapped,
+    nextSection: crossing?.querySelector("h3")?.textContent || undefined,
+  };
+}
+
+/** Scale the finished A4 layout. Changing zoom must never influence line breaks. */
 export function PaperPreview({
   fullPage = true,
   showPageBreaks = fullPage,
@@ -36,123 +68,96 @@ export function PaperPreview({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
-  const latestOnMetrics = useRef(onPageMetricsChange);
-  const [scale, setScale] = useState<number | null>(null);
-  const [pageInset, setPageInset] = useState(0);
-  const [metrics, setMetrics] = useState<PaperPageMetrics>({
-    pageCount: 1,
-    contentHeightPx: 0,
-    overflowPx: 0,
-  });
-
+  const [scale, setScale] = useState(0);
+  const [bounds, setBounds] = useState({ pages: 1, height: A4_HEIGHT_PX });
+  const notify = useRef(onPageMetricsChange);
   useLayoutEffect(() => {
-    latestOnMetrics.current = onPageMetricsChange;
+    notify.current = onPageMetricsChange;
   }, [onPageMetricsChange]);
 
   useLayoutEffect(() => {
     const element = host.current;
     if (!element) return;
     const measure = () => {
-      if (element.clientWidth) setScale(element.clientWidth / A4_WIDTH_PX);
+      const width = element.getBoundingClientRect().width;
+      if (width > 0) setScale(width / A4_WIDTH_PX);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-
   useLayoutEffect(() => {
-    if (scale === null) return;
-    const container = paper.current;
-    if (!container) return;
-    const article = container.querySelector("article");
-    if (!article) return;
-
-    const measureArticle = () => {
-      // Only compute A4 page breaks when the paper is laid out at 210mm width (>= ~750px).
-      if (container.offsetWidth < 750) return;
-      const css = getComputedStyle(article);
-      const inset = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
-      setPageInset(inset);
-      const next = calculatePageMetrics(article.offsetHeight, inset);
-      setMetrics((prev) => {
-        if (
-          prev.pageCount === next.pageCount &&
-          Math.abs(prev.contentHeightPx - next.contentHeightPx) < 1
-        ) {
-          return prev;
-        }
-        return next;
-      });
-      latestOnMetrics.current?.(next);
+    const article = paper.current?.querySelector("article");
+    if (!article || !scale || !fullPage) return;
+    const measure = () => {
+      const next = measurePages(article, scale);
+      const height = next.estimated
+        ? Math.max(next.contentHeightPx, A4_HEIGHT_PX)
+        : next.pageCount * stride - gutter;
+      setBounds((prev) =>
+        prev.pages === next.pageCount && prev.height === height
+          ? prev
+          : { pages: next.pageCount, height }
+      );
+      notify.current?.(next);
     };
-
-    measureArticle();
-    const observer = new ResizeObserver(measureArticle);
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(article);
-    return () => observer.disconnect();
+    // The page box may keep its height even if different lines move to page two.
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+    };
   }, [scale, props.content, props.templateId, fullPage]);
 
-  const positioned = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!focusItem || scale === null || !paper.current || positioned.current === focusItem) return;
-    const row = paper.current.querySelector<HTMLElement>(
-      '[data-resume-item="' + CSS.escape(focusItem) + '"]'
-    );
-    if (row) {
-      row.scrollIntoView({ block: "center", behavior: "instant" });
-      positioned.current = focusItem;
-    }
-  }, [focusItem, scale, props.content]);
-
-  const pageCount = metrics.pageCount;
-
+    if (focusItem && scale) revealSelection(host.current);
+  }, [focusItem, scale, fullPage]);
   return (
     <div
       ref={host}
-      className={cn("w-full min-w-0 bg-white", fullPage && pageCount === 1 && "aspect-[210/297]")}
       data-paper-preview=""
-      data-page-count={pageCount}
+      data-page-count={fullPage ? bounds.pages : undefined}
+      className={cn(
+        "relative w-full min-w-0 bg-white",
+        fullPage && "aspect-[210/297] overflow-clip print:aspect-auto print:overflow-visible"
+      )}
+      style={fullPage && scale ? { height: bounds.height * scale } : undefined}
     >
-      {scale === null ? (
+      {fullPage && !scale ? (
         placeholder
       ) : (
         <div
           ref={paper}
+          data-paginate={fullPage ? "" : undefined}
           className={cn(
-            "relative w-[210mm] [zoom:var(--paper-zoom)] bg-white print:[zoom:1]",
-            fullPage ? "min-h-[297mm]" : "max-sm:w-full max-sm:[zoom:1] max-sm:[&>article]:p-4"
+            fullPage
+              ? "absolute top-0 left-0 w-[210mm] origin-top-left print:static print:transform-none"
+              : "w-full [&>article]:p-5"
           )}
           style={
-            {
-              "--paper-zoom": scale,
-              minHeight: fullPage ? `${pageCount * A4_HEIGHT_PX}px` : undefined,
-            } as CSSProperties
+            fullPage
+              ? ({ "--page-gutter": gutter + "px", transform: `scale(${scale})` } as CSSProperties)
+              : undefined
           }
         >
           <ResumePaper {...props} />
           {showPageBreaks &&
-            pageCount > 1 &&
-            Array.from({ length: pageCount - 1 }, (_, index) => {
-              const pageNumber = index + 1;
-              return (
-                <div
-                  key={pageNumber}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 z-10 flex items-center gap-3 print:hidden"
-                  style={{
-                    top: `${pageNumber * A4_HEIGHT_PX - (pageNumber - 1) * pageInset}px`,
-                    transform: "translateY(-50%)",
-                  }}
-                >
-                  <Separator className="flex-1" />
-                  <Badge variant="secondary" className="shrink-0 tabular-nums">
-                    预计第 {pageNumber} 页结束 · 第 {pageNumber + 1} 页
-                  </Badge>
-                  <Separator className="flex-1" />
-                </div>
-              );
-            })}
+            bounds.pages > 1 &&
+            Array.from({ length: bounds.pages - 1 }, (_, index) => (
+              <div
+                key={index}
+                data-page-number={index + 2}
+                aria-hidden="true"
+                className="bg-muted text-muted-foreground pointer-events-none absolute inset-x-0 hidden items-center justify-center text-xs tabular-nums supports-[column-wrap:wrap]:flex print:hidden"
+                style={{ top: (index + 1) * stride - gutter, height: gutter }}
+              >
+                {index + 2} / {bounds.pages}
+              </div>
+            ))}
         </div>
       )}
     </div>

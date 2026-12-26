@@ -25,11 +25,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  CVORY_CONTRACT_VERSION,
-  hasVisibleResumeContent,
-  isDateRangeInverted,
-} from "@/lib/contract/contract";
+import { CVORY_CONTRACT_VERSION, hasVisibleResumeContent } from "@/lib/contract/contract";
+import { proofread } from "@/lib/storage/authoring";
 import { loadAccountDraft, type ResumeRow } from "@/lib/storage/account-drafts";
 import { getTemplatePreset } from "@/lib/templates/presets";
 
@@ -98,16 +95,9 @@ export function ResumeCard({
       onError("请至少填写一项可见内容后再下载。");
       return false;
     }
-    if (
-      content?.sections.some(
-        (section) =>
-          section.visible &&
-          section.items.some((item) =>
-            isDateRangeInverted(item.start_month, item.end_month, item.is_current)
-          )
-      )
-    ) {
-      onError("请先在编辑器更正经历的起止月份，再下载。");
+    const issue = content && proofread(content).find((i) => i.blocking);
+    if (issue) {
+      onError(issue.message + "。请打开简历修正后下载。");
       return false;
     }
     return true;
@@ -134,7 +124,7 @@ export function ResumeCard({
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onDuplicate}>
             <Copy />
-            复制为新岗位稿
+            复制为独立稿
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onBackup}>
             <Archive />
@@ -185,31 +175,9 @@ export function ResumeCard({
   );
   return (
     <Card ref={card} role="listitem" size={compact ? "sm" : "default"} className="min-w-0">
-      <CardHeader className="min-w-0">
-        <CardTitle id={titleId} role="heading" aria-level={3} className="min-w-0">
-          <Link href={href} title={title} className="block truncate">
-            {title}
-          </Link>
-        </CardTitle>
-        <CardDescription className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{status}</Badge>
-          {template.name}
-          <time className="tabular-nums" dateTime={draft.updated_at}>
-            {updated}
-          </time>
-        </CardDescription>
-        <CardAction className="flex items-center gap-1">
-          {compact && actions}
-          {menu}
-        </CardAction>
-      </CardHeader>
       {!compact && (
         <CardContent>
-          <Link
-            href={href}
-            aria-label={"打开" + title + "的封面"}
-            className="bg-muted/50 focus-visible:ring-ring block aspect-[16/9] overflow-hidden rounded-lg border p-4 pb-0 focus-visible:ring-2"
-          >
+          <div className="bg-muted relative aspect-[16/10] overflow-hidden rounded-lg px-[11%] pt-5">
             {content && printable ? (
               <div inert aria-hidden className="shadow-sm">
                 <PaperPreview
@@ -221,14 +189,37 @@ export function ResumeCard({
             ) : !content && !failed ? (
               <Skeleton className="size-full" />
             ) : (
-              <div className="text-muted-foreground flex size-full flex-col items-center justify-center gap-2 pb-4 text-sm">
+              <div className="text-foreground/75 flex size-full flex-col items-center justify-center gap-2 pb-4 text-sm">
                 <FileText className="size-5" aria-hidden="true" />
                 <span>{failed ? "封面未载入" : "空白简历"}</span>
               </div>
             )}
-          </Link>
+            <Link
+              href={href}
+              aria-label={"打开" + title + "的封面"}
+              className="focus-visible:ring-ring absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-inset"
+            />
+          </div>
         </CardContent>
       )}
+      <CardHeader className="min-w-0">
+        <CardTitle id={titleId} role="heading" aria-level={3} className="min-w-0">
+          <Link href={href} title={title} className="block min-h-6 truncate leading-6">
+            {title}
+          </Link>
+        </CardTitle>
+        <CardDescription className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary">{status}</Badge>
+          <span>{template.name}</span>
+          <time className="tabular-nums" dateTime={draft.updated_at}>
+            {updated}
+          </time>
+        </CardDescription>
+        <CardAction className="flex items-center gap-1">
+          {compact && actions}
+          {menu}
+        </CardAction>
+      </CardHeader>
       {failed && !content && (
         <CardContent>
           <Button variant="link" size="sm" onClick={() => setAttempt((n) => n + 1)}>
@@ -238,13 +229,25 @@ export function ResumeCard({
       )}
       {!compact && (
         <CardFooter className="mt-auto justify-between gap-2">
-          <Button asChild variant="outline">
+          <div className="flex gap-1">
+            <Button
+              size="icon"
+              variant="ghost"
+              title="复制为独立稿"
+              aria-label="复制为独立稿"
+              onClick={onDuplicate}
+              disabled={busy}
+            >
+              <Copy />
+            </Button>
+            {actions}
+          </div>
+          <Button asChild variant="outline" className="max-[820px]:min-h-11">
             <Link href={href}>
               <Pencil data-icon="inline-start" />
               继续编辑
             </Link>
           </Button>
-          <div className="flex gap-1">{actions}</div>
         </CardFooter>
       )}
     </Card>

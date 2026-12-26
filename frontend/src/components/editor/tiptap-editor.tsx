@@ -42,6 +42,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 interface TiptapEditorProps {
+  readonly focusRequest?: number;
   readonly value: string;
   readonly placeholder?: string;
   readonly ariaLabel: string;
@@ -55,7 +56,13 @@ const TEXT_COLOR_SWATCHES = [
   ["#991b1b", "暗红"],
 ] as const;
 
-export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: TiptapEditorProps) {
+export function TiptapEditor({
+  focusRequest,
+  value,
+  placeholder,
+  ariaLabel,
+  onChange,
+}: TiptapEditorProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState("");
   const linkId = useId();
@@ -107,7 +114,7 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
         "aria-multiline": "true",
         "data-slot": "input-group-control",
         class:
-          "min-h-24 w-full px-2.5 py-2 text-base outline-none md:text-sm [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5",
+          "min-h-40 w-full px-2.5 py-2 text-base outline-none md:text-sm [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5",
       },
       handleDOMEvents: {
         compositionstart: () => {
@@ -148,6 +155,9 @@ export function TiptapEditor({ value, placeholder, ariaLabel, onChange }: Tiptap
     }
   }, [editor, value]);
 
+  useEffect(() => {
+    if (editor && focusRequest) editor.commands.focus("end", { scrollIntoView: false });
+  }, [editor, focusRequest]);
   if (!editor) {
     return (
       <Skeleton

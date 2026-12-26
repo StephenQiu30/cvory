@@ -42,7 +42,7 @@ test("buildSmartCompressionLadder compresses spacing before line height and font
   assert.equal(ladder[2].line_height, 1.4);
   const last = ladder[ladder.length - 1];
   assert.equal(last.spacing, "compact");
-  assert.equal(last.font_size_pt, 9);
+  assert.equal(last.font_size_pt, 10);
   assert.equal(last.line_height, 1.15);
   assert.equal(last.accent_color, "#1f4d3a");
 });

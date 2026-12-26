@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from "react";
 import { SortableList, SortableRow } from "./sortable-list";
 import {
-  Check,
-  Ellipsis,
-  X,
+  LayoutTemplate,
+  Plus,
+  ArrowUp,
+  ArrowDown,
+  EyeOff,
+  Eye,
   UserRound,
   BriefcaseBusiness,
   GraduationCap,
@@ -18,20 +20,8 @@ import {
   Blocks,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Switch } from "@/components/ui/switch";
+import { useState } from "react";
+import type { Selection } from "@/lib/storage/authoring";
 import { createDefaultSections, type ResumeSection } from "@/lib/contract/contract";
 import { cn } from "@/lib/utils";
 
@@ -81,182 +71,254 @@ export function getSelectableSections(
   ];
 }
 
-interface SectionActions {
-  rename: (id: string, title: string) => void;
-  move: (id: string, targetId: string) => void;
-  remove: (section: ResumeSection) => void;
+interface SectionListProps {
+  sections: readonly ResumeSection[];
+  selection: Selection;
+  template: string;
+  onSelect: (target: Selection) => void;
+  onTrial: () => void;
+  onAdd: () => void;
+  toggle: (section: ResumeSection) => void;
+  move: (id: string, target: string) => void;
+  moveItem: (section: string, id: string, target: string) => void;
 }
 
-export function SectionList({
-  compact = false,
-  sections,
-  activeId,
-  onSelect,
-  onVisibilityChange,
-  actions,
+function StepButtons({
+  name,
+  previous,
+  next,
+  move,
 }: {
-  readonly compact?: boolean;
-  readonly sections: readonly ResumeSection[];
-  readonly activeId: string;
-  readonly onSelect: (id: string) => void;
-  readonly onVisibilityChange: (id: string, visible: boolean) => void;
-  readonly actions?: SectionActions;
+  name: string;
+  previous?: string;
+  next?: string;
+  move: (id: string) => void;
 }) {
-  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
-  const finishRename = (id: string) => {
-    setRenaming(null);
-    requestAnimationFrame(() => document.getElementById(`manage-section-${id}`)?.focus());
-  };
-  const rows = [
-    { id: "basics", title: "基本信息", visible: true, section: null },
-    ...sections.map((section) => ({ ...section, section })),
-  ];
-  const list = (
-    <ul aria-label="章节列表" className="grid w-full min-w-0 gap-1">
-      {rows.map(({ id, title, visible, section }, index) => {
-        const className = "flex min-w-0 items-center gap-1";
-        const content = (handle: ReactNode) =>
-          actions && renaming?.id === id ? (
-            <form
-              className="w-full"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!renaming.title.trim()) return;
-                actions.rename(id, renaming.title.trim());
-                finishRename(id);
-              }}
-            >
-              <InputGroup>
-                <InputGroupInput
-                  autoFocus
-                  aria-label="章节名称"
-                  value={renaming.title}
-                  onChange={(event) => setRenaming({ id, title: event.target.value })}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape" && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      finishRename(id);
-                    }
-                  }}
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    type="submit"
-                    aria-label="保存章节名称"
-                    title="保存章节名称"
-                    disabled={!renaming.title.trim()}
-                  >
-                    <Check aria-hidden="true" />
-                  </InputGroupButton>
-                  <InputGroupButton
-                    type="button"
-                    aria-label="取消重命名"
-                    title="取消重命名"
-                    onClick={() => {
-                      finishRename(id);
-                    }}
-                  >
-                    <X aria-hidden="true" />
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
-            </form>
-          ) : (
-            <>
-              {handle}
-              <Button
-                variant={activeId === id ? "secondary" : "ghost"}
-                size={compact ? "icon" : "default"}
-                aria-label={title}
-                className={cn(compact ? "mx-auto" : "min-w-0 flex-1 justify-start")}
-                aria-current={activeId === id ? "location" : undefined}
-                disabled={!visible}
-                title={title}
-                onClick={() => onSelect(id)}
-              >
-                <SectionIcon
-                  type={section?.type ?? "basics"}
-                  dataIcon={compact ? undefined : "inline-start"}
-                />
-                {!compact && <span className="truncate">{title}</span>}
-              </Button>
-              {!compact && (
-                <Switch
-                  aria-label={`显示${title}`}
-                  disabled={!section}
-                  checked={visible}
-                  onCheckedChange={(checked) => onVisibilityChange(id, checked)}
-                />
-              )}
-              {actions && section && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      id={`manage-section-${id}`}
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`管理${title}`}
-                      title={`管理${title}`}
-                    >
-                      <Ellipsis aria-hidden="true" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem onSelect={() => setRenaming({ id, title })}>
-                        重命名
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={index === 1}
-                        onSelect={() => actions.move(id, rows[index - 1].id)}
-                      >
-                        上移
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={index === rows.length - 1}
-                        onSelect={() => actions.move(id, rows[index + 1].id)}
-                      >
-                        下移
-                      </DropdownMenuItem>
-                      {section.type === "custom" && (
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onSelect={() => actions.remove(section)}
-                        >
-                          删除章节
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </>
-          );
-        return actions && section ? (
-          <SortableRow
-            as="li"
-            key={id}
-            item={section}
-            label={`拖动排序：${title}`}
-            className={className}
-            disabled={renaming?.id === id}
-          >
-            {content}
-          </SortableRow>
-        ) : (
-          <li key={id} className={className}>
-            {content(null)}
-          </li>
-        );
-      })}
-    </ul>
+  return (
+    <div className="flex shrink-0">
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={"上移" + name}
+        title="上移"
+        aria-disabled={!previous}
+        onClick={() => previous && move(previous)}
+      >
+        <ArrowUp />
+      </Button>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={"下移" + name}
+        title="下移"
+        aria-disabled={!next}
+        onClick={() => next && move(next)}
+      >
+        <ArrowDown />
+      </Button>
+    </div>
   );
-  return actions ? (
-    <SortableList items={sections} move={actions.move}>
-      {list}
-    </SortableList>
-  ) : (
-    list
+}
+export function SectionList({
+  sections,
+  selection,
+  template,
+  onSelect,
+  onTrial,
+  onAdd,
+  toggle,
+  move,
+  moveItem,
+}: SectionListProps) {
+  const [manage, setManage] = useState(false);
+  const visible = sections.filter((s) => s.visible);
+  const rows = manage ? sections : visible;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex items-center justify-between gap-1 px-1">
+        <h2 className="text-sm font-semibold">简历章节</h2>
+        <Button
+          variant={manage ? "secondary" : "ghost"}
+          size="sm"
+          aria-pressed={manage}
+          onClick={() => setManage(!manage)}
+        >
+          {manage ? "完成" : "管理"}
+        </Button>
+      </div>
+      <nav
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-1"
+        aria-label="章节导航"
+      >
+        <Button
+          variant={selection.sectionId === "basics" ? "secondary" : "ghost"}
+          className="min-h-10 w-full justify-start"
+          aria-current={selection.sectionId === "basics" ? "true" : undefined}
+          onClick={() => onSelect({ sectionId: "basics" })}
+        >
+          <UserRound data-icon="inline-start" />
+          基本信息
+        </Button>
+        <SortableList items={rows} move={move}>
+          <ul aria-label="章节列表" className="flex flex-col gap-1">
+            {rows.map((s, i) => {
+              const active = selection.sectionId === s.id;
+              const label = (s.visible ? "隐藏" : "显示") + s.title;
+              return (
+                <SortableRow
+                  key={s.id}
+                  as="li"
+                  item={s}
+                  disabled={!manage}
+                  className="min-w-0"
+                  label={"拖动" + s.title}
+                >
+                  {(handle) => (
+                    <>
+                      {manage ? (
+                        <div className="flex min-w-0 items-center">
+                          {handle}
+                          <span
+                            className={cn(
+                              "min-w-0 flex-1 truncate text-sm",
+                              !s.visible && "text-foreground/75"
+                            )}
+                            title={s.title}
+                          >
+                            {s.title}
+                          </span>
+                          <StepButtons
+                            name={s.title}
+                            previous={rows[i - 1]?.id}
+                            next={rows[i + 1]?.id}
+                            move={(target) => move(s.id, target)}
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={label}
+                            title={label}
+                            onClick={() => toggle(s)}
+                          >
+                            {s.visible ? <Eye /> : <EyeOff />}
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          variant={active ? "secondary" : "ghost"}
+                          className="min-h-10 w-full justify-start"
+                          aria-current={active ? "true" : undefined}
+                          onClick={() =>
+                            onSelect({
+                              sectionId: s.id,
+                              itemId: active ? selection.itemId : undefined,
+                            })
+                          }
+                        >
+                          <SectionIcon type={s.type} dataIcon="inline-start" />
+                          <span className="truncate">{s.title}</span>
+                          {s.items.length > 0 && (
+                            <span
+                              aria-hidden
+                              className="text-foreground/75 ml-auto text-xs tabular-nums"
+                            >
+                              {s.items.length}
+                            </span>
+                          )}
+                        </Button>
+                      )}
+                      {active && s.visible && s.items.length > 1 && (
+                        <SortableList items={s.items} move={(a, b) => moveItem(s.id, a, b)}>
+                          <ul
+                            className={cn(
+                              "my-1 flex flex-col gap-1",
+                              !manage && "ml-5 border-l pl-1"
+                            )}
+                            aria-label={s.title + "条目"}
+                          >
+                            {s.items.map((it, j) => {
+                              const current = it.id === selection.itemId;
+                              const name = it.subtitle || it.title || "第 " + (j + 1) + " 条";
+                              return (
+                                <SortableRow
+                                  key={it.id}
+                                  as="li"
+                                  item={it}
+                                  disabled={!manage}
+                                  label={"拖动" + name}
+                                  className="flex min-w-0 items-center"
+                                >
+                                  {(grip) => (
+                                    <>
+                                      {grip}
+                                      {manage ? (
+                                        <>
+                                          <span className="min-w-0 flex-1 truncate text-xs">
+                                            {name}
+                                          </span>
+                                          <StepButtons
+                                            name={name}
+                                            previous={s.items[j - 1]?.id}
+                                            next={s.items[j + 1]?.id}
+                                            move={(target) => moveItem(s.id, it.id, target)}
+                                          />
+                                        </>
+                                      ) : (
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="w-full min-w-0 justify-start max-[820px]:min-h-10"
+                                          aria-current={current ? "true" : undefined}
+                                          title={name}
+                                          onClick={() =>
+                                            onSelect({ sectionId: s.id, itemId: it.id })
+                                          }
+                                        >
+                                          <span
+                                            className={cn(
+                                              "truncate",
+                                              current ? "font-semibold" : "text-foreground/75"
+                                            )}
+                                          >
+                                            {name}
+                                          </span>
+                                          <span className="text-foreground/75 ml-auto text-xs">
+                                            {it.start_month.slice(0, 4)}
+                                          </span>
+                                        </Button>
+                                      )}
+                                    </>
+                                  )}
+                                </SortableRow>
+                              );
+                            })}
+                          </ul>
+                        </SortableList>
+                      )}
+                    </>
+                  )}
+                </SortableRow>
+              );
+            })}
+          </ul>
+        </SortableList>
+        <Button variant="ghost" className="min-h-10 justify-start" onClick={onAdd}>
+          <Plus data-icon="inline-start" />
+          添加章节
+        </Button>
+      </nav>
+      <Button
+        variant="secondary"
+        size="lg"
+        className="mx-1 h-auto min-h-14 justify-start"
+        onClick={onTrial}
+      >
+        <LayoutTemplate data-icon="inline-start" />
+        <span className="flex min-w-0 flex-col items-start gap-0.5">
+          <span className="text-foreground/75 text-xs">当前模板</span>
+          <span className="max-w-full truncate">{template}</span>
+        </span>
+      </Button>
+    </div>
   );
 }

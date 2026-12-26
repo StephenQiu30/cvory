@@ -40,6 +40,7 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   await click('识别并预览');
   await click('创建并编辑');
   await p.waitForURL('**/resume/*');
+  await p.getByRole('button', { name: '更多文档操作' }).click();
   await click('登录同步');
   await p.locator('#auth-email').fill(randomUUID() + '@example.org');
   await click('获取验证码');
@@ -53,6 +54,7 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   const save = p.waitForResponse((r) => r.request().method() === 'PUT');
   await p.locator('#basics-name').fill('林杉甲');
   assert.equal((await save).status(), 200);
+  await p.getByRole('button', { name: '更多文档操作' }).click();
   await click('分享');
   await p.locator('#share-enabled').click();
   const url = await p.getByLabel('只读分享链接', { exact: true }).inputValue();
@@ -119,6 +121,9 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
     const d = await download;
     assert.ok(require('fs').statSync(await d.path()).size > 100);
   }
+  await t.test('authoring and version protection', async (t) => {
+    await require('./authoring.cjs')(t, browser, origin, p, isolated.remote_id);
+  });
   await t.test(
     'template library: edit, switch, reopen and export',
     async (t) => {

@@ -5,7 +5,7 @@ import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { importResumeContentApiResumesImportPost } from "@/api/resumes";
-import { Badge } from "@/components/ui/badge";
+import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,9 +29,9 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
+import type { SupportedTemplateId } from "@/lib/contract/contract";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
-import { parseImportedResume, summarizeResumeContent } from "@/lib/storage/resume-import";
+import { reviewImportedResume, summarizeResumeContent } from "@/lib/storage/resume-import";
 import {
   resumeImportExtensions,
   resumeImportMaxMb,
@@ -58,7 +58,9 @@ function importError(cause: unknown) {
 }
 
 interface ParsedDraftCandidate {
-  readonly content: ResumeContent;
+  readonly raw: string;
+  readonly format: string;
+  readonly review: ReturnType<typeof reviewImportedResume>;
   readonly suggestedTitle: string;
 }
 
@@ -86,7 +88,31 @@ export function ResumeImportDialog({
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
 
-  const summary = useMemo(() => (parsed ? summarizeResumeContent(parsed.content) : null), [parsed]);
+  const [pending, setPending] = useState("");
+  const [destination, setDestination] = useState("separate");
+  const candidate = useMemo(() => {
+    if (!parsed) return null;
+    const { raw, format, review } = parsed;
+    try {
+      const { content } = review.pending
+        ? reviewImportedResume(raw, format, { text: pending, target: destination })
+        : review;
+      return { content, summary: summarizeResumeContent(content) };
+    } catch {
+      return null;
+    }
+  }, [parsed, pending, destination]);
+  function preview(
+    raw: string,
+    format: string,
+    suggestedTitle: string,
+    review: ParsedDraftCandidate["review"]
+  ) {
+    setParsed({ review, raw, format, suggestedTitle });
+    setPending(review.pending);
+    setDestination("separate");
+    setDraftTitle(suggestedTitle);
+  }
 
   function resetState() {
     request.current?.abort();
@@ -117,12 +143,12 @@ export function ResumeImportDialog({
       setError("");
       try {
         const format = /^\s*#/m.test(pastedText) ? "md" : "txt";
-        const content = parseImportedResume(pastedText, format);
+        const review = reviewImportedResume(pastedText, format);
+        const { content } = review;
         const suggestedTitle = content.basics.full_name.trim()
           ? `${content.basics.full_name.trim()}的简历`
           : "导入的简历";
-        setParsed({ content, suggestedTitle });
-        setDraftTitle(suggestedTitle);
+        preview(pastedText, format, suggestedTitle, review);
       } catch (cause) {
         setError(importError(cause));
       }
@@ -141,14 +167,13 @@ export function ResumeImportDialog({
         { signal: controller.signal }
       );
       if (controller.signal.aborted) return;
-      const content = parseImportedResume(text, format);
+      const review = reviewImportedResume(text, format);
       const suggestedTitle =
         file.name
           .replace(/\.[^.]+$/, "")
           .trim()
           .slice(0, 120) || "导入的简历";
-      setParsed({ content, suggestedTitle });
-      setDraftTitle(suggestedTitle);
+      preview(text, format, suggestedTitle, review);
     } catch (cause) {
       if (!controller.signal.aborted) setError(importError(cause));
     } finally {
@@ -161,10 +186,10 @@ export function ResumeImportDialog({
 
   function commitParsedDraft(event: FormEvent) {
     event.preventDefault();
-    if (!parsed) return;
+    if (!parsed || !candidate) return;
     try {
       const title = (draftTitle.trim() || parsed.suggestedTitle).slice(0, 120);
-      const draft = createLocalDraft(templateId, title, parsed.content);
+      const draft = createLocalDraft(templateId, title, candidate.content);
       changeOpen(false);
       router.push(`/resume/${draft.id}`);
     } catch (cause) {
@@ -172,7 +197,9 @@ export function ResumeImportDialog({
     }
   }
 
-  const importDisclosure = "提取正文后可先确认识别结构与模板，草稿保存在本机。";
+  const importDisclosure = parsed
+    ? "核对后新建独立本机稿，不会覆盖已有简历。"
+    : "上传文件到简序提取正文，或直接粘贴文字。确认后才会创建简历。";
 
   const previewActions = (
     <>
@@ -186,31 +213,78 @@ export function ResumeImportDialog({
       >
         重新选择
       </Button>
-      <Button type="submit">创建并编辑</Button>
+      <Button type="submit" disabled={!candidate}>
+        创建并编辑
+      </Button>
     </>
   );
 
-  const previewStep = parsed && summary && (
+  const previewStep = parsed && (
     <form onSubmit={commitParsedDraft}>
-      <FieldGroup>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-muted-foreground">已识别结构：</span>
-          {summary.fullName && <Badge variant="outline">{summary.fullName}</Badge>}
-          {summary.contactCount > 0 && (
-            <Badge variant="outline">{summary.contactCount} 项联系方式</Badge>
-          )}
-          <Badge variant="secondary">{summary.sectionCount} 个模块</Badge>
-          <Badge variant="secondary">{summary.itemCount} 条经历</Badge>
-        </div>
-        {summary.sectionTitles.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {summary.sectionTitles.map((sectionTitle) => (
-              <Badge key={sectionTitle} variant="secondary">
-                {sectionTitle}
-              </Badge>
-            ))}
+      <FieldGroup className="gap-4">
+        {candidate && (
+          <div className="flex flex-col gap-2 text-sm">
+            <p className="flex items-center justify-between gap-2">
+              <strong className="min-w-0 truncate">
+                {candidate.summary.fullName || "未识别姓名"}
+              </strong>
+              <span className="text-muted-foreground shrink-0">
+                {candidate.summary.contactCount} 项联系方式 · {candidate.summary.itemCount} 条经历
+              </span>
+            </p>
+            <ul className="text-muted-foreground grid gap-1">
+              {candidate.content.sections.map((section) => (
+                <li key={section.id} className="flex items-center justify-between gap-2">
+                  <span className="truncate">{section.title}</span>
+                  <span className="shrink-0">{section.items.length || 1} 段</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
+        {parsed.review.pending && (
+          <>
+            <Field data-invalid={!candidate}>
+              <FieldLabel htmlFor="resume-unassigned">待归类原文</FieldLabel>
+              <Textarea
+                value={pending}
+                onChange={(e) => setPending(e.target.value)}
+                id="resume-unassigned"
+                aria-invalid={!candidate}
+                aria-describedby={!candidate ? "empty-import" : undefined}
+                className="min-h-24"
+              />
+              {!candidate && <FieldError id="empty-import">请至少保留一项可见内容。</FieldError>}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="resume-destination">加入到</FieldLabel>
+              <Select value={destination} onValueChange={setDestination}>
+                <SelectTrigger id="resume-destination" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="separate">独立章节 · 补充信息</SelectItem>
+                    {parsed.review.destinations.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.title}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          </>
+        )}
+        <details className="text-sm">
+          <summary className="cursor-pointer">核对提取原文</summary>
+          <div
+            className="max-h-40 overflow-y-auto py-2 wrap-anywhere whitespace-pre-wrap"
+            tabIndex={0}
+          >
+            {parsed.raw}
+          </div>
+        </details>
         <Field>
           <FieldLabel htmlFor="resume-import-title">简历名称</FieldLabel>
           <Input
@@ -241,6 +315,18 @@ export function ResumeImportDialog({
             </SelectContent>
           </Select>
         </Field>
+        {candidate && (
+          <details className="text-sm">
+            <summary className="cursor-pointer">查看排版</summary>
+            <div className="bg-muted mt-2 rounded-lg p-3">
+              <PaperPreview
+                templateId={templateId}
+                content={candidate.content}
+                linkProfiles={false}
+              />
+            </div>
+          </details>
+        )}
         {error && <FieldError>{error}</FieldError>}
         {onCancelInline ? (
           <div className="flex items-center justify-end gap-2">{previewActions}</div>
@@ -283,6 +369,8 @@ export function ResumeImportDialog({
         <Field>
           <FieldLabel>导入方式</FieldLabel>
           <ToggleGroup
+            disabled={busy}
+            aria-label="导入方式"
             type="single"
             size="sm"
             variant="outline"
@@ -290,6 +378,7 @@ export function ResumeImportDialog({
             onValueChange={(value) => {
               if (value === "file" || value === "text") {
                 setSourceMode(value);
+                setFile(null);
                 setError("");
               }
             }}
@@ -363,9 +452,9 @@ export function ResumeImportDialog({
           导入简历
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{parsed ? "确认导入结构" : "导入简历"}</DialogTitle>
+          <DialogTitle>{parsed ? "核对导入内容" : "导入简历"}</DialogTitle>
           <DialogDescription>{importDisclosure}</DialogDescription>
         </DialogHeader>
         {form}

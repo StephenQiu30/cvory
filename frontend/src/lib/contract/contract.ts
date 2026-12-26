@@ -273,6 +273,7 @@ export function visibleAvatarUrl(basics: BasicsSection): string {
 }
 
 export interface HeaderField {
+  customId?: string;
   kind:
     | OptionalBasicField
     | "phone"
@@ -328,6 +329,7 @@ export function getBasicHeader(b: BasicsSection) {
       .filter((field) => field.visible && field.value.trim())
       .map((field): HeaderField => ({
         kind: "custom",
+        customId: field.id,
         text: `${field.label}：${field.value.trim()}`,
       })),
   ];

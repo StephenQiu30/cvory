@@ -1,0 +1,239 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { registerHooks } from "node:module";
+
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    return next(
+      specifier === "@/lib/contract/contract"
+        ? new URL("../contract/contract.ts", import.meta.url).href
+        : specifier,
+      context
+    );
+  },
+});
+const { createEmptyResumeContent } = await import("../contract/contract.ts");
+const {
+  addToContent,
+  monthInput,
+  blankItem,
+  canAdd,
+  edition,
+  proofread,
+  publicSectionCount,
+  replaceItem,
+  resolveSelection,
+  sameEdition,
+  sameRevision,
+  selectionFieldId,
+  startSelection,
+} = await import("./authoring.ts");
+const { draftStorageIssue, readAllDrafts, writeAllDrafts, STORAGE_KEY } =
+  await import("./draft-cache.ts");
+hooks.deregister();
+
+function sample() {
+  const content = createEmptyResumeContent();
+  const work = content.sections.find((s) => s.type === "work");
+  const rows = ["a", "b"].map((id) => ({ ...blankItem(id), title: "同名单位" }));
+  return { ...content, sections: [{ ...work, visible: true, items: rows }] };
+}
+
+test("a new section is a separate trial, rejects empty text and inverted dates", () => {
+  const content = sample();
+  const section = {
+    id: "custom",
+    title: "作品",
+    type: "custom",
+    visible: true,
+    items: [],
+    rich_text_html: "",
+  };
+  const addition = { section, createSection: true, item: blankItem("row") };
+  assert.equal(canAdd(addition), false);
+  addition.item.content_html = "<p> </p>";
+  assert.equal(canAdd(addition), false);
+  addition.item.title = "纸本";
+  addition.item.start_month = "2024-12";
+  addition.item.end_month = "2024-02";
+  assert.equal(canAdd(addition), false);
+  addition.item.is_current = true;
+  assert.equal(canAdd(addition), true);
+  const preview = addToContent(content, addition);
+  assert.equal(content.sections.length, 1);
+  assert.equal(section.items.length, 0);
+  assert.equal(preview.sections.at(-1).items[0].id, "row");
+  assert.equal(publicSectionCount(preview), 2);
+});
+
+test("selection and editing follow stable IDs even for repeated labels and hidden sections", () => {
+  const content = sample();
+  const s = content.sections[0];
+  const position = { sectionId: s.id, itemId: "b", field: "subtitle" };
+  assert.deepEqual(resolveSelection(content, position), position);
+  const edited = replaceItem(s, { ...s.items[1], subtitle: "设计" });
+  assert.deepEqual(
+    edited.items.map((i) => i.subtitle),
+    ["", "设计"]
+  );
+  assert.equal(selectionFieldId(position), "entry-subtitle");
+  assert.equal(
+    resolveSelection({ ...content, sections: [{ ...s, items: s.items.slice(0, 1) }] }, position)
+      .itemId,
+    "a"
+  );
+  assert.deepEqual(
+    resolveSelection({ ...content, sections: [{ ...s, visible: false }] }, position),
+    startSelection
+  );
+});
+
+test("proofreading distinguishes missing contact from a blocking format error and skips hidden rows", () => {
+  const content = sample();
+  assert.equal(proofread(createEmptyResumeContent())[0].blocking, true);
+  assert.equal(proofread(content)[0].blocking, false);
+  content.basics.email = "格式错误";
+  const s = content.sections[0];
+  Object.assign(s.items[1], { start_month: "2024-03", end_month: "2024-01" });
+  assert.deepEqual(
+    proofread(content).map((i) => [i.itemId, i.field, i.blocking]),
+    [
+      [undefined, "email", true],
+      ["b", "end_month", true],
+    ]
+  );
+  content.basics.email = "editor@example.org";
+  s.visible = false;
+  assert.deepEqual(proofread(content), []);
+});
+
+test("history never captures sync or share metadata, save acknowledgements keep a trial valid", () => {
+  const draft = {
+    id: "d",
+    owner_id: "user",
+    remote_id: "r",
+    template_id: "classic-single",
+    version: 4,
+    title: "样本",
+    content: sample(),
+    pending_sync: "s",
+    share_token: "secret",
+  };
+  assert.deepEqual(Object.keys(edition(draft)).sort(), ["content", "template_id", "title"]);
+  assert.equal(
+    sameRevision(draft, { ...structuredClone(draft), version: 5, pending_sync: undefined }),
+    true
+  );
+  for (const patch of [
+    { owner_id: "other" },
+    { id: "d2" },
+    { remote_id: "r2" },
+    { title: "修改" },
+    { content: createEmptyResumeContent() },
+  ])
+    assert.equal(sameRevision(draft, { ...draft, ...patch }), false);
+});
+
+test("history ignores reordered JSON properties but tracks section, entry and format changes", () => {
+  const content = sample();
+  const before = {
+    title: "履历",
+    template_id: "classic-single",
+    content: {
+      ...content,
+      style_overrides: { spacing: "compact", font_size_pt: 10, font_family: "serif" },
+    },
+  };
+  const stored = structuredClone(before);
+  stored.content.style_overrides = { font_family: "serif", font_size_pt: 10, spacing: "compact" };
+  assert.equal(sameEdition(before, stored), true);
+  stored.content.sections[0].items.reverse();
+  assert.equal(sameEdition(before, stored), false);
+  stored.content.sections[0].items.reverse();
+  stored.content.style_overrides.spacing = "relaxed";
+  assert.equal(sameEdition(before, stored), false);
+});
+
+test("cache never overwrites unreadable records, duplicate IDs or a later tab's edit", (t) => {
+  const valid = {
+    id: "d",
+    contract_version: 1,
+    version: 1,
+    updated_at: "2025-01-01",
+    template_id: "classic-single",
+    title: "样本",
+    content: sample(),
+  };
+  let raw = null;
+  globalThis.window = {
+    localStorage: {
+      getItem(key) {
+        assert.equal(key, STORAGE_KEY);
+        return raw;
+      },
+      setItem(key, value) {
+        assert.equal(key, STORAGE_KEY);
+        raw = value;
+      },
+    },
+    dispatchEvent() {},
+  };
+  t.after(() => {
+    delete globalThis.window;
+  });
+  assert.deepEqual(readAllDrafts(), []);
+  assert.equal(writeAllDrafts([valid]), true);
+  const read = readAllDrafts();
+  raw = JSON.stringify([{ ...valid, title: "另页修改" }]);
+  assert.equal(writeAllDrafts(read), false);
+  const old = {
+    ...valid,
+    id: "other",
+    custom: "legacy",
+    content: { basics: { full_name: "示例" }, sections: [] },
+  };
+  raw = JSON.stringify([valid, old]);
+  const records = readAllDrafts();
+  assert.equal(draftStorageIssue(), null);
+  assert.deepEqual(records.find((r) => r.id === "other").content.basics.custom_fields, []);
+  assert.equal(
+    writeAllDrafts(records.map((r) => (r.id === valid.id ? { ...r, title: "修改" } : r))),
+    true
+  );
+  assert.deepEqual(
+    JSON.parse(raw).find((r) => r.id === "other"),
+    old
+  );
+  for (const content of [
+    { ...valid.content, basics: { ...valid.content.basics, custom_fields: null } },
+    { ...valid.content, sections: [{ ...valid.content.sections[0], items: [null] }] },
+  ]) {
+    const mixed = JSON.stringify([valid, { ...old, content }]);
+    raw = mixed;
+    assert.deepEqual(
+      readAllDrafts().map((r) => r.id),
+      [valid.id]
+    );
+    assert.match(draftStorageIssue(), /暂停写入/);
+    assert.equal(writeAllDrafts([valid]), false);
+    assert.equal(raw, mixed);
+  }
+  for (const bad of [
+    "{",
+    "{}",
+    JSON.stringify([valid, valid]),
+    JSON.stringify([valid, { contract_version: 2 }]),
+  ]) {
+    raw = bad;
+    readAllDrafts();
+    assert.equal(writeAllDrafts([valid]), false);
+    assert.equal(raw, bad);
+  }
+});
+
+test("numeric keyboards can enter dates without a hyphen and still backspace", () => {
+  assert.deepEqual(
+    ["202", "2024", "20240", "202402", "2024-", "2024.02", "2024-01"].map(monthInput),
+    ["202", "2024", "2024-0", "2024-02", "2024-", "2024-02", "2024-01"]
+  );
+});
