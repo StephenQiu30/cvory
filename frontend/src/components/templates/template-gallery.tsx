@@ -1,21 +1,9 @@
 "use client";
 
-import { TemplateCover } from "./template-cover";
-import { TemplateBadge } from "./template-sample";
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { templateGrid, TemplateTile } from "./template-cover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { UseTemplateButton } from "./use-template-button";
 import {
   RESUME_TEMPLATE_PRESETS,
   TEMPLATE_CATEGORY_FILTERS,
@@ -27,8 +15,8 @@ export function TemplateGallery() {
 
   useEffect(() => {
     function focusReturnedCard() {
-      const link = document.getElementById(window.location.hash.slice(1));
-      if (link instanceof HTMLAnchorElement && link.closest("#templates")) link.focus();
+      const tile = document.getElementById(window.location.hash.slice(1));
+      if (tile?.closest("#templates")) tile.querySelector("a")?.focus();
     }
     focusReturnedCard();
     window.addEventListener("hashchange", focusReturnedCard);
@@ -53,17 +41,16 @@ export function TemplateGallery() {
       id="templates"
       tabIndex={-1}
       aria-labelledby="template-heading"
-      className="@container min-w-0 scroll-mt-6"
+      className="min-w-0 scroll-mt-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="template-heading" className="sr-only">
+        <h2 id="template-heading" className="sr-only">
           从模板新建
-        </h3>
+        </h2>
         <ToggleGroup
           type="single"
           size="sm"
-          className="max-w-full flex-wrap"
-          variant="outline"
+          className="max-w-full flex-wrap max-[821px]:[&_button]:min-h-11"
           value={category}
           aria-label="按版式筛选模板"
           onValueChange={(value) => {
@@ -77,51 +64,20 @@ export function TemplateGallery() {
           ))}
         </ToggleGroup>
       </div>
-      <div
-        role="list"
+      <ul
         aria-labelledby="template-heading"
-        className="mt-4 grid min-w-0 gap-4 @min-[36rem]:grid-cols-2 @min-[55rem]:grid-cols-3"
+        className={cn("mt-6", templateGrid(visiblePresets.length))}
       >
-        {visiblePresets.map((preset) => {
-          const detailHref = `/templates/${preset.id}?from=resumes`;
-          return (
-            <Card key={preset.id} role="listitem" className="min-w-0">
-              <CardHeader>
-                <CardTitle role="heading" aria-level={3}>
-                  {preset.name}
-                </CardTitle>
-                <CardDescription>
-                  {preset.tagline} · {preset.scenario.split(" · ")[0]}
-                </CardDescription>
-                <CardAction>
-                  <TemplateBadge preset={preset} />
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                <TemplateCover
-                  compact
-                  preset={preset}
-                  href={detailHref}
-                  onNavigate={() => rememberTemplate(preset.id)}
-                />
-              </CardContent>
-              <CardFooter className="mt-auto justify-between gap-2">
-                <UseTemplateButton templateId={preset.id} />
-                <Button asChild variant="ghost">
-                  <Link
-                    id={preset.id}
-                    href={detailHref}
-                    onNavigate={() => rememberTemplate(preset.id)}
-                    aria-label={`预览与排版：${preset.name}`}
-                  >
-                    预览与排版
-                  </Link>
-                </Button>
-              </CardFooter>
-            </Card>
-          );
-        })}
-      </div>
+        {visiblePresets.map((preset) => (
+          <TemplateTile
+            key={preset.id}
+            inLibrary
+            preset={preset}
+            href={`/templates/${preset.id}?from=resumes`}
+            onNavigate={() => rememberTemplate(preset.id)}
+          />
+        ))}
+      </ul>
     </section>
   );
 }

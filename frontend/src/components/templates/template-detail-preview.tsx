@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import type { StyleOverrides } from "@/lib/contract/contract";
 import {
+  FEATURED_TEMPLATE_COUNT,
+  RESUME_TEMPLATE_PRESETS,
   hasStyleOverrides,
   resolveEffectiveStyle,
   type ResumeTemplatePreset,
@@ -31,6 +33,12 @@ export function TemplateDetailPreview({
   const [overrides, setOverrides] = useState<StyleOverrides>({});
   const effectiveStyle = resolveEffectiveStyle(preset.id, overrides);
   const hasOverrides = hasStyleOverrides(overrides);
+  const library = new URLSearchParams();
+  if (example === "graduate") library.set("example", "graduate");
+  if (RESUME_TEMPLATE_PRESETS.findIndex((t) => t.id === preset.id) >= FEATURED_TEMPLATE_COUNT) {
+    library.set("templates", "all");
+  }
+  const returnPath = fromResumes ? "/resumes" : library.size ? `/?${library}` : "/";
 
   const handleUpdate: UpdateStyle = (key, value) => {
     setOverrides((prev) => ({ ...prev, [key]: value }));
@@ -45,11 +53,7 @@ export function TemplateDetailPreview({
     <div className="grid gap-5 md:grid-cols-[2fr_3fr] md:items-start md:gap-x-12">
       <section className="contents md:sticky md:top-20 md:flex md:flex-col md:items-start md:gap-5">
         <Button asChild variant="ghost" size="sm" className="justify-self-start">
-          <a
-            href={`${fromResumes ? "/resumes" : example === "graduate" ? "/?example=graduate" : "/"}#${preset.id}`}
-          >
-            {fromResumes ? "返回我的简历" : "返回模板库"}
-          </a>
+          <a href={`${returnPath}#${preset.id}`}>{fromResumes ? "返回我的简历" : "返回模板库"}</a>
         </Button>
 
         <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">

@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } f
 import { importResumeContentApiResumesImportPost } from "@/api/resumes";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
 import {
   Dialog,
   DialogClose,
@@ -472,11 +472,11 @@ export function ResumeImportDialog({
           if (selected) void readFile(selected, true);
         }}
       />
-      <ButtonGroup aria-label="导入已有简历" className="max-[820px]:w-full">
+      <ButtonGroup aria-label="导入已有简历">
         <PendingButton
-          variant="outline"
+          variant="secondary"
           size="lg"
-          className="min-h-10 min-w-26 max-[820px]:min-h-11 max-[820px]:flex-1"
+          className="min-h-10 min-w-26 max-[821px]:min-h-11"
           busy={busy || opening}
           disabled={disabled}
           icon={<FileUp data-icon="inline-start" />}
@@ -486,13 +486,14 @@ export function ResumeImportDialog({
         >
           {busy ? "正在识别…" : opening ? "正在打开…" : "导入 PDF"}
         </PendingButton>
+        <ButtonGroupSeparator />
         <DialogTrigger asChild>
           <Button
             aria-label="导入简历"
             title="导入 Word、文本或核对 PDF"
-            variant="outline"
+            variant="secondary"
             size="icon-lg"
-            className="size-10 max-[820px]:size-11"
+            className="size-10 max-[821px]:size-11"
             disabled={disabled || busy || opening}
           >
             <ChevronDown />

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Files, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import { ConfirmDialog } from "@/components/shared/dialogs";
@@ -29,6 +30,8 @@ import { flushPendingDraft } from "@/lib/storage/sync-draft";
 import { VersionConflictError } from "@/lib/request";
 
 export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getStoredAuthSession,
@@ -68,7 +71,13 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
     }
   }
 
-  if (!session) return <LoginButton compact />;
+  if (!session)
+    return (
+      <LoginButton
+        compact
+        onAuthenticated={pathname === "/" ? () => router.push("/resumes") : undefined}
+      />
+    );
 
   const { user } = session;
   return (
@@ -79,7 +88,7 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
             ref={trigger}
             variant="ghost"
             size="icon"
-            className="rounded-full"
+            className="rounded-full max-[821px]:size-11"
             aria-label="账号菜单"
             title={user.email}
             disabled={disabled || pending}

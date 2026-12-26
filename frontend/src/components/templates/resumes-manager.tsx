@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PageHeader } from "@/components/layout/headings";
 import { ConfirmDialog } from "@/components/shared/dialogs";
-import { EmptyState, ErrorAlert, LoadingState } from "@/components/shared/feedback";
+import { ErrorAlert, LoadingState } from "@/components/shared/feedback";
 import { ListToolbar, SearchField, NoResults } from "@/components/shared/list-controls";
 import { NameDialog } from "@/components/shared/name-dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { RESUME_TEMPLATE_PRESETS, getTemplatePreset } from "@/lib/templates/presets";
-import { FilePlus2, FileUp, Files, LayoutGrid, List, FileCode2 } from "lucide-react";
+import { FilePlus2, FileUp, LayoutGrid, List, FileCode2, X } from "lucide-react";
 import { MarkdownQuickCreate } from "./markdown-quick-create";
 import { ResumeImportDialog } from "./resume-import-dialog";
 import { UseTemplateButton } from "./use-template-button";
@@ -87,11 +87,15 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     requestAnimationFrame(() => {
       const node = document.getElementById("create-resume");
       node?.scrollIntoView({ block: "start" });
-      node?.focus({ preventScroll: true });
+      node
+        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus({ preventScroll: true });
     });
   }
   const [createTab, setCreateTab] = useState("templates");
-  const [layout, setLayout] = useState("grid");
+  const newButton = useRef<HTMLButtonElement>(null);
+  const [layout, setLayout] = useState("list");
+  const [source, setSource] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [listError, setListError] = useState(false);
@@ -132,13 +136,19 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
 
   const drafts = listRows(localDrafts, summaries ?? [], owner);
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const visibleDrafts = normalizedQuery
-    ? drafts.filter((draft) =>
-        [draft.title || "未命名简历", getTemplatePreset(draft.template_id).name].some((value) =>
-          value.toLowerCase().includes(normalizedQuery)
-        )
+  const hasLocal = drafts.some((draft) => !draft.remote_id);
+  const hasCloud = drafts.some((draft) => draft.remote_id);
+  const showSources = hasLocal && hasCloud;
+  const visibleDrafts = drafts.filter((draft) => {
+    if (showSources && source !== "all" && source !== (draft.remote_id ? "cloud" : "local"))
+      return false;
+    return (
+      !normalizedQuery ||
+      [draft.title || "未命名简历", getTemplatePreset(draft.template_id).name].some((value) =>
+        value.toLowerCase().includes(normalizedQuery)
       )
-    : drafts;
+    );
+  });
   const loading = !!owner && !summaries && !listError && !drafts.length;
   const hasDrafts = drafts.length > 0;
   const run = async (action: () => Promise<void>) => {
@@ -211,129 +221,89 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
         </ErrorAlert>
       )}
       {actionError && !deleteTarget && !renameTarget && <ErrorAlert>{actionError}</ErrorAlert>}
-      <div className="grid min-w-0 gap-8 md:gap-10">
-        <section
-          aria-labelledby="drafts-heading"
-          className="flex min-w-0 flex-col gap-4 lg:min-h-0"
+      <section
+        aria-labelledby="drafts-heading"
+        className="flex min-w-0 flex-col gap-6"
+        data-nosnippet
+      >
+        <PageHeader
+          id="drafts-heading"
+          title="我的简历"
+          count={hasDrafts ? `${drafts.length} 份` : undefined}
         >
-          <PageHeader
-            id="drafts-heading"
-            title="我的简历"
-            count={hasDrafts ? `${drafts.length} 份` : undefined}
-          >
-            {hasDrafts && (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  className="hidden sm:inline-flex"
-                  onClick={() => openCreation("import")}
-                >
-                  <FileUp data-icon="inline-start" />
-                  导入简历
-                </Button>
-                <Button className="max-[820px]:min-h-11" onClick={() => openCreation("templates")}>
-                  <FilePlus2 data-icon="inline-start" />
-                  新建简历
-                </Button>
-              </div>
-            )}
-            {!hasDrafts && (
-              <UseTemplateButton templateId="classic-single" prominent label="新建空白简历" />
-            )}
-          </PageHeader>
-          {hasDrafts && (
-            <ListToolbar>
-              <SearchField
-                aria-label="搜索我的简历"
-                placeholder="搜索稿名或模板…"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-              />
-              <ToggleGroup
-                type="single"
-                value={layout}
-                onValueChange={(v) => {
-                  if (v) setLayout(v);
-                }}
-                aria-label="稿件视图"
+          {hasDrafts ? (
+            <div className="flex items-center gap-2">
+              <Button
                 variant="outline"
+                className="max-[821px]:min-h-11"
+                onClick={() => openCreation("import")}
               >
-                <ToggleGroupItem value="grid" aria-label="卡片视图" title="卡片视图">
-                  <LayoutGrid />
-                </ToggleGroupItem>
-                <ToggleGroupItem value="list" aria-label="列表视图" title="列表视图">
-                  <List />
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </ListToolbar>
+                <FileUp data-icon="inline-start" />
+                导入简历
+              </Button>
+              <Button
+                ref={newButton}
+                className="max-[821px]:min-h-11"
+                onClick={() => openCreation("templates")}
+              >
+                <FilePlus2 data-icon="inline-start" />
+                新建简历
+              </Button>
+            </div>
+          ) : (
+            !loading && (
+              <UseTemplateButton templateId="classic-single" prominent label="新建空白简历" />
+            )
           )}
-          <div className="min-w-0">
-            {loading && <LoadingState label="正在读取云端简历" />}
-            {!loading && !listError && !hasDrafts && (
-              <EmptyState
-                icon={Files}
-                title="还没有简历"
-                description="从下方选择模板、导入文件或使用 Markdown 速写。"
-              />
-            )}
-            {hasDrafts && visibleDrafts.length === 0 && (
-              <NoResults title="没有匹配的简历" onClear={() => setSearchQuery("")} />
-            )}
-            {visibleDrafts.length > 0 && (
-              <ItemGroup
-                className={cn(
-                  "grid min-w-0",
-                  layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-2"
-                )}
-                aria-labelledby="drafts-heading"
-              >
-                {visibleDrafts.map((draft) => (
-                  <ResumeCard
-                    key={draft.id}
-                    compact={layout === "list"}
-                    draft={draft}
-                    busy={busy}
-                    onError={(message) => setActionError(message ?? "")}
-                    onRename={(button) => {
-                      actionOrigin.current = button;
-                      setActionError("");
-                      setRenameTarget(draft);
-                    }}
-                    onDelete={(button) => {
-                      actionOrigin.current = button;
-                      setActionError("");
-                      setDeleteTarget(draft);
-                    }}
-                    onDuplicate={() => void handleDuplicate(draft)}
-                    onBackup={() => void handleExportJson(draft)}
-                  />
-                ))}
-              </ItemGroup>
-            )}
-          </div>
-        </section>
-        {(!hasDrafts || creating) && (
+        </PageHeader>
+        {!loading && !listError && !hasDrafts && (
+          <p role="status" className="text-muted-foreground text-sm">
+            还没有简历。选择模板、导入已有文件，或用 Markdown 开始写。
+          </p>
+        )}
+        {((!hasDrafts && !loading) || creating) && (
           <section
             id="create-resume"
-            tabIndex={-1}
             aria-label="创建简历"
             className="flex min-w-0 scroll-mt-20 flex-col lg:min-h-0"
           >
             <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
-              <TabsList className="max-w-full shrink-0" aria-label="创建简历">
-                <TabsTrigger value="templates">
-                  <FilePlus2 data-icon="inline-start" className="hidden sm:block" />
-                  从模板新建
-                </TabsTrigger>
-                <TabsTrigger value="import">
-                  <FileUp data-icon="inline-start" className="hidden sm:block" />
-                  导入简历
-                </TabsTrigger>
-                <TabsTrigger value="markdown">
-                  <FileCode2 data-icon="inline-start" className="hidden sm:block" />
-                  Markdown 速写
-                </TabsTrigger>
-              </TabsList>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <TabsList
+                  className="max-w-full shrink-0 max-[821px]:min-h-13"
+                  aria-label="创建简历"
+                >
+                  <TabsTrigger value="templates">
+                    <FilePlus2 data-icon="inline-start" className="hidden sm:block" />
+                    从模板新建
+                  </TabsTrigger>
+                  <TabsTrigger value="import">
+                    <FileUp data-icon="inline-start" className="hidden sm:block" />
+                    导入简历
+                  </TabsTrigger>
+                  <TabsTrigger value="markdown">
+                    <FileCode2 data-icon="inline-start" className="hidden sm:block" />
+                    Markdown 速写
+                  </TabsTrigger>
+                </TabsList>
+                {hasDrafts && (
+                  <div className="flex items-center gap-2">
+                    <UseTemplateButton templateId="classic-single" label="新建空白简历" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="max-[821px]:min-h-11"
+                      onClick={() => {
+                        setCreating(false);
+                        newButton.current?.focus();
+                      }}
+                    >
+                      <X data-icon="inline-start" />
+                      收起
+                    </Button>
+                  </div>
+                )}
+              </div>
               <TabsContent value="templates" className="mt-3 min-w-0">
                 <TemplateGallery />
               </TabsContent>
@@ -349,7 +319,93 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             </Tabs>
           </section>
         )}
-      </div>
+        {hasDrafts && (
+          <ListToolbar className={showSources ? "flex-wrap" : undefined}>
+            <SearchField
+              className={showSources ? "max-[680px]:max-w-none min-[681px]:flex-1" : undefined}
+              aria-label="搜索我的简历"
+              placeholder="搜索稿名或模板…"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+            {showSources && (
+              <ToggleGroup
+                type="single"
+                value={source}
+                onValueChange={(value) => {
+                  if (value) setSource(value);
+                }}
+                aria-label="保存位置"
+                className="mr-auto"
+              >
+                <ToggleGroupItem value="all">全部</ToggleGroupItem>
+                <ToggleGroupItem value="cloud">云端</ToggleGroupItem>
+                <ToggleGroupItem value="local">本机</ToggleGroupItem>
+              </ToggleGroup>
+            )}
+            <ToggleGroup
+              type="single"
+              value={layout}
+              onValueChange={(v) => {
+                if (v) setLayout(v);
+              }}
+              aria-label="稿件视图"
+              variant="outline"
+            >
+              <ToggleGroupItem value="grid" aria-label="卡片视图" title="卡片视图">
+                <LayoutGrid />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="list" aria-label="列表视图" title="列表视图">
+                <List />
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </ListToolbar>
+        )}
+        <div className="min-w-0">
+          {loading && <LoadingState label="正在读取云端简历" />}
+          {hasDrafts && visibleDrafts.length === 0 && (
+            <NoResults
+              title="没有匹配的简历"
+              onClear={() => {
+                setSearchQuery("");
+                setSource("all");
+              }}
+            />
+          )}
+          {visibleDrafts.length > 0 && (
+            <ItemGroup
+              className={cn(
+                "grid min-w-0",
+                layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-2"
+              )}
+              aria-labelledby="drafts-heading"
+            >
+              {visibleDrafts.map((draft, index) => (
+                <ResumeCard
+                  key={draft.id}
+                  compact={layout === "list"}
+                  recent={index === 0 && !normalizedQuery}
+                  draft={draft}
+                  busy={busy}
+                  onError={(message) => setActionError(message ?? "")}
+                  onRename={(button) => {
+                    actionOrigin.current = button;
+                    setActionError("");
+                    setRenameTarget(draft);
+                  }}
+                  onDelete={(button) => {
+                    actionOrigin.current = button;
+                    setActionError("");
+                    setDeleteTarget(draft);
+                  }}
+                  onDuplicate={() => void handleDuplicate(draft)}
+                  onBackup={() => void handleExportJson(draft)}
+                />
+              ))}
+            </ItemGroup>
+          )}
+        </div>
+      </section>
 
       {renameTarget && (
         <NameDialog

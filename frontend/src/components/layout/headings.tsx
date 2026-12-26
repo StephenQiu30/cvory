@@ -34,8 +34,17 @@ export function PageHeader({
   );
 }
 
+export function IntroHeading(props: ComponentProps<"h1">) {
+  return (
+    <h1
+      className="text-2xl font-semibold tracking-tight text-balance min-[355px]:text-3xl sm:text-4xl lg:text-[2.75rem] lg:leading-tight"
+      {...props}
+    />
+  );
+}
+
 const sectionSizes = {
-  display: "text-3xl tracking-tight min-[821px]:text-[clamp(2.5rem,3.6vw,3.5rem)]",
+  display: "text-xl font-semibold tracking-tight sm:text-2xl",
   default: "text-lg font-semibold",
   compact: "text-sm font-semibold",
 };

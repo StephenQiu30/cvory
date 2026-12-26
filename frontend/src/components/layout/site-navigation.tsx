@@ -2,16 +2,22 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useRef } from "react";
-import { ArrowRight, BriefcaseBusiness, GraduationCap, Menu } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { ArrowRight, BriefcaseBusiness, ChevronDown, GraduationCap, Menu } from "lucide-react";
+import { ActionMenuContent } from "@/components/shared/action-menu";
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import {
   NavigationMenu,
-  NavigationMenuContent,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-  NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 import {
@@ -35,78 +41,135 @@ const drafts = { label: "我的简历", href: "/resumes" };
 function useHomeLinks() {
   const home = usePathname() === "/" ? "" : "/";
   return {
-    library: { label: "全部模板", href: home + "#templates" },
+    library: { label: "全部模板", href: "/?templates=all#templates" },
+    guides: { label: "制作指南", href: home + "#guides" },
     questions: { label: "常见问题", href: home + "#faq" },
   };
+}
+
+function sectionHeading(id: string | null) {
+  return id ? document.getElementById(`${id}-heading`) : null;
 }
 
 // Keep in-page jumps out of the route cache. A deep link can already have a fragment.
 function visitSection(href: string, event: { preventDefault(): void }) {
   const url = new URL(href, window.location.href);
-  const section = url.hash && document.getElementById(url.hash.slice(1));
-  if (!section || url.pathname !== window.location.pathname) return;
+  const heading = sectionHeading(url.hash.slice(1));
+  if (!heading || url.pathname !== window.location.pathname) return;
   event.preventDefault();
+  if (
+    url.searchParams.has("templates") &&
+    new URLSearchParams(location.search).get("example") === "graduate"
+  ) {
+    url.searchParams.set("example", "graduate");
+  }
   if (url.href !== window.location.href) window.history.pushState(null, "", url);
-  section.focus({ preventScroll: true });
-  section.scrollIntoView({ block: "start" });
+  heading.focus({ preventScroll: true });
+  heading.closest("section")?.scrollIntoView({ block: "start" });
+}
+
+function useDestination() {
+  const destination = useRef<string | null>(null);
+  return {
+    go(href: string, event: { preventDefault(): void }) {
+      destination.current = href.split("#")[1] ?? null;
+      visitSection(href, event);
+    },
+    onCloseAutoFocus(event: Event) {
+      const id = destination.current;
+      destination.current = null;
+      if (!id) return;
+      event.preventDefault();
+      // The user may have moved on while the menu was animating out.
+      if (document.activeElement === document.body && location.hash === `#${id}`) {
+        sectionHeading(id)?.focus({ preventScroll: true });
+      }
+    },
+  };
 }
 
 function TemplateLinks() {
-  const { library } = useHomeLinks();
-  const example = useSearchParams().get("example") === "graduate" ? "graduate" : "career";
+  const example = useSearchParams().get("example") === "graduate" ? "?example=graduate" : "";
   return (
-    <ul className="grid w-[30rem] grid-cols-2 gap-1 p-2">
+    <DropdownMenuGroup>
       {templates.map(({ id, name, scenario }) => (
-        <li key={id}>
-          <NavigationMenuLink asChild className="flex-col items-start gap-1">
-            <Link href={`/templates/${id}?example=${example}`}>
-              <span className="font-medium">{name}</span>
-              <span className="text-muted-foreground text-xs">{scenario}</span>
-            </Link>
-          </NavigationMenuLink>
-        </li>
-      ))}
-      <li className="col-span-full">
-        <NavigationMenuLink asChild>
-          <Link href={library.href} onNavigate={(event) => visitSection(library.href, event)}>
-            {library.label}
-            <ArrowRight aria-hidden />
+        <DropdownMenuItem key={id} asChild>
+          <Link href={`/templates/${id}${example}`}>
+            {name}
+            <span className="text-muted-foreground ml-auto text-xs">
+              {scenario.split(" · ")[0]}
+            </span>
           </Link>
-        </NavigationMenuLink>
-      </li>
-    </ul>
+        </DropdownMenuItem>
+      ))}
+    </DropdownMenuGroup>
+  );
+}
+
+function SectionMenu({
+  label,
+  children,
+  onCloseAutoFocus,
+}: {
+  label: string;
+  children: ReactNode;
+  onCloseAutoFocus: (event: Event) => void;
+}) {
+  // Keep the menu inside its navigation landmark when Radix opens the portal.
+  const [container, setContainer] = useState<HTMLLIElement | null>(null);
+  return (
+    <NavigationMenuItem ref={setContainer}>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost">
+            {label}
+            <ChevronDown data-icon="inline-end" />
+          </Button>
+        </DropdownMenuTrigger>
+        <ActionMenuContent
+          container={container}
+          align="start"
+          className="w-56"
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
+          {children}
+        </ActionMenuContent>
+      </DropdownMenu>
+    </NavigationMenuItem>
   );
 }
 
 export function SiteNavigation({ inResumes }: { inResumes: boolean }) {
-  const { questions } = useHomeLinks();
+  const { library, guides, questions } = useHomeLinks();
+  const { go, onCloseAutoFocus } = useDestination();
   return (
     <NavigationMenu aria-label="主导航" className="hidden min-[821px]:flex">
       <NavigationMenuList>
-        <NavigationMenuItem>
-          <NavigationMenuTrigger>简历模板</NavigationMenuTrigger>
-          <NavigationMenuContent>
-            <TemplateLinks />
-          </NavigationMenuContent>
-        </NavigationMenuItem>
-        <NavigationMenuItem>
-          <NavigationMenuTrigger>简历示例</NavigationMenuTrigger>
-          <NavigationMenuContent>
-            <ul className="grid w-56 gap-1 p-2">
-              {examples.map(({ href, label, icon: Icon }) => (
-                <li key={href}>
-                  <NavigationMenuLink asChild>
-                    <Link href={href} onNavigate={(event) => visitSection(href, event)}>
-                      <Icon aria-hidden />
-                      {label}
-                    </Link>
-                  </NavigationMenuLink>
-                </li>
-              ))}
-            </ul>
-          </NavigationMenuContent>
-        </NavigationMenuItem>
-        {[questions, drafts].map(({ href, label }) => (
+        <SectionMenu label="简历模板" onCloseAutoFocus={onCloseAutoFocus}>
+          <TemplateLinks />
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem asChild>
+              <Link href={library.href} onNavigate={(event) => go(library.href, event)}>
+                {library.label}
+                <ArrowRight aria-hidden className="ml-auto" />
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </SectionMenu>
+        <SectionMenu label="简历示例" onCloseAutoFocus={onCloseAutoFocus}>
+          <DropdownMenuGroup>
+            {examples.map(({ href, label, icon: Icon }) => (
+              <DropdownMenuItem key={href} asChild>
+                <Link href={href} onNavigate={(event) => go(href, event)}>
+                  <Icon aria-hidden />
+                  {label}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        </SectionMenu>
+        {[guides, questions, drafts].map(({ href, label }) => (
           <NavigationMenuItem key={href}>
             <NavigationMenuLink
               asChild
@@ -125,8 +188,8 @@ export function SiteNavigation({ inResumes }: { inResumes: boolean }) {
 }
 
 export function MobileNavigation() {
-  const { library, questions } = useHomeLinks();
-  const destination = useRef<string | null>(null);
+  const { library, guides, questions } = useHomeLinks();
+  const { go, onCloseAutoFocus } = useDestination();
   const layout = useScreenLayout();
   if (layout !== "mobile") return null;
 
@@ -146,28 +209,16 @@ export function MobileNavigation() {
         side="top"
         className="max-h-dvh overflow-y-auto"
         aria-describedby={undefined}
-        onCloseAutoFocus={(event) => {
-          const section = destination.current && document.getElementById(destination.current);
-          destination.current = null;
-          if (!section) return;
-          event.preventDefault();
-          section.focus({ preventScroll: true });
-        }}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <SheetHeader>
           <SheetTitle>简序</SheetTitle>
         </SheetHeader>
         <nav aria-label="主导航" className="flex flex-col gap-1 px-4 pb-6">
-          {[drafts, library, ...examples, questions].map(({ href, label }) => (
+          {[drafts, library, ...examples, guides, questions].map(({ href, label }) => (
             <SheetClose asChild key={href}>
               <Button asChild variant="ghost" size="lg" className="min-h-11 justify-between">
-                <Link
-                  href={href}
-                  onNavigate={(event) => {
-                    destination.current = href.split("#")[1] ?? null;
-                    visitSection(href, event);
-                  }}
-                >
+                <Link href={href} onNavigate={(event) => go(href, event)}>
                   {href.includes("example=") ? `${label}示例` : label}
                   <ArrowRight data-icon="inline-end" />
                 </Link>

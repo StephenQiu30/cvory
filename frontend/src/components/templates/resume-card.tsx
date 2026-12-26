@@ -24,6 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CVORY_CONTRACT_VERSION, hasVisibleResumeContent } from "@/lib/contract/contract";
 import { proofread } from "@/lib/storage/authoring";
@@ -32,6 +33,7 @@ import { getTemplatePreset } from "@/lib/templates/presets";
 
 interface ResumeCardProps {
   compact: boolean;
+  recent: boolean;
   draft: ResumeRow;
   busy: boolean;
   onRename: (button: HTMLButtonElement | null) => void;
@@ -44,6 +46,7 @@ interface ResumeCardProps {
 export function ResumeCard({
   draft,
   compact,
+  recent,
   busy,
   onRename,
   onDuplicate,
@@ -112,7 +115,7 @@ export function ResumeCard({
   );
   const actions = (
     <>
-      <Button asChild variant="ghost" size="icon">
+      <Button asChild variant="ghost" size="icon" className="max-[821px]:size-11">
         <Link href={href + "?panel=share"} aria-label="只读分享" title="只读分享">
           <Share2 />
         </Link>
@@ -142,80 +145,120 @@ export function ResumeCard({
       )}
     </>
   );
-  return (
-    <Card ref={card} role="listitem" size={compact ? "sm" : "default"} className="min-w-0">
-      {!compact && (
-        <CardContent>
-          <PaperCover
-            size="draft"
-            href={href}
-            label={"打开" + title + "的封面"}
-            badge={content && !printable && "空白简历"}
-          >
-            {content ? (
-              <PaperPreview
-                templateId={draft.template_id}
-                content={content}
-                showPlaceholders={!printable}
-                linkProfiles={false}
-              />
-            ) : !failed ? (
-              <Skeleton className="size-full" />
-            ) : (
-              <div className="text-foreground/75 flex size-full flex-col items-center justify-center gap-2 pb-4 text-sm">
-                <FileText className="size-5" aria-hidden="true" />
-                <span>封面未载入</span>
-              </div>
-            )}
-          </PaperCover>
-        </CardContent>
+  const cover = (
+    <PaperCover
+      size="draft"
+      href={href}
+      label={"打开" + title + "的封面"}
+      badge={content && !printable && "空白简历"}
+    >
+      {content ? (
+        <PaperPreview
+          templateId={draft.template_id}
+          content={content}
+          showPlaceholders={!printable}
+          linkProfiles={false}
+        />
+      ) : !failed ? (
+        <Skeleton className="size-full" />
+      ) : (
+        <div className="text-foreground/75 flex size-full flex-col items-center justify-center gap-2 pb-4 text-sm">
+          <FileText className="size-5" aria-hidden="true" />
+          <span>封面未载入</span>
+        </div>
       )}
-      <CardHeader className="min-w-0">
-        <CardTitle id={titleId} role="heading" aria-level={3} className="min-w-0">
-          <Link href={href} title={title} className="block min-h-6 truncate leading-6">
-            {title}
-          </Link>
-        </CardTitle>
-        <CardDescription className="flex flex-wrap items-center gap-2">
-          <DraftStatus draft={draft} />
-          <span>{template.name}</span>
-          <Timestamp value={draft.updated_at} />
-        </CardDescription>
-        <CardAction className="flex items-center gap-1">
-          {compact && actions}
-          {menu}
-        </CardAction>
-      </CardHeader>
-      {failed && !content && (
-        <CardContent>
-          <Button variant="link" size="sm" onClick={() => setAttempt((n) => n + 1)}>
-            重试加载
-          </Button>
-        </CardContent>
-      )}
-      {!compact && (
-        <CardFooter className="mt-auto justify-between gap-2">
-          <div className="flex gap-1">
-            <Button
-              size="icon"
-              variant="ghost"
-              title="复制为独立稿"
-              aria-label="复制为独立稿"
-              onClick={onDuplicate}
-              disabled={busy}
-            >
-              <Copy />
-            </Button>
-            {actions}
+    </PaperCover>
+  );
+  const retry = failed && !content && (
+    <Button
+      variant="link"
+      size="sm"
+      className="max-[821px]:min-h-11"
+      onClick={() => setAttempt((n) => n + 1)}
+    >
+      重试加载
+    </Button>
+  );
+  const name = (
+    <Link href={href} title={title} className="block min-h-6 truncate leading-6">
+      {title}
+    </Link>
+  );
+  const metadata = (
+    <>
+      <DraftStatus draft={draft} />
+      <span>{template.name}</span>
+      <Timestamp value={draft.updated_at} />
+    </>
+  );
+  const edit = (
+    <Button
+      asChild
+      variant={!compact ? "outline" : recent ? "default" : "ghost"}
+      className="max-[821px]:min-h-11"
+    >
+      <Link href={href}>
+        <Pencil data-icon="inline-start" />
+        {compact && !recent ? "编辑简历" : "继续编辑"}
+      </Link>
+    </Button>
+  );
+  if (compact) {
+    return (
+      <Item ref={card} role="listitem" aria-labelledby={titleId} className="min-w-0 sm:gap-5">
+        <div className="w-20 shrink-0 sm:w-28">{cover}</div>
+        <ItemContent className="min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_8rem_10rem] lg:items-center lg:gap-x-4">
+          <ItemTitle className="w-full min-w-0">
+            <h2 id={titleId} className="min-w-0">
+              {name}
+            </h2>
+          </ItemTitle>
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm lg:contents">
+            <span className="lg:row-start-2">{template.name}</span>
+            <div className="flex lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              <DraftStatus draft={draft} />
+            </div>
+            <div className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
+              <Timestamp value={draft.updated_at} />
+            </div>
           </div>
-          <Button asChild variant="outline" className="max-[820px]:min-h-11">
-            <Link href={href}>
-              <Pencil data-icon="inline-start" />
-              继续编辑
-            </Link>
+          {retry}
+        </ItemContent>
+        <ItemActions className="max-[680px]:w-full max-[680px]:justify-end max-[821px]:[&_button]:size-11">
+          <div className="mr-auto min-[680px]:mr-2">{edit}</div>
+          {actions}
+          {menu}
+        </ItemActions>
+      </Item>
+    );
+  }
+  return (
+    <Card ref={card} role="listitem" className="min-w-0">
+      <CardContent>{cover}</CardContent>
+      <CardHeader className="min-w-0">
+        <CardTitle id={titleId} role="heading" aria-level={2} className="min-w-0">
+          {name}
+        </CardTitle>
+        <CardDescription className="flex flex-wrap items-center gap-2">{metadata}</CardDescription>
+        <CardAction className="max-[821px]:[&_button]:size-11">{menu}</CardAction>
+      </CardHeader>
+      {retry && <CardContent>{retry}</CardContent>}
+      <CardFooter className="mt-auto justify-between gap-2">
+        <div className="flex gap-1 max-[821px]:[&_button]:size-11">
+          <Button
+            size="icon"
+            variant="ghost"
+            title="复制为独立稿"
+            aria-label="复制为独立稿"
+            onClick={onDuplicate}
+            disabled={busy}
+          >
+            <Copy />
           </Button>
-        </CardFooter>
-      )}
+          {actions}
+        </div>
+        {edit}
+      </CardFooter>
     </Card>
   );
 }

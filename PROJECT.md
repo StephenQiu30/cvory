@@ -88,7 +88,7 @@ frontend/
 
 ### 产品界面组件规范
 
-桌面公共顶栏使用 `NavigationMenu`。模板和示例按组展开，`NavigationMenuLink asChild` 组合 Next.js Link。820 px 及以下使用顶部 `Sheet`，选择后关闭，Esc 返回触发按钮。访客点击「登录」原地打开 GitHub / Google 登录弹窗（`AuthDialog`）。头像菜单分组展示账号身份、常用页面和退出操作。编辑器内的同步、分享与我的账号未登录态复用同一份登录弹窗。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方弹窗](https://ui.shadcn.com/docs/components/radix/dialog)
+桌面公共顶栏使用 `NavigationMenu`。直接入口用 `NavigationMenuLink asChild` 组合 Next.js Link。模板和示例用 `DropdownMenu` 分组，`ActionMenuContent` 把 Radix 的 `Portal` 挂到对应导航项内，保证键盘与读屏定位。820 px 及以下使用顶部 `Sheet`，选择后关闭，Esc 返回触发按钮。访客点击「登录」原地打开 GitHub / Google 登录弹窗（`AuthDialog`）。头像菜单分组展示账号身份、常用页面和退出操作。编辑器内的同步、分享与我的账号未登录态复用同一份登录弹窗。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方弹窗](https://ui.shadcn.com/docs/components/radix/dialog)
 
 外观由根布局的 `next-themes` 管理。浅色、深色与跟随系统保存在当前浏览器，公共顶栏和编辑器「更多」复用单选菜单。A4 纸张、正文和稿件主题色由模板控制。[Next.js 主题切换](https://ui.shadcn.com/docs/dark-mode/next)
 
@@ -104,9 +104,10 @@ frontend/
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
 - 全部产品页使用 `BasicLayout`。布局层统一维护 `Navbar`、`Content`、`Footer` 的宽度和间距。账号、稿件与管理页复用 `PageHeader`。编辑器通过 `EditorLayout` 向同一布局传入文档工具栏和工作区，手机底栏切换视图。只读分享页使用精简导航，打印只渲染正文。
 - 仅管理员的头像下拉菜单显示「平台管理」。`/admin` 沿用 `BasicLayout`，不设单独侧栏或主导航项。`AdminSection` 在内容区统一提供概览、用户、简历、日志和系统导航。列表复用检索、分页、状态徽章和加载反馈，日志详情使用 `Dialog`，账号变更、撤销分享和平台开关使用 `AlertDialog`。服务端逐次验证会话和管理员权限。[头像菜单](https://ui.shadcn.com/docs/components/radix/dropdown-menu#avatar) · [表格示例](https://ui.shadcn.com/examples/tasks)
-- 首页 `ResumeStart` 以 `Tabs` 切换三款纸样，选款与新建、导入共用模板 ID。`Tabs` 将 `orientation` 传给 Radix，确保键盘方向与布局一致。常见问题用 `Accordion`，和 FAQ 结构化数据共用文案。
-- `TemplateStudio` 在首屏下方展示全部八款模板，桌面三列，窄屏逐款切换。`ToggleGroup` 切换职场、应届两份虚构内容。`/templates/[id]` 沿用示例，并能回到来源卡片。「用此模板」只带入版式，「试写示例」独立建稿。`TemplateGallery` 供稿件页选用，屏幕纸样由 `PaperPreview` 等比缩放 `ResumePaper`。
-- 「我的简历」使用 `ResumeCard` 组合 Card、DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，显示保存位置。复制为独立稿、分享、下载可直接操作，更多菜单保留改名、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
+- 首页 `ResumeStart` 放新建、导入和最近本机稿。`TemplateStudio` 使用 `ToggleGroup` 切换职场或应届示例。`TemplateTile` 复用 `PaperCover` 和静态 `TemplateSample`，完整排版留在模板详情与编辑器。模板库从四款展开到八款。821 px 起四列，更窄时两列。
+- 纸样使用 `PaperFrame` 和轻阴影，保留 `motion-safe` 悬停与聚焦反馈。纸样在原处比较，点击进入详情，返回时回到原款。示例写法和可试写稿使用同一份内容。常见问题复用 `Accordion`，答案和 FAQ 结构化数据共用文案。[首页取舍](workspace/content/research/09-Vercel首页拆解与简历界面应用.md#首页纸样如何切换)
+- `/templates/[id]` 中「用此模板」只带入版式，「试写示例」另建一份含虚构资料的稿件。首页与「我的简历」共用模板缩略图。首页登录成功进入 `/resumes`，编辑器登录保留当前文档，模板和指南页保持原位置。
+- 「我的简历」默认用 Item 列表展示，支持切换 Card。`ResumeCard` 共用 DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，本机稿与云端稿并存时按保存位置筛选。分享、下载可直接操作。列表的更多菜单提供改名、复制、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
 - 表单组合 `FieldGroup`、`Field`、`FieldSet`、`FieldLegend`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。校验状态同时标注 `Field` 的 `data-invalid` 与控件的 `aria-invalid`/`aria-describedby`。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，折叠参考用 `Collapsible` + `ItemGroup`，带动作的输入框及富文本输入区组合 `InputGroup`。对话、确认、侧栏和视图切换分别用 `Dialog`（取消使用 `DialogClose` + `variant="outline"`）、`AlertDialog`、`Sheet`（底部操作使用 `SheetFooter` + `SheetClose`）、`Tabs`。反馈与分隔使用 `Badge`、`Alert`、`Empty`（操作放在 `EmptyContent`）、`Separator`、`Skeleton`、`Spinner`。
 - 页面主要区域用留白、底色与对齐区分，避免在顶栏和各分栏之间叠加分隔线。输入框、选择器、富文本输入组、卡片和表格保留 Radix Nova 默认边框、焦点和校验状态。纸张保留白底与清楚的页间距。
 - 工作台按 CSS 视口宽度适配。1081px 起左侧章节、中央纸面、右侧当前条目，分区滚动。821–1080px 的章节栏通过 Sheet 打开。820px 及以下共用一组「章节、填写、预览、排版」Tabs。点击纸面按章节 ID、条目 ID、字段定位。已有内容即时写回，新条目与自定义章节先试填再确认。下一章跟随可见顺序，未输入的空章可跳过。键盘撤销要区分文本输入与文档操作。隐藏保留私稿，公开和成品只含可见内容。
@@ -202,8 +203,8 @@ flowchart TB
 
 ## SaaS 首页与搜索可见性
 
-首页提供挑选模板、导入旧简历和返回本机稿的入口。桌面和手机共用八款公开模板、产品说明和问答。首页及模板详情的标题、正文、规范网址和导航链接随服务端 HTML 返回。模板预览使用虚构示例稿。
+首页提供直接制作、文件导入、模板比较、简历写法和找回本机稿的入口。`/guides/[slug]` 解释导入限制、应届项目写法与一页排版，包含例子和对应操作。首页、指南与模板详情的标题、正文、规范网址和导航链接随服务端 HTML 返回，模板预览使用虚构示例稿。
 
-SEO 和生成式搜索使用同一份公开内容。首页输出 WebSite、WebApplication 与可见问答的结构化数据，模板详情输出面包屑。通过 `/sitemap.xml` 枚举首页与八个模板详情页，`/llms.txt` 提供可引用的说明和详情链接。个人稿件、快照、分享口令与内部知识库均在公开目录之外。分享页和分享 API 都发送禁止索引指令，访问权限仍由服务端独立校验。
+SEO 与生成式搜索使用同一份公开内容。首页输出 WebSite、WebApplication 与页面问答，模板详情及指南输出面包屑。`/sitemap.xml` 仅枚举首页、八个模板和三篇指南，`/llms.txt` 从相同资料生成说明与链接。账号、管理、授权回调、稿件、快照、分享口令与内部知识库均在公共目录之外。私人页面与分享 API 发送禁止索引指令，服务端另行验证访问权限。
 
 本地无需域名，回环地址默认禁止索引。正式服务启用 `SITE_URL` 后再验证公网收录。验收覆盖禁用 JavaScript 的访问、手机布局、未知模板 404、规范网址、分享图及私人路由的抓取指令。[前端运行配置](frontend/README.md) · [Google 搜索的 AI 功能](https://developers.google.com/search/docs/appearance/ai-features) · [禁止索引指令](https://developers.google.com/search/docs/crawling-indexing/block-indexing)

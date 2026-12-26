@@ -38,17 +38,29 @@ function receiveCode(state: string, signal: AbortSignal) {
   });
 }
 
-export function LoginButton({ compact = false }: { compact?: boolean }) {
+export function LoginButton({
+  compact = false,
+  onAuthenticated,
+}: {
+  compact?: boolean;
+  onAuthenticated?: AuthDialogProps["onAuthenticated"];
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <Button ref={trigger} size={compact ? "sm" : "default"} onClick={() => setOpen(true)}>
+      <Button
+        ref={trigger}
+        size={compact ? "sm" : "default"}
+        className="max-[821px]:min-h-11"
+        onClick={() => setOpen(true)}
+      >
         {compact ? "登录" : "登录简序"}
       </Button>
       <AuthDialog
         open={open}
         onOpenChange={setOpen}
+        onAuthenticated={onAuthenticated}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           trigger.current?.focus();

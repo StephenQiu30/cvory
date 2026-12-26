@@ -6,6 +6,19 @@ import {
 } from "@/lib/contract/contract";
 
 export type Example = "career" | "graduate";
+export const writingSamples = {
+  career: {
+    heading: "工作经历怎么写？",
+    before: "参与工作台改版，提升了用户体验。",
+    after: "负责团队协作平台的工作台改版，走访 12 家客户，将高频任务从 5 步缩短至 3 步。",
+  },
+  graduate: {
+    heading: "校园项目怎么写？",
+    before: "参与校园无障碍地图项目，负责调研。",
+    after: "与 8 位轮椅使用者一起核对校内坡道与电梯，标注 136 个出入口。",
+  },
+} as const;
+
 const portrait = "/templates/sample-portrait.jpg";
 function experience(
   id: string,
@@ -68,7 +81,7 @@ function sample(graduate: boolean): ResumeContent {
           "2024-07",
           "",
           [
-            "负责团队协作平台的工作台改版，走访 12 家客户，将高频任务从 5 步缩短至 3 步。",
+            writingSamples.career.after,
             "重构新成员引导流程，通过两轮可用性测试，将首次创建项目的完成率从 62% 提升至 81%。",
             "与研发共建设计系统，沉淀 48 个通用组件，覆盖 6 条业务线。",
           ],
@@ -90,7 +103,7 @@ function sample(graduate: boolean): ResumeContent {
   const projects = graduate
     ? [
         experience("maps", "校园无障碍地图", "设计负责人", "2025-03", "2025-06", [
-          "与 8 位轮椅使用者一起核对校内坡道与电梯，标注 136 个出入口。",
+          writingSamples.graduate.after,
           "组织 3 轮实地测试，调整避开台阶的导航提示，独立完成路线的人数从 4 位增至 7 位。",
         ]),
         experience("library", "自习室预约", "交互设计", "2024-10", "2024-12", [

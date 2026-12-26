@@ -22,7 +22,7 @@ type LayoutProps = {
 };
 
 // The navbar, content and footer always align to the same page gutters.
-const container = "mx-auto w-full max-w-[92rem] px-4 sm:px-6 lg:px-10";
+const container = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10";
 
 function BrandLink({ compact }: { compact: boolean }) {
   return (
@@ -134,6 +134,7 @@ export function BasicLayout({ mode = "site", children, notice, ...props }: Layou
       data-layout={mode}
       className={cn(
         "bg-background text-foreground flex min-w-0 flex-col",
+        mode === "share" && "mx-auto w-full max-w-[92rem]",
         mode === "editor" ? "h-full min-h-0 flex-1 overflow-hidden" : "min-h-dvh"
       )}
     >

@@ -11,13 +11,17 @@ test('guest can add an experience with live preview and reopen the saved draft',
   const browser = await chromium.launch();
   t.after(() => browser.close());
   await t.test(
+    'public pages expose readable, consistent metadata without JavaScript',
+    () => require('./public-site.cjs')(browser, origin, templateIds)
+  );
+  await t.test(
     'template covers match each example before hydration',
     async (t) => {
       const page = await browser.newPage({ javaScriptEnabled: false });
       t.after(() => page.close());
       for (const [search, prefix] of [
-        ['', ''],
-        ['?example=graduate', 'graduate-'],
+        ['?templates=all', ''],
+        ['?example=graduate&templates=all', 'graduate-'],
       ]) {
         await page.goto(origin + '/' + search);
         for (const id of templateIds) {
@@ -31,6 +35,97 @@ test('guest can add an experience with live preview and reopen the saved draft',
       }
     }
   );
+  await t.test(
+    'the home page fills each row without overflowing',
+    async (t) => {
+      const page = await browser.newPage({ javaScriptEnabled: false });
+      t.after(() => page.close());
+      await page.goto(origin);
+      for (const [width, columns] of [
+        [1869, 4],
+        [1081, 4],
+        [1080, 4],
+        [821, 4],
+        [820, 2],
+        [640, 2],
+        [390, 2],
+        [320, 2],
+      ]) {
+        await page.setViewportSize({ width, height: 844 });
+        const layout = await page.evaluate(() => {
+          const root = document.documentElement;
+          const hero = document
+            .querySelector('section[aria-labelledby="studio-title"]')
+            .getBoundingClientRect();
+          const tiles = Array.from(
+            document.querySelectorAll('#templates li[id]'),
+            (li) => li.getBoundingClientRect()
+          ).filter((box) => box.width);
+          return {
+            overflow: root.scrollWidth - root.clientWidth,
+            centered: Math.abs(root.clientWidth - hero.right - hero.left) < 1,
+            count: tiles.length,
+            compact: hero.height < 320,
+            singleLine:
+              document.querySelector('#studio-title').offsetHeight < 64,
+            columns: tiles.filter((tile) => tile.top === tiles[0].top).length,
+            lastGap: Math.round(hero.right - tiles.at(-1).right),
+          };
+        });
+        assert.deepEqual(
+          layout,
+          {
+            overflow: 0,
+            centered: true,
+            count: 4,
+            compact: true,
+            singleLine: true,
+            columns,
+            lastGap: 0,
+          },
+          `gallery at ${width}px`
+        );
+      }
+    }
+  );
+
+  await t.test(
+    'three filtered templates fit across a tablet and preserve focus',
+    async (t) => {
+      const page = await browser.newPage({
+        viewport: { width: 820, height: 1024 },
+      });
+      t.after(() => page.close());
+      await page.goto(origin + '/resumes');
+      await page.locator('#templates img').first().waitFor();
+      await page.getByRole('radio', { name: '高密紧凑' }).click();
+      const grid = page.getByRole('list', { name: '从模板新建' });
+      const detail = grid.getByRole('link', { name: '预览与排版：青玉简报' });
+      await detail.waitFor();
+      const row = await grid.evaluate((list) => {
+        const tiles = Array.from(list.children, (tile) =>
+          tile.getBoundingClientRect()
+        );
+        return {
+          count: tiles.length,
+          rows: new Set(tiles.map((tile) => tile.top)).size,
+          gap: Math.round(
+            list.getBoundingClientRect().right - tiles.at(-1).right
+          ),
+        };
+      });
+      assert.deepEqual(row, { count: 3, rows: 1, gap: 0 });
+      assert.ok((await detail.boundingBox()).height >= 44);
+      await detail.click();
+      await page.getByRole('link', { name: '返回我的简历' }).click();
+      await detail.and(page.locator(':focus')).waitFor();
+      assert.equal(
+        await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
+        null
+      );
+    }
+  );
+
   for (const tagged of [true, false]) {
     await t.test(
       `opens a ${tagged ? 'tagged' : 'vector-list'} PDF as an editable local draft without uploading the file`,
@@ -53,8 +148,11 @@ test('guest can add an experience with live preview and reopen the saved draft',
         });
         await page.goto(origin);
         if (!tagged) {
-          await page.getByRole('tab', { name: /紧凑单栏/ }).click();
-          await page.getByRole('link', { name: '预览紧凑单栏简历' }).waitFor();
+          await page.getByRole('link', { name: '放大紧凑单栏纸样' }).click();
+          await page.getByRole('link', { name: '返回模板库' }).click();
+          await page
+            .getByRole('combobox', { name: '新建与导入版式' })
+            .waitFor();
         }
         const choose = page.waitForEvent('filechooser');
         await page
@@ -87,7 +185,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
 
   for (const width of [1440, 390]) {
     await t.test(
-      `home navigation uses the featured template at ${width}px`,
+      `home navigation preserves the example and template at ${width}px`,
       async (t) => {
         const mobile = width <= 820;
         const page = await browser.newPage({
@@ -101,26 +199,62 @@ test('guest can add an experience with live preview and reopen the saved draft',
           page.getByRole('button', { name, exact: true });
         const link = (name) => page.getByRole('link', { name, exact: true });
         await page.goto(origin);
-        await page.locator('li#classic-single .resume-paper').waitFor();
+        await page.locator('li#classic-single img').waitFor();
         assert.equal(
           await page.evaluate(() => document.documentElement.scrollWidth),
           width
         );
-        const styles = page.getByRole('tablist', { name: '简历版式' });
+        const covers = page.getByRole('link', { name: /放大.*纸样/ });
+        assert.equal(await covers.count(), 4);
+        await link('全部 8 款').click();
+        await link('放大青玉简报纸样').click();
+        await link('返回模板库').click();
+        await link('放大青玉简报纸样').and(page.locator(':focus')).waitFor();
+        assert.equal(await covers.count(), templateIds.length);
+        await link('收起').click();
+        await link('全部 8 款').waitFor();
+        assert.equal(await covers.count(), 4);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.equal(
-          await styles.getAttribute('aria-orientation'),
-          mobile ? 'horizontal' : 'vertical'
+          await page
+            .locator('li#classic-single img')
+            .evaluate(
+              (img) => getComputedStyle(img.parentElement).transitionDuration
+            ),
+          '0s'
         );
-        await styles.getByRole('tab', { name: /经典单栏/ }).focus();
-        await page.keyboard.press(mobile ? 'ArrowRight' : 'ArrowDown');
-        await link('预览紧凑单栏简历').waitFor();
-
-        await button(mobile ? '打开导航' : '简历示例').click();
-        await link(mobile ? '应届毕业生示例' : '应届毕业生').click();
-        await page.waitForURL('**/?example=graduate#templates');
+        const career = page.getByRole('radio', { name: '职场', exact: true });
+        await career.focus();
+        await page.keyboard.press('ArrowRight');
         await page
-          .locator('li#compact-single')
-          .getByText('陈知行', { exact: true })
+          .getByRole('radio', { name: '应届', exact: true })
+          .and(page.locator(':focus'))
+          .waitFor();
+        await page.keyboard.press('Space');
+        await page
+          .getByRole('radio', { name: '应届', checked: true })
+          .waitFor();
+        await page.getByRole('heading', { name: '校园项目怎么写？' }).waitFor();
+        await career.click();
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+        const menu = button(mobile ? '打开导航' : '简历示例');
+        await menu.focus();
+        await page.keyboard.press('Enter');
+        const option = mobile
+          ? link('应届毕业生示例')
+          : page.getByRole('menuitem', { name: '应届毕业生' });
+        await option.waitFor();
+        await page.keyboard.press('Escape');
+        await menu.and(page.locator(':focus')).waitFor();
+        await menu.click();
+        await option.click();
+        await page.waitForURL('**/?example=graduate#templates');
+        await page.locator('#templates-heading:focus').waitFor();
+        await page
+          .locator(
+            'li#compact-single img[src="/templates/graduate-compact-single.webp"]'
+          )
           .waitFor();
         await page.waitForFunction(() => {
           const top = document
@@ -135,14 +269,16 @@ test('guest can add an experience with live preview and reopen the saved draft',
         if (mobile) await button('打开导航').click();
         await link('常见问题').click();
         await page.waitForURL('**/?example=graduate#faq');
+        if (!mobile)
+          await page.locator('[role=menu]').waitFor({ state: 'detached' });
+        await page.locator('#faq-heading:focus').waitFor();
         const question = button('已有的 Word 或 PDF 简历可以导入吗？');
         await question.click();
         assert.equal(await question.getAttribute('aria-expanded'), 'true');
 
         // Reload a deep link to make sure a return trip does not concatenate two fragments.
         await page.reload();
-        await page.locator('li#classic-single .resume-paper').waitFor();
-        if (mobile) await button('下一款').click();
+        await page.locator('li#classic-single img').waitFor();
         await link('放大紧凑单栏纸样').click();
         await link('返回模板库').click();
         await page.waitForURL('**/?example=graduate#compact-single');
@@ -154,6 +290,8 @@ test('guest can add an experience with live preview and reopen the saved draft',
           null
         );
 
+        const chosen = page.getByRole('combobox', { name: '新建与导入版式' });
+        assert.match(await chosen.innerText(), /紧凑单栏/);
         await button('新建简历').click();
         await page.waitForURL('**/resume/*');
         const [draft] = await page.evaluate(() =>
@@ -185,33 +323,27 @@ test('guest can add an experience with live preview and reopen the saved draft',
         page.getByRole('combobox', { name, exact: true });
       const id = 'chinese-letter';
       await page.getByRole('radio', { name: '应届' }).click();
-      if (mobile) {
-        await select('选择模板').click();
-        assert.equal(
-          await page.getByRole('option').count(),
-          templateIds.length
-        );
-        await page.getByRole('option').nth(templateIds.indexOf(id)).click();
-      } else {
-        assert.equal(
-          await page.getByRole('link', { name: /放大.*纸样/ }).count(),
-          templateIds.length
-        );
-      }
       await page
-        .locator('li#' + id)
-        .getByText('陈知行', { exact: true })
+        .locator('li#' + id + ' img[src="/templates/graduate-' + id + '.webp"]')
         .waitFor();
       assert.equal(
         await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
         null
       );
-      if (mobile) await button('用此模板').click();
-      else
+      if (mobile) {
+        await page.getByRole('link', { name: '放大中文书简纸样' }).click();
+        await page
+          .locator('article')
+          .getByText('陈知行', { exact: true })
+          .first()
+          .waitFor();
+        await button('用此模板').click();
+      } else {
         await page
           .locator('li#' + id)
           .getByRole('button', { name: '用此模板' })
           .click();
+      }
       await page.waitForURL('**/resume/*');
       if (mobile) await preview();
       const hints = page.locator('article section[data-paper-placeholder]');
@@ -451,6 +583,8 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await title.fill(name);
       await button('保存名称').click();
       await page.getByRole('link', { name, exact: true }).waitFor();
+      await page.getByLabel('卡片视图').click();
+      await page.getByRole('link', { name: '继续编辑' }).waitFor();
       await page.getByLabel('列表视图').click();
       await page.getByLabel('搜索我的简历').fill('经典单栏');
       await more.click();

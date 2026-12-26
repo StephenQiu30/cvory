@@ -22,10 +22,12 @@
 
 ## 公开首页与检索
 
-默认本地运行，无需填写域名。打开首页、八款模板详情、`/robots.txt`、`/sitemap.xml` 和 `/llms.txt` 可在本机检查抓取结果。公开页面的规范网址和分享卡片地址跟随当前回环地址及端口，本地页面带有 `noindex`。
+默认本地运行，无需填写域名。打开首页、八款模板详情、三篇 `/guides/[slug]` 制作指南、`/robots.txt`、`/sitemap.xml` 和 `/llms.txt` 可在本机检查抓取结果。公开页面的规范网址和分享卡片地址跟随当前回环地址及端口，本地页面带有 `noindex`。
 
-对外发布时，在运行前端的环境或本目录的 `.env.local` 设置 `SITE_URL` 为实际 HTTPS 根地址，再重启服务。Compose 从仓库根目录的 `.env` 读取该项。首页和模板详情使用同一地址生成 canonical、Open Graph、JSON-LD 和网站地图。我的简历、编辑、分享和打印页面始终标记为禁止收录。
+对外发布时，在运行前端的环境或本目录的 `.env.local` 设置 `SITE_URL` 为实际 HTTPS 根地址，再重启服务。Compose 从仓库根目录的 `.env` 读取该项。首页、指南和模板详情使用同一地址生成 canonical、Open Graph、JSON-LD 和网站地图。授权回调、账号、管理、我的简历、编辑、分享和打印页面始终标记为禁止收录。
 
-公开问答写在 `src/lib/site/content.ts`，模板定义见 `src/lib/templates/presets.ts`。`src/lib/templates/samples.ts` 提供职场和应届示例。示例或版式变更后分别试写，按八个模板导出首页 PNG。将首屏占位图存为 `public/templates/{id}.webp` 与 `graduate-{id}.webp`（960 × 1358），用前三款职场纸样更新 `public/brand/share.png`（1200 × 630）。详情和编辑器使用实时纸面组件。
+公开问答写在 `src/lib/site/content.ts`，制作指南在 `src/lib/site/guides.ts`，模板定义见 `src/lib/templates/presets.ts`。`src/lib/templates/samples.ts` 提供职场和应届示例。示例或版式变更后分别试写，按八个模板导出首页 PNG。将首页缩略图和详情占位图存为 `public/templates/{id}.webp` 与 `graduate-{id}.webp`（960 × 1358），用前三款职场纸样更新 `public/brand/share.png`（1200 × 630）。详情和编辑器使用实时纸面组件。
 
-改动公开页面时，在本机核对首页和模板详情的标题、规范网址与分享图，确认站点地图仅列出公开页面，个人稿件及分享、打印入口均返回禁止索引指令。
+改动公开页面时，在本机核对首页、指南和模板详情的标题、规范网址与分享图，确认站点地图仅列出公开页面，个人稿件及分享、打印入口均返回禁止索引指令。
+
+启动前端正式构建后，在 `backend/` 使用 `FRONTEND_INTERNAL_URL=http://127.0.0.1:4396 node --test tests/guest.test.cjs` 验证公开页面、模板和游客制作，端口按实际服务调整。首页登录、混合来源筛选、续写和真实导出由[隔离集成测试](../backend/README.md)覆盖。搜索平台是否收录和引用需在上线后单独观测。

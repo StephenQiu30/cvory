@@ -11,8 +11,7 @@ export function PaperFrame({ className, ...props }: ComponentProps<"div">) {
 }
 
 const coverSizes = {
-  page: "aspect-[210/297]",
-  template: "aspect-[4/3]",
+  template: "aspect-[3/2]",
   draft: "aspect-[16/10]",
 };
 
@@ -29,15 +28,22 @@ export function PaperCover({
   children: ReactNode;
 }) {
   return (
-    <PaperFrame
+    <div
       data-nosnippet
       className={cn(
-        "relative overflow-hidden rounded-md hover:shadow-lg motion-safe:transition-shadow",
+        "group relative overflow-hidden rounded-lg",
+        size === "template" ? "bg-muted" : "ring-foreground/10 shadow-sm ring-1",
         coverSizes[size]
       )}
     >
       <div aria-hidden inert className="absolute inset-0">
-        {children}
+        {size === "template" ? (
+          <PaperFrame className="mx-[8%] mt-[8%] motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-focus-within:-translate-y-1 motion-safe:pointer-fine:group-hover:-translate-y-1">
+            {children}
+          </PaperFrame>
+        ) : (
+          children
+        )}
       </div>
       {badge && (
         <Badge variant="secondary" className="absolute bottom-2 left-2">
@@ -47,15 +53,15 @@ export function PaperCover({
       <Link
         {...link}
         aria-label={label}
-        className="group focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-inset"
+        className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-inset"
       >
         {size !== "draft" && (
-          <span className="bg-background absolute right-2 bottom-2 flex size-8 items-center justify-center rounded-lg shadow-sm transition-opacity min-[821px]:opacity-0 min-[821px]:group-hover:opacity-100 min-[821px]:group-focus-visible:opacity-100">
+          <span className="bg-background absolute right-2 bottom-2 flex size-8 items-center justify-center rounded-lg opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
             <Expand className="size-4" aria-hidden />
           </span>
         )}
       </Link>
-    </PaperFrame>
+    </div>
   );
 }
 

@@ -8,7 +8,9 @@ import { EmptyState } from "./feedback";
 export function ListToolbar({
   children,
   onSearch,
+  className,
 }: {
+  className?: string;
   children: ReactNode;
   onSearch?: () => void;
 }) {
@@ -16,8 +18,9 @@ export function ListToolbar({
     <form
       role="search"
       className={cn(
-        "flex items-center gap-2 max-[820px]:[&_button]:min-h-11 max-[820px]:[&_button]:min-w-11",
-        onSearch ? "flex-wrap" : "justify-between"
+        "flex items-center gap-2 max-[821px]:[&_button]:min-h-11 max-[821px]:[&_button]:min-w-11",
+        onSearch ? "flex-wrap" : "justify-between",
+        className
       )}
       onSubmit={(event) => {
         event.preventDefault();
@@ -34,7 +37,7 @@ export function SearchField({
   ...props
 }: Omit<ComponentProps<typeof InputGroupInput>, "type">) {
   return (
-    <InputGroup className={cn("max-w-md max-[820px]:min-h-11", className)}>
+    <InputGroup className={cn("max-w-md max-[821px]:min-h-11", className)}>
       <InputGroupInput {...props} type="search" />
       <InputGroupAddon align="inline-start">
         <Search aria-hidden />

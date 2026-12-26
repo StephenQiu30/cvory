@@ -16,7 +16,7 @@ export function ActionMenuContent({
     <DropdownMenuContent
       align="end"
       className={cn(
-        "w-48 max-w-[calc(100vw-2rem)] [&_[role^=menuitem]]:min-h-8 [&_[role^=menuitem]]:gap-2 max-[820px]:[&_[role^=menuitem]]:min-h-11",
+        "w-48 max-w-[calc(100vw-2rem)] [&_[role^=menuitem]]:min-h-8 [&_[role^=menuitem]]:gap-2 max-[821px]:[&_[role^=menuitem]]:min-h-11",
         className
       )}
       {...props}

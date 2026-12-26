@@ -33,16 +33,12 @@ module.exports = async function checkTemplateLibrary(t, browser, origin) {
         };
         await page.goto(origin);
         const index = ids.indexOf(id);
-        if (mobile) {
-          await page.getByRole('combobox', { name: '选择模板' }).click();
-          await page.getByRole('option').nth(index).click();
-        }
-        const card = page.locator('a[href="/templates/' + id + '"]');
+        const tile = page.locator('li#' + id);
+        if (await tile.isHidden())
+          await page.getByRole('link', { name: '全部 8 款' }).click();
+        const card = tile.getByRole('link', { name: /放大.*纸样/ });
         await card.scrollIntoViewIfNeeded();
-        await page
-          .locator('li#' + id)
-          .locator('img[data-resume-portrait]')
-          .evaluate((img) => img.decode());
+        await tile.locator('img').evaluate((img) => img.decode());
         await card.click();
         await page.waitForURL('**/templates/' + id);
         await paper.getByText('林知夏', { exact: true }).waitFor();

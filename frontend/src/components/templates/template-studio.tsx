@@ -1,64 +1,33 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
-import { TemplateCover } from "./template-cover";
-import { TemplateSelect } from "./template-select";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import type { SupportedTemplateId } from "@/lib/contract/contract";
 import {
+  FEATURED_TEMPLATE_COUNT as featuredCount,
   RESUME_TEMPLATE_PRESETS as templates,
-  type ResumeTemplatePreset,
 } from "@/lib/templates/presets";
-import type { Example } from "@/lib/templates/samples";
-import { cn } from "@/lib/utils";
+import { writingSamples } from "@/lib/templates/samples";
 import { UseTemplateButton } from "./use-template-button";
+import { templateGrid, TemplateTile } from "./template-cover";
 import { ResumeStart } from "./resume-start";
 
-function SampleTile({
-  preset,
-  example,
-  selected,
-}: {
-  preset: ResumeTemplatePreset;
-  example: Example;
-  selected: boolean;
-}) {
-  return (
-    <li
-      id={preset.id}
-      className={cn(
-        "min-w-0 scroll-mt-24 flex-col gap-2 min-[821px]:flex",
-        selected ? "flex" : "hidden"
-      )}
-    >
-      <TemplateCover
-        preset={preset}
-        example={example}
-        href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
-      />
-      <Item className="hidden min-[821px]:flex">
-        <ItemContent>
-          <ItemTitle>
-            <h3>{preset.name}</h3>
-          </ItemTitle>
-          <ItemDescription>{preset.tagline}</ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <UseTemplateButton templateId={preset.id} />
-        </ItemActions>
-      </Item>
-    </li>
-  );
-}
-
 export function TemplateStudio() {
-  const example = useSearchParams().get("example") === "graduate" ? "graduate" : "career";
-  const [index, setIndex] = useState(0);
-  const preset = templates[index];
+  const router = useRouter();
+  const params = useSearchParams();
+  const example = params.get("example") === "graduate" ? "graduate" : "career";
+  const [templateId, setTemplateId] = useState<SupportedTemplateId | null>(null);
+  const sample = writingSamples[example];
+  const expanded = params.get("templates") === "all";
+  const library = new URLSearchParams();
+  if (example === "graduate") library.set("example", example);
+  if (!expanded) library.set("templates", "all");
+  const href = (library.size ? `/?${library}` : "/") + "#templates";
 
   function changeExample(value: string) {
     if (value !== "career" && value !== "graduate") return;
@@ -70,17 +39,21 @@ export function TemplateStudio() {
   useEffect(() => {
     let frame = 0;
     function jump() {
-      const target = templates.findIndex((t) => t.id === location.hash.slice(1));
-      if (target < 0) return;
-      setIndex(target);
+      const index = templates.findIndex((t) => t.id === location.hash.slice(1));
+      if (index < 0) return;
+      const id = templates[index].id;
+      setTemplateId(id);
+      if (index >= featuredCount && !expanded) {
+        const url = new URL(location.href);
+        url.searchParams.set("templates", "all");
+        router.replace(url.pathname + url.search + url.hash, { scroll: false });
+        return;
+      }
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const tile = document.getElementById(templates[target].id);
-        tile?.querySelector("a")?.focus({ preventScroll: true });
-        const destination = window.matchMedia("(min-width:821px)").matches
-          ? tile
-          : document.getElementById("templates");
-        destination?.scrollIntoView({ block: "start" });
+        const link = document.getElementById(id)?.querySelector("a");
+        link?.focus({ preventScroll: true });
+        link?.scrollIntoView({ block: "center" });
       });
     }
     jump();
@@ -91,78 +64,85 @@ export function TemplateStudio() {
       window.removeEventListener("hashchange", jump);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [expanded, router]);
+
   return (
     <>
-      <ResumeStart example={example} templateIndex={index} onTemplateChange={setIndex} />
+      <ResumeStart templateId={templateId} onTemplateChange={setTemplateId} />
       <section
         id="templates"
-        tabIndex={-1}
         aria-labelledby="templates-heading"
-        className="mx-auto flex w-full max-w-md scroll-mt-20 flex-col gap-4 min-[821px]:max-w-none min-[821px]:gap-10 min-[821px]:pt-8"
+        className="flex scroll-mt-20 flex-col gap-4 sm:gap-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <SectionHeading size="display" id="templates-heading">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SectionHeading size="display" id="templates-heading" tabIndex={-1}>
             简历模板
           </SectionHeading>
-          <div className="flex flex-wrap items-center gap-2">
-            <ToggleGroup
-              type="single"
-              aria-label="示例经历"
-              value={example}
-              onValueChange={changeExample}
-              variant="outline"
+          <ToggleGroup
+            type="single"
+            aria-label="示例经历"
+            value={example}
+            onValueChange={changeExample}
+            className="sm:mr-auto sm:ml-3 max-[821px]:[&_button]:min-h-11"
+          >
+            <ToggleGroupItem value="career">职场</ToggleGroupItem>
+            <ToggleGroupItem value="graduate">应届</ToggleGroupItem>
+          </ToggleGroup>
+          <Button asChild variant="ghost" size="sm" className="max-[821px]:min-h-11">
+            <Link
+              href={href}
+              replace
+              aria-expanded={expanded}
+              aria-controls="template-list"
+              onNavigate={(event) => {
+                event.preventDefault();
+                window.history.replaceState(null, "", href);
+                document.getElementById("templates")?.scrollIntoView({ block: "start" });
+              }}
             >
-              <ToggleGroupItem value="career">职场</ToggleGroupItem>
-              <ToggleGroupItem value="graduate">应届</ToggleGroupItem>
-            </ToggleGroup>
-            <UseTemplateButton templateId={preset.id} example={example} />
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-2 min-[821px]:hidden">
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="size-11"
-            aria-label="上一款"
-            onClick={() => setIndex((index + templates.length - 1) % templates.length)}
-          >
-            <ChevronLeft />
-          </Button>
-          <TemplateSelect
-            label="选择模板"
-            showPosition
-            className="flex-1"
-            value={preset.id}
-            onValueChange={(id) => setIndex(templates.findIndex((t) => t.id === id))}
-          />
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="size-11"
-            aria-label="下一款"
-            onClick={() => setIndex((index + 1) % templates.length)}
-          >
-            <ChevronRight />
+              {expanded ? (
+                <>
+                  收起
+                  <ChevronUp data-icon="inline-end" />
+                </>
+              ) : (
+                <>
+                  全部 {templates.length} 款<ChevronDown data-icon="inline-end" />
+                </>
+              )}
+            </Link>
           </Button>
         </div>
-        <div>
-          <ul
-            aria-label="简历模板"
-            className="grid w-full gap-y-10 min-[821px]:grid-cols-3 min-[821px]:gap-x-[clamp(1.25rem,2.5vw,3rem)]"
-          >
-            {templates.map((t, i) => (
-              <SampleTile key={t.id} preset={t} example={example} selected={i === index} />
-            ))}
-          </ul>
-          <div className="bg-background sticky bottom-0 -mx-4 flex items-center justify-between gap-2 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] min-[821px]:hidden">
-            <div className="min-w-0">
-              <h3 className="truncate font-medium">{preset.name}</h3>
-              <p className="text-muted-foreground truncate text-xs">{preset.tagline}</p>
-            </div>
-            <UseTemplateButton templateId={preset.id} prominent />
-          </div>
+        <ul id="template-list" aria-label="简历模板" className={templateGrid(templates.length)}>
+          {templates.map((preset, index) => (
+            <TemplateTile
+              key={preset.id}
+              hidden={!expanded && index >= featuredCount}
+              preset={preset}
+              example={example}
+              href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
+            />
+          ))}
+        </ul>
+      </section>
+      <section
+        id="examples"
+        tabIndex={-1}
+        aria-labelledby="examples-heading"
+        className="mt-12 grid scroll-mt-20 gap-5 sm:mt-16 md:grid-cols-3 md:gap-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-start md:justify-start">
+          <SectionHeading size="display" id="examples-heading">
+            {sample.heading}
+          </SectionHeading>
+          <UseTemplateButton templateId={templateId ?? "classic-single"} example={example} />
         </div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm leading-relaxed md:col-span-2">
+          <dt className="text-muted-foreground">原句</dt>
+          <dd className="text-muted-foreground">{sample.before}</dd>
+          <dt>示例</dt>
+          <dd>{sample.after}</dd>
+        </dl>
       </section>
     </>
   );

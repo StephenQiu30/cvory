@@ -77,8 +77,8 @@ export function UseTemplateButton({
     <>
       <PendingButton
         size={prominent ? "lg" : "default"}
-        variant={example ? "ghost" : prominent ? "default" : "outline"}
-        className={cn("max-[820px]:min-h-11", className)}
+        variant={example ? "ghost" : prominent ? "default" : "secondary"}
+        className={cn("max-[821px]:min-h-11", className)}
         ref={button}
         busy={opening || loading}
         icon={

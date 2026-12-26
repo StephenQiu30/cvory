@@ -1,0 +1,74 @@
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+
+// The local NestJS app verifies the OAuth exchange. Only the provider is simulated.
+module.exports = async function verifyResumeLibrary(browser, origin) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    await page
+      .context()
+      .route('https://github.com/login/oauth/authorize**', (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const callback = new URL(params.get('redirect_uri'));
+        callback.searchParams.set('state', params.get('state'));
+        callback.searchParams.set('code', randomUUID());
+        return route.fulfill({
+          status: 302,
+          headers: { location: callback.href },
+        });
+      });
+    const button = (name) => page.getByRole('button', { name, exact: true });
+    const radio = (name) => page.getByRole('radio', { name, exact: true });
+    const list = page.getByRole('list', { name: '我的简历' });
+    const rows = list.getByRole('listitem');
+    await page.goto(origin);
+    await button('登录').click();
+    await button('使用 GitHub 登录').click();
+    await page.waitForURL(origin + '/resumes');
+    await page.getByText(/还没有简历/).waitFor();
+    await button('新建空白简历').click();
+    await page.locator('#basics-name').fill('林杉');
+    await button('更多文档操作').click();
+    const claim = page.waitForResponse(
+      (r) =>
+        r.url().endsWith('/resumes/claim') && r.request().method() === 'POST'
+    );
+    await page.getByRole('menuitem', { name: '同步云端' }).click();
+    assert.equal((await claim).status(), 200);
+    await page.waitForFunction(
+      () => JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0].remote_id
+    );
+    await page.getByLabel('返回我的简历').click();
+    await list.getByText('已同步到云端').waitFor();
+    await button('新建简历').click();
+    await button('新建空白简历').click();
+    await page.locator('#basics-name').fill('林杉乙');
+    await page.getByLabel('返回我的简历').click();
+    await radio('本机').waitFor();
+    assert.equal(await rows.count(), 2);
+    await rows.first().getByText('已保存到本机').waitFor();
+    const recent = list.getByRole('link', { name: '继续编辑', exact: true });
+    assert.equal(await recent.count(), 1);
+    await radio('云端').click();
+    assert.equal(await rows.count(), 1);
+    await list.getByText('已同步到云端').waitFor();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await radio('本机').click();
+    assert.equal(await rows.count(), 1);
+    await list.getByText('已保存到本机').waitFor();
+    await radio('全部').click();
+    await button('导入简历').click();
+    await page.locator('#resume-import-file').waitFor();
+    await button('收起').click();
+    assert.equal(await page.locator('#resume-import-file').count(), 0);
+    await recent.click();
+    await page.locator('#basics-name').waitFor();
+    assert.equal(await page.locator('#basics-name').inputValue(), '林杉乙');
+  } finally {
+    await page.close();
+  }
+};

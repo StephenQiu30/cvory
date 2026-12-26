@@ -18,6 +18,9 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   await t.test('Google sign-in and administrator controls', () =>
     require('./admin.cjs')(app, browser, origin)
   );
+  await t.test('sign in from home and continue a personal resume', () =>
+    require('./resume-library.cjs')(browser, origin)
+  );
   const context = await browser.newContext({
     viewport: { width: 1440, height: 980 },
   });

@@ -1,14 +1,19 @@
 import { resumeImportHint } from "@/lib/storage/import-formats";
 
 export const siteName = "简序 CVory";
-export const homeTitle = "免费在线简历制作工具与极简简历模板 · " + siteName;
+export const homeTitle = "免费在线制作简历，中文简历模板与 PDF 导出 · " + siteName;
 export const homeDescription =
-  "简序 CVory 提供免费的中文简历模板。可以从空白模板开始，也可以导入已有简历，在线调整排版，预览并下载 PDF、Word 或 PNG。";
+  "用简序 CVory 免费在线制作中文简历。导入 Word 或文字版 PDF，选择简历模板，实时预览 A4 排版，免注册下载 PDF、Word 或 PNG。";
 
 export const resumeQuestions = [
   {
     question: "制作和下载简历需要注册或付费吗？",
     answer: "免费，免注册。草稿保存在当前浏览器，登录并同步后可跨设备续写。",
+  },
+  {
+    question: "换一台设备还能继续编辑吗？",
+    answer:
+      "只保存在本机的草稿留在当前浏览器。确认稿件状态为「已同步到云端」后，在另一台设备登录同一账号，打开「我的简历」即可继续。",
   },
   {
     question: "已有的 Word 或 PDF 简历可以导入吗？",

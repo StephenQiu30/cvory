@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CircleAlert, X, type LucideIcon } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -86,14 +86,20 @@ export function ErrorAlert({ children, onRetry }: { children: ReactNode; onRetry
   return (
     <Alert variant="destructive">
       <CircleAlert aria-hidden />
-      <AlertDescription className="min-w-0 wrap-anywhere">
-        {children}
-        {onRetry && (
-          <Button type="button" variant="link" size="sm" onClick={onRetry}>
+      <AlertTitle className="min-w-0 wrap-anywhere">{children}</AlertTitle>
+      {onRetry && (
+        <AlertDescription>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="max-[821px]:min-h-11"
+            onClick={onRetry}
+          >
             重试
           </Button>
-        )}
-      </AlertDescription>
+        </AlertDescription>
+      )}
     </Alert>
   );
 }

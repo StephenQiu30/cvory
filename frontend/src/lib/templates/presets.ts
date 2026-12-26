@@ -73,6 +73,8 @@ const harvard = renderCV("harvard");
 const ink = renderCV("ink");
 const opal = renderCV("opal");
 
+export const FEATURED_TEMPLATE_COUNT = 4;
+
 export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
   {
     id: "classic-single",
@@ -98,7 +100,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
     name: "紧凑单栏",
     portrait: { side: "left", width: 60, height: 72, shape: "rectangle" },
     tagline: "蓝色标题条，单位与岗位同行",
-    scenario: "工作或项目条目较多",
+    scenario: "多段工作经历",
     defaults: {
       font_family: "sans",
       font_size_pt: 10,
@@ -114,7 +116,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
     name: "中文书简",
     portrait: { side: "right", width: 72, height: 72, shape: "circle" },
     tagline: "宋体正文，居中页眉",
-    scenario: "重视连续中文阅读体验",
+    scenario: "中文长文阅读",
     defaults: {
       font_family: "serif",
       font_size_pt: 11,
