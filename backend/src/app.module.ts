@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CoreModule } from './core';
+import { AdminModule } from './modules/admin';
 import { AuthModule } from './modules/auth';
 import { ExportsModule } from './modules/exports';
 import { HealthModule } from './modules/health';
@@ -13,6 +14,7 @@ import { UploadsModule } from './modules/uploads';
     CoreModule,
     HealthModule,
     AuthModule,
+    AdminModule,
     ResumesModule,
     ShareModule,
     UploadsModule,

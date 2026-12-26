@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
 import { type ApiSchemas, generateId, throwHttpError } from '../../common';
 import { parsePositiveIntEnv } from '../../config';
-import { PrismaService, RedisService } from '../../core';
+import { PrismaService, RedisService, requireFeature } from '../../core';
 import type { AuthClaims, TokenType } from './auth.types';
 
 const MIN_JWT_SECRET_LENGTH = 16;
@@ -67,6 +67,13 @@ export class AuthService {
     const now = new Date();
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.user.findUnique({
+          where: { identity },
+          select: { id: true },
+        });
+        if (!existing) {
+          await requireFeature(tx, 'registration');
+        }
         const user = await tx.user.upsert({
           where: { identity },
           create: {
@@ -79,6 +86,15 @@ export class AuthService {
           update: { email, last_login_at: now },
         });
         if (user.disabled) throwHttpError(403, '账号已停用');
+        await tx.adminEvent.create({
+          data: {
+            category: 'auth',
+            action: existing ? 'login' : 'register',
+            actor: user.email,
+            target: identity.startsWith('github:') ? 'github' : 'google',
+            endpoint: 'POST /api/auth/oauth/exchange',
+          },
+        });
         return this.issueTokens(user);
       });
     } catch (error) {

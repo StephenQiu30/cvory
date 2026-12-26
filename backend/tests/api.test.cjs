@@ -286,6 +286,23 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
   assert.doesNotMatch(JSON.stringify(await request(url)), /private-/);
   await share(false);
   await request(url, 'GET', null, null, 404);
+  await t.test(
+    'platform access, logs, settings and share revocation',
+    async () => {
+      const shareUrl = '/share/' + (await share(true)).share_token;
+      await require('./platform.cjs')({
+        request,
+        login,
+        root,
+        member: a.user,
+        memberToken: token,
+        sample,
+        created,
+        shareUrl,
+        db,
+      });
+    }
+  );
   const second = '/share/' + (await share(true)).share_token;
   function file(data, name) {
     const f = new FormData();

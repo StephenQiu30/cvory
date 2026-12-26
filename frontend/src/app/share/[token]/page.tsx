@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
+import { isSharingPaused } from "@/lib/request";
 import { PaperFrame } from "@/components/preview/paper-frame";
 import { EmptyState, ErrorAlert, LoadingState } from "@/components/shared/feedback";
 import { ResumeExportButton } from "@/components/export/resume-export-button";
@@ -22,9 +23,9 @@ export default function SharePage({ params }: SharePageProps) {
 }
 
 function SharedResume({ token }: { token: string }) {
-  const [result, setResult] = useState<ResumeJsonBackup | "loading" | "missing" | "unavailable">(
-    "loading"
-  );
+  const [result, setResult] = useState<
+    ResumeJsonBackup | "loading" | "missing" | "paused" | "unavailable"
+  >("loading");
   const [attempt, setAttempt] = useState(0);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const resume = typeof result === "object" ? result : null;
@@ -38,9 +39,11 @@ function SharedResume({ token }: { token: string }) {
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setResult(
-            isAxiosError(error) && [404, 410].includes(error.response?.status ?? 0)
-              ? "missing"
-              : "unavailable"
+            isSharingPaused(error)
+              ? "paused"
+              : isAxiosError(error) && [404, 410].includes(error.response?.status ?? 0)
+                ? "missing"
+                : "unavailable"
           );
         }
       });
@@ -74,9 +77,19 @@ function SharedResume({ token }: { token: string }) {
         />
       ) : !resume ? (
         <EmptyState
-          title={result === "missing" ? "无法访问该分享链接" : "暂时无法加载简历"}
+          title={
+            result === "paused"
+              ? "公开分享已暂停"
+              : result === "missing"
+                ? "无法访问该分享链接"
+                : "暂时无法加载简历"
+          }
           description={
-            result === "missing" ? "该简历分享链接已关闭或不存在。" : "请检查网络连接后重试。"
+            result === "paused"
+              ? "请稍后重试。"
+              : result === "missing"
+                ? "该简历分享链接已关闭或不存在。"
+                : "请检查网络连接后重试。"
           }
           onRetry={
             result === "missing"

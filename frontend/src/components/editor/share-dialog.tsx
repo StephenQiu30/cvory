@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { isSharingPaused } from "@/lib/request";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { ErrorAlert } from "@/components/shared/feedback";
 import { Button } from "@/components/ui/button";
@@ -45,8 +46,12 @@ export function ShareDialog({
     try {
       await onToggle(enabled);
       setMessage(enabled ? "只读链接已开启。" : "只读链接已关闭。");
-    } catch {
-      setError("分享状态更新失败，请检查网络和简历同步状态后重试。");
+    } catch (cause) {
+      setError(
+        isSharingPaused(cause)
+          ? "公开分享已暂停，请稍后重试。"
+          : "分享状态更新失败，请检查网络和简历同步状态后重试。"
+      );
     } finally {
       setBusy(false);
     }

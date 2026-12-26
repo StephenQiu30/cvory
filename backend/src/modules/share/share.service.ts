@@ -4,7 +4,7 @@ import {
   type ResumeSnapshot,
   throwHttpError,
 } from '../../common';
-import { PrismaService } from '../../core';
+import { PrismaService, requireFeature } from '../../core';
 import { toResumeSnapshot } from '../resumes';
 
 export interface PublicResumeView extends ResumeSnapshot {
@@ -19,6 +19,7 @@ export class ShareService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getPublicResume(shareToken: string): Promise<PublicResumeView> {
+    await requireFeature(this.prisma, 'sharing');
     const row = await this.prisma.resume.findUnique({
       where: {
         share_token: shareToken,

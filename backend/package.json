@@ -11,7 +11,7 @@
   "build": "pnpm generate && tsc",
   "start": "node dist/main.js",
   "dev": "pnpm generate && tsc-watch --onSuccess 'node dist/main.js'",
-  "test": "pnpm build && node --test tests/*.test.cjs",
+  "test": "pnpm build && node --test --test-concurrency=1 tests/*.test.cjs",
   "types:check": "pnpm generate && tsc --noEmit",
   "lint": "pnpm generate && eslint src",
   "format": "prettier --write src tests/*.cjs prisma.config.ts eslint.config.mjs",

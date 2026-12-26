@@ -1,5 +1,6 @@
 import {
   GetObjectCommand,
+  HeadBucketCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -46,6 +47,12 @@ export class AvatarsService implements OnModuleDestroy {
 
   onModuleDestroy(): void {
     this.client.destroy();
+  }
+
+  async checkStorage(): Promise<void> {
+    await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }), {
+      abortSignal: AbortSignal.timeout(3000),
+    });
   }
 
   async upload(

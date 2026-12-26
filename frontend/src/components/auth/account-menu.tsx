@@ -111,9 +111,9 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
             </DropdownMenuItem>
             {user.role === "admin" && (
               <DropdownMenuItem asChild>
-                <Link href="/admin/users">
+                <Link href="/admin">
                   <ShieldCheck />
-                  用户管理
+                  平台管理
                 </Link>
               </DropdownMenuItem>
             )}

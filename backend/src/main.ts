@@ -6,6 +6,8 @@ import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import swaggerUi from 'swagger-ui-express';
 import { AppModule } from './app.module';
+import { PrismaService } from './core';
+import { requestLog } from './modules/admin';
 import { OPENAPI_SPECIFICATION } from './common';
 import { parsePositiveIntEnv, readEnv } from './config';
 
@@ -23,6 +25,7 @@ export async function createApp(): Promise<NestExpressApplication> {
     abortOnError: false,
   });
   app.setGlobalPrefix('api');
+  app.use(requestLog(app.get(PrismaService)));
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.enableCors({
     origin: readEnv('FRONTEND_ORIGIN', DEFAULT_FRONTEND_ORIGIN),

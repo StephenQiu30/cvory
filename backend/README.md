@@ -15,16 +15,24 @@ Linux 需要 antiword、中文字体及 Chromium 系统库，macOS 读取 DOC �
 - 已有数据库执行 `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`，退出码 0 表示与 Prisma 模型一致。差异需先核对，应用启动不会改表。
 - 新建的空数据库确认连接目标后执行一次 `pnpm exec prisma db push`，再执行 `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`。仅对空库使用初始化命令。
 - `pnpm dev` 编译并监听修改，或执行 `pnpm build` 后运行 `pnpm start`。默认监听 3001，Compose 映射到 4400。前端默认地址为 `http://127.0.0.1:3000`。前端另选端口时同步设置 `FRONTEND_ORIGIN` 和 `FRONTEND_INTERNAL_URL`。
-- `/api/health` 检查进程，`/api/health/ready` 分别检查用户表查询和 Redis。第三方授权、MinIO 和 Chromium 需另行联验。
+- `/api/health` 检查进程，`/api/health/ready` 检查账号身份字段、平台日志、功能开关和 Redis。第三方授权、MinIO 和 Chromium 需另行联验。
 
-## 登录与用户管理
+## 登录与平台管理
 
 1. 在 [GitHub OAuth Apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) 和 [Google Web 客户端](https://developers.google.com/identity/openid-connect/openid-connect) 登记回调地址 `${FRONTEND_ORIGIN}/auth/callback`。本机默认 `http://127.0.0.1:3000/auth/callback`，Compose 默认 `http://127.0.0.1:4399/auth/callback`。线上使用 HTTPS。浏览器访问地址必须与配置同源，不能混用 localhost 和 127.0.0.1。反向代理日志不要记录回调参数。
 2. 后端配置 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`。密钥只留在服务端。未配置的渠道返回 503。浏览器需允许授权窗口并支持 BroadcastChannel。Redis 6.2+ 保存一次性授权状态和 PKCE 校验值，五分钟过期。每个来源 IP 每分钟最多发起 60 次，反向代理部署注意共享来源地址。
-3. 首次登录默认普通用户。使用 Prisma Studio 或受控数据库工具核对用户 ID 和第三方身份。经授权后，在已构建的后端目录执行 `node dist/modules/auth/provision.js bootstrap USER_ID github:123456`。示例身份须替换为实际的 `github:数字ID` 或 `google:sub`。仅在没有管理员且身份匹配时生效，重新登录后从头像菜单进入「用户管理」。
-4. 已有库先备份、核对结构差异并经授权应用新增字段和管理记录表。旧令牌失效，旧稿件仍归原用户 ID。旧账号没有第三方身份，须独立核验原账号归属和第三方稳定 ID 后，使用 `node dist/modules/auth/provision.js link USER_ID google:SUB` 关联，再由用户登录。命令拒绝覆盖已有绑定。禁止仅凭邮箱相同认领旧账号。
+3. 首次登录默认普通用户。使用 Prisma Studio 或受控数据库工具核对用户 ID 和第三方身份。经授权后，在已构建的后端目录执行 `node dist/modules/auth/provision.js bootstrap USER_ID github:123456`。示例身份须替换为实际的 `github:数字ID` 或 `google:sub`。仅在没有管理员且身份匹配时生效，重新登录后从头像菜单进入「平台管理」。
+4. 已有库先备份、核对结构差异并经授权应用新增身份字段、平台日志表 `admin_events` 及开关表 `platform_settings`。已存在管理记录表的实例需补齐分类、状态、接口、耗时和索引。旧令牌失效，旧稿件仍归原用户 ID。旧账号没有第三方身份，须独立核验原账号归属和第三方稳定 ID 后，使用 `node dist/modules/auth/provision.js link USER_ID google:SUB` 关联，再由用户登录。命令拒绝覆盖已有绑定。禁止仅凭邮箱相同认领旧账号。
 
-管理员可搜索用户、按角色或状态筛选、调整角色、停用、恢复或强制下线。变更使目标用户的全部会话失效，记录与变更在同一事务写入。不能管理自己，管理员也无权读取其他人的私人稿件。登录按钮参考 [Vercel](https://vercel.com/login)，通过 shadcn Dialog 在原页面发起。
+登录按钮参考 [Vercel](https://vercel.com/login)，通过 shadcn Dialog 在原页面发起。`/api/admin/*` 逐次验证会话和管理员角色。写操作在事务内再次校验管理员身份，业务变更和审计记录同时提交。
+
+- **概览**汇总账号、未删除简历、分享和模板分布。导出和失败请求按滚动 24 小时统计。
+- **用户**支持搜索、角色与状态筛选、调整角色、停用、恢复和强制下线。变更使目标用户的全部会话失效，不能操作自己。
+- **简历**只返回稿件 ID、所有者邮箱、模板、版本、状态和时间。撤销分享校验版本并作废链接。管理权限不包含读取他人稿件标题、正文或分享令牌。
+- **日志**支持按分类、结果、时间和关键词检索。成功登录与注册随账号事务记录。其余请求按事件类型在响应完成后尽力记录，写入失败仅告警。只保留路由模板，不记录原始地址、授权参数、请求或响应正文。
+- **系统**检查 PostgreSQL、Redis、头像桶和打印页，显示本进程导出队列。头像桶检查需允许 `HeadBucket`，打印页探测只确认可访问。GitHub 和 Google 仅检查凭据是否齐备，真实授权仍需联验。
+
+新用户注册、公开分享、成品导出默认开启。暂停注册后已有用户可登录。暂停分享会阻止新建和读取，仍允许撤销，恢复后未撤销的链接重新可用。暂停导出覆盖游客和账号稿的 PDF、PNG 和 Word，保留私人 JSON 备份。修改开关必须提交当前版本，状态过期返回 409。
 
 ## 文件与接口
 

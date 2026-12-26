@@ -9,5 +9,6 @@ import { RenderService } from './render.service';
   imports: [AuthModule, ResumesModule, UploadsModule],
   controllers: [ExportsController],
   providers: [RenderService],
+  exports: [RenderService],
 })
 export class ExportsModule {}

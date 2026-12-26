@@ -637,6 +637,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service paused or temporarily unavailable"
           }
         }
       }
@@ -680,6 +683,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service paused or temporarily unavailable"
           }
         }
       }
@@ -769,6 +775,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service paused or temporarily unavailable"
           }
         }
       }
@@ -817,6 +826,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service paused or temporarily unavailable"
           }
         }
       }
@@ -859,6 +871,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service paused or temporarily unavailable"
           }
         }
       }
@@ -907,6 +922,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service paused or temporarily unavailable"
           }
         }
       }
@@ -961,6 +979,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service paused or temporarily unavailable"
           }
         }
       }
@@ -1009,6 +1030,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service paused or temporarily unavailable"
           }
         }
       }
@@ -1174,6 +1198,256 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "422": {
+            "description": "Invalid request"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/overview": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "查询平台概览和模板使用量",
+        "operationId": "get_admin_overview",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/resumes/query": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "分页查询稿件元数据，不返回简历内容与分享口令",
+        "operationId": "query_admin_resumes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminResumeQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminResumePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Invalid request"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/resumes/revoke": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "按更新时间撤销公开链接",
+        "operationId": "revoke_admin_share",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeShare"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "State has changed"
+          },
+          "422": {
+            "description": "Invalid request"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/logs/query": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "分页查询管理、认证、业务和系统日志",
+        "operationId": "query_platform_logs",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Invalid request"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/system": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "检查服务和平台开关",
+        "operationId": "get_system_status",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/settings/update": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "按修订号修改平台开关",
+        "operationId": "update_platform_setting",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformSetting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "State has changed"
           },
           "422": {
             "description": "Invalid request"
@@ -2616,6 +2890,455 @@
           "users",
           "total",
           "events"
+        ]
+      },
+      "PlatformLog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "management",
+              "auth",
+              "business",
+              "system"
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endpoint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "action",
+          "actor",
+          "target",
+          "status",
+          "duration_ms",
+          "endpoint",
+          "created_at"
+        ]
+      },
+      "LogQuery": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "all",
+              "management",
+              "auth",
+              "business",
+              "system",
+              "export"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "all",
+              "success",
+              "failed"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "all",
+              "day",
+              "week",
+              "month"
+            ]
+          }
+        },
+        "required": [
+          "search",
+          "page",
+          "category",
+          "result",
+          "period"
+        ]
+      },
+      "LogPage": {
+        "type": "object",
+        "properties": {
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformLog"
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "logs",
+          "total"
+        ]
+      },
+      "TemplateCount": {
+        "type": "object",
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
+            ],
+            "title": "Template Id"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "template_id",
+          "total"
+        ]
+      },
+      "AdminOverview": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "integer"
+          },
+          "admins": {
+            "type": "integer"
+          },
+          "disabled": {
+            "type": "integer"
+          },
+          "resumes": {
+            "type": "integer"
+          },
+          "shared": {
+            "type": "integer"
+          },
+          "exports": {
+            "type": "integer"
+          },
+          "failures": {
+            "type": "integer"
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateCount"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformLog"
+            }
+          }
+        },
+        "required": [
+          "users",
+          "admins",
+          "disabled",
+          "resumes",
+          "shared",
+          "exports",
+          "failures",
+          "templates",
+          "recent"
+        ]
+      },
+      "AdminResumeQuery": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "filter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "private",
+              "shared",
+              "deleted",
+              "active"
+            ]
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
+            ],
+            "title": "Template Id"
+          }
+        },
+        "required": [
+          "search",
+          "page",
+          "filter"
+        ]
+      },
+      "AdminResume": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "classic-single",
+              "compact-single",
+              "chinese-letter",
+              "billryan-zh",
+              "modern-cv",
+              "rendercv-harvard",
+              "rendercv-ink",
+              "rendercv-opal"
+            ],
+            "title": "Template Id"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "private",
+              "shared",
+              "deleted"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "owner",
+          "template_id",
+          "version",
+          "state",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "AdminResumePage": {
+        "type": "object",
+        "properties": {
+          "resumes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminResume"
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "resumes",
+          "total"
+        ]
+      },
+      "RevokeShare": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 36
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "updated_at"
+        ]
+      },
+      "RevokeResult": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revoked"
+        ]
+      },
+      "PlatformSetting": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "registration",
+              "sharing",
+              "exports"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483646
+          }
+        },
+        "required": [
+          "key",
+          "enabled",
+          "revision"
+        ]
+      },
+      "ServiceCheck": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "postgres",
+              "redis",
+              "storage",
+              "print",
+              "github",
+              "google"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "configured",
+              "missing"
+            ]
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "service",
+          "status",
+          "latency_ms"
+        ]
+      },
+      "SystemStatus": {
+        "type": "object",
+        "properties": {
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceCheck"
+            }
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformSetting"
+            }
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "running": {
+            "type": "integer"
+          },
+          "queued": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "checks",
+          "settings",
+          "checked_at",
+          "running",
+          "queued"
         ]
       }
     },

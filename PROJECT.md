@@ -41,7 +41,7 @@ frontend/
 │   │   ├── layout.tsx         # 根布局与字体
 │   │   ├── page.tsx           # `/` 模板库（八款纸样，职场／应届示例，放大、试写、建空稿与续写）
 │   │   ├── auth/callback/     # 第三方授权回调，仅回传一次性授权码
-│   │   ├── admin/users/       # 管理员用户目录与操作记录
+│   │   ├── admin/             # 平台概览、用户、简历、日志和系统
 │   │   ├── account/           # 当前登录账号与稿件管理入口
 │   │   ├── resumes/
 │   │   │   └── page.tsx       # `/resumes` 我的简历（本机草稿与账号稿管理、模板选用、Markdown 速写、文件/粘贴导入预览、私人 JSON 导出）
@@ -61,7 +61,7 @@ frontend/
 │   │   ├── ui/                # shadcn/ui (Radix Primitives) 基础组件，严禁混入业务逻辑
 │   │   ├── shared/            # 搜索与反馈、菜单、表单与确认弹窗、稿件状态、时间
 │   │   ├── layout/            # BasicLayout、公共导航、页头、表格与编辑工作区
-│   │   ├── admin/             # 用户目录、管理操作与近期记录
+│   │   ├── admin/             # 管理区导航、检索分页、操作确认、状态与日志明细
 │   │   ├── editor/            # 条目表单、试填与撤销、照片、Tiptap、Markdown、STAR 参考、试排与校对
 │   │   ├── preview/           # ResumePaper 渲染，PaperPreview 测量与缩放，PaperFrame 维护屏幕外框
 │   │   ├── export/            # 导出格式、下载操作与结果反馈
@@ -103,7 +103,7 @@ frontend/
 - 纸面联系方式与求职字段使用对应的 Lucide 图标，保留字段值及有效链接。隐藏或空字段连同图标一起省略。
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
 - 全部产品页使用 `BasicLayout`。布局层统一维护 `Navbar`、`Content`、`Footer` 的宽度和间距。账号、稿件与管理页复用 `PageHeader`。编辑器通过 `EditorLayout` 向同一布局传入文档工具栏和工作区，手机底栏切换视图。只读分享页使用精简导航，打印只渲染正文。
-- 仅管理员的头像下拉菜单显示「用户管理」。管理页沿用公共导航和页脚，不设单独侧栏或主导航项。内容区展示搜索、筛选和用户表格，最近操作使用 `Dialog`，账号变更使用 `AlertDialog` 确认。服务端逐次验证会话和管理员权限。[头像菜单](https://ui.shadcn.com/docs/components/radix/dropdown-menu#avatar) · [表格示例](https://ui.shadcn.com/examples/tasks)
+- 仅管理员的头像下拉菜单显示「平台管理」。`/admin` 沿用 `BasicLayout`，不设单独侧栏或主导航项。`AdminSection` 在内容区统一提供概览、用户、简历、日志和系统导航。列表复用检索、分页、状态徽章和加载反馈，日志详情使用 `Dialog`，账号变更、撤销分享和平台开关使用 `AlertDialog`。服务端逐次验证会话和管理员权限。[头像菜单](https://ui.shadcn.com/docs/components/radix/dropdown-menu#avatar) · [表格示例](https://ui.shadcn.com/examples/tasks)
 - 首页 `ResumeStart` 以 `Tabs` 切换三款纸样，选款与新建、导入共用模板 ID。`Tabs` 将 `orientation` 传给 Radix，确保键盘方向与布局一致。常见问题用 `Accordion`，和 FAQ 结构化数据共用文案。
 - `TemplateStudio` 在首屏下方展示全部八款模板，桌面三列，窄屏逐款切换。`ToggleGroup` 切换职场、应届两份虚构内容。`/templates/[id]` 沿用示例，并能回到来源卡片。「用此模板」只带入版式，「试写示例」独立建稿。`TemplateGallery` 供稿件页选用，屏幕纸样由 `PaperPreview` 等比缩放 `ResumePaper`。
 - 「我的简历」使用 `ResumeCard` 组合 Card、DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，显示保存位置。复制为独立稿、分享、下载可直接操作，更多菜单保留改名、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
@@ -142,9 +142,10 @@ backend/
 │   ├── core/                          # 全局有状态基础设施模块（CoreModule 统一聚合）
 │   │   ├── database/                  # PrismaService 与数据库连接生命周期
 │   │   └── cache/                     # RedisService 与缓存生命周期
-│   ├── modules/                       # 按业务边界自治划分的七大领域模块（每模块以 index.ts 暴露门面）
+│   ├── modules/                       # 按业务边界自治划分的八大领域模块（每模块以 index.ts 暴露门面）
 │   │   ├── health/                    # 存活/就绪探针、OpenAPI JSON 与 ReDoc
-│   │   ├── auth/                      # OAuth、管理权限、JWT 轮换/撤销、JwtAuthGuard 与 @CurrentUser()
+│   │   ├── auth/                      # OAuth、JWT 轮换/撤销、JwtAuthGuard 与 @CurrentUser()
+│   │   ├── admin/                     # 管理员权限、概览、用户与分享治理、日志、依赖检查与功能开关
 │   │   ├── resumes/                   # 稿件 CRUD、乐观锁、认领、副本、软删除与私人备份
 │   │   ├── share/                     # 只读公开分享读取与防抓取响应头
 │   │   ├── uploads/                   # 头像图片校验、WebP 压缩与 MinIO S3 读写
@@ -155,7 +156,7 @@ backend/
 └── Dockerfile
 ```
 
-所有持久化操作使用 Prisma ORM，严禁手写原始 SQL。空库显式初始化，已有库先比对结构。认领事务同时写稿件和回执，保存按所有者、稿件、软删除状态和版本做原子更新。Redis 保存一次性授权状态、频次和撤销记录。导出复用单一 Chromium 实例，限制并发与等待队列。
+所有持久化操作使用 Prisma ORM，严禁手写原始 SQL。空库显式初始化，已有库先比对结构。认领事务同时写稿件和回执，保存按所有者、稿件、软删除状态和版本做原子更新。管理写入在同一事务内复核权限、校验目标状态并追加 `admin_events`。`platform_settings` 以版本控制并发修改，注册、分享和导出由业务服务执行开关校验。Redis 保存一次性授权状态、频次和撤销记录。导出复用单一 Chromium 实例，限制并发与等待队列。
 
 ## 4. 当前服务架构设计
 
@@ -166,7 +167,7 @@ Docker Compose **仅编排业务容器**，**PostgreSQL、Redis 与 MinIO 直接
 | `cvory-frontend` | Docker Compose（`./frontend/Dockerfile`） | `4399` | Next.js 产品应用、实时预览、只读分享页与 `/print/:id` 纯净打印页 |
 | `cvory-backend` | Docker Compose（`./backend/Dockerfile`） | `4400` | NestJS REST API（`/api/*`）、OpenAPI（`/api/openapi.json`）与 Playwright PDF 导出服务 |
 | `cvory-workspace` | Docker Compose（`./workspace/Dockerfile`） | `4401` | 独立 Fumadocs 项目知识库 |
-| PostgreSQL | **复用宿主机已有服务** | `5432` | 存储用户、简历元数据、JSONB 文档内容、乐观锁版本号、认领幂等表与分享 Token |
+| PostgreSQL | **复用宿主机已有服务** | `5432` | 存储用户、简历元数据、JSONB 文档内容、乐观锁版本号、认领回执、分享 Token、平台日志与功能开关 |
 | Redis | **复用宿主机已有服务** | `6379` | 存储授权状态、IP 限频与 JWT 登出黑名单 |
 | MinIO（S3 API） | **复用宿主机已有服务** | 本机 API 默认 9000 | 存储经过 sharp 压缩校验的用户简历头像 |
 | GitHub、Google | 外部授权服务 | HTTPS | 授权码交换与已验证主邮箱 |

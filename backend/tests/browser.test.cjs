@@ -113,7 +113,7 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   assert.equal((await loaded).status(), 200);
   await p.getByRole('button', { name: '账号菜单' }).click();
   await p.getByRole('menuitem', { name: '我的账号' }).waitFor();
-  assert.equal(await p.locator('a[href="/admin/users"]').count(), 0);
+  assert.equal(await p.locator('a[href^="/admin"]').count(), 0);
   await p.keyboard.press('Escape');
   const direct = await context.newPage();
   direct.setDefaultTimeout(10000);
@@ -121,10 +121,18 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   direct.on('request', (req) => {
     if (req.url().includes('/api/admin/')) adminRequests.push(req.url());
   });
-  await direct.goto(origin + '/admin/users');
-  await direct.getByText('仅管理员可访问').waitFor();
-  assert.deepEqual(adminRequests, []);
-  assert.equal(await direct.getByRole('table').count(), 0);
+  for (const route of [
+    '/admin',
+    '/admin/users',
+    '/admin/resumes',
+    '/admin/logs',
+    '/admin/system',
+  ]) {
+    await direct.goto(origin + route);
+    await direct.getByText('仅管理员可访问').waitFor();
+    assert.deepEqual(adminRequests, []);
+    assert.equal(await direct.getByRole('table').count(), 0);
+  }
   await direct.close();
   await p.getByText('林杉甲', { exact: true }).first().waitFor();
   assert.equal(

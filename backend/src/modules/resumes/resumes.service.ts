@@ -6,7 +6,7 @@ import {
   type ResumeSnapshot,
   throwHttpError,
 } from '../../common';
-import { PrismaService } from '../../core';
+import { PrismaService, requireFeature } from '../../core';
 import { Prisma, type Resume } from '../../generated/prisma/client';
 import {
   type ResumeDetailRecord,
@@ -214,6 +214,9 @@ export class ResumesService {
     enabled: boolean
   ): Promise<ShareStateResult> {
     const row = await this.findOwnedOrThrow(userId, resumeId);
+    if (enabled) {
+      await requireFeature(this.prisma, 'sharing');
+    }
     const token = enabled
       ? (row.share_token ??
         randomBytes(SHARE_TOKEN_BYTE_LENGTH).toString('base64url'))

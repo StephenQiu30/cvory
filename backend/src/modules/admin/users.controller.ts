@@ -1,28 +1,9 @@
-import {
-  Controller,
-  Post,
-  HttpCode,
-  UseGuards,
-  Injectable,
-  type CanActivate,
-  type ExecutionContext,
-} from '@nestjs/common';
+import { Controller, Post, HttpCode, UseGuards } from '@nestjs/common';
 import { ContractBody, type ApiSchemas, throwHttpError } from '../../common';
 import { PrismaService } from '../../core';
 import type { Prisma, User } from '../../generated/prisma/client';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { CurrentUser } from './decorators/current-user.decorator';
-import type { AuthenticatedRequest, AuthClaims } from './auth.types';
-
-@Injectable()
-export class AdminGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    return (
-      context.switchToHttp().getRequest<AuthenticatedRequest>().user?.role ===
-      'admin'
-    );
-  }
-}
+import { CurrentUser, JwtAuthGuard, type AuthClaims } from '../auth';
+import { AdminGuard, lockAdmin, pageSize } from './access';
 
 function present(user: User): ApiSchemas['ManagedUser'] {
   const { id, email, role, disabled, identity } = user;
@@ -39,7 +20,7 @@ function present(user: User): ApiSchemas['ManagedUser'] {
 
 @Controller('admin/users')
 @UseGuards(JwtAuthGuard, AdminGuard)
-export class AdminController {
+export class UsersController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Post('query')
@@ -63,12 +44,18 @@ export class AdminController {
     const [rows, total, events] = await this.prisma.$transaction([
       this.prisma.user.findMany({
         where,
-        take: 20,
-        skip: (body.page - 1) * 20,
+        take: pageSize,
+        skip: (body.page - 1) * pageSize,
         orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
       }),
       this.prisma.user.count({ where }),
       this.prisma.adminEvent.findMany({
+        where: {
+          category: 'management',
+          action: {
+            in: ['promote', 'demote', 'disable', 'enable', 'revoke', 'link'],
+          },
+        },
         take: 10,
         orderBy: { created_at: 'desc' },
       }),
@@ -93,21 +80,7 @@ export class AdminController {
   ): Promise<ApiSchemas['ManagedUser']> {
     if (id === claims.sub) throwHttpError(403, '不能修改自己的账号');
     return this.prisma.$transaction(async (tx) => {
-      // Lock actor and target in a stable order so concurrent admins cannot remove each other.
-      for (const userId of [claims.sub, id].sort()) {
-        await tx.user.updateMany({
-          where: { id: userId },
-          data: { session_version: { increment: 0 } },
-        });
-      }
-      const actor = await tx.user.findUnique({ where: { id: claims.sub } });
-      if (
-        !actor ||
-        actor.disabled ||
-        actor.role !== 'admin' ||
-        actor.session_version !== claims.version
-      )
-        throwHttpError(403, '权限已变更');
+      const actor = await lockAdmin(tx, claims, id);
       const before = await tx.user.findUnique({ where: { id } });
       if (!before) throwHttpError(404, '用户不存在');
       if (action === 'promote' && (!before.identity || before.disabled))
@@ -124,7 +97,12 @@ export class AdminController {
         data: { ...changes[action], session_version: { increment: 1 } },
       });
       await tx.adminEvent.create({
-        data: { actor: actor.email, target: user.email, action },
+        data: {
+          actor,
+          target: user.email,
+          action,
+          endpoint: 'POST /api/admin/users/action',
+        },
       });
       return present(user);
     });

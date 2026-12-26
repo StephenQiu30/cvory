@@ -173,7 +173,8 @@ export function ResumeExportButton({
       onGenerated?.(extension === "docx" ? "Word" : extension.toUpperCase());
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      if (!controller.signal.aborted) onError(getExportErrorMessage(error));
+      const message = await getExportErrorMessage(error);
+      if (!controller.signal.aborted) onError(message);
     } finally {
       if (controller.signal.aborted && current.current)
         report.current("稿件已更新，请重新校对后下载。");

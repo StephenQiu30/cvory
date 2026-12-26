@@ -2,6 +2,14 @@ import type { ComponentProps, ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
+export function CountBadge({ count }: { count: string }) {
+  return (
+    <Badge variant="secondary" role="status">
+      {count}
+    </Badge>
+  );
+}
+
 export function PageHeader({
   id,
   title,
@@ -19,11 +27,7 @@ export function PageHeader({
         <h1 id={id} tabIndex={-1} className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {title}
         </h1>
-        {count && (
-          <Badge variant="secondary" role="status">
-            {count}
-          </Badge>
-        )}
+        {count && <CountBadge count={count} />}
       </div>
       {children}
     </div>

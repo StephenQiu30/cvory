@@ -6,6 +6,58 @@ declare namespace API {
     created_at: string;
   };
 
+  type AdminOverview = {
+    users: number;
+    admins: number;
+    disabled: number;
+    resumes: number;
+    shared: number;
+    exports: number;
+    failures: number;
+    templates: TemplateCount[];
+    recent: PlatformLog[];
+  };
+
+  type AdminResume = {
+    id: string;
+    owner: string;
+    /** Template Id */
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
+    version: number;
+    state: "private" | "shared" | "deleted";
+    created_at: string;
+    updated_at: string;
+  };
+
+  type AdminResumePage = {
+    resumes: AdminResume[];
+    total: number;
+  };
+
+  type AdminResumeQuery = {
+    search: string;
+    page: number;
+    filter: "all" | "private" | "shared" | "deleted" | "active";
+    /** Template Id */
+    template_id?:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
+  };
+
   type AuthTokensResponse = {
     /** Access Token */
     access_token: string;
@@ -233,6 +285,19 @@ declare namespace API {
     logged_out: boolean;
   };
 
+  type LogPage = {
+    logs: PlatformLog[];
+    total: number;
+  };
+
+  type LogQuery = {
+    search: string;
+    page: number;
+    category: "all" | "management" | "auth" | "business" | "system" | "export";
+    result: "all" | "success" | "failed";
+    period: "all" | "day" | "week" | "month";
+  };
+
   type ManagedUser = {
     /** Id */
     id: string;
@@ -259,6 +324,24 @@ declare namespace API {
 
   type OAuthStart = {
     provider: "github" | "google";
+  };
+
+  type PlatformLog = {
+    id: string;
+    category: "management" | "auth" | "business" | "system";
+    action: string;
+    actor: string;
+    target: string;
+    status: number;
+    duration_ms: number | null;
+    endpoint: string | null;
+    created_at: string;
+  };
+
+  type PlatformSetting = {
+    key: "registration" | "sharing" | "exports";
+    enabled: boolean;
+    revision: number;
   };
 
   type PublicSharedResumeResponse = {
@@ -445,6 +528,15 @@ declare namespace API {
     content_html?: string;
   };
 
+  type RevokeResult = {
+    revoked: boolean;
+  };
+
+  type RevokeShare = {
+    id: string;
+    updated_at: string;
+  };
+
   type saveResumeApiResumesResumeIdPutParams = {
     resume_id: string;
   };
@@ -469,6 +561,12 @@ declare namespace API {
     content: ResumeContent;
   };
 
+  type ServiceCheck = {
+    service: "postgres" | "redis" | "storage" | "print" | "github" | "google";
+    status: "up" | "down" | "configured" | "missing";
+    latency_ms: number | null;
+  };
+
   type StyleOverrides = {
     /** Font Family */
     font_family?: "sans" | "serif" | null;
@@ -480,6 +578,28 @@ declare namespace API {
     spacing?: "compact" | "standard" | "relaxed" | null;
     /** Accent Color */
     accent_color?: string | null;
+  };
+
+  type SystemStatus = {
+    checks: ServiceCheck[];
+    settings: PlatformSetting[];
+    checked_at: string;
+    running: number;
+    queued: number;
+  };
+
+  type TemplateCount = {
+    /** Template Id */
+    template_id:
+      | "classic-single"
+      | "compact-single"
+      | "chinese-letter"
+      | "billryan-zh"
+      | "modern-cv"
+      | "rendercv-harvard"
+      | "rendercv-ink"
+      | "rendercv-opal";
+    total: number;
   };
 
   type toggleShareApiResumesResumeIdSharePatchParams = {

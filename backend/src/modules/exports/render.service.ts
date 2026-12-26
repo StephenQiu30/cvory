@@ -13,6 +13,7 @@ import {
 } from '../../common';
 import { parsePositiveIntEnv, readEnv } from '../../config';
 import { AvatarsService } from '../uploads';
+import { PrismaService, requireFeature } from '../../core';
 import type { ExportFormat, RenderedArtifact } from './exports.constants';
 import { buildDocxFromPaper } from './utils/word-export.util';
 
@@ -44,7 +45,28 @@ export class RenderService implements OnModuleDestroy {
     readEnv('FRONTEND_INTERNAL_URL', DEFAULT_FRONTEND_INTERNAL_URL)
   );
 
-  constructor(private readonly avatarsService: AvatarsService) {}
+  constructor(
+    private readonly avatarsService: AvatarsService,
+    private readonly prisma: PrismaService
+  ) {}
+
+  get queue(): { running: number; queued: number } {
+    return {
+      running: this.concurrencyLimit.activeCount,
+      queued: this.concurrencyLimit.pendingCount,
+    };
+  }
+
+  async checkPrintPage(): Promise<void> {
+    const response = await fetch(this.printPageUrl, {
+      method: 'HEAD',
+      signal: AbortSignal.timeout(3000),
+      redirect: 'error',
+    });
+    if (!response.ok) {
+      throw new Error('Print page unavailable');
+    }
+  }
 
   async onModuleDestroy(): Promise<void> {
     const browser = await this.browserPromise;
@@ -55,6 +77,7 @@ export class RenderService implements OnModuleDestroy {
     snapshot: ResumeSnapshot,
     format: ExportFormat
   ): Promise<RenderedArtifact> {
+    await requireFeature(this.prisma, 'exports');
     if (this.concurrencyLimit.pendingCount >= MAX_PENDING_RENDER_JOBS) {
       throwHttpError(503, '导出繁忙，请稍后再试');
     }

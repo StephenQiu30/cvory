@@ -19,6 +19,21 @@ module.exports = async function verifyAdmin(app, browser, origin) {
     created_at: new Date(),
   };
   await db.user.createMany({ data: [admin, target] });
+  const shared = await db.resume.create({
+    data: {
+      id: randomUUID(),
+      user_id: target.id,
+      title: '私有稿件标题',
+      template_id: 'classic-single',
+      contract_version: 1,
+      version: 1,
+      content: { basics: { full_name: '虚构联系人' } },
+      share_enabled: true,
+      share_token: randomUUID(),
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
+  });
   const p = await browser.newPage({ viewport: { width: 320, height: 720 } });
   p.setDefaultTimeout(10000);
   async function checkRole(scope, role) {
@@ -47,7 +62,7 @@ module.exports = async function verifyAdmin(app, browser, origin) {
     const account = p.getByRole('button', { name: '账号菜单' });
     await account.waitFor();
     assert.equal(p.url(), origin + '/resumes');
-    const adminLink = p.locator('a[href="/admin/users"]');
+    const adminLink = p.locator('header a[href^="/admin"]');
     assert.equal(await adminLink.count(), 0);
     await p.getByRole('button', { name: '打开导航' }).click();
     await p.getByRole('navigation', { name: '主导航' }).waitFor();
@@ -61,8 +76,15 @@ module.exports = async function verifyAdmin(app, browser, origin) {
     await checkRole(p.getByRole('main'), '管理员');
     assert.equal(await adminLink.count(), 0);
     await account.click();
-    await p.getByRole('menuitem', { name: '用户管理' }).click();
-    await p.getByRole('heading', { name: '用户管理' }).waitFor();
+    await p.getByRole('menuitem', { name: '平台管理' }).click();
+    await p.getByRole('heading', { name: '平台管理', exact: true }).waitFor();
+    const panel = p.getByRole('navigation', { name: '平台管理' });
+    const openTab = (name) =>
+      panel.getByRole('link', { name, exact: true }).click();
+    await p.getByRole('table', { name: '最近日志' }).waitFor();
+    assert.equal(await panel.getByRole('link').count(), 5);
+    await openTab('用户');
+    await p.getByRole('table', { name: '用户列表' }).waitFor();
     assert.equal(await p.locator('[data-layout="site"] > main').count(), 1);
     assert.equal(await p.locator('aside, [role="tablist"]').count(), 0);
     await p.getByRole('searchbox').fill(target.email);
@@ -111,13 +133,6 @@ module.exports = async function verifyAdmin(app, browser, origin) {
     await p.getByRole('menuitem', { name: '启用账号' }).click();
     await p.getByRole('button', { name: '确认' }).click();
     await p.getByText('正常', { exact: true }).waitFor();
-    const history = p.getByRole('button', { name: '最近操作' });
-    await history.click();
-    const dialog = p.getByRole('dialog', { name: '最近操作' });
-    await dialog.getByText('启用账号', { exact: true }).first().waitFor();
-    await p.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'detached' });
-    await history.and(p.locator(':focus')).waitFor();
     assert.equal(await p.getByRole('searchbox').inputValue(), target.email);
     await p.getByRole('combobox', { name: '筛选用户' }).click();
     await p.getByRole('option', { name: '停用账号' }).click();
@@ -134,6 +149,100 @@ module.exports = async function verifyAdmin(app, browser, origin) {
     await checkRole(adminRow, '管理员');
     await p.setViewportSize({ width: 320, height: 720 });
     await checkRole(adminRow, '管理员');
+    await openTab('日志');
+    const logTable = p.getByRole('table', { name: '平台日志' });
+    await logTable.waitFor();
+    async function checkSearchRow() {
+      const field = await p.getByRole('searchbox').boundingBox();
+      const button = await p
+        .getByRole('button', { name: '搜索', exact: true })
+        .boundingBox();
+      assert.ok(
+        field &&
+          button &&
+          Math.abs(field.y + field.height / 2 - button.y - button.height / 2) <
+            2,
+        'Keep the submit button next to the search field on mobile'
+      );
+    }
+    const clipped = () =>
+      p.getByRole('combobox').evaluateAll((nodes) =>
+        nodes.some((el) => {
+          const text = el.querySelector('[data-slot="select-value"]');
+          return text && text.scrollWidth > text.clientWidth + 1;
+        })
+      );
+    assert.equal(await clipped(), false);
+    await checkSearchRow();
+    await p.setViewportSize({ width: 390, height: 844 });
+    await checkSearchRow();
+    assert.equal(await clipped(), false);
+    await p.setViewportSize({ width: 320, height: 720 });
+    await p.getByRole('combobox', { name: '日志分类' }).click();
+    await p.getByRole('option', { name: '管理操作' }).click();
+    await p.getByRole('searchbox').fill(target.email);
+    await p.getByRole('searchbox').press('Enter');
+    await p.getByText('共 2 条', { exact: true }).waitFor();
+    const history = logTable
+      .getByRole('button', { name: '查看日志详情，启用账号' })
+      .first();
+    await history.click();
+    const dialog = p.getByRole('dialog', { name: '启用账号' });
+    await dialog.getByText(target.email, { exact: true }).waitFor();
+    await dialog.getByText(admin.email, { exact: true }).waitFor();
+    await p.keyboard.press('Escape');
+    await history.and(p.locator(':focus')).waitFor();
+    assert.equal(await p.getByRole('searchbox').inputValue(), target.email);
+    await openTab('简历');
+    const resumeSearch = p.getByRole('searchbox', {
+      name: '搜索邮箱或简历 ID',
+    });
+    await resumeSearch.fill(shared.id);
+    await checkSearchRow();
+    await resumeSearch.press('Enter');
+    await p.getByText('共 1 份').waitFor();
+    const revoke = p.getByRole('button', { name: '撤销分享 ' + shared.id });
+    await revoke.click();
+    await p.getByRole('button', { name: '取消' }).click();
+    await revoke.and(p.locator(':focus')).waitFor();
+    await revoke.click();
+    await p
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '撤销分享' })
+      .click();
+    await p
+      .getByRole('table', { name: '简历与分享' })
+      .getByText('私有', { exact: true })
+      .waitFor();
+    assert.equal(await p.getByText('私有稿件标题').count(), 0);
+    assert.equal(
+      (await db.resume.findUnique({ where: { id: shared.id } })).share_token,
+      null
+    );
+    await openTab('系统');
+    await p.getByRole('table', { name: '服务状态' }).waitFor();
+    const feature = p.getByRole('switch', { name: '公开分享' });
+    await feature.click();
+    await p.getByRole('alertdialog', { name: '暂停公开分享' }).waitFor();
+    await p.keyboard.press('Escape');
+    await feature.and(p.locator(':focus')).waitFor();
+    assert.equal(await feature.getAttribute('aria-checked'), 'true');
+    await feature.click();
+    await p
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '暂停' })
+      .click();
+    await feature.and(p.locator('[aria-checked="false"]')).waitFor();
+    await feature.click();
+    await p
+      .getByRole('alertdialog')
+      .getByRole('button', { name: '开启' })
+      .click();
+    await feature.and(p.locator('[aria-checked="true"]')).waitFor();
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      320
+    );
   } finally {
     await p.close();
   }

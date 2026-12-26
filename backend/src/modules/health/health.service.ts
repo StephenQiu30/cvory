@@ -28,7 +28,7 @@ export class HealthService {
 
   async checkReadiness(): Promise<ReadinessStatus> {
     const [dbResult, cacheResult] = await Promise.allSettled([
-      this.prisma.user.findFirst({ select: { id: true } }),
+      this.prisma.checkPlatformSchema(),
       this.redis.ping(),
     ]);
     const postgres = dbResult.status === 'fulfilled' ? 'up' : 'down';

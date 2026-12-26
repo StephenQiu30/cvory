@@ -24,7 +24,34 @@ export const httpClient = axios.create({
   timeout: 30_000,
 });
 
-export function getExportErrorMessage(error: unknown): string {
+export function isSharingPaused(error: unknown): boolean {
+  return (
+    axios.isAxiosError(error) &&
+    error.response?.status === 503 &&
+    error.response.data?.detail === "公开分享已暂停"
+  );
+}
+
+export async function getExportErrorMessage(error: unknown): Promise<string> {
+  if (axios.isAxiosError(error) && error.response?.status === 503) {
+    const body: unknown = error.response.data;
+    if (body instanceof Blob && body.size < 4096) {
+      try {
+        const payload: unknown = JSON.parse(await body.text());
+        if (
+          payload &&
+          typeof payload === "object" &&
+          "detail" in payload &&
+          payload.detail === "成品导出已暂停"
+        )
+          return "成品导出已暂停，请稍后重试。";
+      } catch {
+        // A proxy can send an HTML error page instead of the API envelope.
+      }
+    }
+    return "导出服务暂不可用，请稍后重试。";
+  }
+
   return axios.isAxiosError(error) && error.response?.status === 424
     ? "当前头像无法载入。请稍后重试，或由简历作者更换头像后导出。"
     : "简历暂时无法导出，请稍后重试。";
