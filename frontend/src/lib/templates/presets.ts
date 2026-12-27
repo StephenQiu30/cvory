@@ -81,7 +81,7 @@ export const RESUME_TEMPLATE_PRESETS: readonly ResumeTemplatePreset[] = [
     category: "classic",
     badge: "通用单栏",
     name: "经典单栏",
-    portrait: { side: "right", width: 78, height: 102, shape: "rectangle" },
+    portrait: { side: "right", width: 88, height: 106, shape: "rectangle" },
     tagline: "黑色通栏线，岗位独立成行",
     scenario: "通用履历 · 清晰耐看",
     defaults: {

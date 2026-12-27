@@ -345,6 +345,7 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
   );
   const portrait = {
     ...sample.content.basics,
+    phone: '13800000000',
     avatar_alignment: 'left',
     avatar_url: avatar.url,
   };
@@ -363,7 +364,14 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
         'POST',
         owned
           ? undefined
-          : { ...sample, content: { ...sample.content, basics: portrait } },
+          : {
+              ...sample,
+              content: {
+                ...sample.content,
+                basics: portrait,
+                style_overrides: { font_size_pt: 12 },
+              },
+            },
         owned ? token : null
       );
       assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -393,6 +401,16 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
         ])
           assert.ok(xml.includes(tag), tag);
         assert.equal(xml.includes('<w:tbl>'), !owned);
+        if (!owned) {
+          // A full-width marker needs more than 12 pt before the list tab.
+          const hanging = Number(xml.match(/w:hanging="(\d+)"/)?.[1]);
+          assert.ok(hanging > 12 * 20);
+          const phone = xml.indexOf('13800000000');
+          const email = xml.indexOf('lin@example.org');
+          const between = xml.slice(phone, email);
+          const space = between.search(/<w:t[^>]*> +<\/w:t>/);
+          assert.ok(space > 0 && space < between.indexOf('<w:drawing>'));
+        }
         assert.doesNotMatch(xml, /private-/);
       }
     }

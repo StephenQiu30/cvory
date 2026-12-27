@@ -87,14 +87,5 @@ export function ResumeRichText({
     () => parseFragment(html).childNodes.map((node, i) => renderNode(node, i, links)),
     [html, links]
   );
-  return (
-    <div
-      className={cn(
-        "resume-richtext text-neutral-700 [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-0.5 [&_ul]:pl-4",
-        className
-      )}
-    >
-      {content}
-    </div>
-  );
+  return <div className={cn("resume-richtext", className)}>{content}</div>;
 }

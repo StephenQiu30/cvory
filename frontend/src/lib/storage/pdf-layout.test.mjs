@@ -93,6 +93,20 @@ test("PDF columns, month ranges and typography stay independently editable", () 
   });
 });
 
+test("a 12 pt PDF with 22.3 pt leading keeps its airy line spacing on import", () => {
+  const body = Array.from({ length: 9 }, (_, index) =>
+    run("负责移动端注册与投递流程的可用性测试和优化。", 175 + index * 22.3, 20, {
+      block: "paragraph",
+    })
+  );
+  const doc = structuredPdf(pdfLines([...header, ...work, ...body], 1));
+  assert.deepEqual(doc.style_overrides, {
+    font_size_pt: 12,
+    line_height: 1.85,
+    spacing: "compact",
+  });
+});
+
 test("a wrapped bullet continues on the next page, without losing emphasis or rendering imported markup", () => {
   const first = pdfLines(
     [

@@ -30,7 +30,8 @@ const A4_HEIGHT_TWIPS = 16838;
 const TWIPS_PER_PIXEL = 15;
 const HALF_POINTS_PER_PIXEL = 1.5;
 const SHORT_RULE_INDENT_RATIO = 0.36;
-const LIST_HANGING_TWIPS = 210;
+// A CJK bullet can occupy a full em. Leave room before the continuation tab.
+const LIST_HANGING_EM = 1.1;
 // Strip XML-invalid ASCII control characters and non-characters before writing DOCX runs.
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHAR_PATTERN = /[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g;
@@ -56,6 +57,14 @@ function buildTextRuns(
   const parts: Array<ImageRun | TextRun> = [];
   const iconName = run.icon;
   const iconBuffer = iconName ? icons.get(iconName) : undefined;
+  // The browser records the space between flex items on the next text run.
+  // In Word it must precede that field's icon, outside its hyperlink.
+  const font = {
+    font: buildFontSpec(run.font),
+    size: Math.round(run.size * HALF_POINTS_PER_PIXEL),
+  };
+  const gap = iconBuffer ? (/^ +/.exec(run.text)?.[0] ?? '') : '';
+  const before = gap ? [new TextRun({ ...font, text: gap })] : [];
   if (iconName && iconBuffer) {
     parts.push(
       new ImageRun({
@@ -70,15 +79,14 @@ function buildTextRuns(
       })
     );
   }
-  const cleanText = `${iconBuffer ? ' ' : ''}${run.text.replace(CONTROL_CHAR_PATTERN, '')}`;
+  const cleanText = `${iconBuffer ? ' ' : ''}${run.text.slice(gap.length).replace(CONTROL_CHAR_PATTERN, '')}`;
   for (const [index, line] of cleanText.split('\n').entries()) {
     const runOptions: IRunOptions = {
       children: line
         .split(/(\t)/)
         .map((part) => (part === '\t' ? new Tab() : part)),
       break: index ? 1 : undefined,
-      font: buildFontSpec(run.font),
-      size: Math.round(run.size * HALF_POINTS_PER_PIXEL),
+      ...font,
       bold: run.bold,
       italics: run.italic,
       underline: run.underline ? {} : undefined,
@@ -91,9 +99,12 @@ function buildTextRuns(
     parts.push(new TextRun(runOptions));
   }
   if (run.href && SAFE_LINK_PATTERN.test(run.href)) {
-    return [new ExternalHyperlink({ children: parts, link: run.href })];
+    return [
+      ...before,
+      new ExternalHyperlink({ children: parts, link: run.href }),
+    ];
   }
-  return parts;
+  return [...before, ...parts];
 }
 
 /**
@@ -162,7 +173,9 @@ export async function buildDocxFromPaper(
     } else if (block.list) {
       indent = {
         left: pxToTwips(block.list.indent),
-        hanging: block.list.marker ? LIST_HANGING_TWIPS : 0,
+        hanging: block.list.marker
+          ? pxToTwips(Math.min(block.list.indent, doc.size * LIST_HANGING_EM))
+          : 0,
       };
     } else if (block.firstLine > 0) {
       indent = { firstLine: pxToTwips(block.firstLine) };

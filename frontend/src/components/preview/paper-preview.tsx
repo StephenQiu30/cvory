@@ -17,8 +17,8 @@ import {
 } from "@/lib/templates/smart-one-page";
 import { cn } from "@/lib/utils";
 
-const gutter = 18;
-const stride = A4_HEIGHT_PX + gutter;
+// Page chrome stays in screen pixels, independent of A4 zoom.
+const PAGE_GAP = 20;
 
 /** Keep a single selection target even if its entry flows over a page break. */
 export function revealSelection(root: HTMLElement | null) {
@@ -29,6 +29,8 @@ export function revealSelection(root: HTMLElement | null) {
 
 function measurePages(article: HTMLElement, scale: number): PaperPageMetrics {
   const wrapped = CSS.supports("column-wrap", "wrap");
+  const gutter = PAGE_GAP / scale;
+  const stride = A4_HEIGHT_PX + gutter;
   const height = article.offsetHeight;
   const css = getComputedStyle(article);
   const padding = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
@@ -69,7 +71,7 @@ export function PaperPreview({
   const host = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
-  const [bounds, setBounds] = useState({ pages: 1, height: A4_HEIGHT_PX });
+  const [bounds, setBounds] = useState({ pages: 1, height: A4_HEIGHT_PX, estimated: false });
   const notify = useRef(onPageMetricsChange);
   useLayoutEffect(() => {
     notify.current = onPageMetricsChange;
@@ -94,11 +96,12 @@ export function PaperPreview({
       const next = measurePages(article, scale);
       const height = next.estimated
         ? Math.max(next.contentHeightPx, A4_HEIGHT_PX)
-        : next.pageCount * stride - gutter;
+        : next.pageCount * A4_HEIGHT_PX;
+      const estimated = !!next.estimated;
       setBounds((prev) =>
-        prev.pages === next.pageCount && prev.height === height
+        prev.pages === next.pageCount && prev.height === height && prev.estimated === estimated
           ? prev
-          : { pages: next.pageCount, height }
+          : { pages: next.pageCount, height, estimated }
       );
       notify.current?.(next);
     };
@@ -115,7 +118,7 @@ export function PaperPreview({
 
   useLayoutEffect(() => {
     if (focusItem && scale) revealSelection(host.current);
-  }, [focusItem, scale, fullPage]);
+  }, [focusItem, scale, fullPage, bounds.pages]);
   return (
     <div
       ref={host}
@@ -125,7 +128,14 @@ export function PaperPreview({
         "relative w-full min-w-0 bg-white",
         fullPage && "aspect-[210/297] overflow-clip print:aspect-auto print:overflow-visible"
       )}
-      style={fullPage && scale ? { height: bounds.height * scale } : undefined}
+      style={
+        fullPage && scale
+          ? {
+              height:
+                bounds.height * scale + (bounds.estimated ? 0 : (bounds.pages - 1) * PAGE_GAP),
+            }
+          : undefined
+      }
     >
       {fullPage && !scale ? (
         placeholder
@@ -136,30 +146,35 @@ export function PaperPreview({
           className={cn(
             fullPage
               ? "absolute top-0 left-0 w-[210mm] origin-top-left print:static print:transform-none"
-              : "w-full [&>article]:p-5"
+              : "w-full [&>article]:p-4"
           )}
           style={
             fullPage
-              ? ({ "--page-gutter": gutter + "px", transform: `scale(${scale})` } as CSSProperties)
+              ? ({
+                  "--page-gutter": PAGE_GAP / scale + "px",
+                  transform: `scale(${scale})`,
+                } as CSSProperties)
               : undefined
           }
         >
-          <ResumePaper {...props} />
-          {showPageBreaks &&
-            bounds.pages > 1 &&
-            Array.from({ length: bounds.pages - 1 }, (_, index) => (
-              <div
-                key={index}
-                data-page-number={index + 2}
-                aria-hidden="true"
-                className="bg-muted text-muted-foreground pointer-events-none absolute inset-x-0 hidden items-center justify-center text-xs tabular-nums supports-[column-wrap:wrap]:flex print:hidden"
-                style={{ top: (index + 1) * stride - gutter, height: gutter }}
-              >
-                {index + 2} / {bounds.pages}
-              </div>
-            ))}
+          <ResumePaper {...props} reading={!fullPage} />
         </div>
       )}
+      {showPageBreaks &&
+        fullPage &&
+        scale > 0 &&
+        !bounds.estimated &&
+        Array.from({ length: bounds.pages - 1 }, (_, index) => (
+          <div
+            key={index}
+            data-page-number={index + 2}
+            aria-hidden="true"
+            className="bg-secondary text-secondary-foreground pointer-events-none absolute inset-x-0 flex items-center justify-center text-xs tabular-nums print:hidden"
+            style={{ top: (index + 1) * A4_HEIGHT_PX * scale + index * PAGE_GAP, height: PAGE_GAP }}
+          >
+            第 {index + 2} 页
+          </div>
+        ))}
     </div>
   );
 }

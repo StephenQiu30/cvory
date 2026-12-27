@@ -41,7 +41,7 @@ export function calculatePageMetrics(
   };
 }
 
-export const LINE_HEIGHTS = [1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.65, 1.75] as const;
+export const LINE_HEIGHTS = [1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.65, 1.75, 1.85, 2] as const;
 const FONT_SIZE_STEPS: readonly (10 | 11)[] = [11, 10];
 
 /**

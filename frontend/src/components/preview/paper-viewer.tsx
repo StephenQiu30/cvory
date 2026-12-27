@@ -6,7 +6,7 @@ import { DialogPanel } from "@/components/shared/dialogs";
 import { Dialog, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
-import type { PaperPageMetrics } from "@/lib/templates/smart-one-page";
+import { PaperNavigation, usePaperPages } from "@/components/preview/paper-navigation";
 import { PaperFrame, PaperViewport } from "./paper-frame";
 import { PaperPreview } from "./paper-preview";
 
@@ -19,8 +19,8 @@ interface ViewerProps {
 function Viewer({ title, templateId, content }: ViewerProps) {
   const mobile = useScreenLayout() === "mobile";
   const [mode, setMode] = useState("read");
-  const [metrics, setMetrics] = useState<PaperPageMetrics>();
   const full = !mobile || mode === "paper";
+  const { viewport, setMetrics, navigation } = usePaperPages(full);
 
   return (
     <>
@@ -45,14 +45,9 @@ function Viewer({ title, templateId, content }: ViewerProps) {
             </ToggleGroupItem>
           </ToggleGroup>
         )}
-        {full && metrics && (
-          <span className="text-muted-foreground text-xs tabular-nums">
-            A4 · {metrics.estimated ? "预计" : ""}
-            {metrics.pageCount} 页
-          </span>
-        )}
+        {full && <PaperNavigation {...navigation} />}
       </div>
-      <PaperViewport key={mode} aria-label={title}>
+      <PaperViewport ref={viewport} key={mode} aria-label={title}>
         <PaperFrame className="mx-auto w-full max-w-[210mm]">
           <PaperPreview
             templateId={templateId}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { LayoutTemplate, Minimize2, RotateCcw, Scan } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame, PreviewButton } from "@/components/preview/paper-frame";
@@ -12,10 +11,15 @@ import {
   hasStyleOverrides,
   resolveEffectiveStyle,
 } from "@/lib/templates/presets";
-import type { PaperPageMetrics } from "@/lib/templates/smart-one-page";
+import {
+  PaperNavigation,
+  usePaperPages,
+  type PagePosition,
+} from "@/components/preview/paper-navigation";
 import { TypographyControls, type UpdateStyle } from "./typography-controls";
 
 export function MobileTypography({
+  position,
   doc,
   example,
   onPreview,
@@ -23,6 +27,7 @@ export function MobileTypography({
   onReset,
   onUpdate,
 }: {
+  position: PagePosition;
   doc: LocalResumeDocument;
   example?: LocalResumeDocument["content"];
   onPreview: () => void;
@@ -30,72 +35,74 @@ export function MobileTypography({
   onReset: () => void;
   onUpdate: UpdateStyle;
 }) {
-  const [metrics, setMetrics] = useState<PaperPageMetrics>();
   const hasContent = hasVisibleResumeContent(doc.content);
+  const { viewport, metrics, setMetrics, navigation } = usePaperPages(hasContent, position);
   const overrides = doc.content.style_overrides;
   const multiple = hasContent && metrics && metrics.pageCount > 1;
   return (
-    <section className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-5 pt-2 pb-5">
-      <div className="flex shrink-0 items-center justify-between gap-2">
-        <SectionHeading>排版</SectionHeading>
-        <Button
-          variant="ghost"
-          disabled={!hasStyleOverrides(overrides)}
-          className="min-h-11"
-          onClick={onReset}
-        >
-          <RotateCcw data-icon="inline-start" />
-          恢复默认排版
-        </Button>
-      </div>
-      <section
-        aria-label="排版预览"
-        className="flex shrink-0 items-center justify-center gap-4 py-1"
-      >
-        <PaperFrame className="relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0">
-          <div inert className="absolute inset-0">
-            <PaperPreview
-              templateId={doc.template_id}
-              content={example ?? doc.content}
-              linkProfiles={false}
-              onPageMetricsChange={setMetrics}
-            />
-          </div>
-          <PreviewButton label="打开整页预览" onPreview={onPreview} tabIndex={-1} />
-        </PaperFrame>
-        <div className="flex shrink-0 flex-col items-start gap-2">
-          <div>
-            <h3 className="text-sm font-medium">{getTemplatePreset(doc.template_id).name}</h3>
-            <p className="text-foreground/75 text-xs" role="status">
-              {hasContent
-                ? `A4 · ${metrics?.estimated ? "预计" : ""}${metrics?.pageCount ?? "…"} 页`
-                : example
-                  ? "版式示例 · 未写入"
-                  : "A4 · 空白简历"}
-            </p>
-          </div>
-
-          <Button variant="outline" className="min-h-11" onClick={onPreview}>
-            <Scan data-icon="inline-start" />
-            放大预览
-          </Button>
-          <Button variant="outline" className="min-h-11" onClick={() => onTrial()}>
-            <LayoutTemplate data-icon="inline-start" />
-            试换模板
-          </Button>
-        </div>
-      </section>
-      {multiple && (
+    <section className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-5 pt-2 pb-5 min-[600px]:landscape:max-w-none min-[600px]:landscape:flex-row min-[600px]:landscape:items-start min-[600px]:landscape:gap-6">
+      <div className="flex min-w-0 shrink-0 flex-col gap-4 min-[600px]:landscape:w-1/2 min-[600px]:landscape:gap-2">
         <div className="flex shrink-0 items-center justify-between gap-2">
-          <span className="text-muted-foreground min-w-0 truncate text-sm">
-            {metrics.nextSection ? `第 2 页从「${metrics.nextSection}」开始` : "内容超过一页"}
-          </span>
-          <Button variant="outline" className="min-h-11" onClick={() => onTrial(true)}>
-            <Minimize2 data-icon="inline-start" />
-            试试排成一页
+          <SectionHeading>排版</SectionHeading>
+          <Button
+            variant="ghost"
+            disabled={!hasStyleOverrides(overrides)}
+            className="min-h-11"
+            onClick={onReset}
+          >
+            <RotateCcw data-icon="inline-start" />
+            恢复默认排版
           </Button>
         </div>
-      )}
+        <section
+          aria-label="排版预览"
+          className="flex shrink-0 items-center justify-center gap-4 py-1"
+        >
+          <PaperFrame className="relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0">
+            <div inert ref={viewport} className="absolute inset-0 overflow-hidden">
+              <PaperPreview
+                templateId={doc.template_id}
+                content={example ?? doc.content}
+                linkProfiles={false}
+                onPageMetricsChange={setMetrics}
+              />
+            </div>
+            <PreviewButton label="打开整页预览" onPreview={onPreview} tabIndex={-1} />
+          </PaperFrame>
+          <div className="flex shrink-0 flex-col items-start gap-2">
+            <div>
+              <h3 className="text-sm font-medium">{getTemplatePreset(doc.template_id).name}</h3>
+              {hasContent ? (
+                <PaperNavigation {...navigation} />
+              ) : (
+                <p className="text-foreground/75 text-xs" role="status">
+                  {example ? "版式示例 · 未写入" : "A4 · 空白简历"}
+                </p>
+              )}
+            </div>
+
+            <Button variant="outline" className="min-h-11" onClick={onPreview}>
+              <Scan data-icon="inline-start" />
+              放大预览
+            </Button>
+            <Button variant="outline" className="min-h-11" onClick={() => onTrial()}>
+              <LayoutTemplate data-icon="inline-start" />
+              试换模板
+            </Button>
+          </div>
+        </section>
+        {multiple && (
+          <div className="flex shrink-0 items-center justify-between gap-2">
+            <span className="text-muted-foreground min-w-0 text-sm wrap-anywhere">
+              {metrics.nextSection ? `第 2 页 · ${metrics.nextSection}` : "内容超过一页"}
+            </span>
+            <Button variant="outline" className="min-h-11" onClick={() => onTrial(true)}>
+              <Minimize2 data-icon="inline-start" />
+              试试排成一页
+            </Button>
+          </div>
+        )}
+      </div>
       <TypographyControls
         style={resolveEffectiveStyle(doc.template_id, overrides)}
         overrides={overrides}

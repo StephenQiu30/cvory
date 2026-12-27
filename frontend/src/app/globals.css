@@ -189,7 +189,7 @@
   .paper-contact:not(:first-child) {
     margin-top: 0.32em;
   }
-  .paper-contact a,
+  .paper-contact :is(a, [data-profile-link]),
   .paper-link {
     color: #234e86;
   }
@@ -265,6 +265,12 @@
   .resume-paper .resume-richtext ul {
     list-style-type: disc;
   }
+  .resume-paper .resume-richtext ol {
+    list-style-type: decimal;
+  }
+  .resume-paper .resume-richtext a {
+    text-decoration: underline;
+  }
   .resume-paper .resume-richtext :is(ul, ol) {
     padding-left: 1.42em;
   }
@@ -299,11 +305,47 @@
     padding: 0.8em 1em;
   }
   .resume-paper[data-paper-style="classic-single"][data-spacing="compact"] {
+    --paper-y: 6mm;
+    --section-gap: 0.78lh;
+    .paper-header {
+      padding-top: 0.55em;
+    }
     .paper-header h2 {
-      font-size: 1.65em;
+      font-size: 1.6em;
+      line-height: 1.35;
     }
     .paper-contact {
       font-size: 1em;
+      line-height: 1.55;
+    }
+    .paper-contact:not(:first-child) {
+      margin-top: 0.4em;
+    }
+    &[data-reading] .paper-contact {
+      font-size: max(0.9em, 0.875rem);
+      column-gap: 0.8em;
+      margin-top: 0.2em;
+    }
+    .paper-heading h3 {
+      font-size: 1.28em;
+    }
+    .paper-entry-heading strong {
+      line-height: 1.56;
+    }
+    .paper-description:not(:first-child) {
+      margin-top: 0.15em;
+    }
+    .paper-meta {
+      margin-top: 0.08em;
+    }
+    .paper-entry-heading .paper-role,
+    .paper-date {
+      color: #60646b;
+      font-weight: 400;
+      font-size: 1em;
+    }
+    .resume-richtext :is(li + li, p + p, ul + p, p + ul, ol + p, p + ol) {
+      margin-top: 0;
     }
     .resume-richtext li {
       break-inside: auto;
@@ -394,16 +436,10 @@
 
 @layer components {
   /* Balance the portrait only on the A4 sheet, leaving small reading views fluid. */
-  .resume-paper[data-paper-style="chinese-letter"]
+  .resume-paper[data-paper-style="chinese-letter"]:not([data-reading])
     .paper-header:has([data-resume-portrait])::before {
     content: "";
     flex: 0 0 72px;
-  }
-  @media screen and (max-width: 639px) {
-    .resume-paper[data-paper-style="chinese-letter"]
-      .paper-header:has([data-resume-portrait])::before {
-      display: none;
-    }
   }
   @media print {
     .resume-paper {
@@ -419,7 +455,7 @@
       text-align: center;
       gap: 0.65em;
     }
-    .paper-header:has([data-resume-portrait])::before {
+    &:not([data-reading]) .paper-header:has([data-resume-portrait])::before {
       content: "";
       flex: 0 0 var(--portrait-width);
     }

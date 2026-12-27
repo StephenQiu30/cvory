@@ -206,6 +206,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
 
   for (const width of [1440, 390]) {
     await t.test(
+      `A4 navigation keeps the selected page and never changes the draft at ${width}px`,
+      () => require('./paper-pages.cjs')(browser, origin, width)
+    );
+    await t.test(
       `floating notifications keep the dialog and unsaved text at ${width}px`,
       () => require('./notifications.cjs')(browser, origin, width)
     );

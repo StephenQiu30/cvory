@@ -21,6 +21,7 @@ import {
 import { sameRevision, type Selection } from "@/lib/storage/authoring";
 import { BasicInfoEditor } from "./basic-info-editor";
 import { EditorToolbar } from "./editor-toolbar";
+import { usePagePosition } from "@/components/preview/paper-navigation";
 import { PaperCanvas } from "./paper-canvas";
 import { PrintReview } from "./print-review";
 import { SectionFields, SectionActions } from "./section-fields";
@@ -59,6 +60,7 @@ export function ResumeEditorWorkspace({
   const returnScreen = screen === "proof-fit" ? "proof" : "edit";
   const [focusMode, setFocusMode] = useState(false);
   const [full, setFull] = useState(false);
+  const pagePosition = usePagePosition(selection.sectionId, selection.itemId);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [kind] = useState<Example | undefined>(() => {
@@ -355,6 +357,7 @@ export function ResumeEditorWorkspace({
     >
       {screen === "trial" || screen === "fit" || screen === "proof-fit" ? (
         <TemplateTrial
+          initialPage={pagePosition[0] ?? 1}
           doc={doc}
           fit={screen !== "trial"}
           onCancel={() => navigate(returnScreen)}
@@ -372,6 +375,7 @@ export function ResumeEditorWorkspace({
         />
       ) : screen === "proof" ? (
         <PrintReview
+          position={pagePosition}
           doc={doc}
           format={format}
           fileName={fileName}
@@ -437,6 +441,7 @@ export function ResumeEditorWorkspace({
           edit={edit}
           preview={
             <PaperCanvas
+              position={pagePosition}
               content={editor.content}
               example={example}
               showExample={showExample}
@@ -458,6 +463,7 @@ export function ResumeEditorWorkspace({
           }
           style={
             <MobileTypography
+              position={pagePosition}
               doc={doc}
               example={showExample ? example : undefined}
               onPreview={preview}

@@ -68,6 +68,7 @@ interface ResumePaperProps {
   readonly content: ResumeContent;
   readonly interactive?: boolean;
   readonly excerpt?: boolean;
+  readonly reading?: boolean;
   readonly linkProfiles?: boolean;
   readonly selection?: PreviewSelection;
   readonly onLocateSection?: (sectionId: string, itemId?: string, field?: string) => void;
@@ -78,6 +79,7 @@ export function ResumePaper({
   content,
   interactive = false,
   excerpt = false,
+  reading = excerpt,
   linkProfiles = !interactive,
   onLocateSection,
   selection,
@@ -115,6 +117,7 @@ export function ResumePaper({
     : {};
   const split = entryLayout === "split";
   const locationFirst = entryLayout === "location-first";
+  const portraitRow = reading && !!header.avatarUrl && side !== "hidden";
   const Header = interactive ? "div" : "header";
   const clickableClass =
     interactive &&
@@ -166,6 +169,7 @@ export function ResumePaper({
     <article
       data-paper-style={templateId}
       data-excerpt={excerpt || undefined}
+      data-reading={reading || undefined}
       data-section-title={theme?.section_titles.type}
       data-centered={(source && templateId !== "rendercv-ink") || undefined}
       data-spacing={style.spacing}
@@ -185,18 +189,22 @@ export function ResumePaper({
           {...editTarget("basics", "full_name")}
           className={cn(
             "paper-header",
-            side === "left" && "flex-row-reverse",
+            portraitRow
+              ? side === "left"
+                ? "grid grid-cols-[auto_1fr] gap-2"
+                : "grid grid-cols-[1fr_auto] gap-2"
+              : side === "left" && "flex-row-reverse",
             chapterClass,
             clickableClass
           )}
         >
           {editHint}
-          <div className="min-w-0 flex-1">
+          <div className={portraitRow ? "contents" : "min-w-0 flex-1"}>
             {header.name && <h2 data-field="full_name">{header.name}</h2>}
             {header.rows.map(
               (row, index) =>
                 row.length > 0 && (
-                  <p key={index} className="paper-contact">
+                  <p key={index} className="paper-contact col-span-full">
                     {row.map(({ kind, text, href, customId }, fieldIndex) => {
                       const Icon = fieldIcons[kind];
                       return (
@@ -224,14 +232,16 @@ export function ResumePaper({
                             />
                           )}
                           {linkProfiles && href ? (
-                            <a
-                              href={href}
-                              className="min-w-0 break-all underline underline-offset-2"
-                            >
+                            <a href={href} className="min-w-0 underline underline-offset-2">
                               {text}
                             </a>
                           ) : (
-                            <span className="min-w-0">{text}</span>
+                            <span
+                              data-profile-link={href ? "" : undefined}
+                              className={cn("min-w-0", href && "underline underline-offset-2")}
+                            >
+                              {text}
+                            </span>
                           )}
                         </span>
                       );
@@ -241,7 +251,13 @@ export function ResumePaper({
             )}
           </div>
 
-          {header.avatarUrl && <ResumePortrait src={header.avatarUrl} layout={portrait} />}
+          {header.avatarUrl && (
+            <ResumePortrait
+              src={header.avatarUrl}
+              layout={portrait}
+              readingSide={portraitRow ? side : undefined}
+            />
+          )}
         </Header>
       ) : null}
 

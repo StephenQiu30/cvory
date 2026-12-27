@@ -9,13 +9,14 @@ interface PortraitProps {
   src?: string;
   layout: PortraitLayout;
   variant?: "paper" | "field" | "list";
+  readingSide?: "left" | "right";
 }
 
-export function ResumePortrait({ src, layout, variant = "paper" }: PortraitProps) {
+export function ResumePortrait({ src, layout, variant = "paper", readingSide }: PortraitProps) {
   const [failedSrc, setFailedSrc] = useState<string>();
   const circle = layout.shape === "circle";
   const widths = { paper: layout.width, field: 60, list: circle ? 32 : 30 };
-  const width = widths[variant];
+  const width = readingSide ? 44 : widths[variant];
   const height = (width * layout.height) / layout.width;
   const shape = cn("shrink-0", circle ? "rounded-full" : "rounded");
   if (!src || src === failedSrc) {
@@ -43,7 +44,13 @@ export function ResumePortrait({ src, layout, variant = "paper" }: PortraitProps
       width={width}
       height={height}
       style={{ width, height }}
-      className={cn(shape, "object-cover object-center")}
+      className={cn(
+        shape,
+        "object-cover object-center",
+        readingSide && "row-start-1",
+        readingSide === "left" && "col-start-1",
+        readingSide === "right" && "col-start-2"
+      )}
       onError={() => setFailedSrc(src)}
     />
   );

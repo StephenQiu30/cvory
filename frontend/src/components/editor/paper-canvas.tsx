@@ -14,12 +14,17 @@ import {
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 import { hasStyleOverrides, resolveEffectiveStyle } from "@/lib/templates/presets";
-import type { PaperPageMetrics } from "@/lib/templates/smart-one-page";
+import {
+  PaperNavigation,
+  usePaperPages,
+  type PagePosition,
+} from "@/components/preview/paper-navigation";
 import { nextPaperAction, type PreviewSelection, type Selection } from "@/lib/storage/authoring";
 import { cn } from "@/lib/utils";
 import { TypographyControls, type UpdateStyle } from "./typography-controls";
 
 interface CanvasProps {
+  position: PagePosition;
   templateId: SupportedTemplateId;
   content: ResumeContent;
   example?: ResumeContent;
@@ -39,6 +44,7 @@ interface CanvasProps {
   footer?: ReactNode;
 }
 export function PaperCanvas({
+  position,
   templateId,
   content,
   example,
@@ -57,8 +63,6 @@ export function PaperCanvas({
   toggleFull,
   footer,
 }: CanvasProps) {
-  const [metrics, setMetrics] = useState<PaperPageMetrics>();
-  const pages = metrics?.pageCount ?? 1;
   const [zoom, setZoom] = useState(100);
   const hasContent = !!selection || hasVisibleResumeContent(content);
   const sample = showExample ? example : undefined;
@@ -75,22 +79,27 @@ export function PaperCanvas({
     </Button>
   );
   const paperMode = !compact || full || focusMode || !hasContent;
+  const { viewport, metrics, setMetrics, navigation } = usePaperPages(
+    paperMode && hasContent,
+    position
+  );
+  const pages = metrics?.pageCount ?? 1;
+  const sideTools = compact && !example && !footer && !focusMode;
   const width = paperMode ? zoom : 100;
   const focusName = focusMode ? "退出专注预览" : "专注预览";
   const pageTools = paperMode && (!example || compact || focusMode) && (
-    <div className="text-muted-foreground mx-auto flex min-h-11 w-full max-w-[210mm] shrink-0 items-center justify-between gap-2 text-xs">
-      <span>
-        {hasContent ? (
-          <>
-            A4 · {metrics?.estimated ? "预计" : ""}
-            {pages} 页
-          </>
-        ) : sample ? (
-          "A4 · 版式示例"
-        ) : (
-          "A4 · 空白简历"
-        )}
-      </span>
+    <div
+      className={cn(
+        "text-muted-foreground mx-auto flex min-h-11 w-full max-w-[210mm] shrink-0 items-center justify-between gap-2 text-xs",
+        sideTools &&
+          "min-[540px]:landscape:flex-col min-[540px]:landscape:justify-start min-[540px]:landscape:gap-0 min-[540px]:landscape:overflow-y-auto"
+      )}
+    >
+      {hasContent ? (
+        <PaperNavigation {...navigation} />
+      ) : (
+        <span>{sample ? "A4 · 版式示例" : "A4 · 空白简历"}</span>
+      )}
       {hasContent && pages > 1 && !compact && !adding && !focusMode ? (
         <Button size="sm" variant="ghost" onClick={onFit}>
           <Minimize2 data-icon="inline-start" />
@@ -105,6 +114,7 @@ export function PaperCanvas({
         <Button
           size="icon"
           variant="ghost"
+          className="max-[821px]:size-11"
           disabled={zoom <= 60}
           aria-label="缩小"
           title="缩小"
@@ -115,6 +125,7 @@ export function PaperCanvas({
         <Button
           variant="ghost"
           size="sm"
+          className="max-[821px]:min-h-11"
           title="适应宽度"
           aria-label={`${zoom}%，适应宽度`}
           onClick={() => setZoom(100)}
@@ -124,6 +135,7 @@ export function PaperCanvas({
         <Button
           size="icon"
           variant="ghost"
+          className="max-[821px]:size-11"
           disabled={zoom >= 160}
           aria-label="放大"
           title="放大"
@@ -138,12 +150,19 @@ export function PaperCanvas({
     <section
       className={cn(
         "flex min-h-0 min-w-0 flex-1 flex-col",
-        (compact || focusMode) && "bg-muted/45 px-3 pt-2"
+        (compact || focusMode) && "bg-muted/45 px-3 pt-2",
+        sideTools &&
+          "min-[540px]:landscape:grid min-[540px]:landscape:grid-cols-[10rem_minmax(0,1fr)] min-[540px]:landscape:grid-rows-[auto_minmax(0,1fr)]"
       )}
       aria-label="实时纸面预览"
     >
       <Card size="sm" className="@container/paper-tools mx-auto w-full max-w-[210mm] shrink-0 py-0">
-        <CardContent className="flex min-h-12 items-center justify-between gap-1 px-2 py-1.5">
+        <CardContent
+          className={cn(
+            "flex min-h-12 items-center justify-between gap-1 px-2 py-1.5",
+            sideTools && "min-[540px]:landscape:flex-col"
+          )}
+        >
           {focusMode ? (
             <SectionHeading size="compact">专注预览</SectionHeading>
           ) : compact && example ? (
@@ -222,8 +241,13 @@ export function PaperCanvas({
       {!compact && pageTools}
       <PaperViewport
         key={sample ? "sample" : "draft"}
+        ref={viewport}
         aria-label={sample ? "版式示例纸面" : "简历纸面"}
-        className={compact && !example ? "mt-2" : undefined}
+        className={cn(
+          compact && !example && "mt-2",
+          sideTools &&
+            "min-[540px]:landscape:col-start-2 min-[540px]:landscape:row-span-2 min-[540px]:landscape:row-start-1 min-[540px]:landscape:mt-0 min-[540px]:landscape:pt-0"
+        )}
       >
         <PaperFrame
           className="mx-auto"
@@ -234,7 +258,11 @@ export function PaperCanvas({
             content={sample ?? content}
             templateId={templateId}
             selection={selection}
-            focusItem={selection && JSON.stringify([selection.sectionId, selection.itemId])}
+            focusItem={
+              selection && (!paperMode || !position[0])
+                ? JSON.stringify([selection.sectionId, selection.itemId])
+                : undefined
+            }
             onPageMetricsChange={setMetrics}
             interactive={!focusMode}
             linkProfiles={false}

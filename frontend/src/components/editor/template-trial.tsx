@@ -8,7 +8,8 @@ import { TemplateSelect } from "@/components/templates/template-select";
 import { ColorSwatch } from "./color-swatch";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, Check, Minimize2, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Check, Minimize2, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { PaperNavigation, usePaperPages } from "@/components/preview/paper-navigation";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
@@ -40,18 +41,17 @@ import { emptyPaperExample } from "@/lib/templates/samples";
 import { TypographyControls } from "./typography-controls";
 
 interface Props {
+  initialPage: number;
   doc: LocalResumeDocument;
   onCancel: () => void;
   onApply: (templateId: SupportedTemplateId, style: StyleOverrides) => void;
   fit: boolean;
 }
-export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
+export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Props) {
   const [source, setSource] = useState(doc);
   const [templateId, setTemplateId] = useState(source.template_id);
   const [settings, setSettings] = useState(source.content.style_overrides);
   const [view, setView] = useState<"original" | "trial">("trial");
-  const [original, setOriginal] = useState<PaperPageMetrics>();
-  const [candidate, setCandidate] = useState<PaperPageMetrics>();
   const [compress, setCompress] = useState<number | null>(fit ? 0 : null);
   const toast = useToast();
   const changed = !sameRevision(source, doc);
@@ -61,8 +61,20 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
   const differs =
     templateId !== source.template_id ||
     JSON.stringify(settings) !== JSON.stringify(source.content.style_overrides);
-  const trial = useRef<HTMLDivElement>(null);
-  const old = useRef<HTMLDivElement>(null);
+  const oldPage = useState(initialPage);
+  const trialPage = useState(initialPage);
+  const {
+    viewport: old,
+    metrics: original,
+    setMetrics: setOriginal,
+    navigation: originalNav,
+  } = usePaperPages(true, oldPage);
+  const {
+    viewport: trial,
+    metrics: candidate,
+    setMetrics: setCandidate,
+    navigation: trialNav,
+  } = usePaperPages(compress === null, trialPage);
   const example = useMemo(() => emptyPaperExample(source.content), [source.content]);
   const content = example ?? source.content;
   const ladder = useMemo(
@@ -115,21 +127,8 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
   function switchView(next: "original" | "trial") {
     const from = view === "original" ? old.current : trial.current;
     const to = next === "original" ? old.current : trial.current;
-    if (from && to) to.scrollTop = from.scrollTop;
+    if (from && to) to.scrollTo({ top: from.scrollTop, behavior: "instant" });
     setView(next);
-  }
-  function nextPage() {
-    setView("trial");
-    requestAnimationFrame(() => {
-      const parent = trial.current;
-      if (!parent) return;
-      const marker = parent.querySelector<HTMLElement>('[data-page-number="2"]');
-      const offset = marker?.getBoundingClientRect();
-      parent.scrollTop =
-        offset && offset.height
-          ? parent.scrollTop + offset.top - parent.getBoundingClientRect().top
-          : (parent.clientWidth * 297) / 210;
-    });
   }
   const controls = (
     <div className="flex flex-col gap-4">
@@ -186,11 +185,11 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
           </div>
         </ReviewHeader>
       }
-      contentClassName="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] min-[1001px]:grid-cols-[17rem_minmax(0,1fr)] min-[1001px]:grid-rows-[minmax(0,1fr)_auto]"
+      contentClassName="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] min-[540px]:max-[821px]:landscape:grid-cols-[14rem_minmax(0,1fr)] min-[540px]:max-[821px]:landscape:grid-rows-[minmax(0,1fr)_auto] min-[1001px]:grid-cols-[17rem_minmax(0,1fr)] min-[1001px]:grid-rows-[minmax(0,1fr)_auto]"
     >
       <aside
         aria-label="试排设置"
-        className="flex min-h-0 flex-col gap-5 overflow-y-auto px-4 pb-3 min-[1001px]:p-5"
+        className="flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pb-2 min-[1001px]:gap-5 min-[1001px]:p-5"
       >
         <div className="min-[1001px]:hidden">
           <TemplateSelect
@@ -224,12 +223,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
           </ToggleGroup>
           {controls}
         </div>
-      </aside>
-      <section className="flex min-h-0 min-w-0 flex-col" aria-label="同稿对比">
-        {example && (
-          <p className="pt-2 text-center text-sm">空白简历使用示例对比版式。应用后只更改排版。</p>
-        )}
-        <div className="flex shrink-0 justify-center py-3 min-[821px]:hidden">
+        <div className="flex shrink-0 items-center justify-between gap-2 min-[821px]:hidden min-[540px]:landscape:flex-col">
           <ToggleGroup
             type="single"
             value={view}
@@ -239,17 +233,28 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
               if (v === "original" || v === "trial") switchView(v);
             }}
           >
-            <ToggleGroupItem value="original">
-              原稿 · {original?.pageCount ?? "…"} 页
+            <ToggleGroupItem value="original" className="min-h-11">
+              原稿<span className="max-[380px]:sr-only">{original?.pageCount ?? "…"} 页</span>
             </ToggleGroupItem>
-            <ToggleGroupItem value="trial">试排 · {candidate?.pageCount ?? "…"} 页</ToggleGroupItem>
+            <ToggleGroupItem value="trial" className="min-h-11">
+              试排<span className="max-[380px]:sr-only">{candidate?.pageCount ?? "…"} 页</span>
+            </ToggleGroupItem>
           </ToggleGroup>
+          {view === "original" ? (
+            <PaperNavigation {...originalNav} />
+          ) : (
+            !busy && <PaperNavigation {...trialNav} />
+          )}
         </div>
+      </aside>
+      <section className="flex min-h-0 min-w-0 flex-col" aria-label="同稿对比">
+        {example && (
+          <p className="pt-2 text-center text-sm">空白简历使用示例对比版式。应用后只更改排版。</p>
+        )}
         <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 min-[821px]:grid-cols-2 min-[821px]:px-5">
           {(["original", "trial"] as const).map((key) => {
             const was = key === "original";
             const id = was ? source.template_id : templateId;
-            const metrics = was ? original : candidate;
             const caption = was ? "原稿" : "试排";
             const label = getTemplatePreset(id).name;
             return (
@@ -261,16 +266,12 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
                   key !== view && "max-[821px]:invisible"
                 )}
               >
-                <SectionHeading
-                  size="compact"
-                  className="hidden shrink-0 items-baseline justify-between gap-1 px-2 py-4 min-[821px]:flex"
-                >
-                  {caption} · {label}
-                  <span className="text-foreground/75 text-xs font-normal">
-                    {metrics?.estimated ? "预计" : ""}
-                    {metrics?.pageCount ?? "…"} 页
-                  </span>
-                </SectionHeading>
+                <div className="hidden min-h-12 shrink-0 items-center justify-between gap-2 px-2 min-[821px]:flex">
+                  <SectionHeading size="compact">
+                    {caption} · {label}
+                  </SectionHeading>
+                  {(was || !busy) && <PaperNavigation {...(was ? originalNav : trialNav)} />}
+                </div>
                 <PaperViewport aria-label={caption + "纸面"} ref={was ? old : trial}>
                   <PaperFrame className="mx-auto max-w-[210mm]">
                     <PaperPreview
@@ -286,18 +287,6 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
             );
           })}
         </div>
-        {candidate && candidate.pageCount > 1 && (
-          <Button
-            variant="ghost"
-            onClick={nextPage}
-            className="mx-3 my-1 min-h-10 min-w-0 self-center"
-          >
-            <span className="truncate">
-              {candidate.nextSection ? `第 2 页从「${candidate.nextSection}」开始` : "查看第 2 页"}
-            </span>
-            <ArrowDown data-icon="inline-end" />
-          </Button>
-        )}
       </section>
       <div className="col-span-full flex flex-wrap items-center gap-2 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
         {changed ? (
@@ -321,14 +310,14 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
               </span>
             )}
             {!busy && candidate && candidate.pageCount > 1 && (
-              <Button variant="outline" onClick={fitPage}>
+              <Button variant="outline" className="max-[821px]:min-h-11" onClick={fitPage}>
                 <Minimize2 data-icon="inline-start" />
                 试试排成一页
               </Button>
             )}
           </>
         )}
-        <div className="ml-auto flex w-full gap-2 sm:w-auto">
+        <div className="ml-auto flex w-full gap-2 min-[500px]:w-auto">
           <Button variant="outline" className="min-h-11 flex-1 sm:min-w-24" onClick={onCancel}>
             取消
           </Button>
