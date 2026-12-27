@@ -1,9 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, CalendarDays, Eye, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FieldInput } from "@/components/shared/form-controls";
+import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+  CardAction,
+} from "@/components/ui/card";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Field, FieldGroup, FieldLabel, FieldError } from "@/components/ui/field";
+import { SectionHeading } from "@/components/layout/headings";
+import { useScreenLayout } from "@/components/layout/use-screen-layout";
+import { FieldInput, LabeledInput } from "@/components/shared/form-controls";
+import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { PaperPreview } from "@/components/preview/paper-preview";
@@ -27,8 +42,10 @@ import {
   type ResumeSectionItem,
   type ResumeSection,
 } from "@/lib/contract/contract";
+import { cn } from "@/lib/utils";
 import { TemplateSelect } from "./template-select";
-import styles from "./landing.module.css";
+
+const pane = "min-w-0 min-[821px]:h-[60svh] min-[821px]:min-h-96 min-[821px]:max-h-[40rem]";
 
 function Period({
   item,
@@ -38,43 +55,54 @@ function Period({
   patch: (value: Partial<ResumeSectionItem>) => void;
 }) {
   const error = dateIssue(item);
+  const id = useId();
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="min-w-0 justify-between px-2 text-xs font-normal"
-          aria-label="编辑起止月份"
-          aria-invalid={!!error}
-        >
-          {item.start_month || "开始"} – {item.is_current ? "至今" : item.end_month || "结束"}
-          <CalendarDays />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="grid gap-3">
-        <MonthPicker
-          name="start_month"
-          value={item.start_month}
-          other={item.is_current ? "" : item.end_month}
-          onChange={(start_month) => patch({ start_month })}
-        />
-        <MonthPicker
-          name="end_month"
-          value={item.end_month}
-          other={item.start_month}
-          disabled={item.is_current}
-          onChange={(end_month) => patch({ end_month })}
-        />
-        <label className="flex items-center gap-2 text-sm">
-          <Switch
-            checked={item.is_current}
-            onCheckedChange={(is_current) => patch({ is_current })}
-          />
-          至今
-        </label>
-        {error && <span className="text-destructive text-sm">{error.message}</span>}
-      </PopoverContent>
-    </Popover>
+    <Field
+      className="col-span-full min-w-0 @min-[27rem]/entry:col-span-1"
+      data-invalid={!!error || undefined}
+    >
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className="min-w-0 justify-between max-[821px]:min-h-11"
+            aria-label="编辑起止月份"
+            aria-invalid={!!error}
+          >
+            <span className="truncate tabular-nums">
+              {item.start_month || "开始"} – {item.is_current ? "至今" : item.end_month || "结束"}
+            </span>
+            <CalendarDays data-icon="inline-end" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent aria-label="编辑起止月份">
+          <FieldGroup>
+            <MonthPicker
+              name="start_month"
+              value={item.start_month}
+              other={item.is_current ? "" : item.end_month}
+              onChange={(start_month) => patch({ start_month })}
+            />
+            <MonthPicker
+              name="end_month"
+              value={item.end_month}
+              other={item.start_month}
+              disabled={item.is_current}
+              onChange={(end_month) => patch({ end_month })}
+            />
+            <Field orientation="horizontal">
+              <Switch
+                id={id}
+                checked={item.is_current}
+                onCheckedChange={(is_current) => patch({ is_current })}
+              />
+              <FieldLabel htmlFor={id}>至今</FieldLabel>
+            </Field>
+            {error && <FieldError>{error.message}</FieldError>}
+          </FieldGroup>
+        </PopoverContent>
+      </Popover>
+    </Field>
   );
 }
 
@@ -88,15 +116,18 @@ const basicFields = {
 } as const;
 
 export function StartPreview({
+  children,
   doc,
   save,
   onTemplateChange,
 }: {
+  children: ReactNode;
   doc: LocalResumeDocument;
   save: (doc: LocalResumeDocument) => void;
   onTemplateChange: (id: LocalResumeDocument["template_id"]) => void;
 }) {
   const { content, template_id: templateId } = doc;
+  const wide = useScreenLayout() === "wide";
   const history = useEditionHistory(doc, (next) => {
     save(next);
     return true;
@@ -152,46 +183,53 @@ export function StartPreview({
     ...sections.filter((s) => s.type !== "work"),
   ];
   return (
-    <div id="examples" data-nosnippet className={styles.frame} role="region" aria-label="试写简历">
-      <div className={styles.bar}>
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="max-w-40 truncate text-sm font-medium">
+    <Card
+      id="examples"
+      size="sm"
+      data-nosnippet
+      className="scroll-mt-20"
+      role="region"
+      aria-label="试写简历"
+    >
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <CardTitle className="truncate">
             {content.basics.full_name || "未命名"} · 示例稿
-          </span>
-          <span className="text-muted-foreground hidden shrink-0 text-xs xl:inline">
-            试写中 · 未保存
-          </span>
+          </CardTitle>
+          <CardDescription className="shrink-0 max-sm:sr-only">未保存</CardDescription>
         </div>
-        <div className={styles.tools}>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            title="撤销"
-            aria-label="撤销"
-            disabled={!history.canUndo}
-            onClick={() => history.step(false)}
-          >
-            <Undo2 />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            title="重做"
-            aria-label="重做"
-            disabled={!history.canRedo}
-            onClick={() => history.step(true)}
-          >
-            <Redo2 />
-          </Button>
+        <div className="order-last flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto">
+          <ButtonGroup aria-label="编辑历史">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              title="撤销"
+              aria-label="撤销"
+              disabled={!history.canUndo}
+              onClick={() => history.step(false)}
+            >
+              <Undo2 />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              title="重做"
+              aria-label="重做"
+              disabled={!history.canRedo}
+              onClick={() => history.step(true)}
+            >
+              <Redo2 />
+            </Button>
+          </ButtonGroup>
           <TemplateSelect
             value={templateId}
             onValueChange={onTemplateChange}
             label="示例版式"
-            className="w-fit border-0 bg-transparent shadow-none"
+            className="w-fit"
           />
-          <div ref={setToolbar} className={rich || current ? styles.formatSlot : undefined} />
+          <div ref={setToolbar} className={cn((rich || current) && "min-h-7 w-72 max-w-full")} />
         </div>
-        <div className="flex items-center gap-2">
+        <CardAction className="flex items-center gap-2 self-center lg:flex-1 lg:justify-end">
           <PaperViewer title="试写预览" content={content} templateId={templateId}>
             <Button variant="outline" size="icon" aria-label="放大简历示例" title="放大简历示例">
               <Eye />
@@ -199,28 +237,40 @@ export function StartPreview({
           </PaperViewer>
           <Button asChild variant="outline">
             <a href="#download">
-              导出 <ArrowDown />
+              导出 <ArrowDown data-icon="inline-end" />
             </a>
           </Button>
-        </div>
-      </div>
-      <div className={styles.workspace}>
-        <nav aria-label="试写章节" className={styles.nav}>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="grid min-w-0 gap-3 min-[821px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[1081px]:grid-cols-[10rem_minmax(0,1.15fr)_minmax(0,1fr)]">
+        <ToggleGroup
+          aria-label="试写章节"
+          type="single"
+          spacing={1}
+          orientation={wide ? "vertical" : "horizontal"}
+          value={target.sectionId}
+          onValueChange={(id) => {
+            if (id) locate(id);
+          }}
+          className="grid w-full grid-cols-3 self-start max-[1081px]:col-span-full min-[640px]:max-[1081px]:grid-cols-6 min-[1081px]:grid-cols-1"
+        >
           {nav.map((s) => (
-            <Button
+            <ToggleGroupItem
               key={s.id}
-              variant="ghost"
-              aria-pressed={s.id === target.sectionId}
-              onClick={() => locate(s.id)}
+              value={s.id}
+              className="max-[821px]:min-h-11 min-[1081px]:justify-start"
             >
-              <SectionIcon type={s.type} />
+              <SectionIcon type={s.type} dataIcon="inline-start" className="max-[380px]:hidden" />
               {s.title}
-            </Button>
+            </ToggleGroupItem>
           ))}
-        </nav>
-        <div ref={form} className={styles.form}>
-          <div className="mb-4 flex min-h-8 items-center gap-1">
-            <h2 className="mr-auto text-lg font-semibold">{section?.title ?? "个人信息"}</h2>
+        </ToggleGroup>
+        <div
+          ref={form}
+          className={cn(pane, "relative overflow-auto px-1 pb-2 max-[821px]:max-h-[55svh]")}
+        >
+          <div className="mb-3 flex min-h-8 items-center gap-1">
+            <SectionHeading className="mr-auto">{section?.title ?? "个人信息"}</SectionHeading>
             {current && (
               <>
                 <Button
@@ -258,25 +308,24 @@ export function StartPreview({
             )}
           </div>
           {!section ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup className="grid sm:grid-cols-2">
               {(Object.keys(basicFields) as (keyof typeof basicFields)[]).map((key) => (
-                <label key={key} className="grid gap-2 text-sm">
-                  {basicFields[key]}
-                  <FieldInput
-                    value={content.basics[key]}
-                    onChange={(e) =>
-                      history.change((before) => ({
-                        ...before,
-                        content: {
-                          ...content,
-                          basics: { ...content.basics, [key]: e.target.value },
-                        },
-                      }))
-                    }
-                  />
-                </label>
+                <LabeledInput
+                  key={key}
+                  label={basicFields[key]}
+                  value={content.basics[key]}
+                  onChange={(e) =>
+                    history.change((before) => ({
+                      ...before,
+                      content: {
+                        ...content,
+                        basics: { ...content.basics, [key]: e.target.value },
+                      },
+                    }))
+                  }
+                />
               ))}
-            </div>
+            </FieldGroup>
           ) : rich ? (
             <TiptapEditor
               key={section.id}
@@ -296,32 +345,38 @@ export function StartPreview({
                   <div
                     key={item.id}
                     data-current={i === index || undefined}
-                    className={styles.entry}
+                    className="@container/entry mb-5"
                     onFocusCapture={() => {
                       if (i !== index) select({ ...target, itemId: item.id });
                     }}
                   >
-                    <div className={styles.fields}>
-                      <FieldInput
-                        aria-label={labels[0]}
-                        placeholder={labels[0]}
-                        value={item.title}
-                        onChange={(e) => patch({ title: e.target.value })}
-                      />
-                      <FieldInput
-                        aria-label={labels[1]}
-                        placeholder={labels[1]}
-                        value={item.subtitle}
-                        onChange={(e) => patch({ subtitle: e.target.value })}
-                      />
+                    <FieldGroup className="grid grid-cols-2 gap-2 @min-[27rem]/entry:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11rem]">
+                      <Field className="min-w-0">
+                        <FieldInput
+                          aria-label={labels[0]}
+                          placeholder={labels[0]}
+                          value={item.title}
+                          onChange={(e) => patch({ title: e.target.value })}
+                        />
+                      </Field>
+                      <Field className="min-w-0">
+                        <FieldInput
+                          aria-label={labels[1]}
+                          placeholder={labels[1]}
+                          value={item.subtitle}
+                          onChange={(e) => patch({ subtitle: e.target.value })}
+                        />
+                      </Field>
                       <Period item={item} patch={patch} />
-                    </div>
-                    <TiptapEditor
-                      toolbarHost={i === index ? toolbar : null}
-                      ariaLabel={labels[2] + (i + 1)}
-                      value={item.content_html}
-                      onChange={(content_html) => patch({ content_html })}
-                    />
+                      <Field className="col-span-full min-w-0">
+                        <TiptapEditor
+                          toolbarHost={i === index ? toolbar : null}
+                          ariaLabel={labels[2] + (i + 1)}
+                          value={item.content_html}
+                          onChange={(content_html) => patch({ content_html })}
+                        />
+                      </Field>
+                    </FieldGroup>
                   </div>
                 );
               })}
@@ -338,22 +393,29 @@ export function StartPreview({
                   );
                 }}
               >
-                <Plus />
+                <Plus data-icon="inline-start" />
                 添加{section.title}
               </Button>
             </>
           )}
         </div>
-        <div ref={paper} className={styles.paper}>
-          <PaperPreview
-            interactive
-            content={content}
-            templateId={templateId}
-            selection={{ sectionId: target.sectionId, itemId, trial: false }}
-            onLocateSection={locate}
-          />
-        </div>
-      </div>
-    </div>
+        <PaperViewport
+          ref={paper}
+          aria-label="试写稿实时预览"
+          className={cn(pane, "bg-muted/50 overscroll-auto rounded-lg p-4 max-[821px]:hidden")}
+        >
+          <PaperFrame className="[&_[data-selected]]:bg-current/5">
+            <PaperPreview
+              interactive
+              content={content}
+              templateId={templateId}
+              selection={{ sectionId: target.sectionId, itemId, trial: false }}
+              onLocateSection={locate}
+            />
+          </PaperFrame>
+        </PaperViewport>
+      </CardContent>
+      <CardFooter className="flex-wrap justify-between gap-2">{children}</CardFooter>
+    </Card>
   );
 }

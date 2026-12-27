@@ -2,7 +2,14 @@ import type { ComponentProps } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { PaperCover } from "@/components/preview/paper-frame";
 import type { ResumeTemplatePreset } from "@/lib/templates/presets";
 import type { Example } from "@/lib/templates/samples";
@@ -29,7 +36,7 @@ export function TemplateCover({ preset, example, inLibrary, onTry, ...link }: Co
             ? `预览与排版：${preset.name}`
             : `放大${preset.name}纸样`
       }
-      size="template"
+      size={inLibrary ? "template" : "showcase"}
     >
       <TemplateSample preset={preset} example={example} />
     </PaperCover>
@@ -55,45 +62,48 @@ export function TemplateTile({ hidden, onPreview, ...cover }: CoverProps & { hid
   return (
     <li id={preset.id} hidden={hidden} className="flex min-w-0 scroll-mt-24 flex-col gap-1">
       <TemplateCover {...cover} onNavigate={onNavigate} />
-      <Item className="@container">
-        <ItemContent>
+      <Item size="xs" className="@container">
+        <ItemContent className="min-w-20">
           <ItemTitle>
             <h3>
-              <Link
-                href={href}
-                onNavigate={onNavigate}
-                tabIndex={-1}
-                className="inline-flex items-center gap-1 hover:underline"
-              >
+              <Link href={href} onNavigate={onNavigate} tabIndex={-1} className="hover:underline">
                 {preset.name}
-                <ArrowUpRight className="size-3.5" aria-hidden />
               </Link>
             </h3>
+            <ItemMedia variant="icon">
+              <ArrowUpRight aria-hidden />
+            </ItemMedia>
           </ItemTitle>
           <ItemDescription className="text-balance">
             {preset.scenario.split(" · ")[0]}
           </ItemDescription>
         </ItemContent>
-        {onPreview && (
-          <Button variant="outline" onClick={() => onPreview(preset.id)}>
-            试排
-          </Button>
-        )}
-        {onTry ? (
-          <Button
-            variant="secondary"
-            onClick={() => onTry(preset.id)}
-            className="hidden @min-[13rem]:inline-flex"
-          >
-            试排
-          </Button>
-        ) : (
-          <UseTemplateButton
-            templateId={preset.id}
-            starter={cover.example}
-            className={inLibrary ? "w-full @min-[13rem]:w-auto" : "hidden @min-[13rem]:inline-flex"}
-          />
-        )}
+        <ItemActions>
+          {onPreview && (
+            <Button
+              variant="outline"
+              className="max-[821px]:min-h-11"
+              onClick={() => onPreview(preset.id)}
+            >
+              试排
+            </Button>
+          )}
+          {onTry ? (
+            <Button
+              variant="secondary"
+              onClick={() => onTry(preset.id)}
+              className="max-[821px]:min-h-11"
+            >
+              试排
+            </Button>
+          ) : (
+            <UseTemplateButton
+              templateId={preset.id}
+              starter={cover.example}
+              className={cn(!inLibrary && "hidden @min-[14rem]:inline-flex")}
+            />
+          )}
+        </ItemActions>
       </Item>
     </li>
   );

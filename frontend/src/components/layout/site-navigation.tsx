@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { use, useRef, useState, type ReactNode } from "react";
+import { use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, BriefcaseBusiness, ChevronDown, GraduationCap, Menu } from "lucide-react";
 import { TemplateChoice } from "@/components/templates/template-choice";
 import { ActionMenuContent } from "@/components/shared/action-menu";
@@ -51,15 +51,11 @@ function useHomeLinks() {
   };
 }
 
-function sectionHeading(id: string | null) {
-  return id ? document.getElementById(`${id}-heading`) : null;
-}
-
 // Keep in-page jumps out of the route cache. A deep link can already have a fragment.
-function visitSection(href: string, event: { preventDefault(): void }) {
+function selectSection(href: string, event: { preventDefault(): void }) {
   const url = new URL(href, window.location.href);
-  const heading = sectionHeading(url.hash.slice(1));
-  if (!heading || url.pathname !== window.location.pathname) return;
+  const heading = document.getElementById(`${url.hash.slice(1)}-heading`);
+  if (!heading || url.pathname !== window.location.pathname) return null;
   event.preventDefault();
   if (
     url.searchParams.has("templates") &&
@@ -68,26 +64,51 @@ function visitSection(href: string, event: { preventDefault(): void }) {
     url.searchParams.set("example", "graduate");
   }
   if (url.href !== window.location.href) window.history.pushState(null, "", url);
+  return heading;
+}
+
+function revealSection(heading: HTMLElement | null) {
+  if (!heading) return;
   heading.focus({ preventScroll: true });
   heading.closest("section")?.scrollIntoView({ block: "start" });
 }
 
 function useDestination() {
-  const destination = useRef<string | null>(null);
+  const search = use(TemplateChoice)?.params.toString();
+  const rendered = useRef(search);
+  const destination = useRef<{ heading: HTMLElement; closed: boolean } | null>(null);
+
+  // The example changes the height above the gallery. The menu may close before
+  // or after that render, especially when reduced motion disables its animation.
+  function revealWhenReady() {
+    const pending = destination.current;
+    if (!pending?.closed || rendered.current !== new URLSearchParams(location.search).toString())
+      return;
+    destination.current = null;
+    const { heading } = pending;
+    if (
+      document.activeElement === document.body &&
+      heading.id === `${location.hash.slice(1)}-heading`
+    ) {
+      revealSection(heading);
+    }
+  }
+
+  useLayoutEffect(() => {
+    rendered.current = search;
+    revealWhenReady();
+  }, [search]);
+
   return {
     go(href: string, event: { preventDefault(): void }) {
-      destination.current = href.split("#")[1] ?? null;
-      visitSection(href, event);
+      const heading = selectSection(href, event);
+      destination.current = heading && { heading, closed: false };
     },
     onCloseAutoFocus(event: Event) {
-      const id = destination.current;
-      destination.current = null;
-      if (!id) return;
+      if (!destination.current) return;
       event.preventDefault();
-      // The user may have moved on while the menu was animating out.
-      if (document.activeElement === document.body && location.hash === `#${id}`) {
-        sectionHeading(id)?.focus({ preventScroll: true });
-      }
+      destination.current.closed = true;
+      revealWhenReady();
     },
   };
 }
@@ -241,7 +262,7 @@ export function SupportLinks() {
     <nav aria-label="制作帮助" className="flex flex-wrap items-center">
       {[guides, questions].map(({ label, href }) => (
         <Button asChild key={href} variant="ghost" size="sm" className="max-[821px]:min-h-11">
-          <Link href={href} onNavigate={(event) => visitSection(href, event)}>
+          <Link href={href} onNavigate={(event) => revealSection(selectSection(href, event))}>
             {label}
           </Link>
         </Button>

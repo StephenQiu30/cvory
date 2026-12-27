@@ -25,6 +25,7 @@ export function UseTemplateButton({
   className,
   example,
   sampleContent,
+  busy = false,
   starter,
 }: {
   templateId: SupportedTemplateId;
@@ -35,6 +36,7 @@ export function UseTemplateButton({
   className?: string;
   example?: Example;
   sampleContent?: ResumeContent;
+  busy?: boolean;
   starter?: Example;
 }) {
   const router = useRouter();
@@ -84,17 +86,12 @@ export function UseTemplateButton({
       size={prominent ? "lg" : "default"}
       variant={example ? "ghost" : prominent ? "default" : "secondary"}
       className={cn("max-[821px]:min-h-11", className)}
-      busy={opening || loading}
-      icon={
-        example ? (
-          <PenLine data-icon="inline-start" />
-        ) : Icon ? (
-          <Icon data-icon="inline-start" />
-        ) : null
-      }
+      busy={busy || opening || loading}
+      icon={example ? <PenLine data-icon="inline-start" /> : null}
       onClick={createDraft}
     >
       {opening || loading ? "正在创建…" : sampleContent ? label : example ? "试写示例" : label}
+      {!loading && !opening && !example && Icon && <Icon data-icon="inline-end" />}
     </PendingButton>
   );
 }

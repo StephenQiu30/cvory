@@ -22,7 +22,8 @@ import { ResumeComposer } from "./resume-composer";
 import { UseTemplateButton } from "./use-template-button";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { TemplateSelect } from "./template-select";
-import styles from "./landing.module.css";
+import { PaperFrame } from "@/components/preview/paper-frame";
+import { cn } from "@/lib/utils";
 
 function ResumeShortcut() {
   const session = useSyncExternalStore(
@@ -36,9 +37,18 @@ function ResumeShortcut() {
     getLocalDraftsServerSnapshot
   )[0];
 
-  if (!recent && !session) return null;
+  if (!recent && !session) {
+    return (
+      <Button variant="ghost" asChild className="hidden sm:inline-flex">
+        <a href="#templates">
+          浏览简历模板
+          <ArrowRight data-icon="inline-end" />
+        </a>
+      </Button>
+    );
+  }
   return (
-    <div className="min-w-0" data-nosnippet>
+    <div className="min-w-0 sm:max-w-80" data-nosnippet>
       <Button asChild variant="link" size="sm" className="max-w-full max-[821px]:min-h-11">
         <Link href={session ? "/resumes" : "/resume/" + recent.id}>
           <History data-icon="inline-start" />
@@ -78,34 +88,41 @@ export function ResumeStart({
   }, [deferred]);
   const [open, setOpen] = useState(false);
   return (
-    <section aria-labelledby="studio-title" className={styles.hero}>
-      <IntroHeading id="studio-title" tabIndex={-1} className={styles.title}>
-        从经历到简历，<span>实时排版。</span>
+    <section aria-labelledby="studio-title" className="scroll-mt-16 pt-12 sm:pt-16 lg:pt-24">
+      <IntroHeading id="studio-title" tabIndex={-1}>
+        写下你的经历，
+        <br />
+        实时预览简历排版。
       </IntroHeading>
-      <div className={styles.actions}>
-        <UseTemplateButton
-          templateId={templateId}
-          prominent
-          label="新建简历"
-          starter={starter}
-          icon={ArrowUpRight}
-          className="flex-row-reverse"
-        />
-        <Button
-          variant="outline"
-          size="lg"
-          aria-expanded={open}
-          aria-controls="import-form"
-          onClick={() => {
-            setOpen(!open);
-            onWritingChange(!open && Boolean(text.trim()));
-          }}
-        >
-          {open ? "收起导入" : "导入简历"}
-        </Button>
+      <div className="mt-6 mb-10 flex flex-wrap items-center gap-3 sm:mt-9 sm:mb-16 lg:mb-20">
+        <div className="mr-auto flex items-center gap-3">
+          <UseTemplateButton
+            templateId={templateId}
+            prominent
+            label="新建简历"
+            starter={starter}
+            icon={ArrowUpRight}
+          />
+          <Button
+            variant="outline"
+            size="lg"
+            className="max-[821px]:min-h-11"
+            aria-expanded={open}
+            aria-controls="import-form"
+            onClick={() => {
+              setOpen(!open);
+              onWritingChange(!open && Boolean(text.trim()));
+            }}
+          >
+            {open ? "收起导入" : "导入简历"}
+          </Button>
+        </div>
         <ResumeShortcut />
       </div>
-      <div id="import-form" className={open ? styles.importer : undefined}>
+      <div
+        id="import-form"
+        className={cn(open && "mb-6 grid items-center gap-6 md:grid-cols-[2fr_1fr]")}
+      >
         <div>
           <ResumeComposer
             expanded={open}
@@ -132,12 +149,14 @@ export function ResumeStart({
           )}
         </div>
         {open && preview && (
-          <div className="max-h-80 overflow-auto rounded-md border" data-nosnippet>
-            <PaperPreview
-              templateId={templateId}
-              content={preview.review.content}
-              linkProfiles={false}
-            />
+          <div className="max-h-80 overflow-auto" data-nosnippet>
+            <PaperFrame>
+              <PaperPreview
+                templateId={templateId}
+                content={preview.review.content}
+                linkProfiles={false}
+              />
+            </PaperFrame>
           </div>
         )}
       </div>

@@ -49,12 +49,7 @@ export function LoginButton({
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <Button
-        ref={trigger}
-        size={compact ? "sm" : "default"}
-        className="max-[821px]:min-h-11"
-        onClick={() => setOpen(true)}
-      >
+      <Button ref={trigger} className="max-[821px]:min-h-11" onClick={() => setOpen(true)}>
         {compact ? "登录" : "登录简序"}
       </Button>
       <AuthDialog

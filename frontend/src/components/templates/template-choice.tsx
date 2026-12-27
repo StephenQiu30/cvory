@@ -1,9 +1,11 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { createContext, useState, type ReactNode } from "react";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
 
 function useChoice() {
+  const params = useSearchParams();
   const [templateId, setTemplateId] = useState<SupportedTemplateId>("classic-single");
   const [writing, setWriting] = useState(false);
 
@@ -14,10 +16,16 @@ function useChoice() {
     heading?.closest("section")?.scrollIntoView({ block: "start" });
   }
 
-  return { templateId, setTemplateId, setWriting, tryTemplate: writing ? preview : undefined };
+  return {
+    params,
+    templateId,
+    setTemplateId,
+    setWriting,
+    tryTemplate: writing ? preview : undefined,
+  };
 }
 
-// Only share the template selection with the header. The pasted text stays in the composer.
+// The header and gallery use the same selection and URL. Pasted text stays in the composer.
 export const TemplateChoice = createContext<ReturnType<typeof useChoice> | null>(null);
 
 export function HomeTemplateChoice({ children }: { children: ReactNode }) {

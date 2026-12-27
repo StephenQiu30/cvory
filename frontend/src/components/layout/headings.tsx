@@ -34,10 +34,13 @@ export function PageHeader({
   );
 }
 
-export function IntroHeading(props: ComponentProps<"h1">) {
+export function IntroHeading({ className, ...props }: ComponentProps<"h1">) {
   return (
     <h1
-      className="text-3xl font-semibold tracking-tight text-balance min-[355px]:text-4xl sm:leading-tight lg:text-5xl xl:text-[3.375rem]"
+      className={cn(
+        "text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl",
+        className
+      )}
       {...props}
     />
   );

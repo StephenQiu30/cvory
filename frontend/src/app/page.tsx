@@ -1,8 +1,14 @@
-import styles from "@/components/templates/landing.module.css";
 import Link from "next/link";
 import { ArrowUpRight, FileInput, GraduationCap, Scaling } from "lucide-react";
 import { guides } from "@/lib/site/guides";
-import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
+import {
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemDescription,
+  ItemMedia,
+  ItemActions,
+} from "@/components/ui/item";
 import { SectionHeading } from "@/components/layout/headings";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { StructuredData } from "@/components/layout/structured-data";
@@ -33,7 +39,7 @@ export default async function HomePage() {
 
   return (
     <HomeTemplateChoice>
-      <BasicLayout currentPage="/" flush layoutClassName={styles.home}>
+      <BasicLayout currentPage="/" flush>
         <StructuredData
           data={{
             "@context": "https://schema.org",
@@ -75,30 +81,34 @@ export default async function HomePage() {
 
         <TemplateStudio />
 
-        <div className={styles.help}>
+        <div
+          data-home-step=""
+          className="grid min-h-[calc(100svh-7.5rem)] content-center items-start gap-12 py-16 sm:min-h-[calc(100svh-9rem)] md:grid-cols-[2fr_3fr] md:gap-16 lg:gap-24"
+        >
           <section id="guides" aria-labelledby="guides-heading" className="scroll-mt-20">
-            <SectionHeading
-              size="display"
-              id="guides-heading"
-              tabIndex={-1}
-              className={styles.heading}
-            >
+            <SectionHeading size="display" id="guides-heading" tabIndex={-1}>
               简历制作指南
             </SectionHeading>
-            <div className="mt-7 grid gap-1">
+            <div className="mt-5 grid gap-1">
               {guides.map(({ slug, heading, title }) => {
                 const Icon = guideIcons[slug];
                 return (
                   <Item key={slug} asChild>
                     <Link href={`/guides/${slug}`}>
-                      <ItemContent className="gap-2">
-                        <ItemTitle className="text-base">
-                          <Icon aria-hidden className="size-4" />
+                      <ItemMedia variant="icon">
+                        <Icon aria-hidden />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>
                           <h3>{heading}</h3>
-                          <ArrowUpRight aria-hidden className="size-3.5" />
                         </ItemTitle>
-                        <p className="text-muted-foreground text-sm">{title}</p>
+                        <ItemDescription>{title}</ItemDescription>
                       </ItemContent>
+                      <ItemActions>
+                        <ItemMedia variant="icon">
+                          <ArrowUpRight aria-hidden />
+                        </ItemMedia>
+                      </ItemActions>
                     </Link>
                   </Item>
                 );
@@ -109,22 +119,15 @@ export default async function HomePage() {
           <section
             id="faq"
             aria-labelledby="faq-heading"
-            className="grid w-full scroll-mt-20 gap-7"
+            className="grid w-full scroll-mt-20 gap-5"
           >
-            <SectionHeading
-              size="display"
-              id="faq-heading"
-              tabIndex={-1}
-              className={styles.heading}
-            >
+            <SectionHeading size="display" id="faq-heading" tabIndex={-1}>
               常见问题
             </SectionHeading>
             <Accordion type="single" collapsible>
               {resumeQuestions.map(({ question, answer }) => (
                 <AccordionItem key={question} value={question}>
-                  <AccordionTrigger className="min-h-16 items-center text-base">
-                    {question}
-                  </AccordionTrigger>
+                  <AccordionTrigger>{question}</AccordionTrigger>
                   <AccordionContent forceMount className="in-data-closed:hidden">
                     {answer}
                   </AccordionContent>

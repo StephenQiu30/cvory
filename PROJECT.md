@@ -92,7 +92,7 @@ frontend/
 
 外观由根布局的 `next-themes` 管理。浅色、深色与跟随系统保存在当前浏览器，公共顶栏和编辑器「更多」复用单选菜单。A4 纸张、正文和稿件主题色由模板控制。[Next.js 主题切换](https://ui.shadcn.com/docs/dark-mode/next)
 
-产品界面采用 `frontend/components.json` 中的 **shadcn/ui Radix Nova、Neutral、Lucide**。浅色与深色主题由 `src/app/globals.css` 的预设语义变量提供。Vercel 首页用于参考信息层级、网格、留白和响应式布局。[shadcn/ui 主题](https://ui.shadcn.com/docs/theming) · [Vercel 界面指南](https://vercel.com/design/guidelines)
+产品界面采用 `frontend/components.json` 中的 **shadcn/ui Radix Nova、Neutral、Lucide**。浅色与深色主题由 `src/app/globals.css` 的预设语义变量提供。首页参考 Linear 的导航、标题与交互区布局，浅色沿用 Vercel 的黑白灰层次，深色用近黑背景。按钮、字段、菜单和焦点环直接使用组件预设。[shadcn/ui 主题](https://ui.shadcn.com/docs/theming) · [Vercel 界面指南](https://vercel.com/design/guidelines)
 
 - 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循官方 `radix-nova` 原生预设，不在 `globals.css` 中添加覆盖 `[data-slot=*]` 或自定义网格/布局类的非必要产品 UI CSS（`globals.css` 仅保留官方主题变量、`@layer base` 与 A4 纸面渲染 `.resume-paper` 规则）。业务页面优先使用官方 `variant`、`size` 与原生组件组合，`className` 仅用于位置、列宽、排列、滚动及响应式布局。
 - 同一用途的控件只维护一份。跨页面的搜索与清空、空态与错误重试、更多菜单、输入与确认弹窗、稿件保存状态和时间显示放在 `components/shared/`。标题层级统一由 `layout/headings.tsx` 控制。页面传入数据、操作和布局约束，组件负责视觉状态与键盘行为。
@@ -105,7 +105,7 @@ frontend/
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
 - 全部产品页使用 `BasicLayout`。布局层统一维护 `Navbar`、`Content`、`Footer` 的宽度和间距。账号、稿件与管理页复用 `PageHeader`。编辑器通过 `EditorLayout` 向同一布局传入文档工具栏和工作区，手机底栏切换视图。只读分享页使用精简导航，打印只渲染正文。
 - 仅管理员的头像下拉菜单显示「平台管理」。`/admin` 沿用 `BasicLayout`，不设单独侧栏或主导航项。`AdminSection` 在内容区统一提供概览、用户、简历、日志和系统导航。列表复用检索、分页、状态徽章和加载反馈，日志详情使用 `Dialog`，账号变更、撤销分享和平台开关使用 `AlertDialog`。服务端逐次验证会话和管理员权限。[头像菜单](https://ui.shadcn.com/docs/components/radix/dropdown-menu#avatar) · [表格示例](https://ui.shadcn.com/examples/tasks)
-- 首页 `ResumeStart` 在新建与导入下方展示可编辑的示例稿。浅色采用 Vercel 中性灰与蓝色焦点，深色采用 Linear 炭黑与淡紫色焦点，主题仅作用于首页外观。试写复用 Tiptap、月份选择、撤销历史与 A4 预览。两种示例在当前页分别维护，试排和下载不建稿，只有「保存副本并继续编辑」将当前示例写入本机。`ResumeComposer` 复用 `InputGroup` 并接受拖放。已有文字时，`TemplateChoice` 让顶栏和模板卡都在当前页切换版式，只共享选款和是否正在输入。正文不写入链接。`TemplateStudio` 提供职场或应届示例，模板库从四款展开到八款。821 px 起四列，更窄时两列。
+- 首页 `ResumeStart` 在新建与导入下方展示可编辑的示例稿。主标题和章节标题复用 `IntroHeading` 与 `SectionHeading`，试写区用 `Card` 组合章节单选组、表单和纸面。试写复用 Tiptap、月份选择、撤销历史与 A4 预览。两种示例在当前页分别维护，试排和下载不建稿，只有「保存副本并继续编辑」将当前示例写入本机。`ResumeComposer` 复用 `InputGroup` 并接受拖放。已有文字时，`TemplateChoice` 让顶栏和模板卡都在当前页切换版式，只共享选款和是否正在输入。正文不写入链接。`TemplateStudio` 提供职场或应届示例，模板库从四款展开到八款。821 px 起四列，更窄时两列。
 - 缩略纸样复用 `PaperFrame` 和静态 `TemplateSample`。粘贴内容用 `PaperPreview` 试排，`PaperViewer` 放大，按屏阅读与整页预览共用一份数据。空输入时，模板卡可进详情再返回原款。示例写法和试写沿用同一份内容。顶栏聚焦模板与我的简历。指南和常见问题保留正文和页脚入口，问答与结构化数据同源。[首页取舍](workspace/content/research/13-AI产品首页与简历导入.md)
 - `/templates/[id]` 中「用此模板」只带入版式，「试写示例」另建一份含虚构资料的稿件。首页与「我的简历」共用模板缩略图。首页登录成功进入 `/resumes`，编辑器登录保留当前文档，模板和指南页保持原位置。
 - 「我的简历」默认用 Item 列表展示，支持切换 Card。`ResumeCard` 共用 DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，本机稿与云端稿并存时按保存位置筛选。分享、下载可直接操作。列表的更多菜单提供改名、复制、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)

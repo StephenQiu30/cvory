@@ -10,6 +10,7 @@ import { PaperPreview } from "@/components/preview/paper-preview";
 import { TemplateSample, TemplateBadge } from "@/components/templates/template-sample";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/headings";
 import { FieldGroup } from "@/components/ui/field";
 import type { StyleOverrides } from "@/lib/contract/contract";
 import {
@@ -55,10 +56,9 @@ export function TemplateDetailPreview({
           <a href={`${returnPath}#${preset.id}`}>{fromResumes ? "返回我的简历" : "返回模板库"}</a>
         </Button>
 
-        <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">
-          <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{preset.name}</h1>
+        <PageHeader title={preset.name}>
           <TemplateBadge preset={preset} />
-        </div>
+        </PageHeader>
 
         <div className="grid gap-1.5">
           <p className="hidden md:block">{preset.tagline}。</p>

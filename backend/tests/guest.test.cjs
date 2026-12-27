@@ -60,9 +60,15 @@ test('guest can add an experience with live preview and reopen the saved draft',
             .querySelector('section[aria-labelledby="studio-title"]')
             .getBoundingClientRect();
           const title = document.querySelector('#studio-title');
-          const composer = document
-            .querySelector('[aria-controls=import-form]')
-            .getBoundingClientRect();
+          const trigger = document.querySelector('[aria-controls=import-form]');
+          const composer = trigger.getBoundingClientRect();
+          const titleStyle = getComputedStyle(title);
+          const chapters = Array.from(
+            document.querySelectorAll('#examples [role=radio]')
+          );
+          const sections = ['templates', 'download', 'guides', 'faq'].map(
+            (id) => document.getElementById(id + '-heading')
+          );
           const paper = document
             .querySelector('#examples')
             .getBoundingClientRect();
@@ -78,11 +84,18 @@ test('guest can add an experience with live preview and reopen the saved draft',
               composer.top >
                 document.querySelector('header').getBoundingClientRect()
                   .bottom && composer.bottom < Math.min(600, innerHeight),
-            headingFits:
-              title.offsetHeight <=
-              parseFloat(getComputedStyle(title).lineHeight) *
-                (innerWidth <= 760 ? 2 : 1) +
-                1,
+            headingLines: Math.round(
+              title.offsetHeight / parseFloat(titleStyle.lineHeight)
+            ),
+            titleSize: titleStyle.fontSize,
+            controlSize: getComputedStyle(trigger).fontSize,
+            sectionSizes: [
+              ...new Set(sections.map((el) => getComputedStyle(el).fontSize)),
+            ],
+            chaptersFit:
+              chapters.length > 0 &&
+              chapters.every((el) => el.scrollWidth <= el.clientWidth + 1),
+            bounded: hero.width <= 1280,
             previewPosition:
               paper.top >= composer.bottom &&
               paper.top < innerHeight &&
@@ -100,7 +113,12 @@ test('guest can add an experience with live preview and reopen the saved draft',
             centered: true,
             count: 4,
             firstScreen: true,
-            headingFits: true,
+            headingLines: 2,
+            titleSize: width < 640 ? '30px' : '36px',
+            controlSize: '14px',
+            sectionSizes: [width < 640 ? '20px' : '24px'],
+            chaptersFit: true,
+            bounded: true,
             previewPosition: true,
             headerJumps: 0,
             columns,
@@ -280,12 +298,42 @@ test('guest can add an experience with live preview and reopen the saved draft',
           .locator('#examples [contenteditable=true]')
           .first()
           .waitFor();
+        const chapters = page.getByRole('radiogroup', { name: '试写章节' });
+        const work = chapters.getByRole('radio', { name: '工作经历' });
+        const basics = chapters.getByRole('radio', { name: '个人信息' });
+        await work.focus();
+        await page.keyboard.press(width > 1080 ? 'ArrowDown' : 'ArrowRight');
+        await basics.and(page.locator(':focus')).waitFor();
+        await page.keyboard.press('Space');
+        await page
+          .getByRole('textbox', { name: '姓名', exact: true })
+          .waitFor();
+        await work.click();
+        assert.equal(await work.getAttribute('aria-checked'), 'true');
+        const controls = page.locator(
+          '#examples [aria-label$="格式工具栏"] button'
+        );
+        await controls.first().waitFor();
+        assert.equal(
+          await controls.evaluateAll(
+            (buttons) =>
+              new Set(buttons.map((el) => el.getBoundingClientRect().top)).size
+          ),
+          1,
+          'all formatting controls fit in a single row'
+        );
         const original = await company.inputValue();
         await company.fill(value);
         await button('撤销').click();
         assert.equal(await company.inputValue(), original);
         await button('重做').click();
         assert.equal(await company.inputValue(), value);
+        if (width > 820) {
+          await page
+            .getByRole('region', { name: '试写稿实时预览' })
+            .getByText(value, { exact: true })
+            .waitFor();
+        }
         await button('放大简历示例').click();
         await page
           .getByRole('dialog')
@@ -387,25 +435,42 @@ test('guest can add an experience with live preview and reopen the saved draft',
         await option.waitFor();
         await page.keyboard.press('Escape');
         await menu.and(page.locator(':focus')).waitFor();
-        await menu.click();
-        await option.click();
-        await page.waitForURL('**/?example=graduate#templates');
-        await page.locator('#templates-heading:focus').waitFor();
-        await page
-          .locator(
-            'li#compact-single img[src="/templates/graduate-compact-single.webp"]'
-          )
-          .waitFor();
-        await page.waitForFunction(() => {
-          const top = document
-            .getElementById('templates-heading')
-            .getBoundingClientRect().top;
-          return (
-            top >=
-              document.querySelector('header').getBoundingClientRect().bottom &&
-            top < innerHeight
-          );
-        });
+        async function visitExample(item, example) {
+          await menu.click();
+          await item.click();
+          await page.waitForURL(`**/?example=${example}#templates`);
+          await page.locator('#templates-heading:focus').waitFor();
+          const prefix = example === 'graduate' ? 'graduate-' : '';
+          await page
+            .locator(
+              `li#compact-single img[src="/templates/${prefix}compact-single.webp"]`
+            )
+            .waitFor();
+          // Changing examples also changes the height of the trial editor above the gallery.
+          await page.waitForFunction(() => {
+            const header = document
+              .querySelector('header')
+              .getBoundingClientRect();
+            const section = document
+              .getElementById('templates')
+              .getBoundingClientRect();
+            const title = document
+              .getElementById('templates-heading')
+              .getBoundingClientRect();
+            return (
+              Math.abs(section.top - header.bottom) <= 1 &&
+              title.top >= header.bottom &&
+              title.bottom < innerHeight
+            );
+          });
+        }
+        await visitExample(option, 'graduate');
+        if (mobile) {
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await visitExample(link('职场人士示例'), 'career');
+          await visitExample(option, 'graduate');
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+        }
         await page
           .locator('footer')
           .getByRole('link', { name: '常见问题' })

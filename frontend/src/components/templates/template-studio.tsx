@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
@@ -26,13 +26,19 @@ import {
   type SupportedTemplateId,
 } from "@/lib/contract/contract";
 import { PaperPreview } from "@/components/preview/paper-preview";
+import { PaperFrame, PreviewButton } from "@/components/preview/paper-frame";
+import { FieldGroup, Field } from "@/components/ui/field";
 import { PaperViewer } from "@/components/preview/paper-viewer";
 import {
   ExportFormatPicker,
   ResumeExportButton,
   type ExportFormat,
 } from "@/components/export/resume-export-button";
-import styles from "./landing.module.css";
+import { cn } from "@/lib/utils";
+
+const stepCaption = "text-muted-foreground text-xs tabular-nums";
+const stepLayout =
+  "min-h-[calc(100svh-3.5rem)] scroll-mt-14 py-10 sm:min-h-[calc(100svh-4rem)] sm:scroll-mt-16 sm:py-16";
 
 function useSample(example: Example, templateId: SupportedTemplateId) {
   const [edits, setEdits] = useState<Partial<Record<Example, LocalResumeDocument>>>({});
@@ -80,11 +86,10 @@ function useSample(example: Example, templateId: SupportedTemplateId) {
 
 export function TemplateStudio() {
   const router = useRouter();
-  const params = useSearchParams();
-  const example = params.get("example") === "graduate" ? "graduate" : "career";
   const choice = use(TemplateChoice);
   if (!choice) throw new Error("TemplateStudio requires HomeTemplateChoice");
-  const { templateId, setTemplateId, setWriting, tryTemplate } = choice;
+  const { params, templateId, setTemplateId, setWriting, tryTemplate } = choice;
+  const example = params.get("example") === "graduate" ? "graduate" : "career";
   const { doc, snapshot, save, photo, retry } = useSample(example, templateId);
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const sample = writingSamples[example];
@@ -139,38 +144,38 @@ export function TemplateStudio() {
         onTemplateChange={setTemplateId}
         onWritingChange={setWriting}
       >
-        <StartPreview key={example} doc={doc} save={save} onTemplateChange={setTemplateId} />
-        <div className="flex flex-wrap items-center justify-between gap-2 py-4 max-sm:[&>span]:hidden">
-          <span className={styles.caption}>01 / 03　试写经历</span>
-          {photo ? (
+        <StartPreview key={example} doc={doc} save={save} onTemplateChange={setTemplateId}>
+          <span className={cn(stepCaption, "hidden sm:inline")}>01 / 03　试写经历</span>
+          {photo === "" ? (
+            <Button className="mr-auto" variant="ghost" onClick={retry}>
+              重新载入示例照
+            </Button>
+          ) : (
             <UseTemplateButton
+              busy={photo === null}
               templateId={templateId}
               example={example}
               sampleContent={snapshot.content}
               className="mr-auto"
               label="保存副本并继续编辑"
             />
-          ) : (
-            <Button disabled={photo === null} onClick={retry}>
-              {photo === null ? "载入示例照…" : "重新载入示例照"}
-            </Button>
           )}
           <Button variant="ghost" asChild>
             <a href="#templates">
-              挑选模板 <ArrowDown />
+              挑选模板 <ArrowDown data-icon="inline-end" />
             </a>
           </Button>
-        </div>
+        </StartPreview>
       </ResumeStart>
-      <section id="templates" aria-labelledby="templates-heading" className={styles.stage}>
-        <div className={styles.caption}>02 / 03　选择版式</div>
+      <section
+        id="templates"
+        aria-labelledby="templates-heading"
+        data-home-step=""
+        className={cn(stepLayout, "mt-4 flex flex-col justify-center gap-4 sm:gap-6")}
+      >
+        <div className={stepCaption}>02 / 03　选择版式</div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <SectionHeading
-            size="display"
-            className={styles.heading}
-            id="templates-heading"
-            tabIndex={-1}
-          >
+          <SectionHeading size="display" id="templates-heading" tabIndex={-1}>
             简历模板
           </SectionHeading>
           <ToggleGroup
@@ -178,10 +183,14 @@ export function TemplateStudio() {
             aria-label="示例经历"
             value={example}
             onValueChange={changeExample}
-            className="sm:mr-auto sm:ml-3 max-[821px]:[&_button]:min-h-11"
+            className="sm:mr-auto sm:ml-3"
           >
-            <ToggleGroupItem value="career">职场</ToggleGroupItem>
-            <ToggleGroupItem value="graduate">应届</ToggleGroupItem>
+            <ToggleGroupItem value="career" className="max-[821px]:min-h-11">
+              职场
+            </ToggleGroupItem>
+            <ToggleGroupItem value="graduate" className="max-[821px]:min-h-11">
+              应届
+            </ToggleGroupItem>
           </ToggleGroup>
           <Button asChild variant="ghost" size="sm" className="max-[821px]:min-h-11">
             <Link
@@ -196,7 +205,7 @@ export function TemplateStudio() {
               }}
             >
               {expanded ? "收起" : `全部 ${templates.length} 款`}
-              <ChevronDown data-icon="inline-end" className={expanded ? "rotate-180" : undefined} />
+              <ChevronDown data-icon="inline-end" className={cn(expanded && "rotate-180")} />
             </Link>
           </Button>
         </div>
@@ -227,7 +236,10 @@ export function TemplateStudio() {
             <CollapsibleTrigger asChild>
               <Button variant="ghost" className="group max-[821px]:min-h-11">
                 {sample.heading}
-                <ChevronDown aria-hidden className="group-data-[state=open]:rotate-180" />
+                <ChevronDown
+                  data-icon="inline-end"
+                  className="group-data-[state=open]:rotate-180"
+                />
               </Button>
             </CollapsibleTrigger>
           </SectionHeading>
@@ -245,21 +257,31 @@ export function TemplateStudio() {
         id="download"
         tabIndex={-1}
         aria-labelledby="download-heading"
-        className={styles.finish}
+        data-home-step=""
+        className={cn(
+          stepLayout,
+          "bg-muted/50 grid grid-cols-1 content-center items-center justify-center gap-6 rounded-xl px-4 sm:px-8 md:grid-cols-[minmax(0,22rem)_minmax(0,26rem)] md:gap-16 lg:gap-28"
+        )}
       >
-        <div className="grid min-w-0 gap-5">
-          <div className={styles.caption}>03 / 03　检查成品</div>
-          <SectionHeading id="download-heading" className={styles.heading}>
+        <div className="mx-auto grid w-full max-w-sm min-w-0 gap-4 sm:gap-5">
+          <div className={stepCaption}>03 / 03　检查成品</div>
+          <SectionHeading id="download-heading" size="display">
             导出示例稿
           </SectionHeading>
-          <TemplateSelect
-            value={templateId}
-            onValueChange={setTemplateId}
-            label="导出版式"
-            showPosition
-            className="w-full"
-          />
-          <ExportFormatPicker value={format} onValueChange={setFormat} />
+          <FieldGroup>
+            <Field>
+              <TemplateSelect
+                value={templateId}
+                onValueChange={setTemplateId}
+                label="导出版式"
+                showPosition
+                className="w-full"
+              />
+            </Field>
+            <Field>
+              <ExportFormatPicker value={format} onValueChange={setFormat} />
+            </Field>
+          </FieldGroup>
           {photo === "" && (
             <Button variant="outline" onClick={retry}>
               示例照加载失败，点击重试
@@ -269,25 +291,26 @@ export function TemplateStudio() {
           <div className="flex flex-wrap items-center justify-between">
             <Button asChild variant="ghost">
               <a href="#examples">
-                <ArrowUp />
+                <ArrowUp data-icon="inline-start" />
                 返回试写
               </a>
             </Button>
             <Button asChild variant="ghost">
               <a href="#guides">
                 制作指南
-                <ArrowDown />
+                <ArrowDown data-icon="inline-end" />
               </a>
             </Button>
           </div>
         </div>
-        <PaperViewer title="成品预览" content={doc.content} templateId={templateId}>
-          <button type="button" aria-label="放大成品预览" className={styles.result}>
-            <div inert>
-              <PaperPreview content={doc.content} templateId={templateId} linkProfiles={false} />
-            </div>
-          </button>
-        </PaperViewer>
+        <PaperFrame className="relative mx-auto aspect-[210/297] w-full max-w-60 sm:max-w-72 md:max-w-full">
+          <div inert>
+            <PaperPreview content={doc.content} templateId={templateId} linkProfiles={false} />
+          </div>
+          <PaperViewer title="成品预览" content={doc.content} templateId={templateId}>
+            <PreviewButton label="放大成品预览" />
+          </PaperViewer>
+        </PaperFrame>
       </section>
     </>
   );

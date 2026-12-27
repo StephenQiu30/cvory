@@ -33,6 +33,7 @@ export function PaperViewport({ className, ...props }: ComponentProps<"div">) {
 
 const coverSizes = {
   template: "aspect-[3/2]",
+  showcase: "aspect-square max-h-48 min-[821px]:aspect-[4/5] min-[821px]:max-h-[48svh]",
   draft: "aspect-[16/10]",
 };
 
@@ -54,12 +55,12 @@ export function PaperCover({
       data-nosnippet
       className={cn(
         "group relative",
-        size === "template" && "bg-muted overflow-clip rounded-lg",
+        size !== "draft" && "bg-muted overflow-clip rounded-lg",
         coverSizes[size]
       )}
     >
       <div aria-hidden inert className="absolute inset-0">
-        {size === "template" ? (
+        {size !== "draft" ? (
           <PaperFrame className="mx-[8%] mt-[8%] motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-focus-within:-translate-y-1 motion-safe:pointer-fine:group-hover:-translate-y-1">
             {children}
           </PaperFrame>
@@ -90,20 +91,23 @@ export function PaperCover({
 export function PreviewButton({
   label,
   onPreview,
-  tabIndex,
-}: {
+  className,
+  ...props
+}: ComponentProps<typeof Button> & {
   label: string;
-  onPreview: () => void;
-  tabIndex?: number;
+  onPreview?: () => void;
 }) {
   return (
     <Button
       variant="link"
       type="button"
-      tabIndex={tabIndex}
-      className="absolute inset-0 size-full cursor-zoom-in focus-visible:ring-inset"
+      className={cn(
+        "absolute inset-0 size-full cursor-zoom-in focus-visible:ring-inset",
+        className
+      )}
       aria-label={label}
       onClick={onPreview}
+      {...props}
     />
   );
 }

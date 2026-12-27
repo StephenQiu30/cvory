@@ -8,6 +8,7 @@ import { DialogPanel } from "@/components/shared/dialogs";
 import { useToast } from "@/components/shared/notifications";
 import { PendingButton } from "@/components/shared/pending-button";
 import { Button } from "@/components/ui/button";
+import { Field, FieldDescription } from "@/components/ui/field";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   InputGroup,
@@ -77,8 +78,8 @@ export function ResumeComposer({
         }}
       />
       <div hidden={!expanded}>
-        <div className="grid gap-3">
-          <InputGroup aria-label="制作简历" className="p-1">
+        <Field data-disabled={locked || undefined}>
+          <InputGroup aria-label="制作简历">
             <InputGroupTextarea
               aria-label="粘贴简历正文"
               aria-describedby="import-privacy"
@@ -184,10 +185,11 @@ export function ResumeComposer({
               </PaperViewer>
             </div>
           )}
-          <p id="import-privacy" className="text-muted-foreground text-xs leading-relaxed">
-            {importPrivacy}上限 {resumeImportMaxMb} MB。
-          </p>
-        </div>
+          <FieldDescription id="import-privacy">
+            {importPrivacy}
+            <span className="whitespace-nowrap">上限 {resumeImportMaxMb} MB。</span>
+          </FieldDescription>
+        </Field>
       </div>
       {dragging && (
         <div

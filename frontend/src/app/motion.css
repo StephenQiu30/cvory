@@ -13,41 +13,15 @@
     animation: cv-arrive 200ms var(--motion-out);
   }
 
-  :is(
-    [data-slot="dialog-content"],
-    [data-slot="alert-dialog-content"],
-    [data-slot="popover-content"],
-    [data-slot="dropdown-menu-content"],
-    [data-slot="select-content"],
-    [data-slot="accordion-content"],
-    [data-slot="sheet-content"],
-    [data-slot="toast"]
-  ) {
-    animation-duration: 180ms;
-    animation-timing-function: var(--motion-out);
-    &[data-state="closed"] {
-      animation-duration: 120ms;
+  html:has(#studio-title) {
+    scroll-behavior: smooth;
+  }
+  @supports (animation-timeline: view()) {
+    [data-home-step] {
+      animation: cv-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
     }
-  }
-  :is(
-    [data-slot="tabs-trigger"],
-    [data-slot="toggle-group-item"],
-    [data-slot="toggle"],
-    [data-slot="switch"],
-    [data-slot="table-row"],
-    [data-slot="button"],
-    [data-slot="item"],
-    [data-slot="select-trigger"]
-  ) {
-    transition-property: background-color, color, border-color, box-shadow;
-    transition-duration: var(--motion-quick);
-    transition-timing-function: var(--motion-out);
-  }
-
-  [data-slot="switch-thumb"],
-  [data-slot="accordion-trigger-icon"] {
-    transition-duration: 180ms;
-    transition-timing-function: var(--motion-out);
   }
 
   /* Feedback travels inside the hit target. Keep Radix chevrons and spinners independent. */

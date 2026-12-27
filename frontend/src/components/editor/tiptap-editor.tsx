@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Color from "@tiptap/extension-color";
@@ -50,8 +51,8 @@ const TEXT_COLOR_SWATCHES = [
   ["#991b1b", "暗红"],
 ] as const;
 
-const editorClass =
-  "min-h-40 w-full px-2.5 py-2 text-base outline-none md:text-sm [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5";
+const editorStyle =
+  "w-full px-2.5 py-2 text-base outline-none md:text-sm [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5";
 
 export function TiptapEditor({
   toolbarHost,
@@ -61,6 +62,7 @@ export function TiptapEditor({
   ariaLabel,
   onChange,
 }: TiptapEditorProps) {
+  const editorClass = cn(editorStyle, toolbarHost === undefined ? "min-h-40" : "min-h-24");
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState("");
   const isComposingRef = useRef(false);
@@ -158,7 +160,7 @@ export function TiptapEditor({
     // The landing page already has sample content on the server. Match the editable line breaks.
     if (toolbarHost !== undefined)
       return (
-        <InputGroup aria-busy="true" aria-label={ariaLabel}>
+        <InputGroup className="h-auto" aria-busy="true" aria-label={ariaLabel}>
           <ResumeRichText html={value} links={false} className={editorClass} />
         </InputGroup>
       );
@@ -218,7 +220,10 @@ export function TiptapEditor({
     <div
       aria-label={`${ariaLabel}格式工具栏`}
       role="group"
-      className="flex flex-wrap items-center gap-1"
+      className={cn(
+        "flex items-center",
+        toolbarHost === undefined ? "flex-wrap gap-1" : "justify-center sm:gap-1"
+      )}
     >
       {marks.map(({ label, mark, Icon, run }) => (
         <Toggle
@@ -274,7 +279,7 @@ export function TiptapEditor({
   );
   return (
     <>
-      <InputGroup aria-label={ariaLabel}>
+      <InputGroup className="h-auto" aria-label={ariaLabel}>
         {toolbarHost === undefined ? (
           <InputGroupAddon align="block-start" className="border-b py-1.5">
             {toolbar}
