@@ -14,6 +14,7 @@ type CoverProps = Pick<ComponentProps<typeof PaperCover>, "href" | "onNavigate">
   preset: ResumeTemplatePreset;
   example?: Example;
   inLibrary?: boolean;
+  onPreview?: (id: ResumeTemplatePreset["id"]) => void;
   onTry?: (id: ResumeTemplatePreset["id"]) => void;
 };
 
@@ -43,7 +44,7 @@ export function templateGrid(count: number) {
   );
 }
 
-export function TemplateTile({ hidden, ...cover }: CoverProps & { hidden?: boolean }) {
+export function TemplateTile({ hidden, onPreview, ...cover }: CoverProps & { hidden?: boolean }) {
   const { preset, href, onTry, inLibrary } = cover;
   const onNavigate: CoverProps["onNavigate"] = onTry
     ? (event) => {
@@ -73,6 +74,11 @@ export function TemplateTile({ hidden, ...cover }: CoverProps & { hidden?: boole
             {preset.scenario.split(" · ")[0]}
           </ItemDescription>
         </ItemContent>
+        {onPreview && (
+          <Button variant="outline" onClick={() => onPreview(preset.id)}>
+            试排
+          </Button>
+        )}
         {onTry ? (
           <Button
             variant="secondary"

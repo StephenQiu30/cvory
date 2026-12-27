@@ -18,6 +18,7 @@ type LayoutProps = {
   footer?: ReactNode;
   notice?: ReactNode;
   contentClassName?: string;
+  layoutClassName?: string;
   flush?: boolean;
 };
 
@@ -138,6 +139,7 @@ export function BasicLayout({ mode = "site", children, notice, ...props }: Layou
       data-layout={mode}
       className={cn(
         "bg-background text-foreground flex min-w-0 flex-col",
+        props.layoutClassName,
         mode === "share" && "mx-auto w-full max-w-[92rem]",
         mode === "editor" ? "h-full min-h-0 flex-1 overflow-hidden" : "min-h-dvh"
       )}

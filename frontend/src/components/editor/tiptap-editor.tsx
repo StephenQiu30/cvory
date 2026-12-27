@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
@@ -22,6 +23,7 @@ import { ActionMenuContent } from "@/components/shared/action-menu";
 import { FormDialog } from "@/components/shared/dialogs";
 import { LoadingState } from "@/components/shared/feedback";
 import { LabeledInput } from "@/components/shared/form-controls";
+import { ResumeRichText } from "@/components/preview/resume-rich-text";
 import { ColorOption } from "./color-swatch";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 interface TiptapEditorProps {
+  readonly toolbarHost?: HTMLElement | null;
   readonly focusRequest?: number;
   readonly value: string;
   readonly placeholder?: string;
@@ -47,7 +50,11 @@ const TEXT_COLOR_SWATCHES = [
   ["#991b1b", "暗红"],
 ] as const;
 
+const editorClass =
+  "min-h-40 w-full px-2.5 py-2 text-base outline-none md:text-sm [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5";
+
 export function TiptapEditor({
+  toolbarHost,
   focusRequest,
   value,
   placeholder,
@@ -103,8 +110,7 @@ export function TiptapEditor({
         role: "textbox",
         "aria-multiline": "true",
         "data-slot": "input-group-control",
-        class:
-          "min-h-40 w-full px-2.5 py-2 text-base outline-none md:text-sm [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5",
+        class: editorClass,
       },
       handleDOMEvents: {
         compositionstart: () => {
@@ -149,6 +155,13 @@ export function TiptapEditor({
     if (editor && focusRequest) editor.commands.focus("end", { scrollIntoView: false });
   }, [editor, focusRequest]);
   if (!editor) {
+    // The landing page already has sample content on the server. Match the editable line breaks.
+    if (toolbarHost !== undefined)
+      return (
+        <InputGroup aria-busy="true" aria-label={ariaLabel}>
+          <ResumeRichText html={value} links={false} className={editorClass} />
+        </InputGroup>
+      );
     return <LoadingState label={placeholder ?? "正在加载富文本编辑器"} />;
   }
 
@@ -201,67 +214,74 @@ export function TiptapEditor({
       run: () => editor.chain().focus().toggleHighlight({ color: "#fef08a" }).run(),
     },
   ];
+  const toolbar = (
+    <div
+      aria-label={`${ariaLabel}格式工具栏`}
+      role="group"
+      className="flex flex-wrap items-center gap-1"
+    >
+      {marks.map(({ label, mark, Icon, run }) => (
+        <Toggle
+          key={mark}
+          size="sm"
+          aria-label={label}
+          title={label}
+          pressed={editor.isActive(mark)}
+          onPressedChange={run}
+        >
+          <Icon aria-hidden="true" />
+        </Toggle>
+      ))}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="插入或移除链接"
+        title="插入或移除链接"
+        onClick={() => {
+          setUrl(String(editor.getAttributes("link").href ?? ""));
+          setLinkOpen(true);
+        }}
+      >
+        <Link2 aria-hidden="true" />
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" title="文字颜色" aria-label="文字颜色">
+            <Palette aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <ActionMenuContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            editor.commands.focus();
+          }}
+        >
+          <DropdownMenuRadioGroup
+            value={editor.getAttributes("textStyle").color ?? ""}
+            onValueChange={(v) => {
+              const command = editor.chain().focus();
+              if (v) command.setColor(v).run();
+              else command.unsetColor().run();
+            }}
+          >
+            {TEXT_COLOR_SWATCHES.map(([v, name]) => (
+              <ColorOption key={name} value={v} name={name} />
+            ))}
+          </DropdownMenuRadioGroup>
+        </ActionMenuContent>
+      </DropdownMenu>
+    </div>
+  );
   return (
     <>
       <InputGroup aria-label={ariaLabel}>
-        <InputGroupAddon align="block-start" className="border-b py-1.5">
-          <div
-            aria-label={`${ariaLabel}格式工具栏`}
-            role="group"
-            className="flex flex-wrap items-center gap-1"
-          >
-            {marks.map(({ label, mark, Icon, run }) => (
-              <Toggle
-                key={mark}
-                size="sm"
-                aria-label={label}
-                title={label}
-                pressed={editor.isActive(mark)}
-                onPressedChange={run}
-              >
-                <Icon aria-hidden="true" />
-              </Toggle>
-            ))}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="插入或移除链接"
-              title="插入或移除链接"
-              onClick={() => {
-                setUrl(String(editor.getAttributes("link").href ?? ""));
-                setLinkOpen(true);
-              }}
-            >
-              <Link2 aria-hidden="true" />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" title="文字颜色" aria-label="文字颜色">
-                  <Palette aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <ActionMenuContent
-                onCloseAutoFocus={(event) => {
-                  event.preventDefault();
-                  editor.commands.focus();
-                }}
-              >
-                <DropdownMenuRadioGroup
-                  value={editor.getAttributes("textStyle").color ?? ""}
-                  onValueChange={(v) => {
-                    const command = editor.chain().focus();
-                    if (v) command.setColor(v).run();
-                    else command.unsetColor().run();
-                  }}
-                >
-                  {TEXT_COLOR_SWATCHES.map(([v, name]) => (
-                    <ColorOption key={name} value={v} name={name} />
-                  ))}
-                </DropdownMenuRadioGroup>
-              </ActionMenuContent>
-            </DropdownMenu>
-          </div>
-        </InputGroupAddon>
+        {toolbarHost === undefined ? (
+          <InputGroupAddon align="block-start" className="border-b py-1.5">
+            {toolbar}
+          </InputGroupAddon>
+        ) : (
+          toolbarHost && createPortal(toolbar, toolbarHost)
+        )}
         <EditorContent editor={editor} className="w-full" />
       </InputGroup>
       {linkOpen && (

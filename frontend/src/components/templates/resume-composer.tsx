@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { ArrowRight, Expand, FileUp, Paperclip, Plus, X } from "lucide-react";
+import { ArrowRight, Expand, FileUp, Paperclip, X } from "lucide-react";
 import { PaperViewer } from "@/components/preview/paper-viewer";
 import type { ImportCandidate } from "@/lib/storage/read-import";
 import { DialogPanel } from "@/components/shared/dialogs";
@@ -21,25 +21,25 @@ import {
   resumeImportExtensions,
   resumeImportMaxMb,
 } from "@/lib/storage/import-formats";
-import type { Example } from "@/lib/templates/samples";
 import { ImportReview, reviewDescription } from "./import-review";
 import { useResumeImport } from "./use-resume-import";
 import { useFileDrop } from "./use-file-drop";
-import { UseTemplateButton } from "./use-template-button";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
 
 export function ResumeComposer({
+  expanded,
+  onExpand,
   text,
   preview,
   onTextChange,
   templateId,
-  starter,
 }: {
+  expanded: boolean;
+  onExpand: () => void;
   text: string;
   preview?: ImportCandidate | null;
   onTextChange: (value: string) => void;
   templateId: SupportedTemplateId;
-  starter: Example;
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -51,6 +51,7 @@ export function ResumeComposer({
   const locked = busy || opening;
 
   function choose(files: FileList) {
+    onExpand();
     toast.dismiss();
     if (files.length !== 1) {
       toast.error("请一次导入一份简历", "先选择一个文件，其他简历可以稍后单独导入。");
@@ -75,120 +76,119 @@ export function ResumeComposer({
           event.currentTarget.value = "";
         }}
       />
-      <InputGroup aria-label="制作简历" className="p-1">
-        <InputGroupTextarea
-          aria-label="粘贴简历正文"
-          aria-describedby="import-privacy"
-          ref={input}
-          value={text}
-          disabled={locked}
-          className="max-h-52 min-h-24"
-          placeholder="粘贴你的经历，或拖入 PDF、Word、Markdown 文件…"
-          onChange={(event) => onTextChange(event.target.value)}
-          onPaste={(event) => {
-            if (event.clipboardData.files.length && !event.clipboardData.getData("text/plain")) {
-              event.preventDefault();
-              choose(event.clipboardData.files);
-            }
-          }}
-          onKeyDown={(event) => {
-            if (
-              hasText &&
-              event.key === "Enter" &&
-              !event.nativeEvent.isComposing &&
-              (event.metaKey || event.ctrlKey)
-            ) {
-              event.preventDefault();
-              void importer.read(text, true);
-            }
-          }}
-        />
-        <InputGroupAddon align="block-end" className="justify-between gap-1">
-          <div className="flex items-center gap-1">
-            <InputGroupButton
-              size="sm"
-              onClick={() => picker.current?.click()}
-              disabled={locked}
+      <div hidden={!expanded}>
+        <div className="grid gap-3">
+          <InputGroup aria-label="制作简历" className="p-1">
+            <InputGroupTextarea
+              aria-label="粘贴简历正文"
               aria-describedby="import-privacy"
-              className="max-[821px]:min-h-11"
-            >
-              <Paperclip data-icon="inline-start" />
-              导入简历
-            </InputGroupButton>
-            {hasText && !locked && (
-              <InputGroupButton
-                aria-label="清空正文"
-                title="清空正文"
-                size="icon-sm"
-                className="max-[821px]:size-11"
-                onClick={() => {
-                  onTextChange("");
-                  input.current?.focus();
-                }}
-              >
-                <X />
-              </InputGroupButton>
-            )}
-          </div>
-          {busy ? (
-            <div className="flex items-center gap-1">
-              <span role="status">正在读取…</span>
-              <Button variant="secondary" type="button" onClick={importer.cancel}>
-                取消
-              </Button>
-            </div>
-          ) : hasText || opening ? (
-            <PendingButton
-              type="button"
-              busy={opening}
-              size="lg"
-              className="max-[821px]:min-h-11"
-              onClick={() => void importer.read(text, true)}
-            >
-              {opening ? (
-                "正在打开…"
-              ) : (
-                <>
-                  开始编辑
-                  <ArrowRight data-icon="inline-end" />
-                </>
-              )}
-            </PendingButton>
-          ) : (
-            <UseTemplateButton
-              templateId={templateId}
-              prominent
-              label="新建简历"
-              starter={starter}
-              icon={Plus}
+              ref={input}
+              value={text}
+              disabled={locked}
+              className="max-h-52 min-h-24"
+              placeholder="粘贴你的经历，或拖入 PDF、Word、Markdown 文件…"
+              onChange={(event) => onTextChange(event.target.value)}
+              onPaste={(event) => {
+                if (
+                  event.clipboardData.files.length &&
+                  !event.clipboardData.getData("text/plain")
+                ) {
+                  event.preventDefault();
+                  choose(event.clipboardData.files);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (
+                  hasText &&
+                  event.key === "Enter" &&
+                  !event.nativeEvent.isComposing &&
+                  (event.metaKey || event.ctrlKey)
+                ) {
+                  event.preventDefault();
+                  void importer.read(text, true);
+                }
+              }}
             />
+            <InputGroupAddon align="block-end" className="justify-between gap-1">
+              <div className="flex items-center gap-1">
+                <InputGroupButton
+                  size="sm"
+                  onClick={() => picker.current?.click()}
+                  disabled={locked}
+                  aria-describedby="import-privacy"
+                  className="max-[821px]:min-h-11"
+                >
+                  <Paperclip data-icon="inline-start" />
+                  选择文件
+                </InputGroupButton>
+                {hasText && !locked && (
+                  <InputGroupButton
+                    aria-label="清空正文"
+                    title="清空正文"
+                    size="icon-sm"
+                    className="max-[821px]:size-11"
+                    onClick={() => {
+                      onTextChange("");
+                      input.current?.focus();
+                    }}
+                  >
+                    <X />
+                  </InputGroupButton>
+                )}
+              </div>
+              {busy ? (
+                <div className="flex items-center gap-1">
+                  <span role="status">正在读取…</span>
+                  <Button variant="secondary" type="button" onClick={importer.cancel}>
+                    取消
+                  </Button>
+                </div>
+              ) : hasText || opening ? (
+                <PendingButton
+                  type="button"
+                  busy={opening}
+                  size="lg"
+                  className="max-[821px]:min-h-11"
+                  onClick={() => void importer.read(text, true)}
+                >
+                  {opening ? (
+                    "正在打开…"
+                  ) : (
+                    <>
+                      开始编辑
+                      <ArrowRight data-icon="inline-end" />
+                    </>
+                  )}
+                </PendingButton>
+              ) : null}
+            </InputGroupAddon>
+          </InputGroup>
+          {hasText && preview && (
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="text-muted-foreground text-sm" role="status">
+                {preview.review.pending
+                  ? "有内容待归类"
+                  : preview.review.content.sections.length
+                    ? "已识别 " + preview.review.content.sections.length + " 个章节"
+                    : "已识别基本信息"}
+              </span>
+              <PaperViewer
+                title="简历实时预览"
+                templateId={templateId}
+                content={preview.review.content}
+              >
+                <Button type="button" variant="ghost" size="sm" className="max-[821px]:min-h-11">
+                  <Expand data-icon="inline-start" />
+                  查看排版
+                </Button>
+              </PaperViewer>
+            </div>
           )}
-        </InputGroupAddon>
-      </InputGroup>
-      {hasText && preview && (
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <span className="text-muted-foreground text-sm" role="status">
-            {preview.review.pending
-              ? "有内容待归类"
-              : preview.review.content.sections.length
-                ? "已识别 " + preview.review.content.sections.length + " 个章节"
-                : "已识别基本信息"}
-          </span>
-          <PaperViewer
-            title="简历实时预览"
-            templateId={templateId}
-            content={preview.review.content}
-          >
-            <Button type="button" variant="ghost" size="sm" className="max-[821px]:min-h-11">
-              <Expand data-icon="inline-start" />
-              查看排版
-            </Button>
-          </PaperViewer>
+          <p id="import-privacy" className="text-muted-foreground text-xs leading-relaxed">
+            {importPrivacy}上限 {resumeImportMaxMb} MB。
+          </p>
         </div>
-      )}
-      <p id="import-privacy" className="text-muted-foreground text-xs leading-relaxed">
-        {importPrivacy}上限 {resumeImportMaxMb} MB。
-      </p>
+      </div>
       {dragging && (
         <div
           role="status"

@@ -135,13 +135,14 @@ module.exports = async function landing(browser, origin, width) {
     });
     await p.goto(origin);
     const field = p.getByRole('textbox', { name: '粘贴简历正文' });
+    await button('导入简历').click();
     await field.fill(markdown);
     await p
-      .locator('#examples .resume-paper')
+      .locator('#import-form .resume-paper')
       .getByText('陆云禾', { exact: true })
       .waitFor();
     assert.equal((await drafts()).length, 0);
-    await button('放大简历实时预览').click();
+    await button('查看排版').click();
     await p
       .getByRole('dialog')
       .getByText('示例工坊', { exact: true })
@@ -165,13 +166,15 @@ module.exports = async function landing(browser, origin, width) {
       await button('简历模板').click();
       await p.getByRole('menuitem', { name: /试排中文书简/ }).click();
       await p
-        .locator('#examples [data-paper-style="chinese-letter"]')
+        .locator('#import-form [data-paper-style="chinese-letter"]')
         .waitFor();
       assert.equal(await field.inputValue(), markdown);
       assert.equal(new URL(p.url()).pathname, '/');
     }
     await p.getByRole('link', { name: '用紧凑单栏预览我的内容' }).click();
-    await p.locator('#examples [data-paper-style="compact-single"]').waitFor();
+    await p
+      .locator('#import-form [data-paper-style="compact-single"]')
+      .waitFor();
     assert.equal(await field.inputValue(), markdown);
     assert.equal((await drafts()).length, 0);
 
@@ -217,8 +220,9 @@ module.exports = async function landing(browser, origin, width) {
     await button('导入简历').waitFor();
     const buffer = await word();
     if (mobile) {
-      const selection = p.waitForEvent('filechooser');
       await button('导入简历').click();
+      const selection = p.waitForEvent('filechooser');
+      await button('选择文件').click();
       await (
         await selection
       ).setFiles({

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
-import { ArrowRight, History } from "lucide-react";
+import { ArrowRight, ArrowUpRight, History } from "lucide-react";
 import { IntroHeading } from "@/components/layout/headings";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +19,10 @@ import type { SupportedTemplateId } from "@/lib/contract/contract";
 import type { Example } from "@/lib/templates/samples";
 import { readPastedResume } from "@/lib/storage/read-import";
 import { ResumeComposer } from "./resume-composer";
-import { StartPreview } from "./start-preview";
+import { UseTemplateButton } from "./use-template-button";
+import { PaperPreview } from "@/components/preview/paper-preview";
+import { TemplateSelect } from "./template-select";
+import styles from "./landing.module.css";
 
 function ResumeShortcut() {
   const session = useSyncExternalStore(
@@ -50,11 +53,13 @@ function ResumeShortcut() {
 }
 
 export function ResumeStart({
+  children,
   templateId,
   starter,
   onTemplateChange,
   onWritingChange,
 }: {
+  children: React.ReactNode;
   templateId: SupportedTemplateId;
   starter: Example;
   onTemplateChange: (id: SupportedTemplateId) => void;
@@ -71,40 +76,72 @@ export function ResumeStart({
       return null;
     }
   }, [deferred]);
+  const [open, setOpen] = useState(false);
   return (
-    <section
-      aria-labelledby="studio-title"
-      className="grid scroll-mt-16 items-center gap-9 pt-10 pb-16 min-[821px]:grid-cols-2 min-[821px]:gap-8 min-[821px]:py-14 sm:pt-14 lg:gap-16 lg:py-20"
-    >
-      <div className="mx-auto flex w-full max-w-xl min-w-0 flex-col gap-6">
-        <div className="flex flex-col gap-4">
-          <IntroHeading id="studio-title" tabIndex={-1}>
-            把经历写成好简历
-          </IntroHeading>
-          <p className="text-muted-foreground max-w-md text-base leading-relaxed text-pretty sm:text-lg">
-            自动识别教育、工作和项目经历，实时预览排版。
-            <br className="hidden lg:block" />
-            免注册，免费导出 PDF、Word 或图片。
-          </p>
-        </div>
-        <ResumeComposer
-          starter={starter}
+    <section aria-labelledby="studio-title" className={styles.hero}>
+      <IntroHeading id="studio-title" tabIndex={-1} className={styles.title}>
+        从经历到简历，<span>实时排版。</span>
+      </IntroHeading>
+      <div className={styles.actions}>
+        <UseTemplateButton
           templateId={templateId}
-          text={text}
-          preview={preview}
-          onTextChange={(value) => {
-            setText(value);
-            onWritingChange(Boolean(value.trim()));
-          }}
+          prominent
+          label="新建简历"
+          starter={starter}
+          icon={ArrowUpRight}
+          className="flex-row-reverse"
         />
-        {!text.trim() && <ResumeShortcut />}
+        <Button
+          variant="outline"
+          size="lg"
+          aria-expanded={open}
+          aria-controls="import-form"
+          onClick={() => {
+            setOpen(!open);
+            onWritingChange(!open && Boolean(text.trim()));
+          }}
+        >
+          {open ? "收起导入" : "导入简历"}
+        </Button>
+        <ResumeShortcut />
       </div>
-      <StartPreview
-        source={text.trim() ? (preview ?? null) : undefined}
-        templateId={templateId}
-        starter={starter}
-        onTemplateChange={onTemplateChange}
-      />
+      <div id="import-form" className={open ? styles.importer : undefined}>
+        <div>
+          <ResumeComposer
+            expanded={open}
+            onExpand={() => {
+              setOpen(true);
+              onWritingChange(Boolean(text.trim()));
+            }}
+            templateId={templateId}
+            text={text}
+            preview={preview}
+            onTextChange={(value) => {
+              setText(value);
+              onWritingChange(Boolean(value.trim()));
+            }}
+          />
+          {open && (
+            <TemplateSelect
+              value={templateId}
+              onValueChange={onTemplateChange}
+              label="新建与导入版式"
+              showPosition
+              className="mt-3"
+            />
+          )}
+        </div>
+        {open && preview && (
+          <div className="max-h-80 overflow-auto rounded-md border" data-nosnippet>
+            <PaperPreview
+              templateId={templateId}
+              content={preview.review.content}
+              linkProfiles={false}
+            />
+          </div>
+        )}
+      </div>
+      {children}
     </section>
   );
 }

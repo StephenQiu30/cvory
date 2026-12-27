@@ -25,7 +25,7 @@ module.exports = async function verifyAuthoring(
       p.setDefaultTimeout(10000);
       const click = (name, r) => byName(p, name, r).click();
       await p.goto(origin);
-      await click('试写示例');
+      await click('保存副本并继续编辑');
       await p.locator('#basics-name').waitFor();
       if (!mobile) {
         await click('专注预览');

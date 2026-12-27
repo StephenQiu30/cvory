@@ -1,0 +1,132 @@
+/* Keep the final geometry from first paint. Never animate the A4 document or the print route. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --motion-quick: 140ms;
+  }
+
+  /* FadeContent: one entrance per surface, never per keystroke or table row. */
+  [data-layout="site"] main > :nth-child(1 of :not(script, style, link, [hidden])),
+  [data-layout="share"] [data-slot="navbar"],
+  [data-layout="editor"] [data-slot="navbar"],
+  [data-slot="tabs-content"][data-state="active"] {
+    animation: cv-arrive 200ms var(--motion-out);
+  }
+
+  :is(
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="select-content"],
+    [data-slot="accordion-content"],
+    [data-slot="sheet-content"],
+    [data-slot="toast"]
+  ) {
+    animation-duration: 180ms;
+    animation-timing-function: var(--motion-out);
+    &[data-state="closed"] {
+      animation-duration: 120ms;
+    }
+  }
+  :is(
+    [data-slot="tabs-trigger"],
+    [data-slot="toggle-group-item"],
+    [data-slot="toggle"],
+    [data-slot="switch"],
+    [data-slot="table-row"],
+    [data-slot="button"],
+    [data-slot="item"],
+    [data-slot="select-trigger"]
+  ) {
+    transition-property: background-color, color, border-color, box-shadow;
+    transition-duration: var(--motion-quick);
+    transition-timing-function: var(--motion-out);
+  }
+
+  [data-slot="switch-thumb"],
+  [data-slot="accordion-trigger-icon"] {
+    transition-duration: 180ms;
+    transition-timing-function: var(--motion-out);
+  }
+
+  /* Feedback travels inside the hit target. Keep Radix chevrons and spinners independent. */
+  :is(button, a, [role="menuitem"], [role="tab"])
+    > svg.lucide:not([data-slot], .absolute, .lucide-sun, .lucide-moon, .animate-spin),
+  a[data-slot="item"] svg.lucide-arrow-up-right {
+    transition:
+      translate var(--motion-quick) var(--motion-out),
+      rotate 180ms var(--motion-out),
+      scale var(--motion-quick) var(--motion-out);
+  }
+  :is(button, a, [role="tab"]):not(:disabled, [aria-disabled="true"]):active
+    > svg.lucide:not([data-slot], .absolute, .lucide-sun, .lucide-moon, .animate-spin) {
+    scale: 0.91;
+    transition-duration: 70ms;
+  }
+  :is([data-slot="select-trigger"], [data-slot="dropdown-menu-trigger"])[aria-expanded="true"]
+    > svg.lucide-chevron-down {
+    rotate: 180deg;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(a, button:not(:disabled)):is(:hover, :focus-visible) {
+      & > svg.lucide-arrow-right {
+        translate: 2px;
+      }
+      & > svg.lucide-arrow-left {
+        translate: -2px;
+      }
+      & > svg.lucide-arrow-down {
+        translate: 0 2px;
+      }
+      & > svg.lucide-arrow-up {
+        translate: 0 -2px;
+      }
+      & svg.lucide-arrow-up-right {
+        translate: 1px -1px;
+      }
+      & > svg.lucide-download {
+        translate: 0 1px;
+      }
+      & > svg:is(.lucide-eye, .lucide-expand, .lucide-plus, .lucide-pencil) {
+        scale: 1.08;
+      }
+    }
+  }
+
+  /* The success mark only appears once the operation has succeeded. */
+  [data-slot="toast"][data-kind="success"] svg.lucide-circle-check path {
+    animation: cv-confirm 240ms var(--motion-out);
+  }
+  [data-paper-preview] [data-selected] {
+    transition: background-color 150ms var(--motion-out);
+  }
+}
+@keyframes cv-arrive {
+  from {
+    opacity: 0.78;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cv-confirm {
+  from {
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dasharray: 16;
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

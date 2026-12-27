@@ -97,6 +97,7 @@ frontend/
 - 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循官方 `radix-nova` 原生预设，不在 `globals.css` 中添加覆盖 `[data-slot=*]` 或自定义网格/布局类的非必要产品 UI CSS（`globals.css` 仅保留官方主题变量、`@layer base` 与 A4 纸面渲染 `.resume-paper` 规则）。业务页面优先使用官方 `variant`、`size` 与原生组件组合，`className` 仅用于位置、列宽、排列、滚动及响应式布局。
 - 同一用途的控件只维护一份。跨页面的搜索与清空、空态与错误重试、更多菜单、输入与确认弹窗、稿件保存状态和时间显示放在 `components/shared/`。标题层级统一由 `layout/headings.tsx` 控制。页面传入数据、操作和布局约束，组件负责视觉状态与键盘行为。
 - `pnpm lint` 检查产品页和业务组件是否绕开共享封装直接引入弹窗、确认框、下拉菜单容器、空态、提示、选择器触发按钮和输入框。新增展示方式时先扩展对应的共享组件。菜单项和选择项仍使用 shadcn/ui 原生组件。
+- 动效统一维护在 `frontend/src/app/motion.css`，首页滚动效果仅在首页生效。页面内容首次出现时可读，控件与图标只对真实操作和状态变化做短暂反馈。交互不依赖动画完成，触控不依赖悬停。系统开启「减少动态效果」或进入打印时关闭过渡和动画，A4 正文、分页和成品不参与动效。
 - 带加载状态的操作使用 `PendingButton`。提交时禁用按钮并标注 `aria-busy`，加载图标不参与按钮的可访问名称。失败后保留用户输入和重试入口。
 - 领域控件由所属模块统一维护。头像菜单、账号页和用户表格共用 `auth/account-identity.tsx` 中的 `RoleBadge`，普通用户与管理员使用相同的描边、尺寸和图标位置。模板选择和纸样封面分别复用 `TemplateSelect`、`TemplateCover`。屏幕上的纸张统一由 `PaperFrame` 裁切白底圆角并绘制轻阴影，滚动容器用 `PaperViewport` 为阴影留出空间。可点击封面用 `PaperCover`。页面不再给纸张加描边。打印与导出保留模板的章节线，去掉屏幕装饰和编辑提示。
 - 界面文案以字段名、动作和结果为主。格式限制在文件选择处说明一次，保留分享范围、覆盖和删除的后果以及可执行的错误提示。
@@ -104,7 +105,7 @@ frontend/
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
 - 全部产品页使用 `BasicLayout`。布局层统一维护 `Navbar`、`Content`、`Footer` 的宽度和间距。账号、稿件与管理页复用 `PageHeader`。编辑器通过 `EditorLayout` 向同一布局传入文档工具栏和工作区，手机底栏切换视图。只读分享页使用精简导航，打印只渲染正文。
 - 仅管理员的头像下拉菜单显示「平台管理」。`/admin` 沿用 `BasicLayout`，不设单独侧栏或主导航项。`AdminSection` 在内容区统一提供概览、用户、简历、日志和系统导航。列表复用检索、分页、状态徽章和加载反馈，日志详情使用 `Dialog`，账号变更、撤销分享和平台开关使用 `AlertDialog`。服务端逐次验证会话和管理员权限。[头像菜单](https://ui.shadcn.com/docs/components/radix/dropdown-menu#avatar) · [表格示例](https://ui.shadcn.com/examples/tasks)
-- 首页 `ResumeStart` 以输入与纸样为首屏。`ResumeComposer` 复用 `InputGroup` 并接受拖放。已有文字时，`TemplateChoice` 让顶栏和模板卡都在当前页切换版式，只共享选款和是否正在输入。正文不写入链接。`TemplateStudio` 提供职场或应届示例，模板库从四款展开到八款。821 px 起四列，更窄时两列。
+- 首页 `ResumeStart` 在新建与导入下方展示可编辑的示例稿。浅色采用 Vercel 中性灰与蓝色焦点，深色采用 Linear 炭黑与淡紫色焦点，主题仅作用于首页外观。试写复用 Tiptap、月份选择、撤销历史与 A4 预览。两种示例在当前页分别维护，试排和下载不建稿，只有「保存副本并继续编辑」将当前示例写入本机。`ResumeComposer` 复用 `InputGroup` 并接受拖放。已有文字时，`TemplateChoice` 让顶栏和模板卡都在当前页切换版式，只共享选款和是否正在输入。正文不写入链接。`TemplateStudio` 提供职场或应届示例，模板库从四款展开到八款。821 px 起四列，更窄时两列。
 - 缩略纸样复用 `PaperFrame` 和静态 `TemplateSample`。粘贴内容用 `PaperPreview` 试排，`PaperViewer` 放大，按屏阅读与整页预览共用一份数据。空输入时，模板卡可进详情再返回原款。示例写法和试写沿用同一份内容。顶栏聚焦模板与我的简历。指南和常见问题保留正文和页脚入口，问答与结构化数据同源。[首页取舍](workspace/content/research/13-AI产品首页与简历导入.md)
 - `/templates/[id]` 中「用此模板」只带入版式，「试写示例」另建一份含虚构资料的稿件。首页与「我的简历」共用模板缩略图。首页登录成功进入 `/resumes`，编辑器登录保留当前文档，模板和指南页保持原位置。
 - 「我的简历」默认用 Item 列表展示，支持切换 Card。`ResumeCard` 共用 DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，本机稿与云端稿并存时按保存位置筛选。分享、下载可直接操作。列表的更多菜单提供改名、复制、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
@@ -116,7 +117,7 @@ frontend/
 - 新建用 `blankResume` 生成空内容和职场或应届章节结构。空稿编辑器可用 `emptyPaperExample` 在纸外标明「版式示例」，支持切回白纸和从示例定位空字段。首项输入后预览只绘制本人内容，字段提示留在表单。`nextPaperAction` 从当前校对结果和章节顺序给出一项可选操作。示例视图与试填条目不传给备份、分享、校对和成品。只有「试写示例」复制虚构数据为独立稿。[空稿与渲染选型](workspace/content/research/12-空白简历与结构化预览.md)
 - 管理章节与经历条目复用 `SortableList`。两端支持拖拽、键盘及上移／下移，确认移动后按稳定 ID 更新当前稿的顺序，预览与 Markdown 读取同一份数据。
 - 「我的简历」按账号合并远端摘要与本机缓存。摘要中的头像遵循本稿可见设置。登录及退出后重新核对稿件归属；缺失或无权访问的稿件在编辑入口显示状态和返回操作。
-- 首页可拖入一份文件、选择文件或粘贴正文。`read-import.ts` 在本机读取文字 PDF、Markdown 和 TXT，Word 经简序服务提取。`useResumeImport` 在识别明确时直接建独立本机稿。部分页缺文字、归属不明、已有粘贴正文时另选文件，以及从指南或稿件区导入时，先用 `ImportReview` 核对。取消或失败不建稿。稿件菜单另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
+- 首页可拖入一份文件，或展开「导入简历」后选择文件或粘贴正文。`read-import.ts` 在本机读取文字 PDF、Markdown 和 TXT，Word 经简序服务提取。`useResumeImport` 在识别明确时直接建独立本机稿。部分页缺文字、归属不明、已有粘贴正文时另选文件，以及从指南或稿件区导入时，先用 `ImportReview` 核对。取消或失败不建稿。稿件菜单另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
 - 编辑器通过 `PrintReview` 先校对再下载，可返回定位具体错误。稿件卡的下载菜单与有效分享页使用 `ResumeExportButton`，三处共用文件生成逻辑。文件名建议与清理集中在 `lib/storage/download-name.ts`，校对页可改本次下载名，不回写稿件或请求快照。提供 PDF、可编辑 Word 与 PNG，多页 PNG 打包为 ZIP。下载不会自动公开。
 - 字体、字号、行距、段间距和强调色可跟随模板或写入本稿的 `content.style_overrides`。整页预览、手机排版缩略图、试排与导出校对共用 `PaperPreview` 和 `PaperNavigation`。当前页只属于编辑会话，试排有独立页码，支持连续滚动。试换及一页试排先比较再应用，取消保留原值。照片、显隐和手动对齐随稿保存，默认位置和图框取自模板。手机仅在当前段落有内容时预览，支持收起。试换应用时只更改模板与样式。[八款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
 - 交接以[工作台设计](workspace/content/design/05-以纸面为中心的简历制作.md)、组件实现和 Chrome 双端实图为准。核对弹层回焦、键盘导航、字段错误和低矮视口。整页模式在支持 `column-wrap: wrap` 的浏览器按 A4 分片，其他浏览器标记估算。按屏阅读只改变显示。预览、分享、打印复用纸面与本地字体，页数以实际导出核验。

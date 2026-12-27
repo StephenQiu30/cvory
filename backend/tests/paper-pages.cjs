@@ -17,6 +17,7 @@ module.exports = async function checkPaperPages(browser, origin, width) {
     const gap = paper.locator('[data-page-number="2"]');
     const navigation = page.getByRole('group', { name: '简历翻页' });
     await page.goto(origin);
+    await button('导入简历').click();
     await page
       .getByRole('textbox', { name: '粘贴简历正文' })
       .fill(

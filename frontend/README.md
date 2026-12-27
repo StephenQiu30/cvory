@@ -1,6 +1,6 @@
 # 简序 CVory 前端
 
-在本目录运行 `pnpm install`，然后运行 `pnpm dev --hostname 127.0.0.1 --port 4396`。打开 [本机首页](http://127.0.0.1:4396/)。首页可直接粘贴正文、拖入一份文件或点「导入简历」。文字 PDF、Markdown、TXT 和粘贴内容在浏览器读取。Word 提取与成品下载需要启动 NestJS 后端，并将 `FRONTEND_ORIGIN`、`FRONTEND_INTERNAL_URL` 对应到前端实际地址。
+在本目录运行 `pnpm install`，然后运行 `pnpm dev --hostname 127.0.0.1 --port 4396`。打开 [本机首页](http://127.0.0.1:4396/)。首页可直接拖入一份文件，或点「导入简历」后粘贴正文、选择文件。下方的示例可以临时编辑、试排和下载。离开前点「保存副本并继续编辑」可保留修改。文字 PDF、Markdown、TXT 和粘贴内容在浏览器读取。Word 提取与成品下载需要启动 NestJS 后端，并将 `FRONTEND_ORIGIN`、`FRONTEND_INTERNAL_URL` 对应到前端实际地址。
 
 ## 导入与纸面
 

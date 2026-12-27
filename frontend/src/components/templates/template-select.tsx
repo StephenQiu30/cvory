@@ -1,7 +1,7 @@
 import { FieldSelect } from "@/components/shared/form-controls";
 import { SelectItem } from "@/components/ui/select";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
-import { RESUME_TEMPLATE_PRESETS as templates } from "@/lib/templates/presets";
+import { getTemplatePreset, RESUME_TEMPLATE_PRESETS as templates } from "@/lib/templates/presets";
 
 export function TemplateSelect({
   id,
@@ -20,9 +20,12 @@ export function TemplateSelect({
   disabled?: boolean;
   className?: string;
 }) {
+  const optionLabel = ({ name, badge }: (typeof templates)[number]) =>
+    showPosition ? name : `${name} · ${badge}`;
   return (
     <FieldSelect
       value={value}
+      displayValue={optionLabel(getTemplatePreset(value))}
       disabled={disabled}
       onValueChange={(id) => {
         const template = templates.find((item) => item.id === id);
@@ -39,10 +42,9 @@ export function TemplateSelect({
         )
       }
     >
-      {templates.map(({ id, name, badge }) => (
-        <SelectItem key={id} value={id}>
-          {name}
-          {!showPosition && " · " + badge}
+      {templates.map((template) => (
+        <SelectItem key={template.id} value={template.id}>
+          {optionLabel(template)}
         </SelectItem>
       ))}
     </FieldSelect>

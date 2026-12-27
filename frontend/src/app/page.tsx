@@ -1,3 +1,4 @@
+import styles from "@/components/templates/landing.module.css";
 import Link from "next/link";
 import { ArrowUpRight, FileInput, GraduationCap, Scaling } from "lucide-react";
 import { guides } from "@/lib/site/guides";
@@ -32,7 +33,7 @@ export default async function HomePage() {
 
   return (
     <HomeTemplateChoice>
-      <BasicLayout currentPage="/" flush>
+      <BasicLayout currentPage="/" flush layoutClassName={styles.home}>
         <StructuredData
           data={{
             "@context": "https://schema.org",
@@ -74,23 +75,29 @@ export default async function HomePage() {
 
         <TemplateStudio />
 
-        <div className="grid items-start gap-10 py-14 md:grid-cols-[2fr_3fr] md:gap-16 lg:py-20">
+        <div className={styles.help}>
           <section id="guides" aria-labelledby="guides-heading" className="scroll-mt-20">
-            <SectionHeading size="display" id="guides-heading" tabIndex={-1} className="w-fit">
+            <SectionHeading
+              size="display"
+              id="guides-heading"
+              tabIndex={-1}
+              className={styles.heading}
+            >
               简历制作指南
             </SectionHeading>
-            <div className="mt-3 grid justify-items-start gap-1">
-              {guides.map(({ slug, heading }) => {
+            <div className="mt-7 grid gap-1">
+              {guides.map(({ slug, heading, title }) => {
                 const Icon = guideIcons[slug];
                 return (
                   <Item key={slug} asChild>
                     <Link href={`/guides/${slug}`}>
                       <ItemContent className="gap-2">
-                        <ItemTitle>
+                        <ItemTitle className="text-base">
                           <Icon aria-hidden className="size-4" />
                           <h3>{heading}</h3>
                           <ArrowUpRight aria-hidden className="size-3.5" />
                         </ItemTitle>
+                        <p className="text-muted-foreground text-sm">{title}</p>
                       </ItemContent>
                     </Link>
                   </Item>
@@ -102,15 +109,22 @@ export default async function HomePage() {
           <section
             id="faq"
             aria-labelledby="faq-heading"
-            className="grid w-full scroll-mt-20 gap-3"
+            className="grid w-full scroll-mt-20 gap-7"
           >
-            <SectionHeading size="display" id="faq-heading" tabIndex={-1} className="h-fit w-fit">
+            <SectionHeading
+              size="display"
+              id="faq-heading"
+              tabIndex={-1}
+              className={styles.heading}
+            >
               常见问题
             </SectionHeading>
             <Accordion type="single" collapsible>
               {resumeQuestions.map(({ question, answer }) => (
                 <AccordionItem key={question} value={question}>
-                  <AccordionTrigger className="min-h-12 items-center">{question}</AccordionTrigger>
+                  <AccordionTrigger className="min-h-16 items-center text-base">
+                    {question}
+                  </AccordionTrigger>
                   <AccordionContent forceMount className="in-data-closed:hidden">
                     {answer}
                   </AccordionContent>

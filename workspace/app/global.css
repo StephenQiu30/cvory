@@ -18,3 +18,35 @@ body:has([data-document-options][aria-expanded='true'])
   > svg {
   display: none;
 }
+
+/* Only animate navigation feedback. Document anchors and reading positions stay fixed. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is(main, article) h1 {
+    animation: docs-arrive 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :is(nav, main, aside, article) :is(a, button) > svg:not([class*='rotate']) {
+    transition: scale 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :is(nav, main, aside, article)
+    :is(a, button:not(:disabled)):active
+    > svg:not([class*='rotate']) {
+    scale: 0.92;
+  }
+}
+@keyframes docs-arrive {
+  from {
+    opacity: 0.78;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce), print {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

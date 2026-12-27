@@ -6,7 +6,11 @@ import { useToast } from "@/components/shared/notifications";
 import { PendingButton } from "@/components/shared/pending-button";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { type StyleOverrides, type SupportedTemplateId } from "@/lib/contract/contract";
+import {
+  type ResumeContent,
+  type StyleOverrides,
+  type SupportedTemplateId,
+} from "@/lib/contract/contract";
 import { blankResume, editableSample, type Example } from "@/lib/templates/samples";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
 import { cn } from "@/lib/utils";
@@ -20,6 +24,7 @@ export function UseTemplateButton({
   icon: Icon,
   className,
   example,
+  sampleContent,
   starter,
 }: {
   templateId: SupportedTemplateId;
@@ -29,6 +34,7 @@ export function UseTemplateButton({
   icon?: LucideIcon;
   className?: string;
   example?: Example;
+  sampleContent?: ResumeContent;
   starter?: Example;
 }) {
   const router = useRouter();
@@ -41,7 +47,8 @@ export function UseTemplateButton({
     toast.dismiss();
     setLoading(true);
     try {
-      const baseContent = example ? await editableSample(example) : blankResume(starter);
+      const baseContent =
+        sampleContent ?? (example ? await editableSample(example) : blankResume(starter));
       const content =
         styleOverrides && hasStyleOverrides(styleOverrides)
           ? { ...baseContent, style_overrides: styleOverrides }
@@ -87,7 +94,7 @@ export function UseTemplateButton({
       }
       onClick={createDraft}
     >
-      {opening || loading ? "正在创建…" : example ? "试写示例" : label}
+      {opening || loading ? "正在创建…" : sampleContent ? label : example ? "试写示例" : label}
     </PendingButton>
   );
 }

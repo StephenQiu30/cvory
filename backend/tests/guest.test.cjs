@@ -61,7 +61,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
             .getBoundingClientRect();
           const title = document.querySelector('#studio-title');
           const composer = document
-            .querySelector('[data-import-zone]')
+            .querySelector('[aria-controls=import-form]')
             .getBoundingClientRect();
           const paper = document
             .querySelector('#examples')
@@ -78,13 +78,15 @@ test('guest can add an experience with live preview and reopen the saved draft',
               composer.top >
                 document.querySelector('header').getBoundingClientRect()
                   .bottom && composer.bottom < Math.min(600, innerHeight),
-            singleLine:
+            headingFits:
               title.offsetHeight <=
-              parseFloat(getComputedStyle(title).lineHeight) + 1,
+              parseFloat(getComputedStyle(title).lineHeight) *
+                (innerWidth <= 760 ? 2 : 1) +
+                1,
             previewPosition:
-              innerWidth >= 821
-                ? paper.left >= composer.right
-                : paper.top >= composer.bottom,
+              paper.top >= composer.bottom &&
+              paper.top < innerHeight &&
+              Math.abs(paper.width - hero.width) < 1,
             headerJumps: document.querySelectorAll('header a[href*="#"]')
               .length,
             columns: tiles.filter((tile) => tile.top === tiles[0].top).length,
@@ -98,7 +100,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
             centered: true,
             count: 4,
             firstScreen: true,
-            singleLine: true,
+            headingFits: true,
             previewPosition: true,
             headerJumps: 0,
             columns,
@@ -110,6 +112,59 @@ test('guest can add an experience with live preview and reopen the saved draft',
     }
   );
 
+  await t.test(
+    'motion follows the live system preference without moving controls or losing keyboard focus',
+    async (t) => {
+      const page = await browser.newPage({ reducedMotion: 'no-preference' });
+      t.after(() => page.close());
+      await page.goto(origin);
+      await page.locator('#examples [contenteditable=true]').first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const start = page
+        .getByRole('button', { name: '新建简历', exact: true })
+        .first();
+      const arrow = start.locator('svg');
+      const geometry = await start.boundingBox();
+      await start.hover();
+      await arrow.evaluate((icon) =>
+        Promise.all(icon.getAnimations().map((animation) => animation.finished))
+      );
+      assert.notEqual(
+        await arrow.evaluate((icon) => getComputedStyle(icon).translate),
+        'none'
+      );
+      assert.deepEqual(await start.boundingBox(), geometry);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      assert.deepEqual(
+        await arrow.evaluate((icon) => [
+          getComputedStyle(icon).transitionDuration,
+          getComputedStyle(icon).translate,
+          getComputedStyle(document.documentElement).scrollBehavior,
+        ]),
+        ['0s', 'none', 'auto']
+      );
+      assert.deepEqual(await start.boundingBox(), geometry);
+      const question = page
+        .locator('#faq [data-slot="accordion-trigger"]')
+        .first();
+      await question.focus();
+      await question.press('Enter');
+      assert.equal(await question.getAttribute('aria-expanded'), 'true');
+      const answer = page
+        .locator('#faq [data-slot="accordion-content"]')
+        .first();
+      assert.equal(
+        await answer.evaluate((el) => getComputedStyle(el).animationName),
+        'none'
+      );
+      assert.ok(await answer.isVisible());
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await question.press('Space');
+      assert.equal(await question.getAttribute('aria-expanded'), 'false');
+      await question.and(page.locator(':focus')).waitFor();
+      await answer.waitFor({ state: 'hidden' });
+    }
+  );
   await t.test(
     'three filtered templates fit across a tablet and preserve focus',
     async (t) => {
@@ -171,13 +226,15 @@ test('guest can add an experience with live preview and reopen the saved draft',
         if (!tagged) {
           await page.getByRole('link', { name: '放大紧凑单栏纸样' }).click();
           await page.getByRole('link', { name: '返回模板库' }).click();
-          await page
-            .getByRole('combobox', { name: '新建与导入版式' })
-            .waitFor();
+          await page.getByRole('combobox', { name: '示例版式' }).waitFor();
         }
-        const choose = page.waitForEvent('filechooser');
+
         await page
           .getByRole('button', { name: '导入简历', exact: true })
+          .click();
+        const choose = page.waitForEvent('filechooser');
+        await page
+          .getByRole('button', { name: '选择文件', exact: true })
           .click();
         await (
           await choose
@@ -205,6 +262,60 @@ test('guest can add an experience with live preview and reopen the saved draft',
   }
 
   for (const width of [1440, 390]) {
+    await t.test(
+      'interactive home rehearsal and template export on ' + width,
+      async (t) => {
+        const page = await browser.newPage({
+          viewport: { width, height: 844 },
+          reducedMotion: 'reduce',
+        });
+        t.after(() => page.close());
+        page.setDefaultTimeout(12000);
+        await page.goto(origin);
+        const button = (name) =>
+          page.getByRole('button', { name, exact: true });
+        const company = page.getByRole('textbox', { name: '公司名称' }).first();
+        const value = '虚构试写工作室';
+        await page
+          .locator('#examples [contenteditable=true]')
+          .first()
+          .waitFor();
+        const original = await company.inputValue();
+        await company.fill(value);
+        await button('撤销').click();
+        assert.equal(await company.inputValue(), original);
+        await button('重做').click();
+        assert.equal(await company.inputValue(), value);
+        await button('放大简历示例').click();
+        await page
+          .getByRole('dialog')
+          .getByText(value, { exact: true })
+          .waitFor();
+        await page.keyboard.press('Escape');
+        await page
+          .locator('#compact-single')
+          .getByRole('button', { name: '试排' })
+          .click();
+        await page
+          .locator('#download [data-paper-style="compact-single"]')
+          .getByText(value, { exact: true })
+          .waitFor();
+        assert.equal(
+          await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
+          null
+        );
+        await button('保存副本并继续编辑').click();
+        await page.waitForURL('**/resume/*');
+        const [draft] = await page.evaluate(() =>
+          JSON.parse(localStorage.getItem('cvory:v1:drafts'))
+        );
+        assert.equal(draft.template_id, 'compact-single');
+        assert.equal(
+          draft.content.sections.find((s) => s.type === 'work').items[0].title,
+          value
+        );
+      }
+    );
     await t.test(
       `A4 navigation keeps the selected page and never changes the draft at ${width}px`,
       () => require('./paper-pages.cjs')(browser, origin, width)
@@ -321,7 +432,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
           null
         );
 
-        const chosen = page.getByRole('combobox', { name: '新建与导入版式' });
+        const chosen = page.getByRole('combobox', { name: '示例版式' });
         assert.match(await chosen.innerText(), /紧凑单栏/);
         await button('新建简历').click();
         await page.waitForURL('**/resume/*');

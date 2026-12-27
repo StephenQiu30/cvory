@@ -65,7 +65,7 @@ module.exports = async function checkNotifications(browser, origin, width) {
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
 
-    await button('试写示例').click();
+    await button('保存副本并继续编辑').click();
     const name = page.locator('#basics-name');
     await name.waitFor();
     await page

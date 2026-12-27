@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { use, useEffect } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { use, useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -12,10 +12,71 @@ import {
   FEATURED_TEMPLATE_COUNT as featuredCount,
   RESUME_TEMPLATE_PRESETS as templates,
 } from "@/lib/templates/presets";
-import { writingSamples } from "@/lib/templates/samples";
+import { editableSample, samples, writingSamples, type Example } from "@/lib/templates/samples";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { templateGrid, TemplateTile } from "./template-cover";
 import { ResumeStart } from "./resume-start";
+
+import { StartPreview } from "./start-preview";
+import { TemplateSelect } from "./template-select";
+import { UseTemplateButton } from "./use-template-button";
+import {
+  CVORY_CONTRACT_VERSION,
+  type LocalResumeDocument,
+  type SupportedTemplateId,
+} from "@/lib/contract/contract";
+import { PaperPreview } from "@/components/preview/paper-preview";
+import { PaperViewer } from "@/components/preview/paper-viewer";
+import {
+  ExportFormatPicker,
+  ResumeExportButton,
+  type ExportFormat,
+} from "@/components/export/resume-export-button";
+import styles from "./landing.module.css";
+
+function useSample(example: Example, templateId: SupportedTemplateId) {
+  const [edits, setEdits] = useState<Partial<Record<Example, LocalResumeDocument>>>({});
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    editableSample(example)
+      .then((result) => {
+        if (active) setPhoto(result.basics.avatar_url);
+      })
+      .catch(() => {
+        if (active) setPhoto("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [attempt, example]);
+  const doc: LocalResumeDocument = {
+    id: example,
+    contract_version: CVORY_CONTRACT_VERSION,
+    updated_at: "",
+    version: 1,
+    title: samples[example].basics.full_name + " · 示例稿",
+    content: samples[example],
+    ...edits[example],
+    template_id: templateId,
+  };
+  const snapshot = {
+    ...doc,
+    title: (doc.content.basics.full_name || "简历") + " · 示例稿",
+    content: { ...doc.content, basics: { ...doc.content.basics, avatar_url: photo || "" } },
+  };
+  return {
+    doc,
+    snapshot,
+    photo,
+    retry: () => {
+      setPhoto(null);
+      retry((i) => i + 1);
+    },
+    save: (next: LocalResumeDocument) => setEdits((old) => ({ ...old, [example]: next })),
+  };
+}
 
 export function TemplateStudio() {
   const router = useRouter();
@@ -24,6 +85,8 @@ export function TemplateStudio() {
   const choice = use(TemplateChoice);
   if (!choice) throw new Error("TemplateStudio requires HomeTemplateChoice");
   const { templateId, setTemplateId, setWriting, tryTemplate } = choice;
+  const { doc, snapshot, save, photo, retry } = useSample(example, templateId);
+  const [format, setFormat] = useState<ExportFormat>("pdf");
   const sample = writingSamples[example];
   const expanded = params.get("templates") === "all";
   const library = new URLSearchParams();
@@ -75,14 +138,39 @@ export function TemplateStudio() {
         templateId={templateId}
         onTemplateChange={setTemplateId}
         onWritingChange={setWriting}
-      />
-      <section
-        id="templates"
-        aria-labelledby="templates-heading"
-        className="flex scroll-mt-20 flex-col gap-4 sm:gap-6"
       >
+        <StartPreview key={example} doc={doc} save={save} onTemplateChange={setTemplateId} />
+        <div className="flex flex-wrap items-center justify-between gap-2 py-4 max-sm:[&>span]:hidden">
+          <span className={styles.caption}>01 / 03　试写经历</span>
+          {photo ? (
+            <UseTemplateButton
+              templateId={templateId}
+              example={example}
+              sampleContent={snapshot.content}
+              className="mr-auto"
+              label="保存副本并继续编辑"
+            />
+          ) : (
+            <Button disabled={photo === null} onClick={retry}>
+              {photo === null ? "载入示例照…" : "重新载入示例照"}
+            </Button>
+          )}
+          <Button variant="ghost" asChild>
+            <a href="#templates">
+              挑选模板 <ArrowDown />
+            </a>
+          </Button>
+        </div>
+      </ResumeStart>
+      <section id="templates" aria-labelledby="templates-heading" className={styles.stage}>
+        <div className={styles.caption}>02 / 03　选择版式</div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <SectionHeading size="display" id="templates-heading" tabIndex={-1}>
+          <SectionHeading
+            size="display"
+            className={styles.heading}
+            id="templates-heading"
+            tabIndex={-1}
+          >
             简历模板
           </SectionHeading>
           <ToggleGroup
@@ -107,16 +195,8 @@ export function TemplateStudio() {
                 document.getElementById("templates")?.scrollIntoView({ block: "start" });
               }}
             >
-              {expanded ? (
-                <>
-                  收起
-                  <ChevronUp data-icon="inline-end" />
-                </>
-              ) : (
-                <>
-                  全部 {templates.length} 款<ChevronDown data-icon="inline-end" />
-                </>
-              )}
+              {expanded ? "收起" : `全部 ${templates.length} 款`}
+              <ChevronDown data-icon="inline-end" className={expanded ? "rotate-180" : undefined} />
             </Link>
           </Button>
         </div>
@@ -126,6 +206,16 @@ export function TemplateStudio() {
               key={preset.id}
               hidden={!expanded && index >= featuredCount}
               onTry={tryTemplate}
+              onPreview={
+                tryTemplate
+                  ? undefined
+                  : (id) => {
+                      setTemplateId(id);
+                      const destination = document.getElementById("download");
+                      destination?.focus({ preventScroll: true });
+                      destination?.scrollIntoView({ block: "start" });
+                    }
+              }
               preset={preset}
               example={example}
               href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
@@ -150,6 +240,54 @@ export function TemplateStudio() {
             </dl>
           </CollapsibleContent>
         </Collapsible>
+      </section>
+      <section
+        id="download"
+        tabIndex={-1}
+        aria-labelledby="download-heading"
+        className={styles.finish}
+      >
+        <div className="grid min-w-0 gap-5">
+          <div className={styles.caption}>03 / 03　检查成品</div>
+          <SectionHeading id="download-heading" className={styles.heading}>
+            导出示例稿
+          </SectionHeading>
+          <TemplateSelect
+            value={templateId}
+            onValueChange={setTemplateId}
+            label="导出版式"
+            showPosition
+            className="w-full"
+          />
+          <ExportFormatPicker value={format} onValueChange={setFormat} />
+          {photo === "" && (
+            <Button variant="outline" onClick={retry}>
+              示例照加载失败，点击重试
+            </Button>
+          )}
+          <ResumeExportButton disabled={!photo} snapshot={snapshot} format={format} />
+          <div className="flex flex-wrap items-center justify-between">
+            <Button asChild variant="ghost">
+              <a href="#examples">
+                <ArrowUp />
+                返回试写
+              </a>
+            </Button>
+            <Button asChild variant="ghost">
+              <a href="#guides">
+                制作指南
+                <ArrowDown />
+              </a>
+            </Button>
+          </div>
+        </div>
+        <PaperViewer title="成品预览" content={doc.content} templateId={templateId}>
+          <button type="button" aria-label="放大成品预览" className={styles.result}>
+            <div inert>
+              <PaperPreview content={doc.content} templateId={templateId} linkProfiles={false} />
+            </div>
+          </button>
+        </PaperViewer>
       </section>
     </>
   );
