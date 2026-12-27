@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { PaperCover } from "@/components/preview/paper-frame";
 import type { ResumeTemplatePreset } from "@/lib/templates/presets";
@@ -13,13 +14,20 @@ type CoverProps = Pick<ComponentProps<typeof PaperCover>, "href" | "onNavigate">
   preset: ResumeTemplatePreset;
   example?: Example;
   inLibrary?: boolean;
+  onTry?: (id: ResumeTemplatePreset["id"]) => void;
 };
 
-export function TemplateCover({ preset, example, inLibrary, ...link }: CoverProps) {
+export function TemplateCover({ preset, example, inLibrary, onTry, ...link }: CoverProps) {
   return (
     <PaperCover
       {...link}
-      label={inLibrary ? `预览与排版：${preset.name}` : `放大${preset.name}纸样`}
+      label={
+        onTry
+          ? `用${preset.name}预览我的内容`
+          : inLibrary
+            ? `预览与排版：${preset.name}`
+            : `放大${preset.name}纸样`
+      }
       size="template"
     >
       <TemplateSample preset={preset} example={example} />
@@ -36,10 +44,16 @@ export function templateGrid(count: number) {
 }
 
 export function TemplateTile({ hidden, ...cover }: CoverProps & { hidden?: boolean }) {
-  const { preset, href, onNavigate, inLibrary } = cover;
+  const { preset, href, onTry, inLibrary } = cover;
+  const onNavigate: CoverProps["onNavigate"] = onTry
+    ? (event) => {
+        event.preventDefault();
+        onTry(preset.id);
+      }
+    : cover.onNavigate;
   return (
     <li id={preset.id} hidden={hidden} className="flex min-w-0 scroll-mt-24 flex-col gap-1">
-      <TemplateCover {...cover} />
+      <TemplateCover {...cover} onNavigate={onNavigate} />
       <Item className="@container">
         <ItemContent>
           <ItemTitle>
@@ -59,11 +73,21 @@ export function TemplateTile({ hidden, ...cover }: CoverProps & { hidden?: boole
             {preset.scenario.split(" · ")[0]}
           </ItemDescription>
         </ItemContent>
-        <UseTemplateButton
-          templateId={preset.id}
-          starter={cover.example}
-          className={inLibrary ? "w-full @min-[13rem]:w-auto" : "hidden @min-[13rem]:inline-flex"}
-        />
+        {onTry ? (
+          <Button
+            variant="secondary"
+            onClick={() => onTry(preset.id)}
+            className="hidden @min-[13rem]:inline-flex"
+          >
+            试排
+          </Button>
+        ) : (
+          <UseTemplateButton
+            templateId={preset.id}
+            starter={cover.example}
+            className={inLibrary ? "w-full @min-[13rem]:w-auto" : "hidden @min-[13rem]:inline-flex"}
+          />
+        )}
       </Item>
     </li>
   );

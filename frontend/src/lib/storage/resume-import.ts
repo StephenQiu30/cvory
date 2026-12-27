@@ -5,6 +5,7 @@ import {
   getVisibleOptionalFields,
   hasVisibleResumeContent,
   isRichTextOnlySection,
+  type BasicsSection,
   type ResumeContent,
   type ResumeSection,
   type ResumeSectionItem,
@@ -25,8 +26,17 @@ const aliases: Partial<Record<ResumeSectionType, string[]>> = {
     "experience",
     "employment",
   ],
-  projects: ["项目经验", "项目实践", "projects"],
-  skills: ["技能特长", "技能清单", "技能", "技术栈", "skills", "technical skills"],
+  projects: ["项目经验", "项目实践", "项目介绍", "projects", "project experience"],
+  skills: [
+    "技能特长",
+    "技能清单",
+    "技能",
+    "技术栈",
+    "技术能力",
+    "技能专长",
+    "skills",
+    "technical skills",
+  ],
   summary: [
     "个人总结",
     "自我介绍",
@@ -65,10 +75,19 @@ const basicLabels = {
   full_name: /^(?:姓名|名字|name|full name)$/i,
   phone: /^(?:手机|电话|联系电话|手机号码?|电话号(?:码)?|tel|phone|mobile)$/i,
   email: /^(?:邮箱|电子邮(?:件|箱)|邮件|e-?mail)$/i,
-  target_role: /^(?:意向岗位|目标岗位|求职意向|职位名称|意向职位|目标职位|job title)$/i,
+  target_role:
+    /^(?:求职岗位|求职职位|意向岗位|目标岗位|求职意向|职位名称|意向职位|目标职位|job title|position)$/i,
   github: /^github$/i,
   website: /^(?:个人网站|个人主页|网站|website)$/i,
   location: /^(?:城市|居住地|所在地|location)$/i,
+  expected_city: /^(?:期望城市|意向城市|期望工作地|期望地点|求职城市)$/,
+  expected_salary: /^(?:期望薪资|薪资期望)$/,
+  job_status: /^(?:求职状态|当前状态|到岗时间)$/,
+  age: /^(?:年龄|age)$/i,
+  gender: /^(?:性别|gender)$/i,
+  degree: /^(?:学历|最高学历|degree)$/i,
+  work_years: /^(?:工作年限|工作年数)$/,
+  wechat: /^(?:微信号?|wechat)$/i,
 };
 type ProfileKey = keyof typeof basicLabels;
 export const profileLimits: Record<ProfileKey, number> = {
@@ -79,6 +98,14 @@ export const profileLimits: Record<ProfileKey, number> = {
   github: 200,
   website: 200,
   location: 80,
+  expected_city: 60,
+  expected_salary: 60,
+  job_status: 60,
+  age: 20,
+  gender: 20,
+  degree: 40,
+  work_years: 40,
+  wechat: 80,
 };
 
 function profileKey(label: string) {
@@ -86,17 +113,27 @@ function profileKey(label: string) {
   return (Object.keys(basicLabels) as ProfileKey[]).find((key) => basicLabels[key].test(name));
 }
 
+function unmark(part: string) {
+  return part.replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_, a, b) => a ?? b).trim();
+}
+
 export function profilePart(part: string, allowName: boolean): [ProfileKey, string] | undefined {
-  const plain = part.replace(/\*\*([^*]+)\*\*/g, "$1");
+  const plain = unmark(part)
+    .replace(/\[[^\]\n]*\]\((?:mailto:|tel:)([^)\s]+)\)/gi, "$1")
+    .replace(/\[(?:github|网站|个人网站|website|portfolio)\]\((https?:\/\/[^\s)]+)\)/gi, "$1");
   const label = /^([^:：]{1,24})\s*[:：]\s*(.+)$/.exec(plain);
   if (label) {
     const key = profileKey(label[1].trim());
-    if (key) return [key, label[2].trim()];
+    if (key) {
+      const value = label[2].trim();
+      if (key === "github" || key === "website") {
+        const link = /^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/i.exec(value);
+        if (link) return [key, link[1]];
+      }
+      return [key, value];
+    }
   }
-  const link = /^\[(?:github|网站|个人网站|website|portfolio)\]\((https?:\/\/[^\s)]+)\)$/i.exec(
-    plain
-  );
-  const value = link?.[1] ?? plain.replace(/^\[([^\]]+)\]\((?:mailto:|tel:)\1\)$/i, "$1");
+  const value = plain.replace(/^<([^<>\s]+)>$/, "$1");
   if (email.test(value)) return ["email", value];
   if (phone.test(value) && value.replace(/\D/g, "").length >= 7) return ["phone", value];
   if (/^(?:https?:\/\/)?github\.com\/\S+$/i.test(value)) return ["github", value];
@@ -167,7 +204,100 @@ interface ImportedSection {
 }
 
 export const monthRange =
-  /\b((?:19|20)\d{2})[-./年](0?[1-9]|1[0-2])月?\s*(?:[~～—–-]|至|to)\s*(?:((?:19|20)\d{2})[-./年](0?[1-9]|1[0-2])月?|至今|现在|present|current)(?!\d)/i;
+  /\b((?:19|20)\d{2})[-./年](1[0-2]|0?[1-9])月?\s*(?:(?:[~～—–-]|至|to)\s*(?:((?:19|20)\d{2})[-./年](1[0-2]|0?[1-9])月?|至今|现在|present|current)|至今|present|current)(?!\d)/i;
+
+export const roleEnding = /(师|员|经理|主管|总监|主任|助理|实习生|负责人|开发|设计|运营)$/;
+
+const degree = /(?:博士|硕士|本科|学士|大专|专科|研究生)/;
+export const entryUrl = /^https?:\/\/[^\s<>"]{1,292}$/i;
+
+// The exported contact header prints the intention as a separate row without labels.
+export function readIntention(basics: BasicsSection, cells: string[]) {
+  if (basics.target_role || !cells.length || !basics.full_name || !(basics.phone || basics.email))
+    return;
+  const withStatus =
+    /^(在职|离职|应届|在校|在读|实习中|待业|求职中|自由职业)/.test(cells[0]) && cells.length >= 2;
+  const [target_role, expected_city, ...rest] = withStatus ? cells.slice(1) : cells;
+  if (
+    !target_role ||
+    target_role.length > profileLimits.target_role ||
+    rest.length ||
+    /[：:，。]/.test(target_role) ||
+    (expected_city && (basics.expected_city || expected_city.length > profileLimits.expected_city))
+  )
+    return;
+  if (withStatus) {
+    if (basics.job_status || cells[0].length > profileLimits.job_status) return;
+  } else if (
+    !roleEnding.test(target_role) ||
+    (expected_city && !/^[\p{Script=Han}]{2,8}$/u.test(expected_city))
+  )
+    return;
+  return {
+    target_role,
+    ...(expected_city && { expected_city }),
+    ...(withStatus && { job_status: cells[0] }),
+  };
+}
+
+function documentLines(text: string, markdown: boolean, word: boolean) {
+  const lines = text
+    .replace(/^\uFEFF/, "")
+    .split(/\r\n?|\n|\f/)
+    .map((s) => s.trim());
+  if (!word && !markdown) return lines;
+  const result: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i],
+      next = lines[i + 1];
+    if (line && line.length <= 160) {
+      // Some Word converters emit table cells as separate paragraphs.
+      if (
+        word &&
+        next &&
+        !sectionTypeFor(line) &&
+        profileKey(line) &&
+        !profileKey(next) &&
+        !sectionTypeFor(next) &&
+        !/[:：]/.test(next.replace(/^https?:\/\//, ""))
+      ) {
+        result.push(line.replace(/[:：]$/, "") + "：" + next);
+        i++;
+        continue;
+      }
+      const dates = lines[i + 2];
+      if (
+        word &&
+        next &&
+        next.length < 60 &&
+        dates &&
+        monthRange.exec(dates)?.[0] === dates &&
+        !sectionTypeFor(line) &&
+        !sectionTypeFor(next) &&
+        !/[。！？，：]/.test(line + next) &&
+        (roleEnding.test(next) || degree.test(next))
+      ) {
+        result.push([line, next, dates].join(" | "));
+        i += 2;
+        continue;
+      }
+      if (markdown && /^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) continue;
+      if (
+        markdown &&
+        next &&
+        line.includes("|") &&
+        /^\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?$/.test(next)
+      ) {
+        if (/(?:学校|专业|单位|公司|职位|岗位|角色|时间|日期|项目名称)/.test(line)) {
+          i++;
+          continue;
+        }
+      }
+    }
+    result.push(line);
+  }
+  return result;
+}
 
 function experienceItems(
   section: ImportedSection,
@@ -185,8 +315,25 @@ function experienceItems(
       .split(/[|｜\t]/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const [title = "", ...rest] = columns;
+    const [first = "", ...rest] = columns;
+    const link = markdown ? /^\[([^\]]+)\]\((https?:\/\/[^\s)]{1,290})\)$/i.exec(first) : null;
+    const title = link?.[1] ?? first;
+    // Single-column documents often put the role or degree below the date row.
+    const sub = markdown ? unmark(body[0] ?? "") : body[0];
+    if (
+      date &&
+      !rest.length &&
+      sub &&
+      sub.length <= 80 &&
+      !listMarker.test(sub) &&
+      !/[：:，。；]/.test(sub) &&
+      (section.type === "education" ? degree.test(sub) : roleEnding.test(sub))
+    ) {
+      rest.push(sub);
+      body.shift();
+    }
     const subtitle = rest.join(" | ");
+    const url = link?.[2] ?? (entryUrl.test(body[0] ?? "") ? body.shift()! : "");
     for (const [index, content_html] of richTextParts(body, markdown).entries()) {
       items.push({
         id: `${id}-${items.length + 1}`,
@@ -196,7 +343,7 @@ function experienceItems(
         end_month: !index && date?.[3] ? `${date[3]}-${date[4].padStart(2, "0")}` : "",
         is_current: !index && !!date && !date[3],
         location: "",
-        link: "",
+        link: index ? "" : url,
         content_html,
       });
     }
@@ -209,14 +356,18 @@ function experienceItems(
       continue;
     }
     const subheading = markdown ? /^#{3,6}\s+(.+)$/.exec(line) : null;
-    const candidate = subheading?.[1] ?? line;
+    const candidate = markdown ? unmark(subheading?.[1] ?? line) : line;
     if (
       candidate &&
       candidate.length <= 160 &&
       !listMarker.test(candidate) &&
       (subheading ||
         (!heading && !body.some(Boolean)) ||
-        (monthRange.test(candidate) && /[|｜\t]/.test(candidate)))
+        (monthRange.test(candidate) &&
+          (/[|｜\t]/.test(candidate) ||
+            (candidate.length <= 90 &&
+              !/[。！？，]/.test(candidate) &&
+              monthRange.exec(candidate)?.[0] !== candidate))))
     ) {
       finish();
       heading = candidate;
@@ -239,6 +390,12 @@ export function reviewImportedResume(
   format: string,
   assignment?: { text: string; target: string }
 ) {
+  for (const value of [text, assignment?.text ?? ""]) {
+    if (value.length > 200000 || (value.length > 100000 && Array.from(value).length > 100000))
+      throw new DraftError("简历文字超过 10 万字，请精简后重新导入。");
+    if (/[\x00-\x08\x0b\x0e-\x1f]/.test(value))
+      throw new DraftError("无法读取文字编码，请检查文件格式或粘贴正文。");
+  }
   const markdown = /^(?:\.)?(?:md|markdown)$/i.test(format);
   const basics = { ...createEmptyBasics() };
   const groups: ImportedSection[] = [];
@@ -246,17 +403,14 @@ export function reviewImportedResume(
   let section: ImportedSection | undefined;
   let mayBeName = true;
 
-  for (const raw of text.replace(/^\uFEFF/, "").split(/\r\n?|\n/)) {
-    const line = raw.trim();
+  for (const line of documentLines(text, markdown, /^docx?$/i.test(format))) {
     if (line.length > 1000) {
       (section?.lines ?? unassigned).push(line);
       mayBeName = false;
       continue;
     }
     const heading = markdown ? /^(#{1,6})\s+(.+)$/.exec(line) : null;
-    const title = (heading?.[2].replace(/\s+#+$/, "") ?? line)
-      .replace(/^\*\*(.+)\*\*$/, "$1")
-      .trim();
+    const title = unmark(heading?.[2].replace(/\s+#+$/, "") ?? line);
     const key = title
       .replace(/^【(.+)】$/, "$1")
       .replace(/[:：]$/, "")
@@ -272,16 +426,34 @@ export function reviewImportedResume(
     if (!section && line) {
       const leftovers: string[] = [];
       const parts = title
+        .replace(/^[-*+•]\s+/, "")
+        .replace(/\[[^\]\n]*\]\((?:mailto:|tel:)([^)\s]+)\)/gi, "$1")
         // PDF text often puts further details directly after the email in the same row.
         .replace(/([^\s@|｜;；]+@[^\s@|｜;；]+\.[^\s@|｜;；]+)(?=\s)/g, "$1|")
-        .split(/\s*[|｜;；\t]\s*|\s+[-–—]\s+|\s+(?=[\p{L}]{1,12}[:：])|\s+(?=[^\s@]+@[^\s@]+\.)/u)
+        .split(/\s*[|｜;；\t]\s*|\s+[-–—·]\s+|\s+(?=[\p{L}]{1,12}[:：])|\s+(?=[^\s@]+@[^\s@]+\.)/u)
         .filter(Boolean);
+      const intention = readIntention(
+        basics,
+        parts.flatMap((part) => part.split(/ {2,}/))
+      );
+      if (intention) {
+        Object.assign(basics, intention);
+        continue;
+      }
       for (let i = 0; i < parts.length; i++) {
         // Word tables often put a field label and its value into adjacent cells.
         let part = parts[i].trim();
         const next = parts[i + 1];
         if (profileKey(part) && next && !profileKey(next))
           part = part.replace(/[:：]$/, "") + "：" + parts[++i];
+        if (
+          i === 1 &&
+          basics.full_name &&
+          mayBeName &&
+          !/[:：]/.test(part) &&
+          roleEnding.test(part)
+        )
+          part = "职位名称：" + part;
         const field = profilePart(part, mayBeName);
         if (field && field[1].length <= profileLimits[field[0]] && !basics[field[0]])
           basics[field[0]] = field[1];
@@ -290,7 +462,9 @@ export function reviewImportedResume(
       mayBeName = false;
       if (!leftovers.length) continue;
       if (leftovers.length < parts.length) {
-        unassigned.push(leftovers.join(" | "));
+        const intention = readIntention(basics, leftovers);
+        if (intention) Object.assign(basics, intention);
+        else unassigned.push(leftovers.join(" | "));
         continue;
       }
     }
@@ -313,7 +487,7 @@ export function reviewImportedResume(
     if (target) {
       target.lines.push(...lines);
     } else {
-      groups.unshift({ title: assignment ? "补充信息" : "导入正文", type: "custom", lines });
+      groups.unshift({ title: "补充信息", type: "custom", lines });
     }
   }
   const sections: ResumeSection[] = [];

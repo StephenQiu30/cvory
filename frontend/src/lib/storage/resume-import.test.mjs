@@ -87,3 +87,154 @@ test("unassigned lines survive preview, editing and choosing a destination exact
     ["补充信息", "专业技能"]
   );
 });
+
+test("a Markdown CV keeps contact links, role, two employers and school dates editable", () => {
+  const result = reviewImportedResume(
+    [
+      "# 陈映秋 · 产品设计师",
+      "- **邮箱**：[yingqiu@example.org](mailto:yingqiu@example.org) | 电话：138 0000 0001",
+      "- [GitHub](https://github.com/example) | 微信号：sample-design | 期望城市：杭州",
+      "---",
+      "## 工作经历",
+      "### **示例研究所** | 高级设计师 | 2024.7 - 至今",
+      "- **调研**了 9 种流程。",
+      "### [演示设计](https://example.org/work) | 设计师 | 2022年3月—2024年06月",
+      "- 改进 3 个交互原型。",
+      "## 教育背景",
+      "| 学校 | 专业 | 在校时间 |",
+      "| :--- | --- | ---: |",
+      "| 演示大学 | 视觉设计 · 本科 | 2018/9 ~ 2022/02 |",
+    ].join("\n"),
+    "md"
+  );
+  const { basics, sections } = result.content;
+  assert.equal(result.pending, "");
+  assert.equal(basics.full_name, "陈映秋");
+  assert.equal(basics.target_role, "产品设计师");
+  assert.equal(basics.email, "yingqiu@example.org");
+  assert.equal(basics.github, "https://github.com/example");
+  assert.equal(basics.wechat, "sample-design");
+  assert.equal(basics.expected_city, "杭州");
+  const [work, school] = sections;
+  assert.equal(work.items.length, 2);
+  assert.equal(work.items[0].title, "示例研究所");
+  assert.equal(work.items[0].subtitle, "高级设计师");
+  assert.equal(work.items[0].start_month, "2024-07");
+  assert.equal(work.items[0].is_current, true);
+  assert.match(work.items[0].content_html, /<strong>调研<\/strong>/);
+  assert.equal(work.items[1].title, "演示设计");
+  assert.equal(work.items[1].link, "https://example.org/work");
+  assert.equal(work.items[1].end_month, "2024-06");
+  assert.equal(school.items.length, 1);
+  assert.equal(school.items[0].title, "演示大学");
+  assert.equal(school.items[0].subtitle, "视觉设计 · 本科");
+  assert.equal(school.items[0].start_month, "2018-09");
+});
+
+test("Word table cells and consecutive month ranges preserve each row and its body", () => {
+  const result = reviewImportedResume(
+    [
+      "个人简历",
+      "姓名",
+      "肖以安",
+      "电话",
+      "138 0000 0002",
+      "邮箱",
+      "test@example.org",
+      "求职岗位",
+      "产品经理",
+      "工作经历",
+      "演示工作室",
+      "产品经理",
+      "2024-02 至今",
+      "交付了第一个版本。",
+      "示例科技",
+      "助理",
+      "2022-07 - 2024-01",
+      "整理用户需求与反馈。",
+      "专业技能",
+      "• 原型设计",
+    ].join("\n"),
+    "docx"
+  );
+  assert.equal(result.pending, "");
+  assert.equal(result.content.basics.full_name, "肖以安");
+  assert.equal(result.content.basics.target_role, "产品经理");
+  assert.equal(result.content.basics.email, "test@example.org");
+  const [work, skills] = result.content.sections;
+  assert.deepEqual(
+    work.items.map((i) => [i.title, i.subtitle, i.start_month, i.end_month, i.is_current]),
+    [
+      ["演示工作室", "产品经理", "2024-02", "", true],
+      ["示例科技", "助理", "2022-07", "2024-01", false],
+    ]
+  );
+  assert.equal(work.items[0].content_html, "<p>交付了第一个版本。</p>");
+  assert.match(skills.rich_text_html, /<li><p>原型设计/);
+});
+
+test("untrusted input is bounded and ordinary content survives a malformed CV", () => {
+  assert.throws(() => reviewImportedResume("样".repeat(100001), "txt"), /10 万/);
+  assert.throws(() => reviewImportedResume("ABC\0DEF", "txt"), /编码/);
+  const result = reviewImportedResume(
+    "# 周亦可\n未分类的原文\n## 项目经历\n### [例子](javascript:alert)\n- 数据 <script>hi</script>",
+    "md"
+  );
+  assert.equal(result.pending, "未分类的原文");
+  assert.equal(result.content.sections[1].items[0].link, "");
+  assert.match(result.content.sections[1].items[0].content_html, /&lt;script&gt;/);
+});
+
+test("reopening an exported Word keeps role, city, position, degree and link out of the body", () => {
+  const result = reviewImportedResume(
+    [
+      "方梨",
+      "138 0000 0025   fang@example.org",
+      "交互设计师   杭州",
+      "工作经历",
+      "\t示例设计\t2024-07 – 至今",
+      "交互设计师",
+      "https://example.org/job",
+      "• 测试了 6 个流程。",
+      "教育背景",
+      "\t示例大学\t2018-09 – 2022-06",
+      "工业设计 · 本科",
+    ].join("\n"),
+    "docx"
+  );
+  const { basics, sections } = result.content;
+  assert.equal(result.pending, "");
+  assert.equal(basics.target_role, "交互设计师");
+  assert.equal(basics.expected_city, "杭州");
+  const job = sections[0].items[0];
+  assert.equal(job.subtitle, "交互设计师");
+  assert.equal(job.link, "https://example.org/job");
+  assert.equal(job.content_html, "<ul><li><p>测试了 6 个流程。</p></li></ul>");
+  assert.equal(sections[1].items[0].subtitle, "工业设计 · 本科");
+  assert.equal(sections[1].items[0].content_html, "");
+});
+
+test("a separated job line beside contacts and labelled Markdown links stay editable", () => {
+  const parsed = reviewImportedResume(
+    [
+      "# 池念",
+      "chi@example.org | 交互设计师 | 杭州",
+      "个人网站：[我的作品](https://example.org/design)",
+      "GitHub：[示例项目](https://github.com/example)",
+      "## 教育经历",
+      "示例大学 | 设计学 | 2018-09 至 2022-06",
+    ].join("\n"),
+    "md"
+  );
+  assert.equal(parsed.pending, "");
+  const { basics } = parsed.content;
+  assert.equal(basics.target_role, "交互设计师");
+  assert.equal(basics.expected_city, "杭州");
+  assert.equal(basics.website, "https://example.org/design");
+  assert.equal(basics.github, "https://github.com/example");
+  assert.throws(
+    () =>
+      reviewImportedResume("待核对原文", "txt", { text: "文".repeat(100001), target: "separate" }),
+    /10 万/
+  );
+});

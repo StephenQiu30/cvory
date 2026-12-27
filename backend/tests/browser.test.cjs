@@ -13,8 +13,52 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   t.after(() => app.close());
   require('./oauth.cjs')(app);
   await app.listen(Number(process.env.BACKEND_PORT || 3001), '127.0.0.1');
+  await t.test(
+    'file imports accept only the configured local origin and its same-port alias',
+    async () => {
+      const { frontendOrigins } = require('../dist/config');
+      const alias = origin.replace('127.0.0.1', 'localhost');
+      assert.deepEqual(frontendOrigins(alias), [alias, origin]);
+      for (const site of [
+        'https://cv.example.org',
+        'https://localhost.example.org',
+      ])
+        assert.deepEqual(frontendOrigins(site), [site]);
+      for (const candidate of [
+        origin,
+        alias,
+        'http://localhost:23456',
+        alias.replace('http:', 'https:'),
+        'https://example.org',
+        'null',
+      ]) {
+        const response = await fetch(
+          (await app.getUrl()) + '/api/resumes/import',
+          {
+            method: 'OPTIONS',
+            headers: {
+              Origin: candidate,
+              'Access-Control-Request-Method': 'POST',
+            },
+          }
+        );
+        assert.equal(
+          response.headers.get('access-control-allow-origin'),
+          candidate === origin || candidate === alias ? candidate : null
+        );
+      }
+    }
+  );
   const browser = await chromium.launch();
   t.after(() => browser.close());
+  for (const width of [1440, 390]) {
+    await t.test(
+      'home preview and independent Markdown and Word drafts at ' +
+        width +
+        'px',
+      () => require('./landing.cjs')(browser, origin, width)
+    );
+  }
   await t.test('Google sign-in and administrator controls', () =>
     require('./admin.cjs')(app, browser, origin)
   );

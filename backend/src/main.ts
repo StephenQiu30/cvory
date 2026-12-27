@@ -9,7 +9,7 @@ import { AppModule } from './app.module';
 import { PrismaService } from './core';
 import { requestLog } from './modules/admin';
 import { OPENAPI_SPECIFICATION } from './common';
-import { parsePositiveIntEnv, readEnv } from './config';
+import { frontendOrigins, parsePositiveIntEnv, readEnv } from './config';
 
 const DEFAULT_BACKEND_PORT = 3001;
 const MAX_TCP_PORT = 65535;
@@ -28,7 +28,9 @@ export async function createApp(): Promise<NestExpressApplication> {
   app.use(requestLog(app.get(PrismaService)));
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.enableCors({
-    origin: readEnv('FRONTEND_ORIGIN', DEFAULT_FRONTEND_ORIGIN),
+    origin: frontendOrigins(
+      readEnv('FRONTEND_ORIGIN', DEFAULT_FRONTEND_ORIGIN)
+    ),
     credentials: true,
     exposedHeaders: ['Content-Disposition'],
   });

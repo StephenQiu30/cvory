@@ -1,7 +1,7 @@
 "use client";
 
-import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
-import { DialogPanel } from "@/components/shared/dialogs";
+import { PaperFrame } from "@/components/preview/paper-frame";
+import { PaperViewer } from "@/components/preview/paper-viewer";
 import { samples, type Example } from "@/lib/templates/samples";
 import { useState } from "react";
 import { Expand, RotateCcw } from "lucide-react";
@@ -9,7 +9,6 @@ import { TypographyControls, type UpdateStyle } from "@/components/editor/typogr
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { TemplateSample, TemplateBadge } from "@/components/templates/template-sample";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
-import { Dialog, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import type { StyleOverrides } from "@/lib/contract/contract";
@@ -117,32 +116,16 @@ export function TemplateDetailPreview({
         </div>
       </section>
       <div className="relative order-1 min-w-0">
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button
-              variant="secondary"
-              size="icon"
-              className="absolute top-2 right-2 z-10"
-              aria-label="放大纸样"
-            >
-              <Expand />
-            </Button>
-          </DialogTrigger>
-          <DialogPanel aria-describedby={undefined} size="paper">
-            <DialogHeader>
-              <DialogTitle>{preset.name}</DialogTitle>
-            </DialogHeader>
-            <PaperViewport aria-label="放大纸样，可横向滚动">
-              <PaperFrame className="mx-auto w-[210mm]">
-                <PaperPreview
-                  templateId={preset.id}
-                  content={previewContent}
-                  linkProfiles={false}
-                />
-              </PaperFrame>
-            </PaperViewport>
-          </DialogPanel>
-        </Dialog>
+        <PaperViewer title={preset.name} content={previewContent} templateId={preset.id}>
+          <Button
+            variant="secondary"
+            size="icon"
+            className="absolute top-2 right-2 z-10"
+            aria-label="放大纸样"
+          >
+            <Expand />
+          </Button>
+        </PaperViewer>
         <PaperFrame className="mx-auto max-w-[min(100%,36svh)] md:max-w-none" data-nosnippet>
           <PaperPreview
             templateId={preset.id}

@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { use, useEffect } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { SupportedTemplateId } from "@/lib/contract/contract";
+import { TemplateChoice } from "./template-choice";
 import {
   FEATURED_TEMPLATE_COUNT as featuredCount,
   RESUME_TEMPLATE_PRESETS as templates,
 } from "@/lib/templates/presets";
 import { writingSamples } from "@/lib/templates/samples";
-import { UseTemplateButton } from "./use-template-button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { templateGrid, TemplateTile } from "./template-cover";
 import { ResumeStart } from "./resume-start";
 
@@ -21,7 +21,9 @@ export function TemplateStudio() {
   const router = useRouter();
   const params = useSearchParams();
   const example = params.get("example") === "graduate" ? "graduate" : "career";
-  const [templateId, setTemplateId] = useState<SupportedTemplateId | null>(null);
+  const choice = use(TemplateChoice);
+  if (!choice) throw new Error("TemplateStudio requires HomeTemplateChoice");
+  const { templateId, setTemplateId, setWriting, tryTemplate } = choice;
   const sample = writingSamples[example];
   const expanded = params.get("templates") === "all";
   const library = new URLSearchParams();
@@ -64,11 +66,16 @@ export function TemplateStudio() {
       window.removeEventListener("hashchange", jump);
       cancelAnimationFrame(frame);
     };
-  }, [expanded, router]);
+  }, [expanded, router, setTemplateId]);
 
   return (
     <>
-      <ResumeStart starter={example} templateId={templateId} onTemplateChange={setTemplateId} />
+      <ResumeStart
+        starter={example}
+        templateId={templateId}
+        onTemplateChange={setTemplateId}
+        onWritingChange={setWriting}
+      />
       <section
         id="templates"
         aria-labelledby="templates-heading"
@@ -118,31 +125,31 @@ export function TemplateStudio() {
             <TemplateTile
               key={preset.id}
               hidden={!expanded && index >= featuredCount}
+              onTry={tryTemplate}
               preset={preset}
               example={example}
               href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
             />
           ))}
         </ul>
-      </section>
-      <section
-        id="examples"
-        tabIndex={-1}
-        aria-labelledby="examples-heading"
-        className="mt-12 grid scroll-mt-20 gap-5 sm:mt-16 md:grid-cols-3 md:gap-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-start md:justify-start">
-          <SectionHeading size="display" id="examples-heading">
-            {sample.heading}
+        <Collapsible className="flex flex-col items-start gap-3">
+          <SectionHeading size="compact" id="examples-heading">
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" className="group max-[821px]:min-h-11">
+                {sample.heading}
+                <ChevronDown aria-hidden className="group-data-[state=open]:rotate-180" />
+              </Button>
+            </CollapsibleTrigger>
           </SectionHeading>
-          <UseTemplateButton templateId={templateId ?? "classic-single"} example={example} />
-        </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm leading-relaxed md:col-span-2">
-          <dt className="text-muted-foreground">原句</dt>
-          <dd className="text-muted-foreground">{sample.before}</dd>
-          <dt>示例</dt>
-          <dd>{sample.after}</dd>
-        </dl>
+          <CollapsibleContent>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-3 text-sm leading-relaxed">
+              <dt className="text-muted-foreground">原句</dt>
+              <dd className="text-muted-foreground">{sample.before}</dd>
+              <dt>示例</dt>
+              <dd>{sample.after}</dd>
+            </dl>
+          </CollapsibleContent>
+        </Collapsible>
       </section>
     </>
   );

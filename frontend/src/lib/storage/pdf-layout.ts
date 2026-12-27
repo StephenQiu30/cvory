@@ -9,10 +9,13 @@ import {
 import { LINE_HEIGHTS } from "@/lib/templates/smart-one-page";
 import { blankItem } from "./authoring";
 import {
+  entryUrl,
   escapeImportText,
+  readIntention,
   monthRange,
   profileLimits,
   profilePart,
+  roleEnding,
   sectionTypeFor,
 } from "./resume-import";
 
@@ -24,6 +27,7 @@ export interface PdfRun {
   size: number;
   bold: boolean;
   block?: string;
+  href?: string;
 }
 
 export interface PdfLine {
@@ -36,6 +40,18 @@ export interface PdfLine {
   right: number;
   size: number;
   bold: boolean;
+}
+
+// Chromium on Linux can print every weight as a Type 3 subset named “Thin”.
+// PDF.js gives us the subset name but omits its weight. Only accept Skia's
+// explicit, adjacent descriptor fields for an exact subset used on the page.
+export function skiaBoldSubsets(data: Uint8Array) {
+  const names = new Set<string>();
+  const decoder = new TextDecoder("latin1");
+  if (!decoder.decode(data.subarray(0, 4096)).includes("/Producer (Skia/PDF")) return names;
+  const descriptor = /\/FontWeight [6-9]00\r?\n\/FontName \/([A-Z]{6}\+[\w.-]{1,128})\r?\n/g;
+  for (const match of decoder.decode(data).matchAll(descriptor)) names.add(match[1]);
+  return names;
 }
 
 // PDF files often put a different font subset on every few characters.
@@ -57,6 +73,7 @@ export function pdfLines(
     const first = row[0];
     let text = "",
       html = "",
+      href = "",
       bold = false,
       end = first.x;
     for (const run of row) {
@@ -70,16 +87,21 @@ export function pdfLines(
         : "";
       const value = run.text.trimStart();
       text = text.trimEnd() + gap + value;
-      if (bold && !run.bold) html += "</strong>";
+      const nextHref = run.href && entryUrl.test(run.href) ? run.href : "";
+      const changedLink = href !== nextHref;
+      if (bold && (!run.bold || changedLink)) html += "</strong>";
+      if (href && changedLink) html += "</a>";
       html += gap;
-      if (run.bold && !bold) html += "<strong>";
+      if (nextHref && changedLink) html += '<a href="' + escapeImportText(nextHref) + '">';
+      if (run.bold && (!bold || changedLink)) html += "<strong>";
       html += escapeImportText(value.trimEnd());
+      href = nextHref;
       bold = run.bold;
       end = run.x + run.width;
     }
     return {
       text: text.trim(),
-      html: html + (bold ? "</strong>" : ""),
+      html: html + (bold ? "</strong>" : "") + (href ? "</a>" : ""),
       block: first.block,
       x: first.x,
       top: first.top,
@@ -115,36 +137,13 @@ export function pdfLines(
   return lines;
 }
 
-const roleEnding = /(师|员|经理|主管|总监|主任|助理|实习生|负责人|开发|设计|运营)$/;
-
 function readHeader(lines: PdfLine[]) {
   const basics = { ...createEmptyBasics() };
   for (const { text } of lines) {
     const cells = text.split(/\s*[\t|｜]\s*/).filter(Boolean);
-    if (
-      basics.full_name &&
-      (basics.phone || basics.email) &&
-      !basics.target_role &&
-      cells.length <= 2 &&
-      cells[0]?.length <= 80 &&
-      !/[：:，。]/.test(cells[0]) &&
-      roleEnding.test(cells[0]) &&
-      (cells.length === 1 || /^[\p{Script=Han}]{2,8}$/u.test(cells[1]))
-    ) {
-      [basics.target_role, basics.expected_city = ""] = cells;
-      continue;
-    }
-    if (
-      /^(在职|离职|应届|在校|在读|实习中|待业|求职中|自由职业)/.test(text) &&
-      cells.length >= 2 &&
-      cells.length <= 3 &&
-      cells[0].length <= 40 &&
-      cells[1].length <= 80 &&
-      (cells[2]?.length ?? 0) <= 60 &&
-      !basics.job_status &&
-      !basics.target_role
-    ) {
-      [basics.job_status, basics.target_role, basics.expected_city = ""] = cells;
+    const intention = readIntention(basics, cells);
+    if (intention) {
+      Object.assign(basics, intention);
       continue;
     }
     for (const cell of cells) {
@@ -250,6 +249,7 @@ function readEntries(lines: PdfLine[], id: string, education: boolean) {
     let location = "";
     if (
       sub &&
+      !entryUrl.test(sub.text) &&
       !sub.bold &&
       !sub.block &&
       !cells.length &&
@@ -273,6 +273,7 @@ function readEntries(lines: PdfLine[], id: string, education: boolean) {
       ...blankItem(id + "-" + (index + 1)),
       title,
       subtitle: cells.join(" "),
+      link: entryUrl.test(body[0]?.text ?? "") ? body.shift()!.text : "",
       location,
       start_month: match[1] + "-" + match[2].padStart(2, "0"),
       end_month: match[3] ? match[3] + "-" + match[4].padStart(2, "0") : "",

@@ -59,6 +59,13 @@ test('guest can add an experience with live preview and reopen the saved draft',
           const hero = document
             .querySelector('section[aria-labelledby="studio-title"]')
             .getBoundingClientRect();
+          const title = document.querySelector('#studio-title');
+          const composer = document
+            .querySelector('[data-import-zone]')
+            .getBoundingClientRect();
+          const paper = document
+            .querySelector('#examples')
+            .getBoundingClientRect();
           const tiles = Array.from(
             document.querySelectorAll('#templates li[id]'),
             (li) => li.getBoundingClientRect()
@@ -67,9 +74,19 @@ test('guest can add an experience with live preview and reopen the saved draft',
             overflow: root.scrollWidth - root.clientWidth,
             centered: Math.abs(root.clientWidth - hero.right - hero.left) < 1,
             count: tiles.length,
-            compact: hero.height < 320,
+            firstScreen:
+              composer.top >
+                document.querySelector('header').getBoundingClientRect()
+                  .bottom && composer.bottom < Math.min(600, innerHeight),
             singleLine:
-              document.querySelector('#studio-title').offsetHeight < 64,
+              title.offsetHeight <=
+              parseFloat(getComputedStyle(title).lineHeight) + 1,
+            previewPosition:
+              innerWidth >= 821
+                ? paper.left >= composer.right
+                : paper.top >= composer.bottom,
+            headerJumps: document.querySelectorAll('header a[href*="#"]')
+              .length,
             columns: tiles.filter((tile) => tile.top === tiles[0].top).length,
             lastGap: Math.round(hero.right - tiles.at(-1).right),
           };
@@ -80,8 +97,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
             overflow: 0,
             centered: true,
             count: 4,
-            compact: true,
+            firstScreen: true,
             singleLine: true,
+            previewPosition: true,
+            headerJumps: 0,
             columns,
             lastGap: 0,
           },
@@ -158,7 +177,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
         }
         const choose = page.waitForEvent('filechooser');
         await page
-          .getByRole('button', { name: '导入 PDF', exact: true })
+          .getByRole('button', { name: '导入简历', exact: true })
           .click();
         await (
           await choose
@@ -244,7 +263,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
         await career.click();
         await page.emulateMedia({ reducedMotion: 'no-preference' });
 
-        const menu = button(mobile ? '打开导航' : '简历示例');
+        const menu = button(mobile ? '打开导航' : '简历模板');
         await menu.focus();
         await page.keyboard.press('Enter');
         const option = mobile
@@ -272,13 +291,15 @@ test('guest can add an experience with live preview and reopen the saved draft',
             top < innerHeight
           );
         });
-        if (mobile) await button('打开导航').click();
-        await link('常见问题').click();
+        await page
+          .locator('footer')
+          .getByRole('link', { name: '常见问题' })
+          .click();
         await page.waitForURL('**/?example=graduate#faq');
         if (!mobile)
           await page.locator('[role=menu]').waitFor({ state: 'detached' });
         await page.locator('#faq-heading:focus').waitFor();
-        const question = button('已有的 Word 或 PDF 简历可以导入吗？');
+        const question = button('能直接导入 PDF、Word 和 Markdown 吗？');
         await question.click();
         assert.equal(await question.getAttribute('aria-expanded'), 'true');
 

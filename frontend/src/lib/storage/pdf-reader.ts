@@ -1,6 +1,7 @@
 import { DraftError } from "@/lib/storage/draft-error";
 import {
   AnnotationMode,
+  AnnotationType,
   getDocument,
   GlobalWorkerOptions,
   OPS,
@@ -9,7 +10,8 @@ import {
 } from "pdfjs-dist";
 import type { PDFOperatorList, StructTreeNode } from "pdfjs-dist/types/src/display/api";
 import { draftPhoto } from "./avatar";
-import { pdfLines, structuredPdf, type PdfLine, type PdfRun } from "./pdf-layout";
+import { pdfLines, skiaBoldSubsets, structuredPdf, type PdfLine, type PdfRun } from "./pdf-layout";
+import { entryUrl } from "./resume-import";
 
 GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -34,13 +36,37 @@ function markedBlocks(tree: StructTreeNode | null, page: number) {
   return index;
 }
 
-async function readPage(page: PDFPageProxy) {
-  const [text, tree, operators] = await Promise.all([
+async function readPage(page: PDFPageProxy, boldSubsets: ReadonlySet<string>) {
+  const [text, tree, operators, annotations] = await Promise.all([
     page.getTextContent({ includeMarkedContent: true }),
     page.getStructTree().catch(() => null),
     page.getOperatorList({ annotationMode: AnnotationMode.DISABLE }),
+    page.getAnnotations().catch(() => []),
   ]);
   const viewport = page.getViewport({ scale: 1 });
+  // Match the visible text, never execute a PDF action or fetch a link target.
+  const links = annotations.flatMap(({ annotationType, url, rect }) => {
+    if (
+      annotationType !== AnnotationType.LINK ||
+      typeof url !== "string" ||
+      !entryUrl.test(url) ||
+      !Array.isArray(rect) ||
+      rect.length !== 4 ||
+      !rect.every(Number.isFinite)
+    )
+      return [];
+    const [x1, y1] = viewport.convertToViewportPoint(rect[0], rect[1]);
+    const [x2, y2] = viewport.convertToViewportPoint(rect[2], rect[3]);
+    return [
+      {
+        url,
+        left: Math.min(x1, x2),
+        right: Math.max(x1, x2),
+        top: Math.min(y1, y2),
+        bottom: Math.max(y1, y2),
+      },
+    ];
+  });
   const blocks = markedBlocks(tree, page.pageNumber);
   const markers: (string | undefined)[] = [];
   const runs: PdfRun[] = [];
@@ -52,14 +78,28 @@ async function readPage(page: PDFPageProxy) {
     }
     if (!item.str.trim()) continue;
     const [x, top] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
+    const size = item.height || 12;
+    const cx = x + item.width / 2;
+    const cy = top - size * 0.35;
+    const link = links.find(
+      (l) =>
+        cx >= l.left &&
+        cx <= l.right &&
+        cy >= l.top &&
+        cy <= l.bottom &&
+        l.bottom - l.top <= 3 * size
+    );
     const font = page.commonObjs.has(item.fontName) ? page.commonObjs.get(item.fontName) : null;
     runs.push({
       text: item.str,
       x,
       top,
       width: item.width,
-      size: item.height || 12,
-      bold: /bold|black|[6-9]00wght/i.test(font?.name ?? ""),
+      size,
+      href: link?.url,
+      bold:
+        /bold|black|[6-9]00wght/i.test(font?.name ?? "") ||
+        (font?.isType3Font === true && boldSubsets.has(font.name)),
       block: markers.at(-1),
     });
   }
@@ -137,6 +177,8 @@ class ImportIssue extends DraftError {}
 export async function readResumePdf(file: File, signal: AbortSignal) {
   const data = new Uint8Array(await file.arrayBuffer());
   signal.throwIfAborted();
+  // Passing the buffer to the PDF.js worker transfers its ownership.
+  const boldSubsets = skiaBoldSubsets(data);
   const task = getDocument({
     data,
     verbosity: 0,
@@ -159,7 +201,7 @@ export async function readResumePdf(file: File, signal: AbortSignal) {
     for (let n = 1; n <= pdf.numPages; n++) {
       signal.throwIfAborted();
       const page = await pdf.getPage(n);
-      const result = await readPage(page);
+      const result = await readPage(page, boldSubsets);
       if (!result.lines.length) unreadable.push(n);
       for (const line of result.lines) {
         length += line.text.length;

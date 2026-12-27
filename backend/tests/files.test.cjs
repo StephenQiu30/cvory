@@ -4,6 +4,7 @@ const { readFileSync } = require('node:fs');
 const {
   Document,
   Paragraph,
+  TextRun,
   Header,
   Footer,
   Table,
@@ -47,12 +48,122 @@ test('Word header, table and footer in reading order', async () => {
       },
     ],
   });
+  const { text } = await extract('cv.DOCX', await Packer.toBuffer(doc));
+  assert.match(text, /前端工程师\t2020—2024/);
   assert.equal(
-    (await extract('cv.DOCX', await Packer.toBuffer(doc))).text
-      .split(/\s+/)
-      .join(' '),
+    text.split(/\s+/).join(' '),
     '林杉 工作经历 前端工程师 2020—2024 教育经历 作品集地址'
   );
+});
+test('Word list paragraphs keep their list marker', async () => {
+  const doc = new Document({
+    sections: [
+      {
+        children: [
+          new Paragraph('专业技能'),
+          new Paragraph({ text: '用户调研', bullet: { level: 0 } }),
+          new Paragraph({ text: '交互设计', bullet: { level: 0 } }),
+        ],
+      },
+    ],
+  });
+  const { text } = await extract('skills.docx', await Packer.toBuffer(doc));
+  assert.equal(text, '专业技能\n• 用户调研\n• 交互设计');
+});
+test('Word emphasis preserves a separately verifiable plain text result', async () => {
+  const word = new Document({
+    sections: [
+      {
+        children: [
+          new Paragraph({
+            children: [
+              new TextRun({ text: '提', bold: true }),
+              new TextRun({ text: '升', bold: true }),
+              new TextRun({ text: '研发 & 设计', bold: false }),
+            ],
+            bullet: { level: 0 },
+          }),
+          new Paragraph('第二段'),
+        ],
+      },
+    ],
+  });
+  const { text, markdown } = await extract(
+    'cv.docx',
+    await Packer.toBuffer(word)
+  );
+  assert.equal(text, '• 提升研发 & 设计\n第二段');
+  assert.equal(markdown, '• **提升**研发 & 设计\n第二段');
+});
+test('Word keeps embedded portrait and HTTP hyperlinks without loading other resources', async () => {
+  const photo = await sharp({
+    create: { width: 240, height: 320, channels: 3, background: '#333' },
+  })
+    .png()
+    .toBuffer();
+  async function read(mode) {
+    const zip = new JSZip();
+    const internal = mode !== 'external';
+    const rel = (id, type, target, external) =>
+      '<Relationship Id="' +
+      id +
+      '" Type="word/' +
+      type +
+      '" Target="' +
+      target +
+      '" TargetMode="' +
+      (external ? 'External' : 'Internal') +
+      '"/>';
+    zip.file(
+      'word/_rels/document.xml.rels',
+      '<Relationships>' +
+        rel(
+          'photo',
+          'image',
+          internal ? 'media/head.png' : 'https://example.org/photo.png',
+          !internal
+        ) +
+        rel('second', 'image', 'media/other.png', false) +
+        rel('site', 'hyperlink', 'https://example.org/work', true) +
+        rel('unsupported', 'hyperlink', 'file:///not-a-link', true) +
+        '</Relationships>'
+    );
+    const draw = (id) =>
+      '<w:drawing><wp:extent cx="771525" cy="1000125"/><a:blip r:embed="' +
+      id +
+      '"/></w:drawing>';
+    zip.file(
+      'word/document.xml',
+      '<w:document><w:p>' +
+        draw('photo') +
+        (mode === 'multiple' ? draw('second') : '') +
+        '<w:r><w:t>示例作品</w:t></w:r><w:hyperlink r:id="site"><w:r><w:t>查看</w:t></w:r><w:r><w:t>原文</w:t></w:r></w:hyperlink>' +
+        '<w:hyperlink r:id="unsupported"><w:r><w:t>附件</w:t></w:r></w:hyperlink></w:p></w:document>'
+    );
+    zip.file('word/media/head.png', mode === 'broken' ? 'not an image' : photo);
+    zip.file('word/media/other.png', photo);
+    return extract(
+      'test.docx',
+      await zip.generateAsync({ type: 'nodebuffer' })
+    );
+  }
+  for (const mode of ['single', 'external', 'multiple', 'broken']) {
+    const result = await read(mode);
+    assert.equal(result.text, '示例作品查看原文附件');
+    assert.equal(
+      result.markdown,
+      '示例作品[查看原文](https://example.org/work)附件'
+    );
+    if (mode === 'single') {
+      assert.match(result.avatar_url, /^data:image\/jpeg;base64,/);
+      const image = await sharp(
+        Buffer.from(result.avatar_url.split(',')[1], 'base64')
+      ).metadata();
+      assert.equal(image.format, 'jpeg');
+      assert.equal(image.height, 320);
+      assert.ok(result.avatar_url.length <= 131072);
+    } else assert.equal(result.avatar_url, undefined);
+  }
 });
 test('binary DOC', async () => {
   const { text } = await extract(

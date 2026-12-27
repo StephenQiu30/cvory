@@ -1,17 +1,13 @@
 import { HttpException, Injectable } from '@nestjs/common';
 import iconv from 'iconv-lite';
-import JSZip, { type JSZipObject } from 'jszip';
 import { execFile } from 'node:child_process';
 import { extname } from 'node:path';
-import { Readable } from 'node:stream';
-import { SaxesParser } from 'saxes';
 import { extractPdfText, MAX_UPLOAD_BYTES, throwHttpError } from '../../common';
+import { extractDocx } from './docx-reader';
 
 const SUPPORTED_IMPORT_FORMATS = new Set(['doc', 'docx', 'md', 'txt', 'pdf']);
 const LEGACY_DOC_MAGIC_HEX = 'd0cf11e0a1b11ae1';
 const LEGACY_DOC_TIMEOUT_MS = 10000;
-const MAX_DOCX_ENTRIES = 1024;
-const MAX_DOCX_UNCOMPRESSED_BYTES = 32 * 1024 * 1024;
 const MAX_EXTRACTED_CHARS = 100000;
 // Reject unexpected ASCII control bytes in imported plain-text documents.
 // eslint-disable-next-line no-control-regex
@@ -20,16 +16,8 @@ const BINARY_CONTROL_CHAR_PATTERN = /[\x00-\x08\x0b\x0e-\x1f]/;
 export interface ExtractedResumeText {
   format: string;
   text: string;
-}
-
-function getUncompressedSize(entry: JSZipObject): number {
-  if (entry.dir) {
-    return 0;
-  }
-  const internal = entry as unknown as {
-    _data?: { uncompressedSize?: number };
-  };
-  return internal._data?.uncompressedSize ?? 0;
+  markdown?: string;
+  avatar_url?: string;
 }
 
 function decodePlainText(data: Buffer): string {
@@ -90,87 +78,6 @@ function extractLegacyDoc(data: Buffer): Promise<string> {
   });
 }
 
-async function extractDocxText(data: Buffer): Promise<string> {
-  const zip = await JSZip.loadAsync(data);
-  const entries = Object.values(zip.files);
-  const declaredSize = entries.reduce(
-    (sum, entry) => sum + getUncompressedSize(entry),
-    0
-  );
-  if (
-    entries.length > MAX_DOCX_ENTRIES ||
-    declaredSize > MAX_DOCX_UNCOMPRESSED_BYTES
-  ) {
-    throwHttpError(413, 'Word 文件解压后过大');
-  }
-
-  let remainingBytes = MAX_DOCX_UNCOMPRESSED_BYTES;
-  const readXmlPart = async (entryPath: string): Promise<string> => {
-    const file = zip.file(entryPath);
-    if (!file) {
-      throwHttpError(422, '无法读取 Word 文件');
-    }
-    const parser = new SaxesParser();
-    let text = '';
-    let insideTextTag = false;
-
-    parser.on('opentag', (tag) => {
-      if (tag.name === 'w:t') {
-        insideTextTag = true;
-      }
-      if (tag.name === 'w:p' || tag.name === 'w:br' || tag.name === 'w:cr') {
-        text += '\n';
-      }
-      if (tag.name === 'w:tab') {
-        text += '\t';
-      }
-    });
-    parser.on('text', (value) => {
-      if (insideTextTag) {
-        text += value;
-      }
-    });
-    parser.on('closetag', (tag) => {
-      if (tag.name === 'w:t') {
-        insideTextTag = false;
-      }
-    });
-
-    const decoder = new TextDecoder('utf-8', { fatal: true });
-    for await (const chunk of new Readable().wrap(file.nodeStream())) {
-      const chunkLength =
-        typeof chunk === 'string' ? chunk.length : (chunk as Buffer).byteLength;
-      remainingBytes -= chunkLength;
-      if (remainingBytes < 0) {
-        throwHttpError(413, 'Word 文件解压后过大');
-      }
-      parser.write(
-        typeof chunk === 'string'
-          ? chunk
-          : decoder.decode(chunk as Uint8Array, { stream: true })
-      );
-    }
-    parser.write(decoder.decode()).close();
-    return text.trim();
-  };
-
-  const listPartPaths = (prefix: string): string[] =>
-    zip
-      .file(new RegExp(`^word/${prefix}[0-9]*\\.xml$`))
-      .map((entry) => entry.name);
-
-  const orderedPaths = [
-    ...listPartPaths('header'),
-    'word/document.xml',
-    ...listPartPaths('footer'),
-  ];
-  const segments: string[] = [];
-  for (const partPath of orderedPaths) {
-    segments.push(await readXmlPart(partPath));
-  }
-  return segments.filter(Boolean).join('\n\n');
-}
-
 /**
  * Extracts normalized plain text from uploaded DOC, DOCX, PDF, TXT, or Markdown resumes.
  */
@@ -191,12 +98,16 @@ export async function extractResumeText(
 
   try {
     let rawText: string;
+    let word: Pick<ExtractedResumeText, 'markdown' | 'avatar_url'> = {};
     if (format === 'pdf') {
       rawText = await extractPdfText(data);
     } else if (format === 'doc') {
       rawText = await extractLegacyDoc(data);
     } else if (format === 'docx') {
-      rawText = await extractDocxText(data);
+      ({ text: rawText, ...word } = await extractDocx(
+        data,
+        MAX_EXTRACTED_CHARS
+      ));
     } else {
       rawText = decodePlainText(data);
     }
@@ -218,7 +129,7 @@ export async function extractResumeText(
     if (Array.from(normalized).length > MAX_EXTRACTED_CHARS) {
       throwHttpError(413, '正文超过 10 万字');
     }
-    return { format, text: normalized };
+    return { format, text: normalized, ...word };
   } catch (error) {
     if (error instanceof HttpException) {
       throw error;

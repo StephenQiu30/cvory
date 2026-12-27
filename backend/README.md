@@ -14,7 +14,7 @@ Linux 需要 antiword、中文字体及 Chromium 系统库，macOS 读取 DOC �
 
 - 已有数据库执行 `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`，退出码 0 表示与 Prisma 模型一致。差异需先核对，应用启动不会改表。
 - 新建的空数据库确认连接目标后执行一次 `pnpm exec prisma db push`，再执行 `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`。仅对空库使用初始化命令。
-- `pnpm dev` 编译并监听修改，或执行 `pnpm build` 后运行 `pnpm start`。默认监听 3001，Compose 映射到 4400。前端默认地址为 `http://127.0.0.1:3000`。前端另选端口时同步设置 `FRONTEND_ORIGIN` 和 `FRONTEND_INTERNAL_URL`。
+- `pnpm dev` 编译并监听修改，或执行 `pnpm build` 后运行 `pnpm start`。默认监听 3001，Compose 映射到 4400。前端默认地址为 `http://127.0.0.1:3000`。前端另选端口时同步设置 `FRONTEND_ORIGIN` 和 `FRONTEND_INTERNAL_URL`。当 `FRONTEND_ORIGIN` 指定 `localhost` 或 `127.0.0.1` 时，仅允许同协议、同端口的这两个回环地址互用。其他域名按原配置匹配。
 - `/api/health` 检查进程，`/api/health/ready` 检查账号身份字段、平台日志、功能开关和 Redis。第三方授权、MinIO 和 Chromium 需另行联验。
 
 ## 登录与平台管理
@@ -35,6 +35,8 @@ Linux 需要 antiword、中文字体及 Chromium 系统库，macOS 读取 DOC �
 新用户注册、公开分享、成品导出默认开启。暂停注册后已有用户可登录。暂停分享会阻止新建和读取，仍允许撤销，恢复后未撤销的链接重新可用。暂停导出覆盖游客和账号稿的 PDF、PNG 和 Word，保留私人 JSON 备份。修改开关必须提交当前版本，状态过期返回 409。
 
 ## 文件与接口
+
+`POST /api/resumes/import` 接收单个最大 5 MiB 的文件，正文上限 10 万字。网页仅将 DOC、DOCX 交给此接口。DOC 由 antiword（macOS 为 textutil）提取。DOCX 保留表格单元分隔和项目符号，返回 `format` 和 `text`，可识别的局部加粗或链接由可选 `markdown` 提供。仅有一张合适的内嵌页首竖图时，可选 `avatar_url` 携带小于等于 131072 字符的内嵌 JPEG。读取不访问外部链接或向对象存储写入图片。客户端可始终用 `text` 核对原文。网页在本机读取 TXT、Markdown 和文字 PDF，服务继续支持这些格式的既有调用方。
 
 MinIO 复用已有桶，默认 `cvory-avatars`。后端用 `S3_ENDPOINT_URL`、`S3_REGION` 和 `S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY` 访问桶内头像，需对头像前缀具有读写权限。服务不建桶、不修改桶策略。浏览器使用 `S3_PUBLIC_BASE_URL` 加对象键读取图片，需提供可访问的头像地址。回环地址仅适用于同机浏览器。打印服务经内部端点读取对应头像，避免容器回环地址问题。游客的内嵌 JPEG 随当前快照提交。
 

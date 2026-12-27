@@ -1,1 +1,6 @@
-export { parsePositiveIntEnv, readEnv, resolveDatabaseUrl } from './env.config';
+export {
+  frontendOrigins,
+  parsePositiveIntEnv,
+  readEnv,
+  resolveDatabaseUrl,
+} from './env.config';

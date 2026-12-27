@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
-import { MobileNavigation, SiteNavigation } from "./site-navigation";
+import { MobileNavigation, SiteNavigation, SupportLinks } from "./site-navigation";
 import { ThemeMenu } from "./theme-menu";
 
 type LayoutMode = "site" | "share" | "editor" | "print";
@@ -110,13 +110,17 @@ function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
       <div
         className={cn(
           container,
-          "text-muted-foreground flex min-h-16 items-center justify-between gap-3 text-xs sm:min-h-20"
+          "text-muted-foreground flex min-h-16 flex-wrap items-center justify-between gap-x-3 text-xs sm:min-h-20"
         )}
       >
         <span>简序 CVory</span>
-        <Button asChild variant="ghost" size="sm">
-          <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
-        </Button>
+        {mode === "site" ? (
+          <SupportLinks />
+        ) : (
+          <Button asChild variant="ghost" size="sm">
+            <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
+          </Button>
+        )}
       </div>
     </footer>
   );

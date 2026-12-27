@@ -9,6 +9,16 @@ export function readEnv(name: string, fallback: string): string {
   return value && value.length > 0 ? value : fallback;
 }
 
+/** Local browsers may open either hostname. Only mirror the configured scheme and port. */
+export function frontendOrigins(configured: string): string[] {
+  const local = /^https?:\/\/(localhost|127\.0\.0\.1)(?::\d+)?$/.exec(
+    configured
+  );
+  if (!local) return [configured];
+  const alias = local[1] === 'localhost' ? '127.0.0.1' : 'localhost';
+  return [configured, configured.replace(local[1], alias)];
+}
+
 /**
  * Resolves and validates the PostgreSQL connection string from environment variables.
  */

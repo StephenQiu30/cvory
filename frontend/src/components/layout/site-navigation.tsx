@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { use, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, BriefcaseBusiness, ChevronDown, GraduationCap, Menu } from "lucide-react";
+import { TemplateChoice } from "@/components/templates/template-choice";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import {
   DropdownMenu,
@@ -28,7 +29,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { RESUME_TEMPLATE_PRESETS as templates } from "@/lib/templates/presets";
+import {
+  FEATURED_TEMPLATE_COUNT,
+  RESUME_TEMPLATE_PRESETS as templates,
+} from "@/lib/templates/presets";
 import { useScreenLayout } from "./use-screen-layout";
 
 const examples = [
@@ -89,19 +93,28 @@ function useDestination() {
 }
 
 function TemplateLinks() {
+  const tryTemplate = use(TemplateChoice)?.tryTemplate;
   const example = useSearchParams().get("example") === "graduate" ? "?example=graduate" : "";
   return (
     <DropdownMenuGroup>
-      {templates.map(({ id, name, scenario }) => (
-        <DropdownMenuItem key={id} asChild>
-          <Link href={`/templates/${id}${example}`}>
-            {name}
-            <span className="text-muted-foreground ml-auto text-xs">
-              {scenario.split(" · ")[0]}
-            </span>
-          </Link>
-        </DropdownMenuItem>
-      ))}
+      {templates.slice(0, FEATURED_TEMPLATE_COUNT).map(({ id, name, scenario }) => {
+        const description = (
+          <span className="text-muted-foreground ml-auto text-xs">{scenario.split(" · ")[0]}</span>
+        );
+        return tryTemplate ? (
+          <DropdownMenuItem key={id} onSelect={() => tryTemplate(id)}>
+            试排{name}
+            {description}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem key={id} asChild>
+            <Link href={"/templates/" + id + example}>
+              {name}
+              {description}
+            </Link>
+          </DropdownMenuItem>
+        );
+      })}
     </DropdownMenuGroup>
   );
 }
@@ -140,7 +153,7 @@ function SectionMenu({
 }
 
 export function SiteNavigation({ inResumes }: { inResumes: boolean }) {
-  const { library, guides, questions } = useHomeLinks();
+  const { library } = useHomeLinks();
   const { go, onCloseAutoFocus } = useDestination();
   return (
     <NavigationMenu aria-label="主导航" className="hidden min-[821px]:flex">
@@ -156,8 +169,7 @@ export function SiteNavigation({ inResumes }: { inResumes: boolean }) {
               </Link>
             </DropdownMenuItem>
           </DropdownMenuGroup>
-        </SectionMenu>
-        <SectionMenu label="简历示例" onCloseAutoFocus={onCloseAutoFocus}>
+          <DropdownMenuSeparator />
           <DropdownMenuGroup>
             {examples.map(({ href, label, icon: Icon }) => (
               <DropdownMenuItem key={href} asChild>
@@ -169,26 +181,18 @@ export function SiteNavigation({ inResumes }: { inResumes: boolean }) {
             ))}
           </DropdownMenuGroup>
         </SectionMenu>
-        {[guides, questions, drafts].map(({ href, label }) => (
-          <NavigationMenuItem key={href}>
-            <NavigationMenuLink
-              asChild
-              className={navigationMenuTriggerStyle()}
-              active={inResumes && href === drafts.href}
-            >
-              <Link href={href} onNavigate={(event) => visitSection(href, event)}>
-                {label}
-              </Link>
-            </NavigationMenuLink>
-          </NavigationMenuItem>
-        ))}
+        <NavigationMenuItem>
+          <NavigationMenuLink asChild className={navigationMenuTriggerStyle()} active={inResumes}>
+            <Link href={drafts.href}>{drafts.label}</Link>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenu>
   );
 }
 
 export function MobileNavigation() {
-  const { library, guides, questions } = useHomeLinks();
+  const { library } = useHomeLinks();
   const { go, onCloseAutoFocus } = useDestination();
   const layout = useScreenLayout();
   if (layout !== "mobile") return null;
@@ -215,7 +219,7 @@ export function MobileNavigation() {
           <SheetTitle>简序</SheetTitle>
         </SheetHeader>
         <nav aria-label="主导航" className="flex flex-col gap-1 px-4 pb-6">
-          {[drafts, library, ...examples, guides, questions].map(({ href, label }) => (
+          {[drafts, library, ...examples].map(({ href, label }) => (
             <SheetClose asChild key={href}>
               <Button asChild variant="ghost" size="lg" className="min-h-11 justify-between">
                 <Link href={href} onNavigate={(event) => go(href, event)}>
@@ -228,5 +232,23 @@ export function MobileNavigation() {
         </nav>
       </SheetContent>
     </Sheet>
+  );
+}
+
+export function SupportLinks() {
+  const { guides, questions } = useHomeLinks();
+  return (
+    <nav aria-label="制作帮助" className="flex flex-wrap items-center">
+      {[guides, questions].map(({ label, href }) => (
+        <Button asChild key={href} variant="ghost" size="sm" className="max-[821px]:min-h-11">
+          <Link href={href} onNavigate={(event) => visitSection(href, event)}>
+            {label}
+          </Link>
+        </Button>
+      ))}
+      <Button asChild variant="ghost" size="sm" className="max-[821px]:min-h-11">
+        <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
+      </Button>
+    </nav>
   );
 }

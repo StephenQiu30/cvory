@@ -425,6 +425,10 @@ declare namespace API {
     format: "doc" | "docx" | "pdf" | "txt" | "md";
     /** Text */
     text: string;
+    /** Word 正文的可选 Markdown 表示 DOCX 可识别的局部加粗及超链接。text 保留未加标记的正文。 */
+    markdown?: string;
+    /** DOCX 单张页首照片 可明确识别时返回本机草稿支持的内嵌 JPEG，不写入头像存储。 */
+    avatar_url?: string;
   };
 
   type ResumeJsonExportPayload = {

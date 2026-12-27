@@ -10,8 +10,25 @@ const hook = registerHooks({
     return next(name, context);
   },
 });
-const { pdfLines, structuredPdf } = await import("./pdf-layout.ts");
+const { pdfLines, skiaBoldSubsets, structuredPdf } = await import("./pdf-layout.ts");
 hook.deregister();
+
+test("Skia Type 3 fonts can share a family name without sharing the printed weight", () => {
+  const metadata = [
+    "/FontWeight 700",
+    "/FontName /AAAAAA+NotoSansSC-Thin",
+    "/FontWeight 400",
+    "/FontName /BAAAAA+NotoSansSC-Thin",
+    "/FontWeight 700",
+    "endobj",
+    "/FontName /CAAAAA+NotoSansSC-Thin",
+    "",
+  ].join("\n");
+  const bytes = new TextEncoder();
+  const skia = bytes.encode("/Producer (Skia/PDF m159)\n" + metadata);
+  assert.deepEqual([...skiaBoldSubsets(skia)], ["AAAAAA+NotoSansSC-Thin"]);
+  assert.equal(skiaBoldSubsets(bytes.encode(metadata)).size, 0);
+});
 
 function run(text, top, x, options = {}) {
   return { text, top, x, size: 12, width: text.length * 12, bold: false, ...options };
@@ -158,4 +175,22 @@ test("incomplete identities, ambiguous headers and unparseable experience rows n
   ]) {
     assert.equal(structuredPdf(pdfLines(runs, 1)), undefined);
   }
+});
+
+test("PDF links align to the marked words, not the rest of the line", () => {
+  const href = "https://example.org/work?p=1&q=2";
+  const [row] = pdfLines(
+    [
+      run("查看", 120, 20, { bold: true }),
+      run("作", 120, 44, { bold: true, href }),
+      run("品", 120, 56, { href }),
+      run("与方案", 120, 68, { href: "file:///not-a-link" }),
+    ],
+    1
+  );
+  assert.equal(row.text, "查看作品与方案");
+  assert.equal(
+    row.html,
+    '<strong>查看</strong><a href="https://example.org/work?p=1&amp;q=2"><strong>作</strong>品</a>与方案'
+  );
 });

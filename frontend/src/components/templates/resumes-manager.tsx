@@ -316,7 +316,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               <TabsContent value="markdown" className="mt-3 min-w-0">
                 <MarkdownQuickCreate disabled={busy} />
               </TabsContent>
-              <TabsContent value="import" className="mt-4 max-w-xl min-w-0">
+              <TabsContent value="import" className="mt-4 max-w-3xl min-w-0">
                 <ResumeImportDialog
                   disabled={busy}
                   onCancelInline={() => setCreateTab("templates")}
