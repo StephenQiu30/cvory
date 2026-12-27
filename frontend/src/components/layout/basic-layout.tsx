@@ -45,7 +45,7 @@ function Navbar({ mode, toolbar, currentPage, accountBusy }: Omit<LayoutProps, "
     return toolbar ? (
       <header
         data-slot="navbar"
-        className="flex h-14 shrink-0 items-center gap-1 px-2 min-[821px]:h-16 min-[821px]:gap-3 min-[821px]:px-4"
+        className="flex h-14 shrink-0 items-center gap-1 border-b px-2 min-[821px]:h-16 min-[821px]:gap-3 min-[821px]:px-4"
       >
         {toolbar}
       </header>
@@ -100,7 +100,7 @@ function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
     return footer ? (
       <footer
         data-slot="footer"
-        className="shrink-0 px-3 pt-1 pb-[max(.375rem,env(safe-area-inset-bottom))]"
+        className="shrink-0 border-t px-3 pt-1 pb-[max(.375rem,env(safe-area-inset-bottom))]"
       >
         {footer}
       </footer>

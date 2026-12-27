@@ -12,6 +12,7 @@ const hooks = registerHooks({
     );
   },
 });
+const { blankResume, emptyPaperExample } = await import("../templates/samples.ts");
 const { downloadStem, suggestedDownloadName } = await import("./download-name.ts");
 const { createEmptyResumeContent, getBasicHeader, hasVisibleResumeContent } =
   await import("../contract/contract.ts");
@@ -21,8 +22,10 @@ const {
   normalizeMonth,
   dateIssue,
   nextSection,
+  nextPaperAction,
   blankItem,
   canAdd,
+  previewSelection,
   edition,
   proofread,
   publicSectionCount,
@@ -243,6 +246,79 @@ test("numeric keyboards can enter dates without a hyphen and still backspace", (
   );
 });
 
+test("pristine templates show an independent, read-only example with the chosen outline", () => {
+  for (const kind of ["career", "graduate"]) {
+    const content = blankResume(kind);
+    const starting = structuredClone(content);
+    const preview = emptyPaperExample(content);
+    assert.equal(hasVisibleResumeContent(content), false);
+    assert.equal(preview.sections[0].type, kind === "graduate" ? "education" : "work");
+    assert.deepEqual(
+      preview.sections.map((s) => s.id),
+      content.sections.filter((s) => s.visible).map((s) => s.id)
+    );
+    assert.ok(preview.basics.full_name);
+    const rearranged = structuredClone(content);
+    rearranged.sections[0].visible = false;
+    rearranged.sections.reverse();
+    const reordered = emptyPaperExample(rearranged);
+    assert.equal(reordered.basics.full_name, preview.basics.full_name);
+    assert.deepEqual(
+      reordered.sections.map((s) => s.id),
+      rearranged.sections.filter((s) => s.visible).map((s) => s.id)
+    );
+    assert.deepEqual(content, starting);
+    assert.equal(proofread(content)[0].blocking, true);
+    content.basics.email = "test@example.org";
+    assert.equal(emptyPaperExample(content), undefined);
+    assert.equal(nextPaperAction(content).target.field, "full_name");
+    content.basics.email = "";
+    content.basics.full_name = "林杉";
+    assert.equal(nextPaperAction(content).target.field, "phone");
+    content.basics.phone = "000";
+    assert.equal(nextPaperAction(content).target.sectionId, content.sections[0].id);
+    content.sections[0].visible = false;
+    assert.equal(nextPaperAction(content).target.sectionId, content.sections[1].id);
+  }
+});
+
+test("hiding every filled value never replaces the document with a fictional resume", () => {
+  const content = blankResume();
+  content.basics.visible_optional_fields = [];
+  content.basics.github = "https://example.org";
+  assert.equal(emptyPaperExample(content), undefined);
+  content.basics.github = "";
+  const section = content.sections[0];
+  section.visible = false;
+  section.items = [{ ...blankItem("original"), title: "隐藏的原稿" }];
+  assert.equal(hasVisibleResumeContent(content), false);
+  assert.equal(emptyPaperExample(content), undefined);
+  assert.equal(nextPaperAction(content).target.sectionId, "basics");
+});
+
+test("a trial can preview dates and location before it is valid to save or export", () => {
+  const content = createEmptyResumeContent();
+  const section = content.sections[0];
+  const target = { sectionId: section.id, itemId: "trial" };
+  const blank = addToContent(content, { section, item: blankItem("trial"), createSection: false });
+  assert.equal(previewSelection(blank, target, true), undefined);
+  for (const detail of [
+    { start_month: "2023-07" },
+    { end_month: "2025-08" },
+    { is_current: true },
+    { location: "广州" },
+    { link: "https://example.org" },
+  ]) {
+    const item = { ...blankItem("trial"), ...detail };
+    const addition = { section, item, createSection: false };
+    const paper = addToContent(content, addition);
+    assert.deepEqual(previewSelection(paper, target, true), { ...target, trial: true });
+    assert.equal(previewSelection(paper, target, false), undefined);
+    assert.equal(canAdd(addition), false);
+    assert.equal(hasVisibleResumeContent(addToContent(content, addition)), false);
+  }
+});
+
 test("month entry accepts common Chinese shorthand without accepting invalid dates", () => {
   for (const value of [
     "2023.7",
@@ -293,7 +369,7 @@ test("download names are independent of the stored title, private contacts and s
   assert.ok(Buffer.byteLength(downloadStem("简历📄".repeat(100))) <= 230);
 });
 
-test("editor hints preserve the field positions without exposing hidden values or creating content", () => {
+test("preview and export leave out empty and hidden fields, including custom contacts", () => {
   const empty = createEmptyResumeContent();
   const basics = {
     ...empty.basics,
@@ -304,19 +380,13 @@ test("editor hints preserve the field positions without exposing hidden values o
       { id: "two", label: "内部备注", value: "private", visible: false },
     ],
   };
-  const editor = getBasicHeader(basics, true);
-  assert.deepEqual(
-    editor.rows.map((row) => row.map((f) => f.kind)),
-    [
-      ["phone", "email"],
-      ["wechat", "custom"],
-      ["job_status", "target_role", "expected_city"],
-    ]
-  );
-  assert.equal(editor.hasContent, false);
+  assert.equal(getBasicHeader(basics).hasContent, false);
   assert.equal(hasVisibleResumeContent({ ...empty, basics }), false);
   assert.deepEqual(getBasicHeader(basics).rows, [[], [], []]);
-  const filled = getBasicHeader({ ...basics, email: "test@example.org" }, true);
-  assert.equal(filled.rows[0][1].text, "test@example.org");
+  const filled = getBasicHeader({ ...basics, email: "test@example.org" });
+  assert.deepEqual(
+    filled.rows.flat().map(({ kind, text }) => [kind, text]),
+    [["email", "test@example.org"]]
+  );
   assert.equal(filled.hasContent, true);
 });

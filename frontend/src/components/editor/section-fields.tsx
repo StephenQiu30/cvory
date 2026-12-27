@@ -21,19 +21,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import {
-  entryLabels,
-  dateIssue,
-  monthInput,
-  normalizeMonth,
-  type Selection,
-} from "@/lib/storage/authoring";
+import { entryLabels, dateIssue, type Selection } from "@/lib/storage/authoring";
 import {
   isRichTextOnlySection,
   type ResumeSection,
   type ResumeSectionItem,
 } from "@/lib/contract/contract";
 import { appendExampleHtml } from "@/lib/templates/writing-examples";
+import { MonthPicker } from "./month-picker";
 import { TiptapEditor } from "./tiptap-editor";
 import { WritingExamplesHelper } from "./writing-examples-helper";
 
@@ -132,44 +127,6 @@ export function SectionActions({
   );
 }
 
-function MonthField({
-  name,
-  value,
-  error,
-  disabled,
-  onChange,
-}: {
-  name: "start_month" | "end_month";
-  value: string;
-  error?: string;
-  disabled?: boolean;
-  onChange: (value: string) => void;
-}) {
-  const [typing, setTyping] = useState<string>();
-  // The model stays exportable even when the user goes straight from a one-digit month to confirm.
-  const draft = typing !== undefined && normalizeMonth(typing) === value ? typing : undefined;
-  const incomplete = draft !== undefined && /^\d{0,4}([-./年][01]?)?$/.test(draft);
-  return (
-    <LabeledInput
-      id={"entry-" + name}
-      inputMode="numeric"
-      placeholder={disabled ? "至今" : "例如 2024-06"}
-      maxLength={16}
-      autoComplete="off"
-      label={name === "start_month" ? "开始月份" : "结束月份"}
-      value={disabled ? "" : (draft ?? value)}
-      disabled={disabled}
-      error={incomplete ? undefined : error}
-      onChange={(e) => {
-        const next = monthInput(e.target.value);
-        setTyping(next);
-        onChange(normalizeMonth(next));
-      }}
-      onBlur={() => setTyping(undefined)}
-    />
-  );
-}
-
 interface FieldsProps {
   section: ResumeSection;
   item?: ResumeSectionItem;
@@ -193,17 +150,17 @@ export function SectionFields({
   const body = rich ? section.rich_text_html : (item?.content_html ?? "");
   const error = item ? dateIssue(item) : undefined;
   return (
-    <FieldGroup className="gap-5">
+    <FieldGroup className="@container/entry gap-5">
       {item && (
         <>
-          <LabeledInput
-            id="entry-title"
-            label={names[0]}
-            maxLength={160}
-            value={item.title}
-            onChange={(e) => patch({ title: e.target.value })}
-          />
-          <FieldGroup className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-3">
+          <FieldGroup className="grid grid-cols-2 gap-3 @min-[30rem]/entry:grid-cols-[1.25fr_1fr_0.75fr] [&>:first-child]:col-span-full @min-[30rem]/entry:[&>:first-child]:col-span-1">
+            <LabeledInput
+              id="entry-title"
+              label={names[0]}
+              maxLength={160}
+              value={item.title}
+              onChange={(e) => patch({ title: e.target.value })}
+            />
             <LabeledInput
               id="entry-subtitle"
               label={names[1]}
@@ -219,45 +176,47 @@ export function SectionFields({
               onChange={(e) => patch({ location: e.target.value })}
             />
           </FieldGroup>
-          <FieldGroup className="grid grid-cols-2 items-start gap-x-3 gap-y-2">
-            <MonthField
+          <FieldGroup className="grid grid-cols-2 items-start gap-x-3 gap-y-2 @min-[26rem]/entry:grid-cols-[1fr_1fr_auto]">
+            <MonthPicker
               name="start_month"
               value={item.start_month}
+              other={item.is_current ? "" : item.end_month}
               error={error?.field === "start_month" ? error.message : undefined}
               onChange={(start_month) => patch({ start_month })}
             />
-            <MonthField
+            <MonthPicker
               name="end_month"
               value={item.end_month}
+              other={item.start_month}
               disabled={item.is_current}
               error={error?.field === "end_month" ? error.message : undefined}
               onChange={(end_month) => patch({ end_month })}
             />
-            <div className="col-span-full flex items-center justify-between gap-2">
-              {!linkOpen && !item.link && !showLink && section.type !== "portfolio" ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setLinkOpen(true);
-                    requestAnimationFrame(() => document.getElementById("entry-link")?.focus());
-                  }}
-                >
-                  <Link2 data-icon="inline-start" />
-                  添加链接
-                </Button>
-              ) : (
-                <span />
-              )}
-              <Field orientation="horizontal" className="w-auto">
-                <Switch
-                  id="entry-is_current"
-                  checked={item.is_current}
-                  onCheckedChange={(checked) => patch({ is_current: checked })}
-                />
-                <FieldLabel htmlFor="entry-is_current">至今</FieldLabel>
-              </Field>
-            </div>
+            <Field
+              orientation="horizontal"
+              className="col-start-2 row-start-2 min-h-8 w-auto justify-self-end max-[821px]:min-h-11 @min-[26rem]/entry:col-start-3 @min-[26rem]/entry:row-start-1 @min-[26rem]/entry:mt-6"
+            >
+              <Switch
+                id="entry-is_current"
+                checked={item.is_current}
+                onCheckedChange={(checked) => patch({ is_current: checked })}
+              />
+              <FieldLabel htmlFor="entry-is_current">至今</FieldLabel>
+            </Field>
+            {!linkOpen && !item.link && !showLink && section.type !== "portfolio" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="col-start-1 row-start-2 justify-self-start max-[821px]:min-h-11"
+                onClick={() => {
+                  setLinkOpen(true);
+                  requestAnimationFrame(() => document.getElementById("entry-link")?.focus());
+                }}
+              >
+                <Link2 data-icon="inline-start" />
+                添加链接
+              </Button>
+            )}
             {(linkOpen || item.link || showLink || section.type === "portfolio") && (
               <LabeledInput
                 wide

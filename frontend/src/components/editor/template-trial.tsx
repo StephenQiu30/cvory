@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/dialog";
 import { PendingButton } from "@/components/shared/pending-button";
 import {
-  hasVisibleResumeContent,
   type LocalResumeDocument,
   type StyleOverrides,
   type SupportedTemplateId,
@@ -37,6 +36,7 @@ import {
 } from "@/lib/templates/presets";
 import { cn } from "@/lib/utils";
 import { ReviewHeader } from "./print-review";
+import { emptyPaperExample } from "@/lib/templates/samples";
 import { TypographyControls } from "./typography-controls";
 
 interface Props {
@@ -60,8 +60,8 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
     JSON.stringify(settings) !== JSON.stringify(source.content.style_overrides);
   const trial = useRef<HTMLDivElement>(null);
   const old = useRef<HTMLDivElement>(null);
-  const real = hasVisibleResumeContent(source.content);
-  const content = source.content;
+  const example = useMemo(() => emptyPaperExample(source.content), [source.content]);
+  const content = example ?? source.content;
   const ladder = useMemo(
     () => [
       settings,
@@ -224,7 +224,9 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
         </div>
       </aside>
       <section className="flex min-h-0 min-w-0 flex-col" aria-label="同稿对比">
-        {!real && <p className="pt-2 text-center text-sm">灰色文字仅作占位，不会写入简历。</p>}
+        {example && (
+          <p className="pt-2 text-center text-sm">空白简历使用示例对比版式。应用后只更改排版。</p>
+        )}
         <div className="flex shrink-0 justify-center py-3 min-[821px]:hidden">
           <ToggleGroup
             type="single"
@@ -254,7 +256,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
                 className={cn(
                   "col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col",
                   !was && "min-[821px]:col-start-2",
-                  key !== view && "max-[820px]:invisible"
+                  key !== view && "max-[821px]:invisible"
                 )}
               >
                 <SectionHeading
@@ -279,7 +281,6 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
                       templateId={id}
                       key={!was && busy ? "fit" : "actual"}
                       content={was ? content : preview}
-                      showPlaceholders={!real}
                       linkProfiles={false}
                       onPageMetricsChange={was ? setOriginal : measured}
                     />

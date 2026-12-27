@@ -295,17 +295,6 @@
       }
     }
   }
-  .resume-paper [data-paper-placeholder]:is(h2, span, p, strong),
-  .resume-paper .paper-hint {
-    color: #717171;
-  }
-  .resume-paper [data-resume-portrait][data-paper-placeholder] {
-    background: #fafafa;
-    border: 1px dashed #b8b8b8;
-  }
-  .resume-paper[data-output-only] [data-paper-placeholder] {
-    display: none;
-  }
   .resume-paper[data-excerpt] {
     padding: 0.8em 1em;
   }
@@ -317,13 +306,6 @@
   .paper-editable:focus-visible {
     background: color-mix(in srgb, var(--ink) 4%, white);
     outline: 1px solid color-mix(in srgb, var(--ink) 24%, white);
-  }
-  .resume-paper .paper-editable[data-selected],
-  .resume-paper .paper-editable:focus-visible {
-    outline: 1px solid #a3a3a3;
-    border-radius: 3px;
-    background: #fafafa;
-    box-decoration-break: clone;
   }
   .resume-paper .paper-editable:focus-visible {
     outline: 2px solid #171717;

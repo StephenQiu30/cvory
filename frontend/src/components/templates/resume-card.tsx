@@ -153,12 +153,7 @@ export function ResumeCard({
       badge={content && !printable && "空白简历"}
     >
       {content ? (
-        <PaperPreview
-          templateId={draft.template_id}
-          content={content}
-          showPlaceholders={!printable}
-          linkProfiles={false}
-        />
+        <PaperPreview templateId={draft.template_id} content={content} linkProfiles={false} />
       ) : !failed ? (
         <Skeleton className="size-full" />
       ) : (

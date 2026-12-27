@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const pickMonth = require('./month-picker.cjs');
 const { chromium } = require('playwright');
 
 const templateIds =
@@ -346,42 +347,110 @@ test('guest can add an experience with live preview and reopen the saved draft',
       }
       await page.waitForURL('**/resume/*');
       if (mobile) await preview();
-      const hints = page.locator('article section[data-paper-placeholder]');
-      await hints.first().waitFor();
-      assert.equal(await hints.count(), 4);
-      // The header also contains live links to the individual contact fields.
-      await button('填写姓名').locator('[data-field="full_name"]').click();
-      const nameField = page.locator('#basics-name');
+      const paper = page.locator('article.resume-paper');
+      const savedDraft = () =>
+        page.evaluate(
+          () => JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0]
+        );
+      const original = await savedDraft();
+      assert.equal(original.content.basics.full_name, '');
+      assert.equal(original.content.basics.avatar_url, '');
+      assert.ok(
+        original.content.sections.every(
+          (s) => !s.items.length && !s.rich_text_html
+        )
+      );
+      assert.deepEqual(
+        original.content.sections.filter((s) => s.visible).map((s) => s.type),
+        ['education', 'projects', 'work', 'campus', 'skills']
+      );
+      const sample = page.getByRole('region', { name: '版式示例纸面' });
+      await sample.getByText('陈知行', { exact: true }).waitFor();
+      const review = button(mobile ? '导出' : '校对并导出');
+      await review.click();
+      await page.getByText('还没有可导出的内容', { exact: true }).waitFor();
+      assert.equal(await page.getByText('陈知行', { exact: true }).count(), 0);
+      assert.equal(await button('下载 PDF 文档').count(), 0);
+      assert.ok(await button('填写教育经历').isVisible());
+      await button('填写基本信息').click();
       await page.locator('#basics-name:focus').waitFor();
+      assert.deepEqual(await savedDraft(), original);
+      if (mobile) await preview();
+      await button('查看空白稿').click();
+      await page
+        .getByRole('region', { name: '简历纸面', exact: true })
+        .waitFor();
+      await paper.waitFor({ state: 'attached' });
+      assert.equal((await paper.innerText()).trim(), '');
+      assert.equal(
+        await paper.locator('section, img, [role=button]').count(),
+        0
+      );
+      assert.equal(
+        await page.getByRole('switch', { name: '显示占位' }).count(),
+        0
+      );
+      await button('查看版式示例').click();
+      await sample
+        .locator('[data-resume-section=sec-education] [data-field=start_month]')
+        .click();
+      await page.locator('#entry-start_month:focus').waitFor();
+      assert.equal(await page.locator('#entry-title').inputValue(), '');
+      assert.equal(await button('开始月份 选择月份').textContent(), '选择月份');
+      await button('取消').click();
+      assert.deepEqual(await savedDraft(), original);
+      if (!mobile) {
+        const form = await page
+          .getByRole('region', { name: '简历填写区' })
+          .boundingBox();
+        const previewBox = await paper.boundingBox();
+        assert.ok(form.x + form.width <= previewBox.x);
+        const education = page.getByRole('switch', {
+          name: '教育经历',
+          exact: true,
+        });
+        await education.click();
+        assert.ok(!(await education.isChecked()));
+        assert.equal(await button('展开教育经历表单').count(), 0);
+        await education.click();
+        await button('展开教育经历表单').waitFor();
+      }
+      const nameField = page.locator('#basics-name');
       await nameField.fill('林杉');
       assert.equal(await nameField.inputValue(), '林杉');
+      assert.equal(await sample.count(), 0);
+      assert.equal((await paper.innerText()).trim(), '林杉');
+      if (!mobile) {
+        await button('补充联系方式').click();
+        await page.locator('#basics-phone:focus').waitFor();
+      }
       await page
         .locator('article h2[data-field="full_name"]')
         .filter({ hasText: /^林杉$/ })
         .first()
         .waitFor();
+      if (mobile) await preview();
+      await paper.locator('[data-field=full_name]').click();
+      await page.locator('#basics-name:focus').waitFor();
       await page.locator('#basics-role').fill('产品设计师');
       await page
         .locator('article [data-field="target_role"]')
         .getByText('产品设计师')
         .waitFor();
-      if (!mobile) {
-        assert.equal(await hints.count(), 4);
-        const toggle = page.getByRole('switch', { name: '显示占位' });
-        await toggle.click();
-        await hints.first().waitFor({ state: 'detached' });
-        await toggle.click();
-      }
-      await button('填写工作经历').click();
+      assert.equal(
+        await paper.locator('section, img, [data-paper-placeholder]').count(),
+        0
+      );
+      await button('填写教育经历').click();
       await button('跳过本章').click();
       await page.getByLabel('项目名称').waitFor();
       await button('取消').click();
-      await button('填写工作经历').click();
+      await button('填写教育经历').click();
       await page.getByText('试填未保存', { exact: true }).waitFor();
-      await page.getByLabel('公司名称').fill('仅试填');
+      await page.getByLabel('学校名称').fill('仅试填');
       assert.equal(await button('跳过本章').count(), 0);
       await button('取消').click();
-      await button('填写工作经历').waitFor();
+      await button('填写教育经历').waitFor();
       if (!mobile) {
         await button('收起章节栏').click();
         await button('展开章节栏').click();
@@ -401,25 +470,53 @@ test('guest can add an experience with live preview and reopen the saved draft',
       if (mobile) await tab('章节').click();
       await page
         .getByRole('navigation', { name: '章节导航' })
-        .getByRole('button', { name: '工作经历', exact: true })
+        .getByRole('button', { name: '教育经历', exact: true })
         .click();
-      await page.getByLabel('公司名称').fill('虚构设计工作室');
-      const start = page.getByLabel('开始月份', { exact: true });
-      await start.pressSequentially('202412');
-      assert.equal(await start.inputValue(), '2024-12');
-      await start.press('Backspace');
-      await start.press('1');
-      assert.equal(await start.inputValue(), '2024-11');
-      await start.fill('2024年1月');
-      await start.blur();
-      assert.equal(await start.inputValue(), '2024-01');
-      await page.getByLabel('结束月份').fill('2023-09');
+      const start = page.getByRole('button', { name: /^开始月份 / });
+      const end = page.getByRole('button', { name: /^结束月份 / });
+      // Move exactly one row in the four-column menu, then clear without typing a date.
+      await start.press('Enter');
+      await page.locator('[role=radio]:focus').waitFor();
+      await page.keyboard.press('ArrowDown');
+      await page
+        .getByRole('radio', { name: '5 月', exact: true })
+        .and(page.locator(':focus'))
+        .waitFor();
+      await page.keyboard.press('Enter');
+      await page.locator('#entry-start_month:focus').waitFor();
+      assert.match(await start.textContent(), /年 05 月/);
+      await start.click();
+      await button('清空').click();
+      await page.locator('#entry-start_month:focus').waitFor();
+      assert.equal(await start.textContent(), '选择月份');
+      await pickMonth(page, '开始月份', '2024-03');
+      await paper
+        .locator('[data-field=start_month]')
+        .filter({ hasText: '2024-03' })
+        .waitFor();
+      assert.ok(await button('确认添加').isDisabled());
+      await page.getByLabel('学校名称').fill('虚构设计学院');
+      await end.click();
+      assert.ok(
+        await page
+          .getByRole('radio', { name: '2 月', exact: true })
+          .isDisabled()
+      );
+      await page.keyboard.press('Escape');
+      await page.locator('#entry-end_month:focus').waitFor();
+      await pickMonth(page, '结束月份', '2024-09');
+      await pickMonth(page, '开始月份', '2024-11');
       assert.ok(await button('确认添加').isDisabled());
       await page.locator('#entry-is_current').click();
+      assert.ok(await end.isDisabled());
+      assert.equal(await end.textContent(), '至今');
+      await page.locator('#entry-is_current').click();
+      assert.equal(await end.textContent(), '2024 年 09 月');
+      await page.locator('#entry-is_current').click();
       if (mobile) await preview();
-      await page.locator('article').getByText('虚构设计工作室').waitFor();
+      await page.locator('article').getByText('虚构设计学院').waitFor();
       await button('确认添加').click();
-      await page.getByText('已添加到「工作经历」。', { exact: true }).waitFor();
+      await page.getByText('已添加到「教育经历」。', { exact: true }).waitFor();
       // Choose the month as soon as the new entry mounts, before scheduled autofocus.
       await start.evaluate((oldMonth) => {
         const fields = document.getElementById('editor-fields');
@@ -443,17 +540,28 @@ test('guest can add an experience with live preview and reopen the saved draft',
             })
         )
       );
-      assert.equal(await page.getByText('已添加到「工作经历」。').count(), 0);
+      assert.equal(await page.getByText('已添加到「教育经历」。').count(), 0);
       await page.getByLabel('项目名称').fill('虚构项目');
-      await start.fill('2023.7');
+      await start.evaluate((month) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', '2023.7');
+        month.dispatchEvent(
+          new ClipboardEvent('paste', {
+            clipboardData,
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+      });
+      assert.equal(await start.textContent(), '2023 年 07 月');
       assert.equal(await page.getByLabel('项目名称').inputValue(), '虚构项目');
       await button('确认添加').click();
-      await button('填写教育经历').waitFor();
+      await button('填写实习经历').waitFor();
       await page.reload();
       if (mobile) await preview();
       await page
         .locator('article')
-        .getByText('虚构设计工作室', { exact: false })
+        .getByText('虚构设计学院', { exact: false })
         .first()
         .waitFor();
       assert.ok(
@@ -481,16 +589,17 @@ test('guest can add an experience with live preview and reopen the saved draft',
       const before = await cache();
       const draft = JSON.parse(before)[0];
       assert.equal(draft.content.basics.full_name, '林杉');
+      assert.ok(!JSON.stringify(draft.content).includes('陈知行'));
+      assert.equal(draft.content.basics.avatar_url, '');
       assert.equal(draft.content.basics.target_role, '产品设计师');
       const projects = draft.content.sections.find(
         (s) => s.type === 'projects'
       );
       assert.equal(projects.items[0].start_month, '2023-07');
       assert.equal(
-        draft.content.sections.find((s) => s.type === 'work').items.length,
+        draft.content.sections.find((s) => s.type === 'education').items.length,
         1
       );
-      const review = button(mobile ? '导出' : '校对并导出');
       await review.click();
       const filename = page.getByRole('textbox', { name: '文件名' });
       assert.equal(await filename.inputValue(), '林杉-产品设计师');
@@ -527,7 +636,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await button('返回修改').click();
       await button('试换模板').click();
       const trial = page.getByRole('region', { name: '试排纸面' });
-      await trial.getByText('虚构设计工作室').waitFor();
+      await trial.getByText('虚构设计学院').waitFor();
       assert.equal(await trial.getByText('陈知行').count(), 0);
       if (mobile) {
         await select('选择试排模板').click();

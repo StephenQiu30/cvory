@@ -6,6 +6,7 @@ import {
   Cloud,
   FileCheck2,
   LayoutTemplate,
+  PanelLeftOpen,
   Redo2,
   RotateCcw,
   Share2,
@@ -29,6 +30,7 @@ interface Props {
   state: ReturnType<typeof useEditorDocument>;
   editor: ReturnType<typeof useAuthoring>;
   onBack: () => void;
+  onOpenSections?: () => void;
   onTrial: () => void;
   onExport: () => void;
   onMarkdown: () => void;
@@ -40,6 +42,7 @@ export function EditorToolbar({
   state,
   editor,
   onBack,
+  onOpenSections,
   onTrial,
   onExport,
   onMarkdown,
@@ -60,6 +63,17 @@ export function EditorToolbar({
       >
         <ArrowLeft />
       </Button>
+      {onOpenSections && (
+        <Button
+          variant="ghost"
+          size="icon"
+          title="展开章节栏"
+          aria-label="展开章节栏"
+          onClick={onOpenSections}
+        >
+          <PanelLeftOpen />
+        </Button>
+      )}
       <div className="mr-1 hidden items-center gap-2 font-semibold min-[1081px]:flex">
         <BrandMark />
         简序
@@ -119,7 +133,7 @@ export function EditorToolbar({
         <LayoutTemplate data-icon="inline-start" />
         试换模板
       </Button>
-      <Button size="lg" className="max-[820px]:min-h-11" onClick={onExport}>
+      <Button size="lg" className="max-[821px]:min-h-11" onClick={onExport}>
         <FileCheck2 className="hidden min-[821px]:block" data-icon="inline-start" />
         <span className="hidden min-[821px]:inline">校对并导出</span>
         <span className="min-[821px]:hidden">导出</span>

@@ -17,14 +17,14 @@ import { TypographyControls, type UpdateStyle } from "./typography-controls";
 
 export function MobileTypography({
   doc,
-  showHints,
+  example,
   onPreview,
   onTrial,
   onReset,
   onUpdate,
 }: {
   doc: LocalResumeDocument;
-  showHints: boolean;
+  example?: LocalResumeDocument["content"];
   onPreview: () => void;
   onTrial: (fit?: boolean) => void;
   onReset: () => void;
@@ -56,9 +56,8 @@ export function MobileTypography({
           <div inert className="absolute inset-0">
             <PaperPreview
               templateId={doc.template_id}
-              content={doc.content}
+              content={example ?? doc.content}
               linkProfiles={false}
-              showPlaceholders={showHints || !hasContent}
               onPageMetricsChange={setMetrics}
             />
           </div>
@@ -70,7 +69,9 @@ export function MobileTypography({
             <p className="text-foreground/75 text-xs" role="status">
               {hasContent
                 ? `A4 · ${metrics?.estimated ? "预计" : ""}${metrics?.pageCount ?? "…"} 页`
-                : "A4 · 空白简历"}
+                : example
+                  ? "版式示例 · 未写入"
+                  : "A4 · 空白简历"}
             </p>
           </div>
 

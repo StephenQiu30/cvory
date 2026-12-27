@@ -9,13 +9,9 @@ import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { EditorLayout, useEditorLayout } from "@/components/layout/editor-layout";
-import {
-  type LocalResumeDocument,
-  type ResumeSection,
-  type StyleOverrides,
-} from "@/lib/contract/contract";
+import { type LocalResumeDocument, type ResumeSection } from "@/lib/contract/contract";
 import { getTemplatePreset } from "@/lib/templates/presets";
-import { editableSample, type Example } from "@/lib/templates/samples";
+import { editableSample, emptyPaperExample, type Example } from "@/lib/templates/samples";
 import {
   applyMarkdownToResume,
   copyDraftTitle,
@@ -30,6 +26,7 @@ import { PaperCanvas } from "./paper-canvas";
 import { PrintReview } from "./print-review";
 import { SectionFields, SectionActions } from "./section-fields";
 import { SectionNavigation, AdditionActions } from "./section-navigation";
+import { SectionForms } from "./section-forms";
 import { SectionList } from "./section-list";
 import { StructureDialogs } from "./structure-dialogs";
 import { TemplateTrial } from "./template-trial";
@@ -55,7 +52,6 @@ export function ResumeEditorWorkspace({
   const layout = useEditorLayout();
   const mobile = layout === "mobile";
   const [excerpt, setExcerpt] = useState(true);
-  const [showHints, setShowHints] = useState(true);
   const [lowViewport, setLowViewport] = useState(false);
   const compactHeight = mobile && lowViewport;
   const [format, setFormat] = useState<ExportFormat>("pdf");
@@ -79,6 +75,12 @@ export function ResumeEditorWorkspace({
   const container = useRef<HTMLDivElement>(null);
   const template = getTemplatePreset(doc.template_id);
   const settings = doc.content.style_overrides;
+  const [showExample, setShowExample] = useState(true);
+  // Example copy is a view of an untouched outline. It never enters the editable document.
+  const example =
+    !editor.preview && (!pending || pending.untouched) && markdown === null
+      ? emptyPaperExample(doc.content)
+      : undefined;
   useEffect(() => {
     if ((!pending || pending.untouched) && !unsaved) return;
     function warn(e: BeforeUnloadEvent) {
@@ -230,8 +232,7 @@ export function ResumeEditorWorkspace({
       undo(e.shiftKey);
     }
   }
-  const setStyle = (style_overrides: StyleOverrides) =>
-    editor.change((c) => ({ ...c, style_overrides }));
+  const { setStyle } = editor;
   const updateStyle: UpdateStyle = (key, value) => setStyle({ ...settings, [key]: value });
   const resetStyle = () => setStyle({});
   const message =
@@ -266,97 +267,115 @@ export function ResumeEditorWorkspace({
   const additionActions = pending && (
     <AdditionActions editor={editor} compactHeight={compactHeight} />
   );
-  const edit = (
-    <section
-      aria-label="简历填写区"
-      className="bg-background mx-auto flex min-h-0 w-full max-w-xl min-w-0 flex-1 flex-col"
-    >
-      <div
+  const tools =
+    markdown !== null ? (
+      <Button variant="outline" size="sm" className="ml-auto" onClick={toggleMarkdown}>
+        返回表单
+      </Button>
+    ) : pending?.untouched && !pending.section.items.length && editor.following ? (
+      <Button
+        variant="ghost"
+        className="ml-auto max-[821px]:min-h-11"
+        title={"继续填写" + editor.following.title}
+        onClick={editor.advance}
+      >
+        跳过本章
+        <ArrowRight data-icon="inline-end" />
+      </Button>
+    ) : (
+      section &&
+      !pending && <SectionActions section={section} item={item} commands={editor.commands} />
+    );
+  const fields =
+    markdown !== null ? (
+      <div className="flex flex-col gap-3">
+        <p className="text-muted-foreground text-sm">用 # 写姓名，## 写章节，### 写经历标题。</p>
+        <Textarea
+          aria-label="Markdown 简历内容"
+          value={markdown}
+          className="min-h-[60dvh]"
+          onChange={(event) => {
+            const text = event.target.value;
+            editor.setMarkdown(text);
+            history.change((prev) => applyMarkdownToResume(prev, text, baseline.current));
+          }}
+        />
+      </div>
+    ) : section ? (
+      <SectionFields
+        key={JSON.stringify([section.id, item?.id])}
+        section={section}
+        item={item}
+        focusBody={editor.focusBody}
+        showLink={selection.field === "link"}
+        patch={editor.patch}
+        editBody={editor.editBody}
+      />
+    ) : (
+      <BasicInfoEditor portrait={template.portrait} {...state.profile} />
+    );
+  const edit =
+    !mobile && markdown === null ? (
+      <section
+        aria-label="简历填写区"
+        className="bg-background mb-3 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border xl:mb-5"
+      >
+        <SectionForms editor={editor} tools={tools}>
+          <div className="px-4 pt-2 pb-2 xl:px-6 @min-[35rem]/form:py-4">{fields}</div>
+          {sectionActions}
+          {additionActions}
+        </SectionForms>
+      </section>
+    ) : (
+      <section
+        aria-label="简历填写区"
         className={
-          "flex shrink-0 items-center gap-1 px-5 " + (compactHeight ? "min-h-10" : "min-h-14")
+          mobile
+            ? "bg-background mx-auto flex min-h-0 w-full max-w-xl min-w-0 flex-1 flex-col"
+            : "bg-background mb-5 flex min-h-0 min-w-0 flex-col rounded-xl border"
         }
       >
-        <SectionHeading className="min-w-0 truncate">
-          {markdown !== null ? "Markdown" : (section?.title ?? "基本信息")}
-        </SectionHeading>
-        {mobile && !compactHeight && markdown === null && (
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label="实时预览"
-            aria-pressed={excerpt}
-            title={excerpt ? "收起实时预览" : "展开实时预览"}
-            onClick={() => setExcerpt(!excerpt)}
-          >
-            {excerpt ? <Eye /> : <EyeOff />}
-          </Button>
-        )}
-        {markdown !== null ? (
-          <Button variant="outline" size="sm" className="ml-auto" onClick={toggleMarkdown}>
-            返回表单
-          </Button>
-        ) : pending?.untouched && !pending.section.items.length && editor.following ? (
-          <Button
-            variant="ghost"
-            className="ml-auto max-[820px]:min-h-11"
-            title={"继续填写" + editor.following.title}
-            onClick={editor.advance}
-          >
-            跳过本章
-            <ArrowRight data-icon="inline-end" />
-          </Button>
-        ) : (
-          section &&
-          !pending && <SectionActions section={section} item={item} commands={editor.commands} />
-        )}
-      </div>
-      {mobile && !compactHeight && excerpt && markdown === null && (
-        <MobileSectionPreview
-          content={editor.content}
-          templateId={doc.template_id}
-          selection={selection}
-          onPreview={() => editor.switchTab("preview")}
-        />
-      )}
-      <div
-        id="editor-fields"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-8"
-      >
-        {markdown !== null ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-muted-foreground text-sm">
-              用 # 写姓名，## 写章节，### 写经历标题。
-            </p>
-            <Textarea
-              aria-label="Markdown 简历内容"
-              value={markdown}
-              className="min-h-[60dvh]"
-              onChange={(event) => {
-                const text = event.target.value;
-                editor.setMarkdown(text);
-                history.change((prev) => applyMarkdownToResume(prev, text, baseline.current));
-              }}
-            />
-          </div>
-        ) : section ? (
-          <SectionFields
-            key={JSON.stringify([section.id, item?.id])}
-            section={section}
-            item={item}
-            focusBody={editor.focusBody}
-            showLink={selection.field === "link"}
-            patch={editor.patch}
-            editBody={editor.editBody}
+        <div
+          className={
+            "flex shrink-0 items-center gap-1 px-5 " + (compactHeight ? "min-h-10" : "min-h-14")
+          }
+        >
+          <SectionHeading className="min-w-0 truncate">
+            {markdown !== null ? "Markdown" : (section?.title ?? "基本信息")}
+          </SectionHeading>
+          {mobile && !compactHeight && markdown === null && (
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label="实时预览"
+              aria-pressed={excerpt}
+              title={excerpt ? "收起实时预览" : "展开实时预览"}
+              onClick={() => setExcerpt(!excerpt)}
+            >
+              {excerpt ? <Eye /> : <EyeOff />}
+            </Button>
+          )}
+          {tools}
+        </div>
+        {mobile && !compactHeight && excerpt && editor.preview && markdown === null && (
+          <MobileSectionPreview
+            content={editor.content}
+            templateId={doc.template_id}
+            selection={editor.preview}
+            onPreview={() => editor.switchTab("preview")}
           />
-        ) : (
-          <BasicInfoEditor portrait={template.portrait} {...state.profile} />
         )}
-        {compactHeight && sectionActions}
-      </div>
-      {!compactHeight && sectionActions}
-      {additionActions}
-    </section>
-  );
+        <div
+          id="editor-fields"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-8"
+        >
+          {fields}
+          {compactHeight && sectionActions}
+        </div>
+        {!compactHeight && sectionActions}
+        {additionActions}
+      </section>
+    );
   return (
     <div
       ref={container}
@@ -409,6 +428,11 @@ export function ResumeEditorWorkspace({
               state={state}
               editor={editor}
               onBack={back}
+              onOpenSections={
+                !mobile && !rail
+                  ? () => (layout === "wide" ? setCollapsed(false) : setDrawer(true))
+                  : undefined
+              }
               onTrial={() => openTrial()}
               onExport={() => guard(() => navigate("proof"))}
               undo={undo}
@@ -434,6 +458,7 @@ export function ResumeEditorWorkspace({
               {...editor.list}
               template={template.name}
               onSelect={select}
+              onCollapse={layout === "wide" ? () => setCollapsed(true) : undefined}
               onTrial={() => openTrial()}
               onAdd={() => {
                 setDrawer(false);
@@ -444,15 +469,14 @@ export function ResumeEditorWorkspace({
           edit={edit}
           preview={
             <PaperCanvas
-              showHints={showHints}
-              onShowHintsChange={setShowHints}
               content={editor.content}
+              example={example}
+              showExample={showExample}
+              onToggleExample={() => setShowExample(!showExample)}
               templateId={doc.template_id}
-              selection={selection}
+              selection={editor.preview}
               locate={select}
               compact={mobile}
-              rail={rail}
-              toggleRail={() => (layout === "wide" ? setCollapsed(!collapsed) : setDrawer(!drawer))}
               focusMode={focusMode}
               toggleFocus={toggleFocus}
               adding={!!pending}
@@ -466,8 +490,8 @@ export function ResumeEditorWorkspace({
           }
           style={
             <MobileTypography
-              showHints={showHints}
               doc={doc}
+              example={showExample ? example : undefined}
               onPreview={preview}
               onTrial={openTrial}
               onUpdate={updateStyle}

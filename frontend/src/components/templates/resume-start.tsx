@@ -17,14 +17,17 @@ import {
 } from "@/lib/storage/local-drafts";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
 import { ResumeImportDialog } from "./resume-import-dialog";
+import type { Example } from "@/lib/templates/samples";
 import { UseTemplateButton } from "./use-template-button";
 import { TemplateSelect } from "./template-select";
 
 export function ResumeStart({
   templateId,
+  starter,
   onTemplateChange,
 }: {
   templateId: SupportedTemplateId | null;
+  starter: Example;
   onTemplateChange: (id: SupportedTemplateId) => void;
 }) {
   const session = useSyncExternalStore(
@@ -64,6 +67,7 @@ export function ResumeStart({
             templateId={templateId ?? "classic-single"}
             prominent
             label="新建简历"
+            starter={starter}
             icon={Plus}
             className="min-h-10 min-w-28"
           />

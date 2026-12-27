@@ -305,16 +305,8 @@ export const HEADER_FIELD_LABELS = {
 } satisfies Record<HeaderField["kind"], string>;
 
 /** One public header for the editor preview, PDF, read-only share and Markdown. */
-export function getBasicHeader(b: BasicsSection, includeEmpty = false) {
-  const enabled = new Set<HeaderField["kind"]>([
-    ...getVisibleOptionalFields(b),
-    "phone",
-    "email",
-    "job_status",
-    "target_role",
-    "expected_city",
-    "custom",
-  ]);
+export function getBasicHeader(b: BasicsSection) {
+  const enabled = new Set(getVisibleOptionalFields(b));
   const value = (key: OptionalBasicField) => (enabled.has(key) ? b[key]?.trim() || "" : "");
   const name = b.full_name.trim();
   const avatarUrl = visibleAvatarUrl(b);
@@ -347,14 +339,12 @@ export function getBasicHeader(b: BasicsSection, includeEmpty = false) {
     { kind: "expected_city", text: b.expected_city.trim() },
     { kind: "expected_salary", text: value("expected_salary") },
   ];
-  const rows = [contacts, links, intention].map((row) =>
-    row.filter((field) => field.text || (includeEmpty && enabled.has(field.kind)))
-  );
+  const rows = [contacts, links, intention].map((row) => row.filter((field) => field.text));
   return {
     name,
     avatarUrl,
     rows,
-    hasContent: Boolean(name || avatarUrl || rows.some((row) => row.some((field) => field.text))),
+    hasContent: Boolean(name || avatarUrl || rows.some((row) => row.length)),
   };
 }
 

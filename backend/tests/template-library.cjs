@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const pickMonth = require('./month-picker.cjs');
 const { readFile } = require('node:fs/promises');
 const { extractPdfText: pdfText } = require('../dist/common');
 const { extractResumeText: extract } = require('../dist/modules/imports');
@@ -60,7 +61,7 @@ module.exports = async function checkTemplateLibrary(t, browser, origin) {
           .click();
         await page.getByLabel('公司名称').fill('虚构设计工作室');
         await page.getByLabel('岗位名称').fill('产品设计师');
-        await page.getByLabel('开始月份').fill('2024-01');
+        await pickMonth(page, '开始月份', '2024-01');
         await page.locator('#entry-is_current').click();
         await page
           .locator('#editor-fields [contenteditable=true]')

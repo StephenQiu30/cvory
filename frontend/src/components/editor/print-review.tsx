@@ -2,10 +2,17 @@
 
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame } from "@/components/preview/paper-frame";
-import { ErrorAlert } from "@/components/shared/feedback";
+import { EmptyState, ErrorAlert } from "@/components/shared/feedback";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { useRef, useState } from "react";
-import { ArrowLeft, CircleAlert, CircleCheck, ChevronRight, Minimize2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CircleAlert,
+  CircleCheck,
+  ChevronRight,
+  FileText,
+  Minimize2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -21,8 +28,18 @@ import {
   type ExportFormat,
 } from "@/components/export/resume-export-button";
 import { PaperPreview } from "@/components/preview/paper-preview";
-import { hasVisibleResumeContent, type LocalResumeDocument } from "@/lib/contract/contract";
-import { proofread, publicSectionCount, type Selection } from "@/lib/storage/authoring";
+import {
+  hasVisibleResumeContent,
+  isRichTextOnlySection,
+  type LocalResumeDocument,
+} from "@/lib/contract/contract";
+import {
+  nextSection,
+  proofread,
+  publicSectionCount,
+  startSelection,
+  type Selection,
+} from "@/lib/storage/authoring";
 import { getTemplatePreset } from "@/lib/templates/presets";
 import type { PaperPageMetrics } from "@/lib/templates/smart-one-page";
 import { cn } from "@/lib/utils";
@@ -95,16 +112,47 @@ export function PrintReview({
     : generated
       ? `已生成 ${generated}，请在浏览器下载列表中查看`
       : "下载不会开启公开分享";
+  const toolbar = (
+    <ReviewHeader title="投递前校对" doc={doc} onClose={onClose}>
+      <Button variant="outline" onClick={onClose}>
+        {generating ? "取消下载并返回" : "返回修改"}
+      </Button>
+    </ReviewHeader>
+  );
+  if (!ready) {
+    const first = nextSection(doc.content, "basics");
+    return (
+      <BasicLayout mode="editor" toolbar={toolbar} contentClassName="overflow-y-auto">
+        <EmptyState
+          icon={FileText}
+          title="还没有可导出的内容"
+          description="版式示例和隐藏内容不会导出。"
+        >
+          <Button className="max-[821px]:min-h-11" onClick={() => onFix(startSelection)}>
+            填写基本信息
+          </Button>
+          {first && (
+            <Button
+              variant="outline"
+              className="max-w-full min-w-0 max-[821px]:min-h-11"
+              onClick={() =>
+                onFix({
+                  sectionId: first.id,
+                  field: isRichTextOnlySection(first.type) ? "body" : "title",
+                })
+              }
+            >
+              <span className="truncate">填写{first.title}</span>
+            </Button>
+          )}
+        </EmptyState>
+      </BasicLayout>
+    );
+  }
   return (
     <BasicLayout
       mode="editor"
-      toolbar={
-        <ReviewHeader title="投递前校对" doc={doc} onClose={onClose}>
-          <Button variant="outline" onClick={onClose}>
-            {generating ? "取消下载并返回" : "返回修改"}
-          </Button>
-        </ReviewHeader>
-      }
+      toolbar={toolbar}
       notice={
         (issues.length > 0 || pages > 1) && (
           <div className="flex items-center justify-between gap-2 px-4 pb-2 min-[821px]:hidden">
@@ -134,20 +182,14 @@ export function PrintReview({
         tabIndex={0}
         className="min-h-0 p-4 min-[821px]:overflow-auto min-[821px]:p-8 min-[540px]:landscape:overflow-auto"
       >
-        {ready ? (
-          <PaperFrame className="mx-auto max-w-[210mm]">
-            <PaperPreview
-              templateId={doc.template_id}
-              content={doc.content}
-              onPageMetricsChange={setMetrics}
-              linkProfiles={false}
-            />
-          </PaperFrame>
-        ) : (
-          <div className="mx-auto grid max-w-sm place-items-center bg-white p-12 text-sm text-black">
-            暂无可导出的内容
-          </div>
-        )}
+        <PaperFrame className="mx-auto max-w-[210mm]">
+          <PaperPreview
+            templateId={doc.template_id}
+            content={doc.content}
+            onPageMetricsChange={setMetrics}
+            linkProfiles={false}
+          />
+        </PaperFrame>
       </section>
       <div className="contents min-h-0 flex-col overflow-y-auto min-[821px]:flex min-[540px]:landscape:flex">
         <div
@@ -186,12 +228,10 @@ export function PrintReview({
                 <ChevronRight data-icon="inline-end" className="ml-auto" />
               </Button>
             ))}
-            {ready && (
-              <span className="flex items-center gap-2">
-                <CircleCheck className="size-4 shrink-0" aria-hidden />
-                仅导出 {publicSectionCount(doc.content)} 个有内容的可见章节
-              </span>
-            )}
+            <span className="flex items-center gap-2">
+              <CircleCheck className="size-4 shrink-0" aria-hidden />
+              仅导出 {publicSectionCount(doc.content)} 个有内容的可见章节
+            </span>
             {pages > 1 && (
               <Button variant="outline" className="justify-start" onClick={onTrial}>
                 <Minimize2 data-icon="inline-start" />共 {pages} 页，试试排成一页
@@ -208,7 +248,7 @@ export function PrintReview({
             <FieldLabel htmlFor="download-name" className="min-w-max whitespace-nowrap">
               文件名
             </FieldLabel>
-            <InputGroup className="min-w-0 has-disabled:opacity-100 max-[820px]:min-h-11">
+            <InputGroup className="min-w-0 has-disabled:opacity-100 max-[821px]:min-h-11">
               <InputGroupInput
                 id="download-name"
                 className="disabled:text-foreground/75 disabled:opacity-100"

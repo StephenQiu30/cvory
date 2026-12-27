@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-const controlSize = "min-w-0 max-[820px]:min-h-11";
+const controlSize = "min-w-0 max-[821px]:min-h-11 @min-[33rem]/form:min-h-10";
 
 export function FieldInput({ className, ...props }: ComponentProps<typeof Input>) {
   return <Input className={cn(controlSize, className)} {...props} />;
@@ -25,6 +25,9 @@ export function FieldSelect({
   icon,
   suffix,
   displayValue,
+  position,
+  container,
+  contentClassName,
   children,
   ...props
 }: ComponentProps<typeof Select> & {
@@ -34,6 +37,9 @@ export function FieldSelect({
   icon?: ReactNode;
   suffix?: ReactNode;
   displayValue?: string;
+  position?: ComponentProps<typeof SelectContent>["position"];
+  container?: ComponentProps<typeof SelectContent>["container"];
+  contentClassName?: string;
 }) {
   return (
     <Select {...props}>
@@ -42,7 +48,12 @@ export function FieldSelect({
         <SelectValue>{displayValue}</SelectValue>
         {suffix}
       </SelectTrigger>
-      <SelectContent className="max-[820px]:[&_[role=option]]:min-h-11">
+      <SelectContent
+        aria-label={label}
+        position={position}
+        container={container}
+        className={cn("max-[821px]:[&_[role=option]]:min-h-11", contentClassName)}
+      >
         <SelectGroup>{children}</SelectGroup>
       </SelectContent>
     </Select>

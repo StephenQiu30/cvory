@@ -67,7 +67,7 @@ export function TypographyControls({
       aria-label="纸面排版"
       className={cn(
         compact
-          ? "flex w-auto flex-row flex-wrap items-center justify-center gap-0"
+          ? "flex min-w-0 flex-1 flex-row flex-wrap items-center gap-1"
           : "grid grid-cols-2 gap-4"
       )}
     >
@@ -90,12 +90,10 @@ export function TypographyControls({
           return (
             <DropdownMenu key={key}>
               <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  title={name}
-                  aria-label={name + "，当前为" + caption}
-                >
+                <Button size="sm" variant="outline" title={name + " " + caption}>
+                  <span className="text-muted-foreground sr-only @min-[36rem]/paper-tools:not-sr-only">
+                    {name}
+                  </span>
                   {caption.replace("思源", "").replace(" 倍", "")}
                   <ChevronDown data-icon="inline-end" />
                 </Button>
@@ -143,13 +141,18 @@ export function TypographyControls({
           <DropdownMenuTrigger asChild>
             <Button
               id={id + "color"}
-              variant={compact ? "ghost" : "outline"}
+              variant="outline"
               size={compact ? "sm" : "default"}
               title="主题色"
-              className={cn(!compact && "w-full justify-between max-[820px]:min-h-11")}
+              className={!compact ? "w-full justify-between max-[821px]:min-h-11" : undefined}
               aria-label={`主题色，当前为${swatchName}`}
             >
               <span className="flex min-w-0 items-center gap-1.5">
+                {compact && (
+                  <span className="text-muted-foreground hidden @min-[36rem]/paper-tools:inline">
+                    主题色
+                  </span>
+                )}
                 <ColorSwatch color={color} />
                 {!compact && <span className="truncate">{swatchName}</span>}
                 <ChevronDown data-icon="inline-end" />

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const pickMonth = require('./month-picker.cjs');
 
 const drafts = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('cvory:v1:drafts')));
@@ -51,9 +52,13 @@ module.exports = async function verifyAuthoring(
       await p.waitForFunction(
         () => document.activeElement?.id === 'entry-end_month'
       );
-      assert.equal(await end.inputValue(), row.end_month);
-      await end.fill('200101');
-      assert.equal(await end.inputValue(), '2001-01');
+      assert.equal(
+        await end.textContent(),
+        row.end_month.replace('-', ' 年 ') + ' 月'
+      );
+      // An earlier end is disabled. Changing the start on an existing entry can still reverse the range.
+      const afterEnd = String(Number(row.end_month.slice(0, 4)) + 1) + '-01';
+      await pickMonth(p, '开始月份', afterEnd);
       await click(mobile ? '导出' : '校对并导出');
       assert.ok(await byName(p, '下载 PDF 文档').isDisabled());
       if (mobile) await click('查看问题');
@@ -83,9 +88,9 @@ module.exports = async function verifyAuthoring(
       if (!mobile) {
         // Choose in a different order than schema serialization.
         for (const [property, choice] of [
-          [/^间距，/, '紧凑'],
-          [/^字号，/, '10 pt'],
-          [/^字体，/, '思源宋体'],
+          [/^间距/, '紧凑'],
+          [/^字号/, '10 pt'],
+          [/^字体/, '思源宋体'],
         ]) {
           await p.getByRole('button', { name: property }).click();
           await click(choice, 'menuitemradio');

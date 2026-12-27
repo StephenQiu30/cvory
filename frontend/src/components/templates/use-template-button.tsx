@@ -5,12 +5,8 @@ import { ConfirmDialog } from "@/components/shared/dialogs";
 import { PendingButton } from "@/components/shared/pending-button";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import {
-  createEmptyResumeContent,
-  type StyleOverrides,
-  type SupportedTemplateId,
-} from "@/lib/contract/contract";
-import { editableSample, type Example } from "@/lib/templates/samples";
+import { type StyleOverrides, type SupportedTemplateId } from "@/lib/contract/contract";
+import { blankResume, editableSample, type Example } from "@/lib/templates/samples";
 import { draftStorageIssue } from "@/lib/storage/draft-cache";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
 import { cn } from "@/lib/utils";
@@ -24,6 +20,7 @@ export function UseTemplateButton({
   icon: Icon,
   className,
   example,
+  starter,
 }: {
   templateId: SupportedTemplateId;
   styleOverrides?: StyleOverrides;
@@ -32,6 +29,7 @@ export function UseTemplateButton({
   icon?: LucideIcon;
   className?: string;
   example?: Example;
+  starter?: Example;
 }) {
   const router = useRouter();
   const button = useRef<HTMLButtonElement>(null);
@@ -43,7 +41,7 @@ export function UseTemplateButton({
     if (opening || loading) return;
     setLoading(true);
     try {
-      const baseContent = example ? await editableSample(example) : createEmptyResumeContent();
+      const baseContent = example ? await editableSample(example) : blankResume(starter);
       const content =
         styleOverrides && hasStyleOverrides(styleOverrides)
           ? { ...baseContent, style_overrides: styleOverrides }

@@ -1,23 +1,11 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
-import {
-  Maximize2,
-  Minimize2,
-  Minus,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plus,
-  RotateCcw,
-  Scan,
-  Type,
-} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowRight, Maximize2, Minimize2, Minus, Plus, RotateCcw, Scan, Type } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame } from "@/components/preview/paper-frame";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import {
   hasVisibleResumeContent,
@@ -26,18 +14,19 @@ import {
 } from "@/lib/contract/contract";
 import { hasStyleOverrides, resolveEffectiveStyle } from "@/lib/templates/presets";
 import type { PaperPageMetrics } from "@/lib/templates/smart-one-page";
-import { type Selection } from "@/lib/storage/authoring";
+import { nextPaperAction, type PreviewSelection, type Selection } from "@/lib/storage/authoring";
 import { cn } from "@/lib/utils";
 import { TypographyControls, type UpdateStyle } from "./typography-controls";
 
 interface CanvasProps {
   templateId: SupportedTemplateId;
   content: ResumeContent;
-  selection: Selection;
+  example?: ResumeContent;
+  showExample: boolean;
+  onToggleExample: () => void;
+  selection?: PreviewSelection;
   locate: (target: Selection) => void;
   compact: boolean;
-  rail: boolean;
-  toggleRail: () => void;
   focusMode: boolean;
   toggleFocus: () => void;
   adding: boolean;
@@ -46,18 +35,17 @@ interface CanvasProps {
   onFit: () => void;
   full: boolean;
   toggleFull: () => void;
-  showHints: boolean;
-  onShowHintsChange: (next: boolean) => void;
   footer?: ReactNode;
 }
 export function PaperCanvas({
   templateId,
   content,
+  example,
+  showExample,
+  onToggleExample,
   selection,
   locate,
   compact,
-  rail,
-  toggleRail,
   focusMode,
   toggleFocus,
   adding,
@@ -66,75 +54,135 @@ export function PaperCanvas({
   onFit,
   full,
   toggleFull,
-  showHints,
-  onShowHintsChange,
   footer,
 }: CanvasProps) {
   const [metrics, setMetrics] = useState<PaperPageMetrics>();
   const pages = metrics?.pageCount ?? 1;
   const [zoom, setZoom] = useState(100);
-  const container = useRef<HTMLDivElement>(null);
-  const paperMode = !compact || full || focusMode;
-  const hasContent = hasVisibleResumeContent(content);
-  const hints = !hasContent || (!focusMode && showHints);
-  const placeholderSwitch = hasContent && !focusMode && (
-    <Label className="shrink-0">
-      <Switch size="sm" checked={showHints} onCheckedChange={onShowHintsChange} />
-      显示占位
-    </Label>
+  const hasContent = !!selection || hasVisibleResumeContent(content);
+  const sample = showExample ? example : undefined;
+  const action = hasContent && !adding && !focusMode ? nextPaperAction(content) : undefined;
+  const suggestion = action && (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="text-foreground min-w-0 max-[821px]:min-h-11"
+      onClick={() => locate(action.target)}
+    >
+      <span className="truncate">{action.label}</span>
+      <ArrowRight data-icon="inline-end" />
+    </Button>
   );
+  const paperMode = !compact || full || focusMode || !hasContent;
   const width = paperMode ? zoom : 100;
   const focusName = focusMode ? "退出专注预览" : "专注预览";
-  const railName = rail ? "收起章节栏" : "展开章节栏";
+  const pageTools = paperMode && (!example || compact || focusMode) && (
+    <div className="text-muted-foreground mx-auto flex min-h-11 w-full max-w-[210mm] shrink-0 items-center justify-between gap-2 text-xs">
+      <span>
+        {hasContent ? (
+          <>
+            A4 · {metrics?.estimated ? "预计" : ""}
+            {pages} 页
+          </>
+        ) : sample ? (
+          "A4 · 版式示例"
+        ) : (
+          "A4 · 空白简历"
+        )}
+      </span>
+      {hasContent && pages > 1 && !compact && !adding && !focusMode ? (
+        <Button size="sm" variant="ghost" onClick={onFit}>
+          <Minimize2 data-icon="inline-start" />
+          试试排成一页
+        </Button>
+      ) : focusMode ? (
+        <span className="hidden sm:inline">按 Esc 退出专注预览</span>
+      ) : (
+        !compact && suggestion
+      )}
+      <div className="flex items-center">
+        <Button
+          size="icon"
+          variant="ghost"
+          disabled={zoom <= 60}
+          aria-label="缩小"
+          title="缩小"
+          onClick={() => setZoom(zoom - 10)}
+        >
+          <Minus />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          title="适应宽度"
+          aria-label={`${zoom}%，适应宽度`}
+          onClick={() => setZoom(100)}
+        >
+          {zoom}%
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          disabled={zoom >= 160}
+          aria-label="放大"
+          title="放大"
+          onClick={() => setZoom(zoom + 10)}
+        >
+          <Plus />
+        </Button>
+      </div>
+    </div>
+  );
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="实时纸面预览">
-      <div className="flex min-h-12 shrink-0 items-center justify-between gap-1 px-2 py-2 sm:px-3">
+    <section
+      className={cn(
+        "flex min-h-0 min-w-0 flex-1 flex-col",
+        (compact || focusMode) && "bg-muted/45 px-3 pt-2"
+      )}
+      aria-label="实时纸面预览"
+    >
+      <div className="bg-background @container/paper-tools mx-auto flex min-h-12 w-full max-w-[210mm] shrink-0 items-center justify-between gap-1 rounded-lg border px-2 py-1.5">
         {focusMode ? (
           <SectionHeading size="compact">专注预览</SectionHeading>
+        ) : compact && example ? (
+          <span className="text-sm font-medium">{sample ? "版式示例" : "我的简历"}</span>
+        ) : compact && suggestion ? (
+          suggestion
         ) : compact ? (
-          <span className="text-foreground/75 pl-1 text-xs">
-            {adding ? "试填预览" : "点正文即可修改"}
+          <span className="text-muted-foreground pl-1 text-xs">
+            {hasContent ? "点正文即可修改" : "空白简历"}
           </span>
         ) : (
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={railName}
-            title={railName}
-            aria-expanded={rail}
-            onClick={toggleRail}
-          >
-            {rail ? <PanelLeftClose /> : <PanelLeftOpen />}
+          <>
+            <TypographyControls
+              compact
+              style={resolveEffectiveStyle(templateId, content.style_overrides)}
+              overrides={content.style_overrides}
+              onUpdate={onUpdate}
+            />
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="恢复默认排版"
+              title="恢复默认排版"
+              onClick={onReset}
+              disabled={!hasStyleOverrides(content.style_overrides)}
+            >
+              <RotateCcw />
+            </Button>
+          </>
+        )}
+        {compact && example && !focusMode ? (
+          <Button variant="outline" className="min-h-11" onClick={onToggleExample}>
+            {sample ? "查看空白稿" : "查看版式示例"}
           </Button>
-        )}
-        {adding ? (
-          <Badge variant="outline">尚未添加</Badge>
-        ) : (
-          !compact &&
-          !focusMode && (
-            <div className="flex min-w-0 flex-wrap items-center justify-center">
-              <TypographyControls
-                compact
-                style={resolveEffectiveStyle(templateId, content.style_overrides)}
-                overrides={content.style_overrides}
-                onUpdate={onUpdate}
-              />
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="恢复默认排版"
-                title="恢复默认排版"
-                onClick={onReset}
-                disabled={!hasStyleOverrides(content.style_overrides)}
-              >
-                <RotateCcw />
-              </Button>
-            </div>
-          )
-        )}
-        {compact && !adding && placeholderSwitch}
-        {compact && !focusMode ? (
-          <Button variant="outline" onClick={toggleFull}>
+        ) : compact && !focusMode ? (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={!hasContent}
+            onClick={toggleFull}
+          >
             {full ? <Type data-icon="inline-start" /> : <Scan data-icon="inline-start" />}
             {full ? "按屏阅读" : "整页预览"}
           </Button>
@@ -151,14 +199,32 @@ export function PaperCanvas({
           </Button>
         )}
       </div>
+      {example && (
+        <div className="mx-auto flex min-h-11 w-full max-w-[210mm] shrink-0 items-center gap-2 px-1 text-xs">
+          {!compact && <Badge variant="secondary">{sample ? "版式示例" : "空白稿"}</Badge>}
+          <span className="text-muted-foreground" role="status">
+            {sample
+              ? focusMode
+                ? "示例不会写入简历"
+                : "点击示例开始填写，示例不会写入简历"
+              : "填写后在这里实时预览"}
+          </span>
+          {!compact && (
+            <Button variant="ghost" size="sm" className="ml-auto" onClick={onToggleExample}>
+              {sample ? "查看空白稿" : "查看版式示例"}
+            </Button>
+          )}
+        </div>
+      )}
+      {!compact && pageTools}
       <div
-        ref={container}
+        key={sample ? "sample" : "draft"}
         tabIndex={0}
         role="region"
-        aria-label="简历纸面"
+        aria-label={sample ? "版式示例纸面" : "简历纸面"}
         className={cn(
-          "min-h-0 flex-1 overflow-auto overscroll-contain px-3 pt-1 pb-5",
-          !compact && "px-5 lg:px-8"
+          "min-h-0 flex-1 overflow-auto overscroll-contain px-0.5 pt-0.5 pb-4",
+          compact && !example && "mt-3"
         )}
       >
         <div
@@ -168,81 +234,21 @@ export function PaperCanvas({
           <PaperFrame className="rounded-sm">
             <PaperPreview
               fullPage={paperMode}
-              showPlaceholders={hints}
-              content={content}
+              content={sample ?? content}
               templateId={templateId}
-              selection={focusMode ? undefined : selection}
-              focusItem={JSON.stringify([selection.sectionId, selection.itemId])}
+              selection={selection}
+              focusItem={selection && JSON.stringify([selection.sectionId, selection.itemId])}
               onPageMetricsChange={setMetrics}
               interactive={!focusMode}
               linkProfiles={false}
-              onLocateSection={(sectionId, itemId, field) => locate({ sectionId, itemId, field })}
+              onLocateSection={(sectionId, itemId, field) =>
+                locate({ sectionId, itemId: sample ? undefined : itemId, field })
+              }
             />
           </PaperFrame>
         </div>
       </div>
-      {paperMode && (
-        <div className="text-foreground/75 flex min-h-11 shrink-0 items-center justify-between gap-2 px-3 text-xs">
-          <span>
-            {hasContent ? (
-              <>
-                {adding ? "试填 " : hints ? "成品 " : ""}A4 · {metrics?.estimated ? "预计" : ""}
-                {pages} 页
-              </>
-            ) : (
-              "A4 · 空白简历"
-            )}
-          </span>
-          {!compact && placeholderSwitch}
-          {hasContent && pages > 1 && !compact && !adding && !focusMode ? (
-            <Button size="sm" variant="ghost" onClick={onFit}>
-              <Minimize2 data-icon="inline-start" />
-              试试排成一页
-            </Button>
-          ) : (
-            <span className="hidden 2xl:inline">
-              {focusMode
-                ? "按 Esc 退出专注预览"
-                : adding
-                  ? "试填内容还没有保存"
-                  : hints
-                    ? "点击纸面填写，灰字不会导出"
-                    : "点击纸面填写"}
-            </span>
-          )}
-          <div className="flex items-center">
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={zoom <= 60}
-              aria-label="缩小"
-              title="缩小"
-              onClick={() => setZoom(zoom - 10)}
-            >
-              <Minus />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              title="适应宽度"
-              aria-label={`${zoom}%，适应宽度`}
-              onClick={() => setZoom(100)}
-            >
-              {zoom}%
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={zoom >= 160}
-              aria-label="放大"
-              title="放大"
-              onClick={() => setZoom(zoom + 10)}
-            >
-              <Plus />
-            </Button>
-          </div>
-        </div>
-      )}
+      {compact && pageTools}
       {footer}
     </section>
   );

@@ -73,16 +73,12 @@ export function EditorLayout({
       {focusMode ? (
         panes.preview
       ) : desktop ? (
-        <div
-          className={cn(
-            "grid min-h-0 flex-1",
-            expanded
-              ? "grid-cols-[clamp(12.5rem,15vw,16rem)_minmax(0,1fr)_clamp(22rem,27.3vw,28rem)]"
-              : "grid-cols-[minmax(0,1fr)_clamp(21rem,30vw,28rem)]"
-          )}
-        >
+        <div className="bg-muted/45 flex min-h-0 w-full min-w-0 flex-1">
           {expanded && (
-            <aside aria-label="简历章节" className="flex min-h-0 min-w-0 flex-col px-3 pt-2 pb-5">
+            <aside
+              aria-label="简历章节"
+              className="bg-background my-3 ml-3 flex min-h-0 w-[clamp(12.5rem,13vw,15rem)] shrink-0 flex-col rounded-xl border px-2 pt-2 pb-3 xl:mt-5 xl:mb-5 xl:ml-5 xl:px-3"
+            >
               {panes.sections}
             </aside>
           )}
@@ -100,8 +96,12 @@ export function EditorLayout({
               </SheetContent>
             </Sheet>
           )}
-          {panes.preview}
-          {panes.edit}
+          <div className="flex min-h-0 min-w-0 flex-1 justify-center">
+            <div className="grid min-h-0 w-full max-w-[104rem] grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-3 px-3 pt-3 xl:gap-5 xl:px-5 xl:pt-5 2xl:gap-6 2xl:px-6">
+              {panes.edit}
+              {panes.preview}
+            </div>
+          </div>
         </div>
       ) : (
         <>

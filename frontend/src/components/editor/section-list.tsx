@@ -5,8 +5,7 @@ import {
   Plus,
   ArrowUp,
   ArrowDown,
-  EyeOff,
-  Eye,
+  PanelLeftClose,
   UserRound,
   BriefcaseBusiness,
   GraduationCap,
@@ -20,6 +19,7 @@ import {
   MessageSquareText,
   Blocks,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import type { Selection } from "@/lib/storage/authoring";
@@ -76,6 +76,7 @@ interface SectionListProps {
   sections: readonly ResumeSection[];
   selection: Selection;
   template: string;
+  onCollapse?: () => void;
   onSelect: (target: Selection) => void;
   onTrial: () => void;
   onAdd: () => void;
@@ -126,18 +127,19 @@ export function SectionList({
   template,
   onSelect,
   onTrial,
+  onCollapse,
   onAdd,
   toggle,
   move,
   moveItem,
 }: SectionListProps) {
   const [manage, setManage] = useState(false);
-  const visible = sections.filter((s) => s.visible);
-  const rows = manage ? sections : visible;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex items-center justify-between gap-1 px-1">
-        <SectionHeading size="compact">简历章节</SectionHeading>
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex min-h-11 items-center gap-1 px-1">
+        <SectionHeading size="compact" className="mr-auto">
+          简历章节
+        </SectionHeading>
         <Button
           variant={manage ? "secondary" : "ghost"}
           size="sm"
@@ -146,6 +148,17 @@ export function SectionList({
         >
           {manage ? "完成" : "管理"}
         </Button>
+        {onCollapse && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="收起章节栏"
+            title="收起章节栏"
+            onClick={onCollapse}
+          >
+            <PanelLeftClose />
+          </Button>
+        )}
       </div>
       <nav
         className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-1"
@@ -153,16 +166,16 @@ export function SectionList({
       >
         <Button
           variant={selection.sectionId === "basics" ? "secondary" : "ghost"}
-          className="min-h-10 w-full justify-start"
+          className="min-h-11 w-full justify-start"
           aria-current={selection.sectionId === "basics" ? "true" : undefined}
           onClick={() => onSelect({ sectionId: "basics" })}
         >
           <UserRound data-icon="inline-start" />
           基本信息
         </Button>
-        <SortableList items={rows} move={move}>
+        <SortableList items={sections} move={move}>
           <ul aria-label="章节列表" className="flex flex-col gap-1">
-            {rows.map((s, i) => {
+            {sections.map((s, i) => {
               const active = selection.sectionId === s.id;
               const label = (s.visible ? "隐藏" : "显示") + s.title;
               return (
@@ -190,43 +203,44 @@ export function SectionList({
                           </span>
                           <StepButtons
                             name={s.title}
-                            previous={rows[i - 1]?.id}
-                            next={rows[i + 1]?.id}
+                            previous={sections[i - 1]?.id}
+                            next={sections[i + 1]?.id}
                             move={(target) => move(s.id, target)}
                           />
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={label}
-                            title={label}
-                            onClick={() => toggle(s)}
-                          >
-                            {s.visible ? <Eye /> : <EyeOff />}
-                          </Button>
                         </div>
                       ) : (
-                        <Button
-                          variant={active ? "secondary" : "ghost"}
-                          className="min-h-10 w-full justify-start"
-                          aria-current={active ? "true" : undefined}
-                          onClick={() =>
-                            onSelect({
-                              sectionId: s.id,
-                              itemId: active ? selection.itemId : undefined,
-                            })
-                          }
-                        >
-                          <SectionIcon type={s.type} dataIcon="inline-start" />
-                          <span className="truncate">{s.title}</span>
-                          {s.items.length > 0 && (
-                            <span
-                              aria-hidden
-                              className="text-foreground/75 ml-auto text-xs tabular-nums"
-                            >
-                              {s.items.length}
-                            </span>
+                        <div
+                          className={cn(
+                            "flex min-w-0 items-center gap-3 rounded-lg pr-3",
+                            active && "bg-muted"
                           )}
-                        </Button>
+                        >
+                          <Button
+                            variant="ghost"
+                            className="min-h-11 min-w-0 flex-1 justify-start"
+                            aria-current={active ? "true" : undefined}
+                            title={s.visible ? s.title : label}
+                            onClick={() =>
+                              s.visible
+                                ? onSelect({
+                                    sectionId: s.id,
+                                    itemId: active ? selection.itemId : undefined,
+                                  })
+                                : toggle(s)
+                            }
+                          >
+                            <SectionIcon type={s.type} dataIcon="inline-start" />
+                            <span className={cn("truncate", !s.visible && "text-muted-foreground")}>
+                              {s.title}
+                            </span>
+                          </Button>
+                          <Switch
+                            aria-label={s.title}
+                            title={label}
+                            checked={s.visible}
+                            onCheckedChange={() => toggle(s)}
+                          />
+                        </div>
                       )}
                       {active && s.visible && s.items.length > 1 && (
                         <SortableList items={s.items} move={(a, b) => moveItem(s.id, a, b)}>
@@ -268,7 +282,7 @@ export function SectionList({
                                         <Button
                                           variant="ghost"
                                           size="sm"
-                                          className="w-full min-w-0 justify-start max-[820px]:min-h-10"
+                                          className="w-full min-w-0 justify-start max-[821px]:min-h-10"
                                           aria-current={current ? "true" : undefined}
                                           title={name}
                                           onClick={() =>
@@ -303,13 +317,13 @@ export function SectionList({
             })}
           </ul>
         </SortableList>
-        <Button variant="ghost" className="min-h-10 justify-start" onClick={onAdd}>
-          <Plus data-icon="inline-start" />
-          添加章节
-        </Button>
       </nav>
+      <Button variant="outline" className="mx-1 min-h-10" onClick={onAdd}>
+        <Plus data-icon="inline-start" />
+        添加章节
+      </Button>
       <Button
-        variant="secondary"
+        variant="ghost"
         size="lg"
         className="mx-1 h-auto min-h-14 justify-start"
         onClick={onTrial}

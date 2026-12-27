@@ -204,7 +204,7 @@ export function TiptapEditor({
   return (
     <>
       <InputGroup aria-label={ariaLabel}>
-        <InputGroupAddon align="block-start">
+        <InputGroupAddon align="block-start" className="border-b py-1.5">
           <div
             aria-label={`${ariaLabel}格式工具栏`}
             role="group"

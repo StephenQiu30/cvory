@@ -61,6 +61,7 @@ export function TemplateTile({ hidden, ...cover }: CoverProps & { hidden?: boole
         </ItemContent>
         <UseTemplateButton
           templateId={preset.id}
+          starter={cover.example}
           className={inLibrary ? "w-full @min-[13rem]:w-auto" : "hidden @min-[13rem]:inline-flex"}
         />
       </Item>

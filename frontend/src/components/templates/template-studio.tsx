@@ -68,7 +68,7 @@ export function TemplateStudio() {
 
   return (
     <>
-      <ResumeStart templateId={templateId} onTemplateChange={setTemplateId} />
+      <ResumeStart starter={example} templateId={templateId} onTemplateChange={setTemplateId} />
       <section
         id="templates"
         aria-labelledby="templates-heading"

@@ -109,6 +109,7 @@ export function TemplateDetailPreview({
           <UseTemplateButton templateId={preset.id} example={example} styleOverrides={overrides} />
           <UseTemplateButton
             templateId={preset.id}
+            starter={example}
             styleOverrides={overrides}
             prominent
             label={hasOverrides ? "按此配置创建" : "用此模板"}

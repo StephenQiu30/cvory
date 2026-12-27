@@ -4,7 +4,7 @@ export function ColorSwatch({ color }: { color: string }) {
   return (
     <span
       aria-hidden
-      className="size-3 shrink-0 rounded-sm"
+      className="ring-foreground/30 size-3 shrink-0 rounded-sm ring-1"
       style={{ backgroundColor: color || "currentColor" }}
     />
   );

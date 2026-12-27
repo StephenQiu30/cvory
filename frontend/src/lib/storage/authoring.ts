@@ -17,6 +17,10 @@ export interface Selection {
   field?: string;
 }
 
+export interface PreviewSelection extends Selection {
+  trial: boolean;
+}
+
 export const startSelection: Selection = { sectionId: "basics", field: "full_name" };
 
 export function resolveSelection(content: ResumeContent, requested: Selection): Selection {
@@ -88,6 +92,33 @@ export function addToContent(content: ResumeContent, addition: Addition): Resume
   if (createSection) return { ...content, sections: [...content.sections, append(section)] };
   return updateSection(content, section.id, append);
 }
+/** A trial can show a date or city before it has enough content to save. */
+export function previewSelection(
+  content: ResumeContent,
+  selection: Selection,
+  trial: boolean
+): PreviewSelection | undefined {
+  const target = { ...selection, trial };
+  if (selection.sectionId === "basics")
+    return getBasicHeader(content.basics).hasContent ? target : undefined;
+  const section = content.sections.find((s) => s.id === selection.sectionId && s.visible);
+  if (!section) return;
+  if (isRichTextOnlySection(section.type))
+    return stripHtmlToText(section.rich_text_html) ? target : undefined;
+  const item = section.items.find((i) => i.id === selection.itemId);
+  if (!item) return;
+  if (hasPrintableItemContent(item)) return target;
+  if (
+    trial &&
+    (item.start_month.trim() ||
+      item.end_month.trim() ||
+      item.is_current ||
+      item.location.trim() ||
+      item.link.trim())
+  )
+    return target;
+}
+
 export function canAdd(addition: Addition) {
   const { section, item } = addition;
   return (
@@ -108,7 +139,7 @@ export function emailIssue(value: string) {
   return email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "请核对邮箱格式" : "";
 }
 
-// Keep partial values editable on numeric keyboards. Complete month 1 can still become 10–12.
+// Normalize pasted or imported month text without parsing a timezone-dependent Date.
 export function monthInput(value: string) {
   return value
     .normalize("NFKC")
@@ -120,16 +151,15 @@ export function normalizeMonth(value: string) {
   return monthInput(value).replace(/^(\d{4})-([1-9])$/, "$1-0$2");
 }
 
+export function isMonth(value: string) {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}
+
 export function dateIssue(item: ResumeSectionItem) {
   const start = item.start_month.trim(),
     end = item.is_current ? "" : item.end_month.trim();
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/;
-  function hint(value: string) {
-    return /^\d{4}-\d{1,2}$/.test(value) ? "应在 01 到 12 之间" : "请填写年月，例如 2024-06";
-  }
-  if (start && !month.test(start))
-    return { field: "start_month", message: "开始月份" + hint(start) };
-  if (end && !month.test(end)) return { field: "end_month", message: "结束月份" + hint(end) };
+  if (start && !isMonth(start)) return { field: "start_month", message: "请选择有效的开始月份" };
+  if (end && !isMonth(end)) return { field: "end_month", message: "请选择有效的结束月份" };
   if (start && end && end < start)
     return { field: "end_month", message: "结束月份不能早于开始月份" };
 }
@@ -169,6 +199,33 @@ export function proofread(content: ResumeContent): ProofIssue[] {
     });
   }
   return issues;
+}
+
+/** One optional next action outside the page. Never write, expand or reorder a chapter here. */
+export function nextPaperAction(
+  content: ResumeContent
+): { label: string; target: Selection } | undefined {
+  const issues = proofread(content);
+  const blocker = issues.find((issue) => issue.blocking);
+  if (blocker) {
+    if (blocker.field === "email") return { label: "检查邮箱", target: blocker };
+    if (blocker.itemId) return { label: "检查经历日期", target: blocker };
+  }
+  if (!content.basics.full_name.trim()) return { label: "补充姓名", target: startSelection };
+  if (issues.some((issue) => issue.field === "phone"))
+    return { label: "补充联系方式", target: { sectionId: "basics", field: "phone" } };
+  const empty = content.sections.find(
+    (s) =>
+      s.visible &&
+      (isRichTextOnlySection(s.type)
+        ? !stripHtmlToText(s.rich_text_html)
+        : !s.items.some(hasPrintableItemContent))
+  );
+  if (empty)
+    return {
+      label: "接着写" + empty.title,
+      target: { sectionId: empty.id, field: isRichTextOnlySection(empty.type) ? "body" : "title" },
+    };
 }
 
 /** Keep history free of cloud identity, version, claim and share credentials. */

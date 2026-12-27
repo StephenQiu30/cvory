@@ -4,6 +4,7 @@ import {
   addToContent,
   blankItem,
   canAdd,
+  previewSelection,
   replaceItem,
   resolveSelection,
   sameRevision,
@@ -22,6 +23,7 @@ import {
   type ResumeContent,
   type ResumeSection,
   type ResumeSectionItem,
+  type StyleOverrides,
 } from "@/lib/contract/contract";
 import type { EditorTab } from "@/components/layout/editor-layout";
 import { moveById } from "./sortable-list";
@@ -33,6 +35,17 @@ interface Pending extends Addition {
   untouched: boolean;
 }
 
+// Show the selected heading at the top. Near the end, include complete preceding headings.
+function revealForm(fields: HTMLElement) {
+  let first = fields.querySelector("[data-active-form]");
+  const top = fields.getBoundingClientRect().top - fields.scrollTop;
+  const limit = fields.scrollHeight - fields.clientHeight;
+  while (first && first.getBoundingClientRect().top - top > limit) {
+    first = first.previousElementSibling;
+  }
+  fields.scrollTop = first ? first.getBoundingClientRect().top - top : 0;
+}
+
 export function useAuthoring({
   doc,
   history,
@@ -41,6 +54,7 @@ export function useAuthoring({
 }: ReturnType<typeof useEditorDocument>) {
   const [position, setPosition] = useState<Selection>(startSelection);
   const [tab, setTab] = useState<EditorTab>("edit");
+  const [folded, setFolded] = useState(false);
   const [pending, setPending] = useState<Pending>();
   const [prompt, setPrompt] = useState<Prompt>();
   const [request, setRequest] = useState({ index: 0, body: false });
@@ -82,6 +96,14 @@ export function useAuthoring({
   function change(fn: (content: ResumeContent) => ResumeContent, typing = false) {
     history.change((current) => ({ ...current, content: fn(current.content) }), typing);
   }
+  function setStyle(style_overrides: StyleOverrides) {
+    // Formatting belongs to the saved document, even when a new entry is being tried.
+    const apply = (content: ResumeContent) => ({ ...content, style_overrides });
+    if (pending && !stale) {
+      setPending({ ...pending, base: { ...pending.base, content: apply(pending.base.content) } });
+    }
+    change(apply);
+  }
   function scheduleFieldFocus(target: Selection, restoring = false) {
     const origin = document.activeElement;
     nextFocus.current = target;
@@ -92,7 +114,7 @@ export function useAuthoring({
       const active = document.activeElement;
       // A field chosen after navigation takes priority over deferred autofocus.
       if (!fields || (fields.contains(active) && (restoring || active !== origin))) return;
-      fields.scrollTo(0, 0);
+      revealForm(fields);
       if (!target.field && !restoring) return;
       const input =
         target.field === "body"
@@ -103,6 +125,7 @@ export function useAuthoring({
     });
   }
   function focus(target: Selection) {
+    setFolded(false);
     setRequest((n) => ({ index: n.index + 1, body: target.field === "body" }));
     if (prompt) afterDialog.current = target;
     else scheduleFieldFocus(target);
@@ -199,7 +222,8 @@ export function useAuthoring({
     guard(() => {
       change((c) => updateSection(c, s.id, (old) => ({ ...old, visible: !old.visible })));
       if (s.visible && position.sectionId === s.id) setPosition(startSelection);
-      setNotice(s.visible ? `已隐藏「${s.title}」，可在管理中恢复。` : `已恢复「${s.title}」。`);
+      setFolded(false);
+      setFeedback(s.visible ? `已隐藏「${s.title}」。` : `已恢复「${s.title}」。`);
     });
   }
   function move(from: string, to: string) {
@@ -245,6 +269,10 @@ export function useAuthoring({
   }
   return {
     selection,
+    preview: previewSelection(content, selection, !!pending),
+    folded,
+    setFolded,
+    setStyle,
     section,
     item,
     following,

@@ -1,6 +1,9 @@
 import {
   createDefaultSections,
   createEmptyBasics,
+  createEmptyResumeContent,
+  getVisibleOptionalFields,
+  stripHtmlToText,
   type ResumeContent,
   type ResumeSectionItem,
 } from "@/lib/contract/contract";
@@ -19,6 +22,7 @@ export const writingSamples = {
   },
 } as const;
 
+const internshipTitle = "实习经历";
 const portrait = "/templates/sample-portrait.jpg";
 function experience(
   id: string,
@@ -125,7 +129,8 @@ function sample(graduate: boolean): ResumeContent {
     ? ["education", "projects", "work", "campus", "skills"]
     : ["summary", "work", "projects", "education", "skills"];
   const sections = presets.map((s) => {
-    if (s.type === "work") return { ...s, title: graduate ? "实习经历" : "工作经历", items: jobs };
+    if (s.type === "work")
+      return { ...s, title: graduate ? internshipTitle : "工作经历", items: jobs };
     if (s.type === "education") return { ...s, items: [study] };
     if (s.type === "projects") return { ...s, items: projects };
     if (s.type === "campus" && graduate)
@@ -173,6 +178,55 @@ function sample(graduate: boolean): ResumeContent {
   };
 }
 export const samples = { career: sample(false), graduate: sample(true) };
+
+/** A starter contributes only the structure. Never seed personal drafts with sample values or IDs. */
+export function blankResume(kind: Example = "career"): ResumeContent {
+  const blank = createEmptyResumeContent();
+  if (kind === "career") return blank;
+  return {
+    ...blank,
+    sections: samples.graduate.sections.map(({ type, title, visible }) => ({
+      ...blank.sections.find((section) => section.type === type)!,
+      title,
+      visible,
+    })),
+  };
+}
+
+/** Project sample copy onto a pristine outline, respecting visibility, order and typography. */
+export function emptyPaperExample(content: ResumeContent): ResumeContent | undefined {
+  const { basics, sections } = content;
+  if (
+    basics.custom_fields.length ||
+    Object.entries(basics).some(
+      ([key, value]) => key !== "avatar_alignment" && typeof value === "string" && value.trim()
+    ) ||
+    sections.some((s) => s.items.length || stripHtmlToText(s.rich_text_html))
+  )
+    return;
+  // Hiding, moving or restoring the first section must not swap the example person.
+  const sample = sections.some((s) => s.type === "work" && s.title === internshipTitle)
+    ? samples.graduate
+    : samples.career;
+  return {
+    basics: {
+      ...sample.basics,
+      avatar_alignment: basics.avatar_alignment,
+      visible_optional_fields: getVisibleOptionalFields(basics),
+    },
+    style_overrides: content.style_overrides,
+    sections: sections
+      .filter((s) => s.visible)
+      .map((section) => {
+        const example = sample.sections.find((s) => s.type === section.type);
+        return {
+          ...section,
+          items: example?.items ?? [],
+          rich_text_html: example?.rich_text_html ?? "",
+        };
+      }),
+  };
+}
 
 /** Personal drafts need an embeddable photo. Public template paths cannot be sent to the renderer. */
 export async function editableSample(kind: Example) {

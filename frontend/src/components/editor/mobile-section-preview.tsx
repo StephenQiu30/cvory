@@ -4,12 +4,12 @@ import { useLayoutEffect, useRef } from "react";
 import { PaperFrame, PreviewButton } from "@/components/preview/paper-frame";
 import { ResumePaper } from "@/components/preview/resume-paper";
 import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
-import { selectionFieldId, type Selection } from "@/lib/storage/authoring";
+import { selectionFieldId, type PreviewSelection } from "@/lib/storage/authoring";
 
 interface Props {
   content: ResumeContent;
   templateId: SupportedTemplateId;
-  selection: Selection;
+  selection: PreviewSelection;
   onPreview: () => void;
 }
 
@@ -77,7 +77,6 @@ export function MobileSectionPreview({ content, templateId, selection, onPreview
           templateId={templateId}
           content={content}
           linkProfiles={false}
-          showPlaceholders
           selection={selection}
           excerpt
         />
