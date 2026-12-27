@@ -52,7 +52,7 @@ export function MobileTypography({
         aria-label="排版预览"
         className="flex shrink-0 items-center justify-center gap-4 py-1"
       >
-        <PaperFrame className="relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0 overflow-clip rounded-sm">
+        <PaperFrame className="relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0">
           <div inert className="absolute inset-0">
             <PaperPreview
               templateId={doc.template_id}

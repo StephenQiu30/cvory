@@ -1,5 +1,6 @@
 "use client";
 
+import { ReloadAction } from "@/components/shared/notifications";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import { getAdminOverview } from "@/api/admin";
 import { SectionHeading } from "@/components/layout/headings";
-import { EmptyState, ErrorAlert, LoadingState } from "@/components/shared/feedback";
+import { EmptyState, LoadingState } from "@/components/shared/feedback";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -143,7 +144,7 @@ export function Overview() {
   return (
     <AdminSection pending={pending} onRefresh={refresh}>
       {error ? (
-        <ErrorAlert onRetry={refresh}>平台概览加载失败</ErrorAlert>
+        <ReloadAction subject="平台概览" onRetry={refresh} />
       ) : !data ? (
         <LoadingState label="正在读取概览" />
       ) : (

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { CircleAlert, X, type LucideIcon } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -48,59 +47,6 @@ export function EmptyState({
         </EmptyContent>
       )}
     </Empty>
-  );
-}
-
-export function StatusAlert({
-  children,
-  actions,
-  onDismiss,
-}: {
-  children: ReactNode;
-  actions?: ReactNode;
-  onDismiss?: () => void;
-}) {
-  return (
-    <Alert role="status">
-      <AlertDescription className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="min-w-0 flex-1 wrap-anywhere">{children}</span>
-        {actions}
-        {onDismiss && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            title="关闭提示"
-            aria-label="关闭提示"
-            onClick={onDismiss}
-          >
-            <X />
-          </Button>
-        )}
-      </AlertDescription>
-    </Alert>
-  );
-}
-
-export function ErrorAlert({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
-  return (
-    <Alert variant="destructive">
-      <CircleAlert aria-hidden />
-      <AlertTitle className="min-w-0 wrap-anywhere">{children}</AlertTitle>
-      {onRetry && (
-        <AlertDescription>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="max-[821px]:min-h-11"
-            onClick={onRetry}
-          >
-            重试
-          </Button>
-        </AlertDescription>
-      )}
-    </Alert>
   );
 }
 

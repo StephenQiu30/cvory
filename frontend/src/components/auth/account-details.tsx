@@ -1,9 +1,10 @@
 "use client";
 
+import { ReloadAction } from "@/components/shared/notifications";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { UserIcon, ChevronRight, Files } from "lucide-react";
-import { EmptyState, ErrorAlert, LoadingState } from "@/components/shared/feedback";
+import { EmptyState, LoadingState } from "@/components/shared/feedback";
 import { getMeApiAuthMeGet } from "@/api/auth";
 import { LoginButton } from "@/components/auth/auth-dialog";
 import {
@@ -61,14 +62,13 @@ function Profile({ owner }: { owner: string }) {
   return (
     <section className="flex w-full min-w-0 flex-col gap-4">
       {failed ? (
-        <ErrorAlert
+        <ReloadAction
+          subject="账号信息"
           onRetry={() => {
             setFailed(false);
             setAttempt((a) => a + 1);
           }}
-        >
-          账号信息读取失败。
-        </ErrorAlert>
+        />
       ) : userInfo ? (
         <Item variant="muted">
           <AccountAvatar email={userInfo.email} size="lg" />

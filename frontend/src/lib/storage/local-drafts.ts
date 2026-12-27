@@ -1,3 +1,4 @@
+import { DraftError } from "@/lib/storage/draft-error";
 import {
   CVORY_CONTRACT_VERSION,
   createEmptyResumeContent,
@@ -88,7 +89,7 @@ export function createLocalDraft(
   };
   const existing = readAllDrafts();
   if (!writeAllDrafts([created, ...existing]))
-    throw new Error(draftStorageIssue() ?? "无法保存简历，请检查浏览器的存储权限和可用空间。");
+    throw new DraftError(draftStorageIssue() ?? "请检查存储权限和剩余空间。");
   return created;
 }
 
@@ -109,7 +110,7 @@ export function renameLocalDraft(id: string, title: string): LocalResumeDocument
     title: title.trim() || target.title,
     updated_at: new Date().toISOString(),
   };
-  if (!saveLocalDraft(updated)) throw new Error("本机空间不足，无法保存名称。");
+  if (!saveLocalDraft(updated)) throw new DraftError("请检查存储权限和剩余空间。");
   return updated;
 }
 
@@ -133,7 +134,7 @@ export function deleteLocalDraft(id: string): void {
   const target = getLocalDraftById(id);
   if (!target) return;
   if (!writeAllDrafts(readAllDrafts().filter((item) => item.id !== target.id)))
-    throw new Error("本机删除失败，请重试。");
+    throw new DraftError("请检查存储权限后重试。");
 }
 
 export function exportDraftToJson(doc: LocalResumeDocument): string {

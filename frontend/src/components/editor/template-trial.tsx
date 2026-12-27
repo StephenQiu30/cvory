@@ -1,13 +1,13 @@
 "use client";
 
 import { SectionHeading } from "@/components/layout/headings";
-import { PaperFrame } from "@/components/preview/paper-frame";
+import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { DialogPanel } from "@/components/shared/dialogs";
-import { StatusAlert } from "@/components/shared/feedback";
+import { useToast } from "@/components/shared/notifications";
 import { TemplateSelect } from "@/components/templates/template-select";
 import { ColorSwatch } from "./color-swatch";
 import { BasicLayout } from "@/components/layout/basic-layout";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Check, Minimize2, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -53,8 +53,11 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
   const [original, setOriginal] = useState<PaperPageMetrics>();
   const [candidate, setCandidate] = useState<PaperPageMetrics>();
   const [compress, setCompress] = useState<number | null>(fit ? 0 : null);
-  const [feedback, setFeedback] = useState("");
+  const toast = useToast();
   const changed = !sameRevision(source, doc);
+  useEffect(() => {
+    if (changed) toast.backgroundError("稿件已更新", "应用前请重新试排。");
+  }, [changed, toast]);
   const differs =
     templateId !== source.template_id ||
     JSON.stringify(settings) !== JSON.stringify(source.content.style_overrides);
@@ -86,28 +89,28 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
       if (document.fonts.status === "loading") return;
       if (m.pageCount === 1) {
         setSettings(current);
-        setFeedback(
+        toast.success(
           compress === 0 ? "已在一页内。" : `试排为 1 页，正文 ${style.font_size_pt} pt。`
         );
         setCompress(null);
       } else if (compress + 1 < ladder.length) {
         setCompress(compress + 1);
       } else {
-        setFeedback(`试至 ${style.font_size_pt} pt 仍超过一页，已保留原排版。`);
+        toast.info("仍超过一页", `已试至 ${style.font_size_pt} pt，保留原排版。`);
         setCompress(null);
       }
     });
   }
   function fitPage() {
     setView("trial");
-    setFeedback("");
+    toast.dismiss();
     setCompress(0);
   }
   function choose(id: SupportedTemplateId) {
     setCompress(null);
     setView("trial");
     setTemplateId(id);
-    setFeedback("");
+    toast.dismiss();
   }
   function switchView(next: "original" | "trial") {
     const from = view === "original" ? old.current : trial.current;
@@ -136,7 +139,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
         onUpdate={(key, value) => {
           setSettings({ ...settings, [key]: value });
           setView("trial");
-          setFeedback("");
+          toast.dismiss();
           setCompress(null);
         }}
       />
@@ -146,7 +149,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
         disabled={!hasStyleOverrides(settings) || busy}
         onClick={() => {
           setSettings({});
-          setFeedback("");
+          toast.dismiss();
           setView("trial");
         }}
       >
@@ -155,7 +158,6 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
       </Button>
     </div>
   );
-  const status = busy ? "正在试排…" : feedback;
   return (
     <BasicLayout
       mode="editor"
@@ -269,13 +271,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
                     {metrics?.pageCount ?? "…"} 页
                   </span>
                 </SectionHeading>
-                <div
-                  role="region"
-                  aria-label={caption + "纸面"}
-                  ref={was ? old : trial}
-                  tabIndex={0}
-                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-4"
-                >
+                <PaperViewport aria-label={caption + "纸面"} ref={was ? old : trial}>
                   <PaperFrame className="mx-auto max-w-[210mm]">
                     <PaperPreview
                       templateId={id}
@@ -285,7 +281,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
                       onPageMetricsChange={was ? setOriginal : measured}
                     />
                   </PaperFrame>
-                </div>
+                </PaperViewport>
               </div>
             );
           })}
@@ -305,29 +301,23 @@ export function TemplateTrial({ doc, onCancel, onApply, fit }: Props) {
       </section>
       <div className="col-span-full flex flex-wrap items-center gap-2 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
         {changed ? (
-          <StatusAlert
-            actions={
-              <Button
-                size="sm"
-                onClick={() => {
-                  setSource(doc);
-                  setTemplateId(doc.template_id);
-                  setSettings(doc.content.style_overrides);
-                  setCompress(null);
-                  setFeedback("");
-                }}
-              >
-                重新试排
-              </Button>
-            }
+          <Button
+            size="sm"
+            onClick={() => {
+              setSource(doc);
+              setTemplateId(doc.template_id);
+              setSettings(doc.content.style_overrides);
+              setCompress(null);
+              toast.dismiss();
+            }}
           >
-            稿件已更新，应用前请重新试排。
-          </StatusAlert>
+            重新试排
+          </Button>
         ) : (
           <>
-            {status && (
+            {busy && (
               <span role="status" className="text-sm">
-                {status}
+                正在试排…
               </span>
             )}
             {!busy && candidate && candidate.pageCount > 1 && (

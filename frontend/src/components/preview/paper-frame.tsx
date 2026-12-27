@@ -5,9 +5,30 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Screen chrome stays outside ResumePaper and the print routes.
+// Clip the scaled white page at the same edge that casts the shadow.
 export function PaperFrame({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("ring-foreground/10 shadow-sm ring-1", className)} {...props} />;
+  return (
+    <div
+      data-paper-frame=""
+      className={cn(
+        "overflow-clip rounded-md shadow-sm print:overflow-visible print:rounded-none print:shadow-none",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+// Leave room for the shadow inside the scrollport. The A4 content stays at 210 mm.
+export function PaperViewport({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      role="region"
+      tabIndex={0}
+      className={cn("min-h-0 flex-1 overflow-auto overscroll-contain px-2 pt-2 pb-4", className)}
+      {...props}
+    />
+  );
 }
 
 const coverSizes = {
@@ -27,12 +48,13 @@ export function PaperCover({
   badge?: ReactNode;
   children: ReactNode;
 }) {
+  const Cover = size === "draft" ? PaperFrame : "div";
   return (
-    <div
+    <Cover
       data-nosnippet
       className={cn(
-        "group relative overflow-hidden rounded-lg",
-        size === "template" ? "bg-muted" : "ring-foreground/10 shadow-sm ring-1",
+        "group relative",
+        size === "template" && "bg-muted overflow-clip rounded-lg",
         coverSizes[size]
       )}
     >
@@ -61,7 +83,7 @@ export function PaperCover({
           </span>
         )}
       </Link>
-    </div>
+    </Cover>
   );
 }
 
@@ -79,7 +101,7 @@ export function PreviewButton({
       variant="link"
       type="button"
       tabIndex={tabIndex}
-      className="absolute inset-0 size-full cursor-zoom-in"
+      className="absolute inset-0 size-full cursor-zoom-in focus-visible:ring-inset"
       aria-label={label}
       onClick={onPreview}
     />

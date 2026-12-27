@@ -1,3 +1,4 @@
+import { DraftError } from "@/lib/storage/draft-error";
 /** Make an orientation-correct, bounded photo that can travel with an offline draft. */
 export async function prepareDraftAvatar(file: File): Promise<string> {
   if (
@@ -5,7 +6,7 @@ export async function prepareDraftAvatar(file: File): Promise<string> {
     !file.size ||
     file.size > 5 * 1024 * 1024
   )
-    throw new Error("请选择 5 MB 以内的 JPEG、PNG 或 WebP 图片。");
+    throw new DraftError("请选择 5 MB 以内的 JPEG、PNG 或 WebP 图片。");
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -22,7 +23,7 @@ export async function prepareDraftAvatar(file: File): Promise<string> {
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     return draftPhoto(canvas);
   } catch {
-    throw new Error("无法读取这张图片，请重新选择 JPEG、PNG 或 WebP 文件。");
+    throw new DraftError("无法读取这张图片，请重新选择 JPEG、PNG 或 WebP 文件。");
   } finally {
     URL.revokeObjectURL(url);
   }

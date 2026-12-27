@@ -1,5 +1,7 @@
 "use client";
 
+import { draftErrorMessage } from "@/lib/storage/draft-error";
+import { useToast } from "@/components/shared/notifications";
 import { useCallback, useEffect, useState, useSyncExternalStore, useRef } from "react";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { Timestamp } from "@/components/shared/timestamp";
@@ -44,6 +46,7 @@ import { uploadAvatarApiUploadsAvatarPost } from "@/api/uploads";
 
 export function useEditorDocument(stored: LocalResumeDocument, openShare: boolean) {
   const [buffer, setBuffer] = useState<{
+    reason: string;
     base: LocalResumeDocument;
     current: LocalResumeDocument;
   } | null>(null);
@@ -58,7 +61,14 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const returnToShare = useRef(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(openShare);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
+  const saveToast = useToast();
+  const saveIssue = buffer?.reason;
+  useEffect(() => {
+    if (!saveIssue) return;
+    saveToast.backgroundError("修改未保存，请保留此页", "点「未保存」重试或备份。");
+    return saveToast.dismiss;
+  }, [saveIssue, saveToast]);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const avatarRevision = useRef(0);
   const updatePhoto = useRef<(url: string) => void>(() => {});
@@ -92,10 +102,10 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       if (error instanceof VersionConflictError) {
         setResolution(null);
         setConflictState({ currentVersion: error.currentVersion, updatedAt: error.updatedAt });
-        setNotice("云端已有新版本。");
-      } else setNotice("本机已保存，云端同步失败。可点击同步云端重试。");
+      } else
+        toast.backgroundError("已存到本机，云端同步未完成", "请在更多操作中选择「同步云端」重试。");
     }
-  }, [docId, setCloudSyncState, setConflictState, setNotice]);
+  }, [docId, toast]);
   useEffect(() => {
     const resume = () => {
       if (authSession && getLocalDraftsSnapshot().find((d) => d.id === docId)?.pending_sync)
@@ -106,13 +116,16 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     return () => window.removeEventListener("online", resume);
   }, [authSession, docId, syncPending]);
 
-  function write(changed: LocalResumeDocument) {
+  function write(changed: LocalResumeDocument, retry = false) {
     const live = readDraft();
     const base = buffer?.base ?? stored;
-    if (!live || !sameEdition(base, live) || live.owner_id !== base.owner_id) {
-      setNotice("其他页面已经修改了这份简历。请备份本页内容，再重新打开。");
-      setBuffer({ base, current: changed });
+    function retain(current: LocalResumeDocument, reason: string) {
+      setBuffer({ base, current, reason });
+      if (retry) saveToast.error("仍未保存，请保留此页", reason);
       return true;
+    }
+    if (!live || !sameEdition(base, live) || live.owner_id !== base.owner_id) {
+      return retain(changed, "其他页面已修改这份简历。请先备份本页内容，再重新打开。");
     }
     const next = {
       ...live,
@@ -123,11 +136,9 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       pending_sync: live.remote_id ? generateStableId("edit") : undefined,
     };
     if (!saveLocalDraft(next)) {
-      setNotice(draftStorageIssue());
-      setBuffer({ base, current: next });
-      return true;
+      return retain(next, draftStorageIssue() ?? "请检查存储权限和剩余空间。");
     }
-    if (buffer) setNotice(null);
+    if (buffer) toast.success("修改已保存到本机");
     setBuffer(null);
     if (next.remote_id && authSession && !conflictState) {
       setCloudSyncState("saving");
@@ -154,7 +165,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       await flushPendingDraft(docId);
       setConflictState(null);
       setCloudSyncState("synced");
-      setNotice("已使用本地内容覆盖云端最新版本。");
+      toast.success("已用本机内容更新云端");
     } catch (error) {
       if (error instanceof VersionConflictError) {
         setResolution(null);
@@ -163,7 +174,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
           updatedAt: error.updatedAt,
         });
       }
-      setNotice("覆盖云端失败，请稍后重试。");
+      toast.error("未能更新云端", "请稍后重试。");
     } finally {
       setResolution(null);
       setIsResolvingConflict(false);
@@ -184,7 +195,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         local.pending_sync !== requested.pending_sync ||
         local.updated_at !== requested.updated_at
       ) {
-        setNotice("读取云端期间本机稿已有变化，已保留最新编辑。");
+        toast.info("本机稿有新修改", "已保留最新编辑，请重新核对云端版本。");
         return;
       }
       const saved = saveLocalDraft({
@@ -199,9 +210,9 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       if (!saved) throw new Error("本机保存失败");
       setConflictState(null);
       setCloudSyncState("synced");
-      setNotice("已使用云端版本。");
+      toast.success("已使用云端版本");
     } catch {
-      setNotice("获取云端版本失败，请检查网络后重试。");
+      toast.error("无法获取云端版本", "请检查网络后重试。");
     } finally {
       setResolution(null);
       setIsResolvingConflict(false);
@@ -223,11 +234,11 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       updated_at: new Date().toISOString(),
     };
     if (!saveLocalDraft(copyDoc)) {
-      setNotice("本机空间不足，无法保存副本。");
+      toast.error("未能保存副本", "请检查本机剩余空间。");
       return;
     }
     setConflictState(null);
-    setNotice("已将本地修改另存为独立副本，可在「我的简历」中查看或认领。");
+    toast.success("已另存为独立副本", "可在「我的简历」中查看。");
   };
 
   const updateBasics = (patch: Partial<BasicsSection>) => {
@@ -266,7 +277,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         return;
       updatePhoto.current(photo);
       if (readDraft()?.content.basics.avatar_url !== photo) return;
-      setNotice(null);
+      toast.dismiss();
       if (authSession && initialOwner === getStoredAuthSession()?.user.id) {
         try {
           const res = await uploadAvatarApiUploadsAvatarPost({ file });
@@ -283,12 +294,12 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
             avatarRevision.current === revision &&
             readDraft()?.content.basics.avatar_url === photo
           )
-            setNotice("头像已随简历保存，当前使用本机压缩的照片。");
+            toast.info("头像已保存", "当前使用本机压缩的照片。");
         }
       }
     } catch (error) {
       if (avatarRevision.current === revision)
-        setNotice(error instanceof Error ? error.message : "头像处理失败，请重新选择图片。");
+        toast.error("无法使用这张头像", draftErrorMessage(error, "请重新选择图片。"));
     } finally {
       if (avatarRevision.current === revision) setIsUploadingAvatar(false);
     }
@@ -359,14 +370,12 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     try {
       await ensureRemoteDraft();
       setCloudSyncState("synced");
-      setNotice("已开启自动同步。");
+      toast.success("已开启自动同步");
     } catch (error) {
       setCloudSyncState("conflict");
-      setNotice(
-        error instanceof VersionConflictError
-          ? "云端与本机均有修改，请选择保留的版本。"
-          : "云端同步失败，已保留本机修改。请检查网络后重试。"
-      );
+      if (!(error instanceof VersionConflictError)) {
+        toast.error("已存到本机，云端同步未完成", "请检查网络后重试。");
+      }
     }
   };
 
@@ -517,13 +526,14 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     doc,
     history,
     cloudSyncState,
-    notice,
-    setNotice,
+    toast,
+    saveIssue,
     rememberTrigger,
     restoreFocus,
     dialogs,
     authSession,
-    retry: () => write(doc),
+    retry: () => write(doc, true),
+    dismissSaveToast: saveToast.dismiss,
     unsaved: !!buffer,
     share: () => setShareDialogOpen(true),
     sync: () => void handleClaimOrSyncCloud(),

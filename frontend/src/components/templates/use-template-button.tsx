@@ -1,13 +1,13 @@
 "use client";
 
+import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { PenLine, type LucideIcon } from "lucide-react";
-import { ConfirmDialog } from "@/components/shared/dialogs";
+import { useToast } from "@/components/shared/notifications";
 import { PendingButton } from "@/components/shared/pending-button";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { type StyleOverrides, type SupportedTemplateId } from "@/lib/contract/contract";
 import { blankResume, editableSample, type Example } from "@/lib/templates/samples";
-import { draftStorageIssue } from "@/lib/storage/draft-cache";
 import { createLocalDraft } from "@/lib/storage/local-drafts";
 import { cn } from "@/lib/utils";
 import { hasStyleOverrides } from "@/lib/templates/presets";
@@ -32,13 +32,13 @@ export function UseTemplateButton({
   starter?: Example;
 }) {
   const router = useRouter();
-  const button = useRef<HTMLButtonElement>(null);
   const [opening, startNavigation] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   const [loading, setLoading] = useState(false);
   async function createDraft() {
     if (opening || loading) return;
+    toast.dismiss();
     setLoading(true);
     try {
       const baseContent = example ? await editableSample(example) : blankResume(starter);
@@ -59,12 +59,13 @@ export function UseTemplateButton({
         }
       }
       startNavigation(() => router.push(`/resume/${draft.id}`));
-    } catch {
-      setError(
-        draftStorageIssue() ??
-          (example
-            ? "请检查网络连接和本机存储空间后重试。"
-            : "请检查浏览器是否允许本机存储，以及设备是否还有可用空间。")
+    } catch (cause) {
+      toast.error(
+        "无法创建本机草稿",
+        draftErrorMessage(
+          cause,
+          example ? "示例未能加载，请检查网络后重试。" : "请检查存储权限和剩余空间。"
+        )
       );
     } finally {
       setLoading(false);
@@ -72,35 +73,21 @@ export function UseTemplateButton({
   }
 
   return (
-    <>
-      <PendingButton
-        size={prominent ? "lg" : "default"}
-        variant={example ? "ghost" : prominent ? "default" : "secondary"}
-        className={cn("max-[821px]:min-h-11", className)}
-        ref={button}
-        busy={opening || loading}
-        icon={
-          example ? (
-            <PenLine data-icon="inline-start" />
-          ) : Icon ? (
-            <Icon data-icon="inline-start" />
-          ) : null
-        }
-        onClick={createDraft}
-      >
-        {opening || loading ? "正在创建…" : example ? "试写示例" : label}
-      </PendingButton>
-      {error && (
-        <ConfirmDialog
-          title="无法创建本机草稿"
-          description={error}
-          onDismiss={() => setError(null)}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            button.current?.focus();
-          }}
-        />
-      )}
-    </>
+    <PendingButton
+      size={prominent ? "lg" : "default"}
+      variant={example ? "ghost" : prominent ? "default" : "secondary"}
+      className={cn("max-[821px]:min-h-11", className)}
+      busy={opening || loading}
+      icon={
+        example ? (
+          <PenLine data-icon="inline-start" />
+        ) : Icon ? (
+          <Icon data-icon="inline-start" />
+        ) : null
+      }
+      onClick={createDraft}
+    >
+      {opening || loading ? "正在创建…" : example ? "试写示例" : label}
+    </PendingButton>
   );
 }

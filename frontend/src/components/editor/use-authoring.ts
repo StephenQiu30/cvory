@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   addToContent,
   blankItem,
@@ -49,7 +49,7 @@ function revealForm(fields: HTMLElement) {
 export function useAuthoring({
   doc,
   history,
-  setNotice,
+  toast,
   restoreFocus,
 }: ReturnType<typeof useEditorDocument>) {
   const [position, setPosition] = useState<Selection>(startSelection);
@@ -59,12 +59,6 @@ export function useAuthoring({
   const [prompt, setPrompt] = useState<Prompt>();
   const [request, setRequest] = useState({ index: 0, body: false });
   const [markdown, setMarkdown] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string>();
-  useEffect(() => {
-    if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(undefined), 2600);
-    return () => window.clearTimeout(timer);
-  }, [feedback]);
   const nextFocus = useRef<Selection | null>(null);
   const afterDialog = useRef<Selection | null>(null);
   const content = pending ? addToContent(pending.base.content, pending) : doc.content;
@@ -89,7 +83,7 @@ export function useAuthoring({
       ? { ...destination, rich_text_html: pending.section.rich_text_html, visible: true }
       : { ...pending.section, id: generateStableId("sec"), items: [] };
     setPending({ ...pending, section, createSection: !reusable, base: doc });
-    setNotice(
+    toast.info(
       reusable ? "已载入最新稿，试填内容已保留。" : "试填内容已保留为独立新章节，请核对后再添加。"
     );
   }
@@ -112,8 +106,12 @@ export function useAuthoring({
       nextFocus.current = null;
       const fields = document.getElementById("editor-fields");
       const active = document.activeElement;
-      // A field chosen after navigation takes priority over deferred autofocus.
-      if (!fields || (fields.contains(active) && (restoring || active !== origin))) return;
+      // Radix portals (including the month picker) live outside the form. A newer
+      // choice in either place takes priority over deferred chapter autofocus.
+      const editing =
+        fields?.contains(active) ||
+        active?.closest('[role="dialog"], [role="listbox"], [role="menu"]');
+      if (!fields || (editing && (restoring || active !== origin))) return;
       revealForm(fields);
       if (!target.field && !restoring) return;
       const input =
@@ -131,7 +129,7 @@ export function useAuthoring({
     else scheduleFieldFocus(target);
   }
   function commit(target: Selection) {
-    setFeedback(undefined);
+    toast.dismiss();
     setMarkdown(null);
     setPosition(target);
     setTab("edit");
@@ -157,7 +155,7 @@ export function useAuthoring({
     });
   }
   function begin(s: ResumeSection, field?: string) {
-    setFeedback(undefined);
+    toast.dismiss();
     const temp = isRichTextOnlySection(s.type) ? undefined : blankItem(generateStableId("entry"));
     const existing = doc.content.sections.find((section) => section.id === s.id);
     setPending({
@@ -212,7 +210,7 @@ export function useAuthoring({
     change((c) => addToContent(c, pending));
     setPending(undefined);
     commit(selection);
-    setFeedback("已添加到「" + pending.section.title + "」。");
+    toast.success("已添加到「" + pending.section.title + "」。");
   }
   function cancel() {
     setPending(undefined);
@@ -223,7 +221,7 @@ export function useAuthoring({
       change((c) => updateSection(c, s.id, (old) => ({ ...old, visible: !old.visible })));
       if (s.visible && position.sectionId === s.id) setPosition(startSelection);
       setFolded(false);
-      setFeedback(s.visible ? `已隐藏「${s.title}」。` : `已恢复「${s.title}」。`);
+      toast.success(s.visible ? `已隐藏「${s.title}」。` : `已恢复「${s.title}」。`);
     });
   }
   function move(from: string, to: string) {
@@ -263,7 +261,7 @@ export function useAuthoring({
     });
   }
   function switchTab(next: EditorTab) {
-    setFeedback(undefined);
+    toast.dismiss();
     if (pending && next !== "edit" && next !== "preview") guard(() => setTab(next));
     else setTab(next);
   }
@@ -284,8 +282,6 @@ export function useAuthoring({
     content,
     tab,
     switchTab,
-    feedback,
-    setFeedback,
     select,
     commit,
     guard,

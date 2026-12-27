@@ -20,6 +20,7 @@ import {
   Blocks,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { Item } from "@/components/ui/item";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import type { Selection } from "@/lib/storage/authoring";
@@ -183,7 +184,7 @@ export function SectionList({
                   key={s.id}
                   as="li"
                   item={s}
-                  disabled={!manage}
+                  disabled={!manage && !onCollapse}
                   className="min-w-0"
                   label={"拖动" + s.title}
                 >
@@ -209,9 +210,11 @@ export function SectionList({
                           />
                         </div>
                       ) : (
-                        <div
+                        <Item
+                          size="sm"
                           className={cn(
-                            "flex min-w-0 items-center gap-3 rounded-lg pr-3",
+                            "hover:bg-muted has-focus-visible:bg-muted min-w-0 flex-nowrap p-0",
+                            !handle && "pr-3",
                             active && "bg-muted"
                           )}
                         >
@@ -230,7 +233,13 @@ export function SectionList({
                             }
                           >
                             <SectionIcon type={s.type} dataIcon="inline-start" />
-                            <span className={cn("truncate", !s.visible && "text-muted-foreground")}>
+                            <span
+                              className={cn(
+                                "truncate",
+                                active && "font-semibold",
+                                !s.visible && "text-muted-foreground"
+                              )}
+                            >
                               {s.title}
                             </span>
                           </Button>
@@ -240,7 +249,12 @@ export function SectionList({
                             checked={s.visible}
                             onCheckedChange={() => toggle(s)}
                           />
-                        </div>
+                          {handle && (
+                            <span className="flex shrink-0 group-hover/item:opacity-100 group-has-focus-visible/item:opacity-100 group-data-sorting/sort:opacity-100 motion-safe:transition-opacity pointer-fine:opacity-0">
+                              {handle}
+                            </span>
+                          )}
+                        </Item>
                       )}
                       {active && s.visible && s.items.length > 1 && (
                         <SortableList items={s.items} move={(a, b) => moveItem(s.id, a, b)}>

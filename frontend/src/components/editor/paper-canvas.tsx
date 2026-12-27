@@ -3,9 +3,10 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Maximize2, Minimize2, Minus, Plus, RotateCcw, Scan, Type } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
-import { PaperFrame } from "@/components/preview/paper-frame";
+import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import {
   hasVisibleResumeContent,
@@ -141,64 +142,66 @@ export function PaperCanvas({
       )}
       aria-label="实时纸面预览"
     >
-      <div className="bg-background @container/paper-tools mx-auto flex min-h-12 w-full max-w-[210mm] shrink-0 items-center justify-between gap-1 rounded-lg border px-2 py-1.5">
-        {focusMode ? (
-          <SectionHeading size="compact">专注预览</SectionHeading>
-        ) : compact && example ? (
-          <span className="text-sm font-medium">{sample ? "版式示例" : "我的简历"}</span>
-        ) : compact && suggestion ? (
-          suggestion
-        ) : compact ? (
-          <span className="text-muted-foreground pl-1 text-xs">
-            {hasContent ? "点正文即可修改" : "空白简历"}
-          </span>
-        ) : (
-          <>
-            <TypographyControls
-              compact
-              style={resolveEffectiveStyle(templateId, content.style_overrides)}
-              overrides={content.style_overrides}
-              onUpdate={onUpdate}
-            />
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="恢复默认排版"
-              title="恢复默认排版"
-              onClick={onReset}
-              disabled={!hasStyleOverrides(content.style_overrides)}
-            >
-              <RotateCcw />
+      <Card size="sm" className="@container/paper-tools mx-auto w-full max-w-[210mm] shrink-0 py-0">
+        <CardContent className="flex min-h-12 items-center justify-between gap-1 px-2 py-1.5">
+          {focusMode ? (
+            <SectionHeading size="compact">专注预览</SectionHeading>
+          ) : compact && example ? (
+            <span className="text-sm font-medium">{sample ? "版式示例" : "我的简历"}</span>
+          ) : compact && suggestion ? (
+            suggestion
+          ) : compact ? (
+            <span className="text-muted-foreground pl-1 text-xs">
+              {hasContent ? "点正文即可修改" : "空白简历"}
+            </span>
+          ) : (
+            <>
+              <TypographyControls
+                compact
+                style={resolveEffectiveStyle(templateId, content.style_overrides)}
+                overrides={content.style_overrides}
+                onUpdate={onUpdate}
+              />
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="恢复默认排版"
+                title="恢复默认排版"
+                onClick={onReset}
+                disabled={!hasStyleOverrides(content.style_overrides)}
+              >
+                <RotateCcw />
+              </Button>
+            </>
+          )}
+          {compact && example && !focusMode ? (
+            <Button variant="outline" className="min-h-11" onClick={onToggleExample}>
+              {sample ? "查看空白稿" : "查看版式示例"}
             </Button>
-          </>
-        )}
-        {compact && example && !focusMode ? (
-          <Button variant="outline" className="min-h-11" onClick={onToggleExample}>
-            {sample ? "查看空白稿" : "查看版式示例"}
-          </Button>
-        ) : compact && !focusMode ? (
-          <Button
-            variant="outline"
-            className="min-h-11"
-            disabled={!hasContent}
-            onClick={toggleFull}
-          >
-            {full ? <Type data-icon="inline-start" /> : <Scan data-icon="inline-start" />}
-            {full ? "按屏阅读" : "整页预览"}
-          </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            size="icon"
-            id="paper-focus-mode"
-            aria-label={focusName}
-            title={focusName}
-            onClick={toggleFocus}
-          >
-            {focusMode ? <Minimize2 /> : <Maximize2 />}
-          </Button>
-        )}
-      </div>
+          ) : compact && !focusMode ? (
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={!hasContent}
+              onClick={toggleFull}
+            >
+              {full ? <Type data-icon="inline-start" /> : <Scan data-icon="inline-start" />}
+              {full ? "按屏阅读" : "整页预览"}
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              id="paper-focus-mode"
+              aria-label={focusName}
+              title={focusName}
+              onClick={toggleFocus}
+            >
+              {focusMode ? <Minimize2 /> : <Maximize2 />}
+            </Button>
+          )}
+        </CardContent>
+      </Card>
       {example && (
         <div className="mx-auto flex min-h-11 w-full max-w-[210mm] shrink-0 items-center gap-2 px-1 text-xs">
           {!compact && <Badge variant="secondary">{sample ? "版式示例" : "空白稿"}</Badge>}
@@ -217,37 +220,30 @@ export function PaperCanvas({
         </div>
       )}
       {!compact && pageTools}
-      <div
+      <PaperViewport
         key={sample ? "sample" : "draft"}
-        tabIndex={0}
-        role="region"
         aria-label={sample ? "版式示例纸面" : "简历纸面"}
-        className={cn(
-          "min-h-0 flex-1 overflow-auto overscroll-contain px-0.5 pt-0.5 pb-4",
-          compact && !example && "mt-3"
-        )}
+        className={compact && !example ? "mt-2" : undefined}
       >
-        <div
+        <PaperFrame
           className="mx-auto"
           style={{ width: width + "%", maxWidth: paperMode ? `${(width / 100) * 210}mm` : "38rem" }}
         >
-          <PaperFrame className="rounded-sm">
-            <PaperPreview
-              fullPage={paperMode}
-              content={sample ?? content}
-              templateId={templateId}
-              selection={selection}
-              focusItem={selection && JSON.stringify([selection.sectionId, selection.itemId])}
-              onPageMetricsChange={setMetrics}
-              interactive={!focusMode}
-              linkProfiles={false}
-              onLocateSection={(sectionId, itemId, field) =>
-                locate({ sectionId, itemId: sample ? undefined : itemId, field })
-              }
-            />
-          </PaperFrame>
-        </div>
-      </div>
+          <PaperPreview
+            fullPage={paperMode}
+            content={sample ?? content}
+            templateId={templateId}
+            selection={selection}
+            focusItem={selection && JSON.stringify([selection.sectionId, selection.itemId])}
+            onPageMetricsChange={setMetrics}
+            interactive={!focusMode}
+            linkProfiles={false}
+            onLocateSection={(sectionId, itemId, field) =>
+              locate({ sectionId, itemId: sample ? undefined : itemId, field })
+            }
+          />
+        </PaperFrame>
+      </PaperViewport>
       {compact && pageTools}
       {footer}
     </section>

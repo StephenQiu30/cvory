@@ -1,6 +1,6 @@
 "use client";
 
-import { PaperFrame } from "@/components/preview/paper-frame";
+import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { samples, type Example } from "@/lib/templates/samples";
 import { useState } from "react";
@@ -132,20 +132,15 @@ export function TemplateDetailPreview({
             <DialogHeader>
               <DialogTitle>{preset.name}</DialogTitle>
             </DialogHeader>
-            <div
-              className="min-h-0 overflow-auto"
-              role="region"
-              aria-label="放大纸样，可横向滚动"
-              tabIndex={0}
-            >
-              <div className="w-[210mm]">
+            <PaperViewport aria-label="放大纸样，可横向滚动">
+              <PaperFrame className="mx-auto w-[210mm]">
                 <PaperPreview
                   templateId={preset.id}
                   content={previewContent}
                   linkProfiles={false}
                 />
-              </div>
-            </div>
+              </PaperFrame>
+            </PaperViewport>
           </DialogPanel>
         </Dialog>
         <PaperFrame className="mx-auto max-w-[min(100%,36svh)] md:max-w-none" data-nosnippet>

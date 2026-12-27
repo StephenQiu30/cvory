@@ -61,11 +61,7 @@ export function MobileSectionPreview({ content, templateId, selection, onPreview
     };
   }, [selection, content]);
   return (
-    <PaperFrame
-      className="relative mx-5 mb-3 shrink-0 overflow-hidden rounded-md"
-      aria-label="当前段落实时预览"
-      role="region"
-    >
+    <PaperFrame className="relative mx-5 mb-3 shrink-0" aria-label="当前段落实时预览" role="region">
       <div
         key={selection.itemId ?? selection.sectionId}
         ref={clip}

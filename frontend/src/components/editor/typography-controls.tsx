@@ -90,7 +90,7 @@ export function TypographyControls({
           return (
             <DropdownMenu key={key}>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" title={name + " " + caption}>
+                <Button size="sm" variant="ghost" title={name + " " + caption}>
                   <span className="text-muted-foreground sr-only @min-[36rem]/paper-tools:not-sr-only">
                     {name}
                   </span>
@@ -141,7 +141,7 @@ export function TypographyControls({
           <DropdownMenuTrigger asChild>
             <Button
               id={id + "color"}
-              variant="outline"
+              variant={compact ? "ghost" : "outline"}
               size={compact ? "sm" : "default"}
               title="主题色"
               className={!compact ? "w-full justify-between max-[821px]:min-h-11" : undefined}

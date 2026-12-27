@@ -1,5 +1,7 @@
 "use client";
 
+import { draftErrorMessage } from "@/lib/storage/draft-error";
+import { useToast } from "@/components/shared/notifications";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { NameInput, FieldSelect, FieldInput } from "@/components/shared/form-controls";
 import { TemplateSelect } from "./template-select";
@@ -9,6 +11,7 @@ import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { importResumeContentApiResumesImportPost } from "@/api/resumes";
+import { PaperFrame } from "@/components/preview/paper-frame";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
@@ -45,11 +48,19 @@ function validateFile(file: File) {
 
 function importError(cause: unknown) {
   if (isAxiosError(cause)) {
-    const detail = cause.response?.data?.detail;
-    if (typeof detail === "string" && cause.response?.status !== 500) return detail;
+    switch (cause.response?.status) {
+      case 413:
+        return "文件或正文过大，请精简内容后再试。";
+      case 415:
+        return "请选择 Word、TXT、Markdown 或 PDF 文件。";
+      case 422:
+        return "请检查文件是否完整或有密码保护，也可以直接粘贴正文。";
+      case 503:
+        return "文件读取服务暂不可用，请稍后重试或直接粘贴正文。";
+    }
     return "暂时无法读取简历，请检查网络后重试。";
   }
-  return cause instanceof Error ? cause.message : "导入失败，请重新选择文件。";
+  return draftErrorMessage(cause, "请检查文件内容，或直接粘贴正文。");
 }
 
 interface ParsedDraftCandidate {
@@ -81,6 +92,7 @@ export function ResumeImportDialog({
   const [selectedTemplate, setTemplateId] = useState<SupportedTemplateId | null>(null);
   const templateId = selectedTemplate ?? defaultTemplate;
   const [error, setError] = useState("");
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -126,7 +138,10 @@ export function ResumeImportDialog({
   }
 
   function changeOpen(next: boolean) {
-    if (!next) resetState();
+    if (!next) {
+      toast.dismiss();
+      resetState();
+    }
     setOpen(next);
   }
 
@@ -167,11 +182,13 @@ export function ResumeImportDialog({
 
   async function readFile(file: File, quick: boolean) {
     if (request.current || opening) return;
+    toast.dismiss();
     const issue = validateFile(file);
     const pdf = file.name.toLowerCase().endsWith(".pdf");
     if (issue || (quick && !pdf)) {
-      if (quick) changeOpen(true);
-      setError(issue || "请在这里选择其他格式的简历。");
+      if (quick)
+        toast.error("未能导入 PDF", issue || "请选择 PDF 文件，其他格式请用「导入简历」。");
+      else setError(issue);
       return;
     }
     const controller = new AbortController();
@@ -215,8 +232,7 @@ export function ResumeImportDialog({
       }
     } catch (cause) {
       if (!signal.aborted) {
-        if (quick) changeOpen(true);
-        setError(importError(cause));
+        toast.error("未能导入简历", importError(cause));
       }
     } finally {
       if (request.current === controller) {
@@ -233,7 +249,7 @@ export function ResumeImportDialog({
       const title = (draftTitle.trim() || parsed.suggestedTitle).slice(0, 120);
       startDraft(templateId, title, candidate.content);
     } catch (cause) {
-      setError(importError(cause));
+      toast.error("无法创建本机草稿", draftErrorMessage(cause, "请检查存储权限和剩余空间。"));
     }
   }
 
@@ -342,16 +358,15 @@ export function ResumeImportDialog({
         {candidate && (
           <details className="text-sm">
             <summary className="cursor-pointer">查看排版</summary>
-            <div className="mt-2">
+            <PaperFrame className="mt-2">
               <PaperPreview
                 templateId={templateId}
                 content={candidate.content}
                 linkProfiles={false}
               />
-            </div>
+            </PaperFrame>
           </details>
         )}
-        {error && <FieldError>{error}</FieldError>}
         {onCancelInline ? (
           <div className="flex items-center justify-end gap-2">{previewActions}</div>
         ) : (

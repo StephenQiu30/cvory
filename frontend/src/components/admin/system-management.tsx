@@ -1,4 +1,5 @@
 "use client";
+import { ReloadAction } from "@/components/shared/notifications";
 import { useRef } from "react";
 import { Database, HardDrive, Server, Printer, FileDown, UserPlus, Link2 } from "lucide-react";
 import { getSystemStatus, updatePlatformSetting } from "@/api/admin";
@@ -6,7 +7,7 @@ import { ProviderLabel } from "@/components/auth/account-identity";
 import { SectionHeading } from "@/components/layout/headings";
 import { ManagementTable } from "@/components/layout/management-table";
 import { ConfirmDialog } from "@/components/shared/dialogs";
-import { ErrorAlert, LoadingState } from "@/components/shared/feedback";
+import { LoadingState } from "@/components/shared/feedback";
 import { Timestamp } from "@/components/shared/timestamp";
 import {
   ItemGroup,
@@ -116,7 +117,7 @@ export function SystemManagement() {
   return (
     <AdminSection pending={pending} onRefresh={refresh}>
       {error ? (
-        <ErrorAlert onRetry={refresh}>系统状态加载失败</ErrorAlert>
+        <ReloadAction subject="系统状态" onRetry={refresh} />
       ) : !data ? (
         <LoadingState label="正在检查服务" />
       ) : (

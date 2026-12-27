@@ -1,7 +1,8 @@
 "use client";
+import { ReloadAction } from "@/components/shared/notifications";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
-import { ErrorAlert, LoadingState } from "@/components/shared/feedback";
+import { LoadingState } from "@/components/shared/feedback";
 import { FieldSelect } from "@/components/shared/form-controls";
 import { ListToolbar, SearchField, NoResults } from "@/components/shared/list-controls";
 import { SelectItem } from "@/components/ui/select";
@@ -101,7 +102,7 @@ export function AdminList<Q extends Query, T extends Page>({
         <div className="flex w-full flex-wrap gap-2 sm:contents">{filters(query, change)}</div>
       </ListToolbar>
       {error ? (
-        <ErrorAlert onRetry={refresh}>{title}加载失败</ErrorAlert>
+        <ReloadAction subject={title} onRetry={refresh} />
       ) : !data ? (
         <LoadingState label={`正在读取${title}`} />
       ) : !data.total ? (

@@ -3,6 +3,7 @@ import { BasicLayout } from "@/components/layout/basic-layout";
 
 import type { ReactNode } from "react";
 import { Eye, FilePenLine, ListTree, SlidersHorizontal } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -25,7 +26,6 @@ interface LayoutProps {
   setRail: (show: boolean) => void;
   focusMode: boolean;
   toolbar: ReactNode;
-  notice: ReactNode;
   sections: ReactNode;
   edit: ReactNode;
   preview: ReactNode;
@@ -39,7 +39,6 @@ export function EditorLayout({
   setRail,
   focusMode,
   toolbar,
-  notice,
   ...panes
 }: LayoutProps) {
   const desktop = layout !== "mobile";
@@ -56,7 +55,6 @@ export function EditorLayout({
           </>
         )
       }
-      notice={notice}
       footer={
         mobile && (
           <TabsList aria-label="工作台视图" className="min-h-14 w-full">
@@ -75,12 +73,14 @@ export function EditorLayout({
       ) : desktop ? (
         <div className="bg-muted/45 flex min-h-0 w-full min-w-0 flex-1">
           {expanded && (
-            <aside
+            <Card
+              size="sm"
+              role="complementary"
               aria-label="简历章节"
-              className="bg-background my-3 ml-3 flex min-h-0 w-[clamp(12.5rem,13vw,15rem)] shrink-0 flex-col rounded-xl border px-2 pt-2 pb-3 xl:mt-5 xl:mb-5 xl:ml-5 xl:px-3"
+              className="my-3 ml-3 min-h-0 w-[clamp(14.25rem,13vw,15rem)] shrink-0 xl:my-5 xl:ml-5"
             >
-              {panes.sections}
-            </aside>
+              <CardContent className="flex min-h-0 flex-1 flex-col">{panes.sections}</CardContent>
+            </Card>
           )}
           {layout === "compact" && (
             <Sheet open={rail} onOpenChange={setRail}>
@@ -98,7 +98,16 @@ export function EditorLayout({
           )}
           <div className="flex min-h-0 min-w-0 flex-1 justify-center">
             <div className="grid min-h-0 w-full max-w-[104rem] grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-3 px-3 pt-3 xl:gap-5 xl:px-5 xl:pt-5 2xl:gap-6 2xl:px-6">
-              {panes.edit}
+              <Card
+                size="sm"
+                role="region"
+                aria-label="简历填写区"
+                className="mb-3 min-h-0 min-w-0 py-0 xl:mb-5"
+              >
+                <CardContent className="flex min-h-0 flex-1 flex-col px-0">
+                  {panes.edit}
+                </CardContent>
+              </Card>
               {panes.preview}
             </div>
           </div>

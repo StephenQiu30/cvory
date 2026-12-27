@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   ChevronDown,
+  CircleAlert,
   Cloud,
   FileCheck2,
   LayoutTemplate,
@@ -15,7 +16,16 @@ import {
 } from "lucide-react";
 import { MoreActions } from "@/components/shared/action-menu";
 import { DraftMenuItems, DraftStatus } from "@/components/shared/draft-controls";
+import { Popover as PopoverPrimitive } from "radix-ui";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   DropdownMenuItem,
   DropdownMenuGroup,
@@ -50,8 +60,8 @@ export function EditorToolbar({
   copy,
   reset,
 }: Props) {
-  const { history, doc, authSession, cloudSyncState, unsaved } = state;
-  const { pending, guard, feedback } = editor;
+  const { history, doc, authSession, cloudSyncState, unsaved, saveIssue } = state;
+  const { pending, guard } = editor;
   return (
     <>
       <Button
@@ -91,14 +101,49 @@ export function EditorToolbar({
           <ChevronDown data-icon="inline-end" />
         </Button>
         <div className="max-w-full min-w-0 pl-2 min-[821px]:pl-0">
-          <DraftStatus
-            draft={doc}
-            unsaved={unsaved}
-            trial={!!pending}
-            syncing={cloudSyncState === "saving"}
-            conflict={cloudSyncState === "conflict"}
-            feedback={feedback}
-          />
+          {saveIssue ? (
+            <Popover
+              onOpenChange={(open) => {
+                if (open) state.dismissSaveToast();
+              }}
+            >
+              <PopoverTrigger asChild>
+                <Button type="button" size="xs" variant="outline">
+                  <CircleAlert aria-hidden className="text-destructive" />
+                  未保存
+                  <ChevronDown aria-hidden />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent collisionPadding={12} aria-label="恢复未保存的修改">
+                <PopoverHeader>
+                  <PopoverTitle>修改未保存，请保留此页</PopoverTitle>
+                  <PopoverDescription>{saveIssue}</PopoverDescription>
+                </PopoverHeader>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    className="max-[821px]:min-h-11"
+                    variant="outline"
+                    onClick={state.backup}
+                  >
+                    备份 JSON
+                  </Button>
+                  <PopoverPrimitive.Close asChild>
+                    <Button size="sm" className="max-[821px]:min-h-11" onClick={state.retry}>
+                      重试保存
+                    </Button>
+                  </PopoverPrimitive.Close>
+                </div>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <DraftStatus
+              draft={doc}
+              trial={!!pending}
+              syncing={cloudSyncState === "saving"}
+              conflict={cloudSyncState === "conflict"}
+            />
+          )}
         </div>
       </div>
       <div className="flex shrink-0 gap-1">

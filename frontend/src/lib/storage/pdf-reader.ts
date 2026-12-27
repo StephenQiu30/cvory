@@ -1,3 +1,4 @@
+import { DraftError } from "@/lib/storage/draft-error";
 import {
   AnnotationMode,
   getDocument,
@@ -131,7 +132,7 @@ async function readPortrait(page: PDFPageProxy, boxes: ReturnType<typeof pageGra
   };
 }
 
-class ImportIssue extends Error {}
+class ImportIssue extends DraftError {}
 
 export async function readResumePdf(file: File, signal: AbortSignal) {
   const data = new Uint8Array(await file.arrayBuffer());

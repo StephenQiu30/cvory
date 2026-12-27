@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { SectionHeading } from "@/components/layout/headings";
-import { StatusAlert } from "@/components/shared/feedback";
 import type { ExportFormat } from "@/components/export/resume-export-button";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -46,7 +45,7 @@ export function ResumeEditorWorkspace({
 }) {
   const router = useRouter();
   const state = useEditorDocument(stored, openShare);
-  const { doc, history, notice, setNotice, unsaved } = state;
+  const { doc, history, toast, unsaved } = state;
   const editor = useAuthoring(state);
   const { section, item, pending, selection, tab, markdown, guard, openPrompt } = editor;
   const layout = useEditorLayout();
@@ -150,9 +149,8 @@ export function ResumeEditorWorkspace({
   function undo(forward: boolean) {
     if (pending) return;
     history.step(forward);
-    editor.setFeedback(undefined);
     editor.setMarkdown(null);
-    setNotice(null);
+    toast.dismiss();
   }
   function back() {
     guard(() => {
@@ -177,7 +175,7 @@ export function ResumeEditorWorkspace({
       );
       router.push("/resume/" + next.id);
     } catch {
-      setNotice("本机空间不足，未能创建副本。");
+      toast.error("未能创建副本", "请检查本机剩余空间。");
     }
   }
   async function resetSample(example: Example) {
@@ -185,13 +183,13 @@ export function ResumeEditorWorkspace({
       const sample = await editableSample(example);
       const live = getLocalDraftById(doc.id);
       if (!live || !sameRevision(live, doc)) {
-        setNotice("简历已修改，未重置示例。");
+        toast.info("简历已修改，未重置示例。");
         return;
       }
       editor.change(() => sample);
       editor.commit({ sectionId: "basics" });
     } catch {
-      setNotice("示例未能加载，请重试。");
+      toast.error("示例未能加载", "请检查网络后重试。");
     }
   }
   function toggleMarkdown() {
@@ -235,26 +233,6 @@ export function ResumeEditorWorkspace({
   const { setStyle } = editor;
   const updateStyle: UpdateStyle = (key, value) => setStyle({ ...settings, [key]: value });
   const resetStyle = () => setStyle({});
-  const message =
-    unsaved || notice ? (
-      <StatusAlert
-        onDismiss={unsaved ? undefined : () => setNotice(null)}
-        actions={
-          unsaved && (
-            <>
-              <Button size="sm" variant="outline" onClick={state.retry}>
-                重试保存
-              </Button>
-              <Button size="sm" onClick={state.backup}>
-                备份 JSON
-              </Button>
-            </>
-          )
-        }
-      >
-        {unsaved ? "修改未保存，请保留此页。" + (notice ?? "请检查本机空间。") : notice}
-      </StatusAlert>
-    ) : null;
   function preview() {
     if (mobile) {
       setFull(true);
@@ -316,24 +294,15 @@ export function ResumeEditorWorkspace({
     );
   const edit =
     !mobile && markdown === null ? (
-      <section
-        aria-label="简历填写区"
-        className="bg-background mb-3 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border xl:mb-5"
-      >
-        <SectionForms editor={editor} tools={tools}>
-          <div className="px-4 pt-2 pb-2 xl:px-6 @min-[35rem]/form:py-4">{fields}</div>
-          {sectionActions}
-          {additionActions}
-        </SectionForms>
-      </section>
+      <SectionForms editor={editor} tools={tools}>
+        <div className="px-4 pt-2 pb-2 xl:px-6 @min-[35rem]/form:py-4">{fields}</div>
+        {sectionActions}
+        {additionActions}
+      </SectionForms>
     ) : (
       <section
-        aria-label="简历填写区"
-        className={
-          mobile
-            ? "bg-background mx-auto flex min-h-0 w-full max-w-xl min-w-0 flex-1 flex-col"
-            : "bg-background mb-5 flex min-h-0 min-w-0 flex-col rounded-xl border"
-        }
+        aria-label={mobile ? "简历填写区" : undefined}
+        className="mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col max-[821px]:max-w-xl"
       >
         <div
           className={
@@ -396,7 +365,7 @@ export function ResumeEditorWorkspace({
             );
             if (screen === "trial") {
               if (mobile) editor.switchTab("preview");
-              editor.setFeedback(`已应用「${getTemplatePreset(template_id).name}」。`);
+              toast.success(`已应用「${getTemplatePreset(template_id).name}」。`);
             }
             navigate(returnScreen);
           }}
@@ -452,7 +421,6 @@ export function ResumeEditorWorkspace({
               }
             />
           }
-          notice={message}
           sections={
             <SectionList
               {...editor.list}

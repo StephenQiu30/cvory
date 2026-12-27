@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/shared/notifications";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { resumeJsonBackupSchema, type LocalResumeDocument } from "@/lib/contract/contract";
@@ -93,9 +94,7 @@ interface ResumeExportButtonProps {
   snapshot: ExportSnapshot;
   fileName?: string;
   beforeExport?: () => boolean;
-  onGenerated?: (extension: string | null) => void;
   onGenerating?: (busy: boolean) => void;
-  onError: (error: string | null) => void;
   size?: "default" | "sm";
   className?: string;
   compact?: boolean;
@@ -107,9 +106,7 @@ export function ResumeExportButton({
   snapshot,
   fileName,
   beforeExport,
-  onGenerated,
   onGenerating,
-  onError,
   size = "default",
   className,
   compact = false,
@@ -140,10 +137,7 @@ export function ResumeExportButton({
     )
       pending.controller.abort();
   }, [snapshot]);
-  const report = useRef(onError);
-  useLayoutEffect(() => {
-    report.current = onError;
-  }, [onError]);
+  const toast = useToast();
 
   async function download(format: (typeof formats)[number]) {
     if (current.current || beforeExport?.() === false) return;
@@ -151,8 +145,7 @@ export function ResumeExportButton({
     current.current = { controller, snapshot };
     setBusy(true);
     onGenerating?.(true);
-    onGenerated?.(null);
-    onError(null);
+    toast.dismiss();
     try {
       const blob = await format.download(resumeJsonBackupSchema.parse(snapshot), {
         responseType: "blob",
@@ -170,14 +163,15 @@ export function ResumeExportButton({
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
-      onGenerated?.(extension === "docx" ? "Word" : extension.toUpperCase());
+      const label = extension === "docx" ? "Word" : extension.toUpperCase();
+      toast.success(`已生成 ${label}`, "请在浏览器的下载列表中查看。");
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       const message = await getExportErrorMessage(error);
-      if (!controller.signal.aborted) onError(message);
+      if (!controller.signal.aborted) toast.error("导出未完成", message);
     } finally {
       if (controller.signal.aborted && current.current)
-        report.current("稿件已更新，请重新校对后下载。");
+        toast.info("稿件已更新", "请重新校对后下载。");
       current.current = null;
       setBusy(false);
       onGenerating?.(false);

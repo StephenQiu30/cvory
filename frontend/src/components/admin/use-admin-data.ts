@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/shared/notifications";
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import { getStoredAuthSession } from "@/lib/auth-session";
@@ -41,13 +42,14 @@ export function useAdminAction<T>(perform: (target: T) => Promise<unknown>, refr
   const owner = useAdminId();
   const [selection, setSelection] = useState<T | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const toast = useToast();
   function select(target: T | null) {
-    setError("");
+    toast.dismiss();
     setSelection(target);
   }
   async function confirm() {
     if (!selection || busy || getStoredAuthSession()?.user.id !== owner) return;
+    toast.dismiss();
     setBusy(true);
     try {
       await perform(selection);
@@ -55,10 +57,12 @@ export function useAdminAction<T>(perform: (target: T) => Promise<unknown>, refr
       select(null);
       refresh();
     } catch (cause) {
-      setError(
+      if (getStoredAuthSession()?.user.id !== owner) return;
+      toast.error(
+        "未能完成操作",
         isAxiosError(cause) && cause.response?.status === 409
-          ? "数据已变化，请取消并刷新。"
-          : "操作失败，请刷新后重试。"
+          ? "数据已更新，请取消并刷新后再确认。"
+          : "请检查网络后重试。"
       );
     } finally {
       setBusy(false);
@@ -67,6 +71,6 @@ export function useAdminAction<T>(perform: (target: T) => Promise<unknown>, refr
   return {
     selection,
     select,
-    dialog: { busy, error, onConfirm: confirm, onDismiss: () => select(null) },
+    dialog: { busy, onConfirm: confirm, onDismiss: () => select(null) },
   };
 }

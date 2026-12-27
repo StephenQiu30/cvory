@@ -1,3 +1,4 @@
+import { DraftError } from "@/lib/storage/draft-error";
 import {
   deleteResumeApiResumesResumeIdDelete,
   duplicateResumeApiResumesResumeIdDuplicatePost,
@@ -67,7 +68,7 @@ export function listRows(
 
 export function assertAccount(owner: string) {
   if (getStoredAuthSession()?.user.id !== owner)
-    throw new Error("登录账号已变更，请重新打开简历。");
+    throw new DraftError("登录账号已变更，请重新打开简历。");
 }
 
 /** Remove only confirmed deletions from the signed-in owner’s unchanged cache. */
@@ -93,7 +94,7 @@ export function reconcileAccountList(
       )
   );
   if (reconciled.length !== drafts.length) {
-    if (!writeAllDrafts(reconciled)) throw new Error("本机缓存更新失败。");
+    if (!writeAllDrafts(reconciled)) throw new DraftError("本机缓存更新失败。");
   }
 }
 
@@ -120,7 +121,7 @@ function cacheDetail(owner: string, remote: API.ResumeDetailResponse): LocalResu
           share_enabled: remote.share_enabled,
           share_token: remote.share_token,
         };
-  if (!saveLocalDraft(doc)) throw new Error("本机空间不足，无法缓存账号稿。");
+  if (!saveLocalDraft(doc)) throw new DraftError("本机空间不足，无法缓存账号稿。");
   return doc;
 }
 
@@ -147,13 +148,13 @@ export async function readRow(row: ResumeRow) {
     return loadAccountDraft(row.owner_id, row.remote_id);
   }
   const draft = getLocalDraftById(row.id);
-  if (!draft) throw new Error("简历已移除，请刷新列表。");
+  if (!draft) throw new DraftError("简历已移除，请刷新列表。");
   return draft;
 }
 
 export async function renameRow(row: ResumeRow, title: string) {
   if (!row.remote_id) {
-    if (!renameLocalDraft(row.id, title)) throw new Error("简历已移除。");
+    if (!renameLocalDraft(row.id, title)) throw new DraftError("简历已移除。");
     return;
   }
   const doc = await readRow(row);
@@ -165,7 +166,7 @@ export async function renameRow(row: ResumeRow, title: string) {
       pending_sync: generateStableId("edit"),
     })
   )
-    throw new Error("无法保存名称，请重试。");
+    throw new DraftError("请检查存储权限和剩余空间。");
   await flushPendingDraft(doc.id);
 }
 
@@ -183,7 +184,7 @@ export async function duplicateRow(row: ResumeRow) {
     return copy.id;
   }
   const copy = duplicateLocalDraft(row.id);
-  if (!copy) throw new Error("简历已移除。");
+  if (!copy) throw new DraftError("简历已移除。");
   return copy.id;
 }
 

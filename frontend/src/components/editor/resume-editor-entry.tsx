@@ -1,5 +1,6 @@
 "use client";
 
+import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { EmptyState, LoadingState } from "@/components/shared/feedback";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -69,9 +70,7 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
         remoteId,
         message: missing
           ? "简历已删除或当前账号无权访问"
-          : error instanceof Error && !axios.isAxiosError(error)
-            ? error.message
-            : "读取云端简历失败，请检查网络后重试",
+          : draftErrorMessage(error, "读取云端简历失败，请检查网络后重试"),
       });
     });
     return () => controller.abort();

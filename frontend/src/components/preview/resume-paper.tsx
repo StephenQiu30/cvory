@@ -16,6 +16,7 @@ import {
   MapPin,
   MapPinned,
   MessageCircle,
+  PenLine,
   Phone,
   Tag,
   VenusAndMars,
@@ -115,17 +116,34 @@ export function ResumePaper({
   const split = entryLayout === "split";
   const locationFirst = entryLayout === "location-first";
   const Header = interactive ? "div" : "header";
-  const clickableClass = interactive ? "paper-editable" : "";
-  function editTarget(sectionId: string, itemId?: string, defaultField?: string) {
+  const clickableClass =
+    interactive &&
+    "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current print:focus-visible:outline-none";
+  // Extend the highlight past list markers without changing the text measure.
+  const chapterClass = interactive
+    ? "group/chapter relative -mx-1.5 rounded-sm px-1.5 hover:bg-current/5 focus-visible:bg-current/5 has-focus-visible:bg-current/5 motion-safe:transition-colors print:bg-transparent! print:transition-none"
+    : undefined;
+  const editHint = interactive && (
+    <PenLine
+      aria-hidden="true"
+      className="absolute top-1 left-full size-3.5 opacity-0 group-hover/chapter:opacity-100 group-focus-visible/chapter:opacity-100 group-has-focus-visible/chapter:opacity-100 motion-safe:transition-opacity print:hidden"
+    />
+  );
+  function editTarget(
+    sectionId: string,
+    defaultField: "full_name" | "body" | "title",
+    itemId?: string
+  ) {
     if (!interactive) return {};
     const activate = (e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => {
       const target = e.target instanceof Element ? e.target : null;
       const field = target?.closest<HTMLElement>("[data-field]")?.dataset.field;
       const body = target?.closest(".resume-richtext");
       const photo = target?.closest("[data-resume-portrait]");
+      const keepItem = target?.closest(".paper-heading") && selection?.sectionId === sectionId;
       onLocateSection?.(
         sectionId,
-        itemId,
+        keepItem ? selection.itemId : itemId,
         field ?? (body ? "body" : photo ? "avatar_url" : defaultField)
       );
     };
@@ -164,9 +182,15 @@ export function ResumePaper({
       {(!excerpt || selection?.sectionId === "basics") && header.hasContent ? (
         <Header
           data-resume-section="basics"
-          {...editTarget("basics", undefined, "full_name")}
-          className={cn("paper-header", side === "left" && "flex-row-reverse", clickableClass)}
+          {...editTarget("basics", "full_name")}
+          className={cn(
+            "paper-header",
+            side === "left" && "flex-row-reverse",
+            chapterClass,
+            clickableClass
+          )}
         >
+          {editHint}
           <div className="min-w-0 flex-1">
             {header.name && <h2 data-field="full_name">{header.name}</h2>}
             {header.rows.map(
@@ -226,15 +250,20 @@ export function ResumePaper({
           return null;
         }
 
-        if (isRichTextOnlySection(section.type)) {
+        const textOnly = isRichTextOnlySection(section.type);
+        const heading = (
+          <div className="paper-heading">
+            <h3>{section.title}</h3>
+            {split && <span aria-hidden="true" className="h-px flex-1 bg-current" />}
+            {editHint}
+          </div>
+        );
+        if (textOnly) {
           if (!stripHtmlToText(section.rich_text_html)) return null;
           return (
-            <section key={section.id} data-resume-section={section.id}>
-              <div {...editTarget(section.id, undefined, "body")} className={clickableClass}>
-                <div className="paper-heading">
-                  <h3>{section.title}</h3>
-                  {split && <span aria-hidden="true" className="h-px flex-1 bg-current" />}
-                </div>
+            <section key={section.id} data-resume-section={section.id} className={chapterClass}>
+              <div {...editTarget(section.id, "body")} className={cn(clickableClass)}>
+                {heading}
                 <ResumeRichText html={section.rich_text_html} links={linkProfiles} />
               </div>
             </section>
@@ -256,32 +285,32 @@ export function ResumePaper({
             style.spacing === "compact" &&
             section.type === "education");
         return (
-          <section key={section.id} data-resume-section={section.id}>
-            <div className="paper-heading">
-              <h3>{section.title}</h3>
-              {split && <span aria-hidden="true" className="h-px flex-1 bg-current" />}
-            </div>
-            <div className="paper-entries">
-              {visibleItems.map((item) => {
-                const start = item.start_month.trim();
-                const end = item.is_current ? "至今" : item.end_month.trim();
-                const dateRange =
-                  start || end ? (
-                    <>
-                      {start && <span data-field="start_month">{start}</span>}
-                      {start && end && " – "}
-                      {end && (
-                        <span data-field={item.is_current ? "is_current" : "end_month"}>{end}</span>
-                      )}
-                    </>
-                  ) : null;
-                return (
-                  <div
-                    key={item.id}
-                    data-resume-item={item.id || undefined}
-                    {...editTarget(section.id, item.id || undefined, "title")}
-                    className={cn("paper-entry", clickableClass)}
-                  >
+          <section key={section.id} data-resume-section={section.id} className={chapterClass}>
+            {/* Word reads the heading directly under the section. In the editor
+                it shares the first entry's hit area, even at small A4 scales. */}
+            {!interactive && heading}
+            {visibleItems.map((item, index) => {
+              const start = item.start_month.trim();
+              const end = item.is_current ? "至今" : item.end_month.trim();
+              const dateRange =
+                start || end ? (
+                  <>
+                    {start && <span data-field="start_month">{start}</span>}
+                    {start && end && " – "}
+                    {end && (
+                      <span data-field={item.is_current ? "is_current" : "end_month"}>{end}</span>
+                    )}
+                  </>
+                ) : null;
+              return (
+                <div
+                  key={item.id}
+                  data-resume-item={item.id || undefined}
+                  {...editTarget(section.id, "title", item.id || undefined)}
+                  className={cn("paper-entry", clickableClass)}
+                >
+                  {interactive && index === 0 && heading}
+                  <div>
                     {(item.title.trim() ||
                       (!split && dateRange) ||
                       ((inline || locationFirst || split) && item.location.trim()) ||
@@ -347,9 +376,9 @@ export function ResumePaper({
                       />
                     )}
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </section>
         );
       })}

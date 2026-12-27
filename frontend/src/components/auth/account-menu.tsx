@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Files, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { ActionMenuContent } from "@/components/shared/action-menu";
-import { ConfirmDialog } from "@/components/shared/dialogs";
+import { useToast } from "@/components/shared/notifications";
 import { logoutApiAuthLogoutPost } from "@/api/auth";
 import { LoginButton } from "@/components/auth/auth-dialog";
 import { AccountAvatar, AccountMeta } from "./account-identity";
@@ -38,14 +38,14 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
     getServerAuthSession
   );
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const toast = useToast();
   const working = useRef(false);
-  const trigger = useRef<HTMLButtonElement>(null);
 
   async function signOut() {
     if (!session || working.current) return;
     const owner = session.user.id;
     working.current = true;
+    toast.dismiss();
     setPending(true);
     try {
       for (const doc of getLocalDraftsSnapshot()) {
@@ -60,10 +60,11 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
       if (getStoredAuthSession()?.user.id === owner) setStoredAuthSession(null, true);
     } catch (cause) {
       if (getStoredAuthSession()?.user.id === owner)
-        setError(
+        toast.error(
+          "未能退出登录",
           cause instanceof VersionConflictError
             ? "请先在编辑器处理稿件的同步冲突，再退出登录。"
-            : "暂时无法完成退出。请检查网络和稿件同步状态后重试。"
+            : "请检查网络和稿件同步状态后重试。"
         );
     } finally {
       working.current = false;
@@ -81,72 +82,58 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
 
   const { user } = session;
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={trigger}
-            variant="ghost"
-            size="icon"
-            className="rounded-full max-[821px]:size-11"
-            aria-label="账号菜单"
-            title={user.email}
-            disabled={disabled || pending}
-            aria-busy={pending}
-          >
-            <AccountAvatar email={user.email} />
-          </Button>
-        </DropdownMenuTrigger>
-        <ActionMenuContent sideOffset={8} className="w-56">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="flex flex-col gap-1 py-2">
-              <span className="text-foreground text-sm break-all">{user.email}</span>
-              <AccountMeta user={user} />
-            </DropdownMenuLabel>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="rounded-full max-[821px]:size-11"
+          aria-label="账号菜单"
+          title={user.email}
+          disabled={disabled || pending}
+          aria-busy={pending}
+        >
+          <AccountAvatar email={user.email} />
+        </Button>
+      </DropdownMenuTrigger>
+      <ActionMenuContent sideOffset={8} className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-1 py-2">
+            <span className="text-foreground text-sm break-all">{user.email}</span>
+            <AccountMeta user={user} />
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem asChild>
+            <Link href="/account">
+              <UserRound />
+              我的账号
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/resumes">
+              <Files />
+              我的简历
+            </Link>
+          </DropdownMenuItem>
+          {user.role === "admin" && (
             <DropdownMenuItem asChild>
-              <Link href="/account">
-                <UserRound />
-                我的账号
+              <Link href="/admin">
+                <ShieldCheck />
+                平台管理
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/resumes">
-                <Files />
-                我的简历
-              </Link>
-            </DropdownMenuItem>
-            {user.role === "admin" && (
-              <DropdownMenuItem asChild>
-                <Link href="/admin">
-                  <ShieldCheck />
-                  平台管理
-                </Link>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={() => void signOut()}>
-              <LogOut />
-              退出登录
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </ActionMenuContent>
-      </DropdownMenu>
-      {error && (
-        <ConfirmDialog
-          title="退出未完成"
-          description={error}
-          onDismiss={() => setError("")}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            trigger.current?.focus();
-          }}
-        />
-      )}
-    </>
+          )}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={() => void signOut()}>
+            <LogOut />
+            退出登录
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </ActionMenuContent>
+    </DropdownMenu>
   );
 }

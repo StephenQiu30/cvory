@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const pickMonth = require('./month-picker.cjs');
+const checkPaperSurface = require('./paper-surface.cjs');
 const { chromium } = require('playwright');
 
 const templateIds =
@@ -186,6 +187,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
 
   for (const width of [1440, 390]) {
     await t.test(
+      `floating notifications keep the dialog and unsaved text at ${width}px`,
+      () => require('./notifications.cjs')(browser, origin, width)
+    );
+    await t.test(
       `home navigation preserves the example and template at ${width}px`,
       async (t) => {
         const mobile = width <= 820;
@@ -366,6 +371,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       );
       const sample = page.getByRole('region', { name: '版式示例纸面' });
       await sample.getByText('陈知行', { exact: true }).waitFor();
+      await checkPaperSurface(page, paper, mobile);
       const review = button(mobile ? '导出' : '校对并导出');
       await review.click();
       await page.getByText('还没有可导出的内容', { exact: true }).waitFor();

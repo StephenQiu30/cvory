@@ -298,18 +298,6 @@
   .resume-paper[data-excerpt] {
     padding: 0.8em 1em;
   }
-  .paper-editable {
-    cursor: pointer;
-    outline-offset: 3px;
-  }
-  .paper-editable:hover,
-  .paper-editable:focus-visible {
-    background: color-mix(in srgb, var(--ink) 4%, white);
-    outline: 1px solid color-mix(in srgb, var(--ink) 24%, white);
-  }
-  .resume-paper .paper-editable:focus-visible {
-    outline: 2px solid #171717;
-  }
   .resume-paper[data-paper-style="classic-single"][data-spacing="compact"] {
     .paper-header h2 {
       font-size: 1.65em;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/shared/notifications";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Copy, Download, FileText, Pencil, Share2, Trash2 } from "lucide-react";
@@ -40,7 +41,6 @@ interface ResumeCardProps {
   onDuplicate: () => void;
   onBackup: () => void;
   onDelete: (button: HTMLButtonElement | null) => void;
-  onError: (message: string | null) => void;
 }
 
 export function ResumeCard({
@@ -52,7 +52,6 @@ export function ResumeCard({
   onDuplicate,
   onBackup,
   onDelete,
-  onError,
 }: ResumeCardProps) {
   const { content, remote_id: remoteId, owner_id: owner, version } = draft;
   const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -83,14 +82,15 @@ export function ResumeCard({
   const titleId = `draft-title-${draft.id}`;
   const printable = !!content && hasVisibleResumeContent(content);
   const template = getTemplatePreset(draft.template_id);
+  const toast = useToast();
   function validateExport() {
     if (!printable) {
-      onError("请至少填写一项可见内容后再下载。");
+      toast.info("简历还没有内容", "请至少填写一项可见内容后再下载。");
       return false;
     }
     const issue = content && proofread(content).find((i) => i.blocking);
     if (issue) {
-      onError(issue.message + "。请打开简历修正后下载。");
+      toast.error("请先打开简历修正后再下载", issue.message);
       return false;
     }
     return true;
@@ -130,7 +130,6 @@ export function ResumeCard({
             content,
           }}
           beforeExport={validateExport}
-          onError={onError}
         />
       ) : (
         <Button

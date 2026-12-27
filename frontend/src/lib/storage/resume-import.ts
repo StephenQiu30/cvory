@@ -1,3 +1,4 @@
+import { DraftError } from "@/lib/storage/draft-error";
 import {
   createDefaultSections,
   createEmptyBasics,
@@ -334,7 +335,7 @@ export function reviewImportedResume(
   basics.visible_optional_fields = getVisibleOptionalFields(basics);
   const content: ResumeContent = { basics, sections, style_overrides: {} };
   if (!hasVisibleResumeContent(content))
-    throw new Error("未找到可导入的简历正文，请检查文件内容。");
+    throw new DraftError("未找到可导入的简历正文，请检查文件内容。");
   return { content, pending, destinations };
 }
 

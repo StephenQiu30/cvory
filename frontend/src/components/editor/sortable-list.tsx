@@ -20,6 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface ListItem {
   readonly id: string;
@@ -117,7 +118,10 @@ export function SortableRow({
       ref={setNodeRef}
       data-sorting={isDragging || undefined}
       id={domId}
-      className={className}
+      className={cn(
+        "group/sort data-sorting:bg-card data-sorting:rounded-lg data-sorting:shadow-sm",
+        className
+      )}
       style={{
         transform: CSS.Translate.toString(transform && { ...transform, x: 0 }),
         transition,

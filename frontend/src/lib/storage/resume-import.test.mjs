@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { registerHooks } from "node:module";
 
-// Native Node tests resolve the same contract alias as the Next.js bundle.
+// Native Node tests resolve the same library aliases as the Next.js bundle.
 const hook = registerHooks({
   resolve(specifier, context, next) {
-    const source =
-      specifier === "@/lib/contract/contract"
-        ? new URL("../contract/contract.ts", import.meta.url).href
-        : specifier;
+    const source = specifier.startsWith("@/lib/")
+      ? new URL("../" + specifier.slice(6) + ".ts", import.meta.url).href
+      : specifier;
     return next(source, context);
   },
 });

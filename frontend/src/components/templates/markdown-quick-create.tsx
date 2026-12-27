@@ -1,5 +1,7 @@
 "use client";
 
+import { draftErrorMessage } from "@/lib/storage/draft-error";
+import { useToast } from "@/components/shared/notifications";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileCode2, RotateCcw } from "lucide-react";
@@ -20,7 +22,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
   const [templateId, setTemplateId] = useState<SupportedTemplateId>("classic-single");
   const [title, setTitle] = useState("Markdown 简历");
   const [markdown, setMarkdown] = useState(STARTER_RESUME_MARKDOWN);
-  const [submitError, setSubmitError] = useState("");
+  const toast = useToast();
 
   const preview = useMemo(() => {
     if (!markdown.trim()) {
@@ -32,7 +34,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
     } catch (cause) {
       return {
         content: null,
-        error: cause instanceof Error ? cause.message : "暂无法识别当前 Markdown 结构。",
+        error: draftErrorMessage(cause, "暂无法识别当前 Markdown 结构。"),
       };
     }
   }, [markdown]);
@@ -40,7 +42,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
   function handleCreate(event: React.FormEvent) {
     event.preventDefault();
     if (!preview.content || opening || disabled) return;
-    setSubmitError("");
+    toast.dismiss();
     try {
       const resolvedTitle =
         title.trim() ||
@@ -48,7 +50,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
       const draft = createLocalDraft(templateId, resolvedTitle.slice(0, 120), preview.content);
       startNavigation(() => router.push(`/resume/${draft.id}`));
     } catch (cause) {
-      setSubmitError(cause instanceof Error ? cause.message : "无法创建本机草稿，请重试。");
+      toast.error("无法创建本机草稿", draftErrorMessage(cause, "请检查浏览器存储权限后重试。"));
     }
   }
 
@@ -75,7 +77,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
           </Field>
         </div>
 
-        <Field data-invalid={Boolean(preview.error || submitError)}>
+        <Field data-invalid={Boolean(preview.error)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <FieldLabel htmlFor="md-quick-source">Markdown 内容</FieldLabel>
             <div className="flex items-center gap-1">
@@ -104,10 +106,8 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
             id="md-quick-source"
             value={markdown}
             disabled={disabled || opening}
-            aria-invalid={Boolean(preview.error || submitError)}
-            aria-describedby={
-              preview.error || submitError ? "md-quick-hint md-quick-error" : "md-quick-hint"
-            }
+            aria-invalid={Boolean(preview.error)}
+            aria-describedby={preview.error ? "md-quick-hint md-quick-error" : "md-quick-hint"}
             onChange={(event) => setMarkdown(event.target.value)}
             placeholder="# 姓名&#10;手机号 | 邮箱 | 意向岗位&#10;&#10;## 工作经历&#10;### 公司 | 职位 | 2023-03 - 至今&#10;- 用数据量化成果"
             className="min-h-72 font-mono text-sm"
@@ -117,9 +117,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
             <code className="text-xs">### 标题 | 角色 | 起止时间</code>{" "}
             组织结构，创建后仍可随时切回表单可视化编辑。
           </FieldDescription>
-          {(preview.error || submitError) && (
-            <FieldError id="md-quick-error">{submitError || preview.error}</FieldError>
-          )}
+          {preview.error && <FieldError id="md-quick-error">{preview.error}</FieldError>}
         </Field>
 
         {preview.summary && (

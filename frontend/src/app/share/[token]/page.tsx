@@ -5,7 +5,7 @@ import Link from "next/link";
 import { isAxiosError } from "axios";
 import { isSharingPaused } from "@/lib/request";
 import { PaperFrame } from "@/components/preview/paper-frame";
-import { EmptyState, ErrorAlert, LoadingState } from "@/components/shared/feedback";
+import { EmptyState, LoadingState } from "@/components/shared/feedback";
 import { ResumeExportButton } from "@/components/export/resume-export-button";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { PaperPreview } from "@/components/preview/paper-preview";
@@ -27,7 +27,6 @@ function SharedResume({ token }: { token: string }) {
     ResumeJsonBackup | "loading" | "missing" | "paused" | "unavailable"
   >("loading");
   const [attempt, setAttempt] = useState(0);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
   const resume = typeof result === "object" ? result : null;
 
   useEffect(() => {
@@ -63,13 +62,11 @@ function SharedResume({ token }: { token: string }) {
               contract_version: resume.contract_version,
               content: resume.content,
             }}
-            onError={setDownloadError}
           />
         ) : null
       }
     >
       <h1 className="sr-only">{resume?.title || "只读简历"}</h1>
-      {downloadError && <ErrorAlert>{downloadError}</ErrorAlert>}
       {result === "loading" ? (
         <LoadingState
           label="正在加载只读简历"

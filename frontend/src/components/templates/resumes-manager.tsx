@@ -1,9 +1,11 @@
 "use client";
 
+import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PageHeader } from "@/components/layout/headings";
 import { ConfirmDialog } from "@/components/shared/dialogs";
-import { ErrorAlert, LoadingState } from "@/components/shared/feedback";
+import { LoadingState } from "@/components/shared/feedback";
+import { ReloadAction, useToast } from "@/components/shared/notifications";
 import { ListToolbar, SearchField, NoResults } from "@/components/shared/list-controls";
 import { NameDialog } from "@/components/shared/name-dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -101,7 +103,10 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   const [listError, setListError] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ResumeRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ResumeRow | null>(null);
-  const [actionError, setActionError] = useState("");
+  const toast = useToast();
+  useEffect(() => {
+    if (storageIssue) toast.backgroundError("无法读取全部本机简历", storageIssue);
+  }, [storageIssue, toast]);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
 
@@ -151,21 +156,20 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   });
   const loading = !!owner && !summaries && !listError && !drafts.length;
   const hasDrafts = drafts.length > 0;
-  const run = async (action: () => Promise<void>) => {
+  const run = async (title: string, action: () => Promise<void>) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    setActionError("");
+    toast.dismiss();
     try {
       if (owner) assertAccount(owner);
       await action();
     } catch (error) {
-      setActionError(
+      toast.error(
+        title,
         error instanceof VersionConflictError
           ? "另一台设备已更新这份简历，请进入编辑器处理版本冲突。"
-          : error instanceof Error && !("isAxiosError" in error)
-            ? error.message
-            : "操作失败，请检查网络后重试。"
+          : draftErrorMessage(error, "请检查网络后重试。")
       );
     } finally {
       busyRef.current = false;
@@ -173,7 +177,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     }
   };
   const handleRenameSubmit = (title: string) =>
-    run(async () => {
+    run("未能保存名称", async () => {
       if (!renameTarget || !title) return;
       await renameRow(renameTarget, title);
       setRefresh((n) => n + 1);
@@ -181,13 +185,13 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     });
 
   const handleDuplicate = (draft: ResumeRow) =>
-    run(async () => {
+    run("未能复制简历", async () => {
       const id = await duplicateRow(draft);
       router.push(`/resume/${id}`);
     });
 
   const handleExportJson = (draft: ResumeRow) =>
-    run(async () => {
+    run("未能备份简历", async () => {
       const snapshot = await readRow(draft);
       if (owner) assertAccount(owner);
       const blob = new Blob([exportDraftToJson(snapshot)], {
@@ -202,7 +206,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     });
 
   const handleConfirmDelete = () =>
-    run(async () => {
+    run("未能删除简历", async () => {
       if (!deleteTarget) return;
       await deleteRow(deleteTarget);
       setSummaries(
@@ -214,13 +218,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
 
   return (
     <BasicLayout currentPage="/resumes" accountBusy={busy}>
-      {storageIssue && <ErrorAlert>{storageIssue}</ErrorAlert>}
-      {listError && (
-        <ErrorAlert onRetry={() => setRefresh((n) => n + 1)}>
-          云端列表加载失败。{localDrafts.length > 0 && "仍可编辑本机保存的简历。"}
-        </ErrorAlert>
-      )}
-      {actionError && !deleteTarget && !renameTarget && <ErrorAlert>{actionError}</ErrorAlert>}
       <section
         aria-labelledby="drafts-heading"
         className="flex min-w-0 flex-col gap-6"
@@ -256,7 +253,16 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             )
           )}
         </PageHeader>
-        {!loading && !listError && !hasDrafts && (
+        {listError && (
+          <ReloadAction
+            subject="云端简历"
+            onRetry={() => {
+              setListError(false);
+              setRefresh((n) => n + 1);
+            }}
+          />
+        )}
+        {!loading && !listError && !storageIssue && !hasDrafts && (
           <p role="status" className="text-muted-foreground text-sm">
             还没有简历。选择模板、导入已有文件，或用 Markdown 开始写。
           </p>
@@ -387,15 +393,14 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                   recent={index === 0 && !normalizedQuery}
                   draft={draft}
                   busy={busy}
-                  onError={(message) => setActionError(message ?? "")}
                   onRename={(button) => {
                     actionOrigin.current = button;
-                    setActionError("");
+                    toast.dismiss();
                     setRenameTarget(draft);
                   }}
                   onDelete={(button) => {
                     actionOrigin.current = button;
-                    setActionError("");
+                    toast.dismiss();
                     setDeleteTarget(draft);
                   }}
                   onDuplicate={() => void handleDuplicate(draft)}
@@ -411,12 +416,11 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
         <NameDialog
           kind="resume"
           initialValue={renameTarget.title}
-          error={actionError}
           busy={busy}
           onSave={handleRenameSubmit}
           onCloseAutoFocus={restoreFocus}
           onDismiss={() => {
-            setActionError("");
+            toast.dismiss();
             setRenameTarget(null);
           }}
         />
@@ -437,11 +441,10 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           destructive
           confirmLabel="确认删除"
           busy={busy}
-          error={actionError}
           onConfirm={handleConfirmDelete}
           onCloseAutoFocus={restoreFocus}
           onDismiss={() => {
-            setActionError("");
+            toast.dismiss();
             setDeleteTarget(null);
           }}
         />

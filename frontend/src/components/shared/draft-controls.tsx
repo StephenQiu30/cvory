@@ -8,40 +8,34 @@ type Draft = Pick<LocalResumeDocument, "updated_at" | "remote_id" | "pending_syn
 
 export function DraftStatus({
   draft,
-  unsaved,
   trial,
   syncing,
   conflict,
-  feedback,
 }: {
   draft: Draft;
-  unsaved?: boolean;
   trial?: boolean;
   syncing?: boolean;
   conflict?: boolean;
-  feedback?: string;
 }) {
   const pending = conflict || draft.pending_sync;
-  const saved = !unsaved && !trial && !syncing && !pending;
-  const label = unsaved
-    ? "未保存"
-    : trial
-      ? "试填未保存"
-      : syncing
-        ? "同步中…"
-        : pending
-          ? "待同步"
-          : draft.remote_id
-            ? "已同步到云端"
-            : "已保存到本机";
+  const saved = !trial && !syncing && !pending;
+  const label = trial
+    ? "试填未保存"
+    : syncing
+      ? "同步中…"
+      : pending
+        ? "待同步"
+        : draft.remote_id
+          ? "已同步到云端"
+          : "已保存到本机";
   return (
     <Badge
       role="status"
       className="max-w-full min-w-0"
       variant={saved ? "secondary" : "outline"}
-      title={trial && !unsaved ? "确认添加后才会保存" : formatTimestamp(draft.updated_at, true)}
+      title={trial ? "确认添加后才会保存" : formatTimestamp(draft.updated_at, true)}
     >
-      <span className="truncate">{saved && feedback ? feedback : label}</span>
+      <span className="truncate">{label}</span>
     </Badge>
   );
 }

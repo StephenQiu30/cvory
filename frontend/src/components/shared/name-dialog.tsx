@@ -16,7 +16,6 @@ export function NameDialog({
   initialValue?: string;
   children?: ReactNode;
   busy?: boolean;
-  error?: string;
   onSave: (name: string) => void;
   onDismiss: () => void;
   onCloseAutoFocus: (event: Event) => void;

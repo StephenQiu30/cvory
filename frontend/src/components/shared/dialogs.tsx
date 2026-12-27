@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/dialog";
 import { ButtonSpinner, PendingButton } from "./pending-button";
 import { cn } from "@/lib/utils";
-import { ErrorAlert } from "./feedback";
 
 const panelSizes = {
   compact: "sm:max-w-sm",
@@ -54,7 +53,6 @@ interface DialogProps {
   title: string;
   description?: ReactNode;
   busy?: boolean;
-  error?: string;
   onDismiss: () => void;
   onCloseAutoFocus?: (event: Event) => void;
 }
@@ -62,7 +60,6 @@ interface DialogProps {
 export function ConfirmDialog({
   title,
   description,
-  error,
   busy,
   destructive,
   confirmLabel,
@@ -73,7 +70,7 @@ export function ConfirmDialog({
   description: ReactNode;
   destructive?: boolean;
   confirmLabel?: string;
-  onConfirm?: () => void;
+  onConfirm: () => void;
 }) {
   return (
     <AlertDialog
@@ -92,9 +89,8 @@ export function ConfirmDialog({
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <ErrorAlert>{error}</ErrorAlert>}
         <AlertDialogFooter>
-          {onConfirm && <AlertDialogCancel disabled={busy}>取消</AlertDialogCancel>}
+          <AlertDialogCancel disabled={busy}>取消</AlertDialogCancel>
           <AlertDialogAction
             aria-busy={busy}
             disabled={busy}
@@ -102,11 +98,11 @@ export function ConfirmDialog({
             onClick={(event) => {
               // The caller closes after success, or leaves the dialog open for a retry.
               event.preventDefault();
-              (onConfirm ?? onDismiss)();
+              onConfirm();
             }}
           >
             {busy && <ButtonSpinner />}
-            {confirmLabel ?? (onConfirm ? "确认" : "知道了")}
+            {confirmLabel ?? "确认"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -117,7 +113,6 @@ export function ConfirmDialog({
 export function FormDialog({
   title,
   description,
-  error,
   busy,
   disabled,
   submitLabel,
@@ -155,7 +150,6 @@ export function FormDialog({
           }}
         >
           {children}
-          {error && <ErrorAlert>{error}</ErrorAlert>}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline" type="button" disabled={busy}>

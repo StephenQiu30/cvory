@@ -2,7 +2,7 @@
 
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame } from "@/components/preview/paper-frame";
-import { EmptyState, ErrorAlert } from "@/components/shared/feedback";
+import { EmptyState } from "@/components/shared/feedback";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { useRef, useState } from "react";
 import {
@@ -96,9 +96,7 @@ export function PrintReview({
   onFix: (s: Selection) => void;
   onTrial: () => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
-  const [generated, setGenerated] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<PaperPageMetrics>();
   const summary = useRef<HTMLDivElement>(null);
   const issues = proofread(doc.content);
@@ -107,11 +105,7 @@ export function PrintReview({
   const ready = hasVisibleResumeContent(doc.content);
   const suggestion = suggestedDownloadName(doc);
   const extension = format === "png" && pages > 1 ? "zip" : format;
-  const downloadStatus = generating
-    ? "正在生成文件，离开校对页会取消下载"
-    : generated
-      ? `已生成 ${generated}，请在浏览器下载列表中查看`
-      : "下载不会开启公开分享";
+  const downloadStatus = generating ? "正在生成文件，离开校对页会取消下载" : "下载不会开启公开分享";
   const toolbar = (
     <ReviewHeader title="投递前校对" doc={doc} onClose={onClose}>
       <Button variant="outline" onClick={onClose}>
@@ -262,7 +256,6 @@ export function PrintReview({
                 aria-describedby="download-extension"
                 onChange={(e) => {
                   setFileName(e.target.value);
-                  setGenerated(null);
                 }}
                 onBlur={() => setFileName(downloadStem(fileName ?? "") || undefined)}
                 onKeyDown={(e) => {
@@ -285,19 +278,14 @@ export function PrintReview({
               disabled={generating}
               onValueChange={(next) => {
                 setFormat(next);
-                setGenerated(null);
-                setError(null);
               }}
             />
           </div>
-          {error && <ErrorAlert>{error}</ErrorAlert>}
           <ResumeExportButton
             snapshot={doc}
             fileName={fileName}
             format={format}
             disabled={blocked || !metrics}
-            onError={setError}
-            onGenerated={setGenerated}
             onGenerating={setGenerating}
           />
           <p role="status" className="text-muted-foreground text-center text-xs">
