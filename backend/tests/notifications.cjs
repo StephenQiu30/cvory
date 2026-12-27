@@ -76,8 +76,20 @@ module.exports = async function checkNotifications(browser, origin, width) {
     await title.fill(
       '林知夏的产品设计师求职简历（上海与杭州互联网公司秋季招聘）'
     );
+    // Enter the field between dialog removal and Radix's deferred focus return.
+    await name.evaluate((input) => {
+      const dialog = document
+        .querySelector('#resume-rename-input')
+        .closest('[role=dialog]');
+      const observer = new MutationObserver(() => {
+        if (dialog.isConnected) return;
+        observer.disconnect();
+        input.focus();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
     await button('保存名称').click();
-    await title.waitFor({ state: 'hidden' });
+    await title.waitFor({ state: 'detached' });
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => {
       const write = Storage.prototype.setItem;
@@ -91,6 +103,7 @@ module.exports = async function checkNotifications(browser, origin, width) {
       };
     });
     const pos = await name.boundingBox();
+    assert.ok(await name.evaluate((el) => el === document.activeElement));
     await name.fill('林知夏测试');
     await toast.waitFor();
     assert.deepEqual(await name.boundingBox(), pos);

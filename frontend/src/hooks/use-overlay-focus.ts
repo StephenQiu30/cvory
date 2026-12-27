@@ -14,13 +14,13 @@ export function useOverlayFocus() {
   }
 
   function restoreFocus(event: Event) {
+    // Radix schedules restoration after unmount. Respect a newer field or popup.
+    event.preventDefault();
+    if (document.activeElement && document.activeElement !== document.body) return;
     const destination = trigger.current?.isConnected
       ? trigger.current
       : document.getElementById("main-content");
-    if (destination) {
-      event.preventDefault();
-      destination.focus({ preventScroll: true });
-    }
+    destination?.focus({ preventScroll: true });
   }
 
   return { rememberTrigger, restoreFocus };
