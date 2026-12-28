@@ -5,21 +5,10 @@ import Magnet from "@/components/react-bits/Magnet";
 import CardSwap, { Card } from "@/components/react-bits/CardSwap";
 import { RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
 import { TemplateSample } from "./template-sample";
-import Link from "next/link";
 import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
-import { ArrowRight, ArrowUpRight, History } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { IntroHeading } from "@/components/layout/headings";
 import { Button } from "@/components/ui/button";
-import {
-  getStoredAuthSession,
-  subscribeAuthSession,
-  getServerAuthSession,
-} from "@/lib/auth-session";
-import {
-  getLocalDraftsSnapshot,
-  getLocalDraftsServerSnapshot,
-  subscribeLocalDrafts,
-} from "@/lib/storage/local-drafts";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
 import type { Example } from "@/lib/templates/samples";
 import { readPastedResume } from "@/lib/storage/read-import";
@@ -104,43 +93,6 @@ function HeroTitle({ starter }: { starter: Example }) {
     </div>
   );
 }
-function ResumeShortcut() {
-  const session = useSyncExternalStore(
-    subscribeAuthSession,
-    getStoredAuthSession,
-    getServerAuthSession
-  );
-  const recent = useSyncExternalStore(
-    subscribeLocalDrafts,
-    getLocalDraftsSnapshot,
-    getLocalDraftsServerSnapshot
-  )[0];
-
-  if (!recent && !session) {
-    return (
-      <Button variant="ghost" asChild className="hidden sm:inline-flex">
-        <a href="#templates">
-          浏览简历模板
-          <ArrowRight data-icon="inline-end" />
-        </a>
-      </Button>
-    );
-  }
-  return (
-    <div className="min-w-0 sm:max-w-80" data-nosnippet>
-      <Button asChild variant="link" size="sm" className="mobile-control max-w-full">
-        <Link href={session ? "/resumes" : "/resume/" + recent.id}>
-          <History data-icon="inline-start" />
-          <span className="truncate">
-            {session ? "继续编辑我的简历" : "继续编辑「" + recent.title + "」"}
-          </span>
-          <ArrowRight data-icon="inline-end" />
-        </Link>
-      </Button>
-    </div>
-  );
-}
-
 export function ResumeStart({
   children,
   templateId,
@@ -170,31 +122,28 @@ export function ResumeStart({
     <section aria-labelledby="studio-title" className="scroll-mt-16 pt-12 sm:pt-16 lg:pt-24">
       <HeroTitle starter={starter} />
       <div className="mt-6 mb-10 flex flex-wrap items-center gap-3 sm:mt-9 sm:mb-16 lg:mb-20">
-        <div className="mr-auto flex items-center gap-3">
-          <Magnet padding={12} magnetStrength={16} maxOffset={3}>
-            <UseTemplateButton
-              templateId={templateId}
-              prominent
-              label="新建简历"
-              starter={starter}
-              icon={ArrowUpRight}
-            />
-          </Magnet>
-          <Button
-            variant="outline"
-            size="lg"
-            className="mobile-control"
-            aria-expanded={open}
-            aria-controls="import-form"
-            onClick={() => {
-              setOpen(!open);
-              onWritingChange(!open && Boolean(text.trim()));
-            }}
-          >
-            {open ? "收起导入" : "导入简历"}
-          </Button>
-        </div>
-        <ResumeShortcut />
+        <Magnet padding={12} magnetStrength={16} maxOffset={3}>
+          <UseTemplateButton
+            templateId={templateId}
+            prominent
+            label="新建简历"
+            starter={starter}
+            icon={ArrowUpRight}
+          />
+        </Magnet>
+        <Button
+          variant="outline"
+          size="lg"
+          className="mobile-control"
+          aria-expanded={open}
+          aria-controls="import-form"
+          onClick={() => {
+            setOpen(!open);
+            onWritingChange(!open && Boolean(text.trim()));
+          }}
+        >
+          {open ? "收起导入" : "导入简历"}
+        </Button>
       </div>
       <div
         id="import-form"

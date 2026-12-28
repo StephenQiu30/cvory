@@ -220,8 +220,7 @@ export function AuthDialog({
       <DialogPanel
         size="compact"
         data-compact-toast="bottom"
-
-        className="w-[calc(100%-2rem)] max-w-sm gap-0 overflow-x-hidden p-0 transition-none md:max-w-3xl md:grid-cols-2"
+        className="w-[calc(100%-2rem)] max-w-sm gap-0 overflow-x-hidden p-0 transition-none md:max-w-3xl md:grid-cols-2 [@media(max-height:32rem)]:top-3 [@media(max-height:32rem)]:max-h-[calc(100dvh-6rem-env(safe-area-inset-bottom))] [@media(max-height:32rem)]:translate-y-0"
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <div
@@ -241,7 +240,7 @@ export function AuthDialog({
             </AnimatedContent>
           </SpotlightCard>
         </div>
-        <div className="flex min-w-0 flex-col justify-center gap-6 p-6 py-9 md:p-8">
+        <div className="flex min-w-0 flex-col justify-center gap-4 px-4 py-6 sm:gap-6 sm:p-8">
           <DialogHeader className="items-center text-center sm:text-center">
             <DialogTitle className="text-2xl font-bold">
               {mode === "register" ? "注册简序" : "登录简序"}
@@ -275,7 +274,7 @@ export function AuthDialog({
                           size="lg"
                           type="button"
                           aria-label={pending === key ? `等待 ${label} 授权` : `使用 ${label} 登录`}
-                          className="min-h-10"
+                          className="mobile-control min-[821px]:min-h-10"
                           busy={pending === key}
                           disabled={!!pending || passwordBusy}
                           icon={<Icon aria-hidden data-icon="inline-start" />}
@@ -296,13 +295,20 @@ export function AuthDialog({
                 <Button
                   type="button"
                   variant="ghost"
+                  className="mobile-control"
                   onClick={() => setProviderAttempt((value) => value + 1)}
                 >
                   重试加载其他登录方式
                 </Button>
               )}
               {pending && (
-                <Button type="button" ref={cancelButton} variant="link" onClick={cancel}>
+                <Button
+                  type="button"
+                  className="mobile-control"
+                  ref={cancelButton}
+                  variant="link"
+                  onClick={cancel}
+                >
                   取消授权
                 </Button>
               )}

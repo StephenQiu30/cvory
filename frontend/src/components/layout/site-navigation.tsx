@@ -4,7 +4,15 @@ import { drafts, examples, library } from "./navigation-config";
 import { IconButton } from "@/components/shared/icon-button";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ArrowRight, ChevronDown, Menu } from "lucide-react";
 import { TemplateChoice } from "@/components/templates/template-choice";
 import { ActionMenuContent } from "@/components/shared/action-menu";
@@ -39,9 +47,12 @@ import { useScreenLayout } from "./use-screen-layout";
 const navItem = buttonVariants({
   variant: "ghost",
   size: "lg",
-  className: "transition-colors aria-[current]:bg-muted data-[current=true]:bg-muted",
+  className: "transition-colors aria-[current]:bg-muted",
 });
-function useTemplateSection() {
+const TemplateSection = createContext(false);
+
+export function NavigationState({ children }: { children: ReactNode }) {
+  const layout = useScreenLayout();
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -49,12 +60,13 @@ function useTemplateSection() {
     const section = document.getElementById("templates");
     if (!section) return;
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
-      rootMargin: "-64px 0px -50px 0px",
+      rootMargin: `-${layout === "mobile" ? 56 : 64}px 0px -50px 0px`,
     });
     observer.observe(section);
     return () => observer.disconnect();
-  }, [pathname]);
-  return pathname.startsWith("/templates/") || (pathname === "/" && visible);
+  }, [pathname, layout]);
+  const active = pathname.startsWith("/templates/") || (pathname === "/" && visible);
+  return <TemplateSection value={active}>{children}</TemplateSection>;
 }
 
 function useHomeLinks() {
@@ -164,13 +176,18 @@ function SectionMenu({
   onCloseAutoFocus: (event: Event) => void;
 }) {
   // Keep the menu inside its navigation landmark when Radix opens the portal.
-  const active = useTemplateSection();
+  const active = use(TemplateSection);
   const [container, setContainer] = useState<HTMLLIElement | null>(null);
   return (
     <NavigationMenuItem ref={setContainer}>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="lg" className={navItem} data-current={active}>
+          <Button
+            variant="ghost"
+            size="lg"
+            className={navItem}
+            aria-current={active ? "location" : undefined}
+          >
             {label}
             <ChevronDown data-icon="inline-end" />
           </Button>
@@ -191,6 +208,7 @@ function SectionMenu({
 export function SiteNavigation() {
   const inResumes = usePathname() === drafts.href;
   const { go, onCloseAutoFocus } = useDestination();
+  const inTemplates = use(TemplateSection);
   return (
     <NavigationMenu aria-label="主导航" className="hidden min-[821px]:flex">
       <NavigationMenuList className="gap-1">
@@ -199,7 +217,11 @@ export function SiteNavigation() {
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuItem asChild>
-              <Link href={library.href} onNavigate={(event) => go(library.href, event)}>
+              <Link
+                aria-current={inTemplates ? "location" : undefined}
+                href={library.href}
+                onNavigate={(event) => go(library.href, event)}
+              >
                 {library.label}
                 <ArrowRight aria-hidden className="ml-auto" />
               </Link>
@@ -229,6 +251,7 @@ export function SiteNavigation() {
 
 export function MobileNavigation() {
   const { go, onCloseAutoFocus } = useDestination();
+  const inTemplates = use(TemplateSection);
   const pathname = usePathname();
   const layout = useScreenLayout();
   if (layout !== "mobile") return null;
@@ -263,7 +286,7 @@ export function MobileNavigation() {
                   aria-current={
                     href === pathname
                       ? "page"
-                      : href === library.href && pathname.startsWith("/templates/")
+                      : href === library.href && inTemplates
                         ? "location"
                         : undefined
                   }

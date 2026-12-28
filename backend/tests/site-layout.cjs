@@ -52,6 +52,21 @@ module.exports = async function checkSiteLayout(browser, origin) {
         );
       }
     }
+    await page.goto(origin + '/?templates=all#templates');
+    const hero = page.locator('section[aria-labelledby="studio-title"]');
+    await hero.getByRole('button', { name: '新建简历', exact: true }).waitFor();
+    await hero.getByRole('button', { name: '导入简历', exact: true }).waitFor();
+    assert.equal(
+      await hero.getByRole('link', { name: /继续编辑|浏览简历模板/ }).count(),
+      0
+    );
+    await page.locator('header button[aria-current="location"]').waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: '打开导航' }).click();
+    await page
+      .getByRole('link', { name: '全部模板', exact: true })
+      .and(page.locator('[aria-current="location"]'))
+      .waitFor();
   } finally {
     await page.close();
   }

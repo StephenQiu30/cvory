@@ -5,7 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SiteBrand } from "./brand-mark";
-import { MobileNavigation, SiteNavigation, SupportLinks, RepositoryLink } from "./site-navigation";
+import {
+  NavigationState,
+  MobileNavigation,
+  SiteNavigation,
+  SupportLinks,
+  RepositoryLink,
+} from "./site-navigation";
 import { ThemeMenu } from "./theme-menu";
 
 type LayoutMode = "site" | "share" | "editor" | "print";
@@ -47,33 +53,38 @@ function Navbar({ mode, toolbar, accountBusy }: Omit<LayoutProps, "children">) {
       </header>
     ) : null;
   return (
-    <header
-      data-slot="navbar"
-      id="page-top"
-      tabIndex={-1}
-      className="bg-background supports-backdrop-filter:bg-background/85 sticky top-0 z-20 backdrop-blur-xl"
-    >
-      <div
-        className={cn(container, "flex h-14 items-center gap-3 min-[821px]:h-16 min-[821px]:gap-6")}
+    <NavigationState>
+      <header
+        data-slot="navbar"
+        id="page-top"
+        tabIndex={-1}
+        className="bg-background supports-backdrop-filter:bg-background/85 sticky top-0 z-20 backdrop-blur-xl"
       >
-        <div className="mr-auto flex items-center gap-2 sm:gap-3">
-          <BrandLink compact={mode !== "site"} />
-          {mode === "share" && <Badge variant="secondary">只读</Badge>}
-        </div>
-        {mode === "site" && <SiteNavigation />}
-        <div className="flex shrink-0 items-center gap-2">
-          <ThemeMenu />
-          {mode === "share" ? (
-            toolbar
-          ) : (
-            <div className="flex w-13 justify-center">
-              <AccountMenu disabled={accountBusy} />
-            </div>
+        <div
+          className={cn(
+            container,
+            "flex h-14 items-center gap-3 min-[821px]:h-16 min-[821px]:gap-6"
           )}
-          {mode === "site" && <MobileNavigation />}
+        >
+          <div className="mr-auto flex items-center gap-2 sm:gap-3">
+            <BrandLink compact={mode !== "site"} />
+            {mode === "share" && <Badge variant="secondary">只读</Badge>}
+          </div>
+          {mode === "site" && <SiteNavigation />}
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeMenu />
+            {mode === "share" ? (
+              toolbar
+            ) : (
+              <div className="flex w-13 justify-center">
+                <AccountMenu disabled={accountBusy} />
+              </div>
+            )}
+            {mode === "site" && <MobileNavigation />}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </NavigationState>
   );
 }
 

@@ -199,6 +199,7 @@ export function ResumeExportButton({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          className={compact ? "mobile-icon" : undefined}
           size={!compact && size === "sm" ? "icon-sm" : "icon"}
           variant={compact ? "ghost" : "default"}
           disabled={busy}

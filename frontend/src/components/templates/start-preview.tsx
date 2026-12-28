@@ -201,7 +201,9 @@ export function StartPreview({
           <CardTitle className="truncate">
             {content.basics.full_name || "未命名"} · 示例稿
           </CardTitle>
-          <CardDescription className="shrink-0 max-sm:sr-only">未保存</CardDescription>
+          <CardDescription className="shrink-0 max-sm:sr-only">
+            试写内容不会自动保存
+          </CardDescription>
         </div>
         <div className="order-last flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto">
           <ButtonGroup aria-label="编辑历史">

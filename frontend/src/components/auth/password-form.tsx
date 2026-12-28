@@ -81,8 +81,8 @@ export function PasswordForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
-      <FieldGroup className="gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-3 sm:gap-5">
+      <FieldGroup className="gap-3 sm:gap-4">
         <Field>
           <FieldLabel htmlFor="auth-email">邮箱</FieldLabel>
           <FieldInput
@@ -138,7 +138,13 @@ export function PasswordForm({
         )}
         {mode === "register" && <FieldDescription>邮箱不验证，暂不支持找回密码。</FieldDescription>}
       </FieldGroup>
-      <PendingButton type="submit" size="lg" busy={busy} disabled={disabled}>
+      <PendingButton
+        className="mobile-control"
+        type="submit"
+        size="lg"
+        busy={busy}
+        disabled={disabled}
+      >
         {mode === "login" ? "登录" : "注册并登录"}
       </PendingButton>
       {children}
@@ -148,7 +154,7 @@ export function PasswordForm({
           <Button
             type="button"
             variant="link"
-            className="px-0"
+            className="mobile-control px-0"
             disabled={disabled || busy}
             onClick={switchMode}
           >

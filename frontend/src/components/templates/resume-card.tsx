@@ -99,7 +99,13 @@ export function ResumeCard({
     return true;
   }
   const menu = (
-    <MoreActions ref={menuTrigger} label={title + "的更多操作"} title="更多操作" disabled={busy}>
+    <MoreActions
+      compact={false}
+      ref={menuTrigger}
+      label={title + "的更多操作"}
+      title="更多操作"
+      disabled={busy}
+    >
       <DropdownMenuGroup>
         <DropdownMenuItem onSelect={() => onRename(menuTrigger.current)}>
           <Pencil />
@@ -214,7 +220,7 @@ export function ResumeCard({
           </div>
           {retry}
         </ItemContent>
-        <ItemActions className="max-[680px]:w-full max-[680px]:justify-end max-[821px]:[&_button]:size-11">
+        <ItemActions className="max-[680px]:w-full max-[680px]:justify-end">
           <div className="mr-auto min-[680px]:mr-2">{edit}</div>
           {actions}
           {menu}
@@ -239,11 +245,11 @@ export function ResumeCard({
           {name}
         </CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-2">{metadata}</CardDescription>
-        <CardAction className="max-[821px]:[&_button]:size-11">{menu}</CardAction>
+        <CardAction>{menu}</CardAction>
       </CardHeader>
       {retry && <CardContent>{retry}</CardContent>}
       <CardFooter className="mt-auto justify-between gap-2">
-        <div className="flex gap-1 max-[821px]:[&_button]:size-11">
+        <div className="flex gap-1">
           <IconButton label="复制为独立稿" onClick={onDuplicate} disabled={busy}>
             <Copy />
           </IconButton>

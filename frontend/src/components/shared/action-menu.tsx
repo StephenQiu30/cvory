@@ -30,18 +30,20 @@ export function MoreActions({
   title = label,
   children,
   disabled,
+  compact = true,
   ref,
 }: {
   label: string;
   title?: string;
   children: ReactNode;
   disabled?: boolean;
+  compact?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton compact ref={ref} label={label} title={title} disabled={disabled}>
+        <IconButton compact={compact} ref={ref} label={label} title={title} disabled={disabled}>
           <Ellipsis />
         </IconButton>
       </DropdownMenuTrigger>

@@ -90,8 +90,11 @@ export function ConfirmDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>取消</AlertDialogCancel>
+          <AlertDialogCancel className="mobile-control" disabled={busy}>
+            取消
+          </AlertDialogCancel>
           <AlertDialogAction
+            className="mobile-control"
             aria-busy={busy}
             disabled={busy}
             variant={destructive ? "destructive" : "default"}
@@ -152,11 +155,11 @@ export function FormDialog({
           {children}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" type="button" disabled={busy}>
+              <Button variant="outline" className="mobile-control" type="button" disabled={busy}>
                 取消
               </Button>
             </DialogClose>
-            <PendingButton type="submit" disabled={disabled} busy={busy}>
+            <PendingButton type="submit" className="mobile-control" disabled={disabled} busy={busy}>
               {submitLabel}
             </PendingButton>
           </DialogFooter>
