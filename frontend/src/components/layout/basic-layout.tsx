@@ -22,11 +22,7 @@ type LayoutProps = {
 };
 
 // The navbar, content and footer always align to the same page gutters.
-function container(currentPage: LayoutProps["currentPage"]) {
-  return currentPage === "/"
-    ? "mx-auto w-full max-w-7xl"
-    : "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10";
-}
+const container = "mx-auto w-full max-w-7xl";
 
 function BrandLink({ compact }: { compact: boolean }) {
   return (
@@ -61,7 +57,7 @@ function Navbar({ mode, toolbar, currentPage, accountBusy }: Omit<LayoutProps, "
       tabIndex={-1}
       className="bg-background supports-backdrop-filter:bg-background/85 sticky top-0 z-20 backdrop-blur-xl"
     >
-      <div className={cn(container(currentPage), "flex h-14 items-center gap-3 sm:h-16 sm:gap-6")}>
+      <div className={cn(container, "flex h-14 items-center gap-3 sm:h-16 sm:gap-6")}>
         <div className="mr-auto flex items-center gap-2 sm:gap-3">
           <BrandLink compact={mode !== "site"} />
           {mode === "share" && <Badge variant="secondary">只读</Badge>}
@@ -77,7 +73,7 @@ function Navbar({ mode, toolbar, currentPage, accountBusy }: Omit<LayoutProps, "
   );
 }
 
-function Content({ mode, currentPage, children, contentClassName, flush }: LayoutProps) {
+function Content({ mode, children, contentClassName, flush }: LayoutProps) {
   return (
     <main
       id="main-content"
@@ -86,7 +82,7 @@ function Content({ mode, currentPage, children, contentClassName, flush }: Layou
       className={cn(
         "min-w-0 outline-none",
         mode !== "print" && "flex min-h-0 w-full flex-1 flex-col",
-        mode !== "editor" && mode !== "print" && container(currentPage),
+        mode !== "editor" && mode !== "print" && container,
         !flush && mode !== "editor" && mode !== "print" && "gap-6 py-6 md:gap-8 md:py-8",
         mode === "share" && "items-center",
         contentClassName
@@ -97,11 +93,7 @@ function Content({ mode, currentPage, children, contentClassName, flush }: Layou
   );
 }
 
-function Footer({
-  mode,
-  footer,
-  currentPage,
-}: Pick<LayoutProps, "mode" | "footer" | "currentPage">) {
+function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
   if (mode === "editor")
     return footer ? (
       <footer
@@ -115,7 +107,7 @@ function Footer({
     <footer data-slot="footer" className="bg-background">
       <div
         className={cn(
-          container(currentPage),
+          container,
           "text-muted-foreground flex min-h-16 flex-wrap items-center justify-between gap-x-3 text-xs sm:min-h-20"
         )}
       >
@@ -144,7 +136,7 @@ export function BasicLayout({ mode = "site", children, notice, ...props }: Layou
       data-layout={mode}
       className={cn(
         "bg-background text-foreground flex min-w-0 flex-col",
-        props.currentPage === "/" && "px-4 sm:px-6 lg:px-10",
+        (mode === "site" || mode === "share") && "px-4 sm:px-6 lg:px-10",
         mode === "share" && "mx-auto w-full max-w-[92rem]",
         mode === "editor" ? "h-full min-h-0 flex-1 overflow-hidden" : "min-h-dvh"
       )}
@@ -157,15 +149,10 @@ export function BasicLayout({ mode = "site", children, notice, ...props }: Layou
       </Button>
       <Navbar mode={mode} {...props} />
       {notice}
-      <Content
-        mode={mode}
-        currentPage={props.currentPage}
-        flush={props.flush}
-        contentClassName={props.contentClassName}
-      >
+      <Content mode={mode} flush={props.flush} contentClassName={props.contentClassName}>
         {children}
       </Content>
-      <Footer mode={mode} currentPage={props.currentPage} footer={props.footer} />
+      <Footer mode={mode} footer={props.footer} />
     </div>
   );
 }

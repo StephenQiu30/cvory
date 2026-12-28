@@ -33,7 +33,7 @@ export function isOAuthConfigured(provider: Provider): boolean {
   );
 }
 
-function config(provider: Provider, origin?: string) {
+function config(provider: Provider) {
   const prefix = provider.toUpperCase();
   const clientId = process.env[`${prefix}_CLIENT_ID`];
   const clientSecret = process.env[`${prefix}_CLIENT_SECRET`];
@@ -41,7 +41,7 @@ function config(provider: Provider, origin?: string) {
     throwHttpError(503, '此登录方式尚未配置');
   const redirectUri = new URL(
     '/auth/callback',
-    origin ?? process.env.FRONTEND_ORIGIN ?? 'http://127.0.0.1:3000'
+    process.env.FRONTEND_ORIGIN ?? 'http://127.0.0.1:3000'
   ).href;
   return {
     client_id: clientId,
@@ -72,9 +72,10 @@ export class OAuthService {
     origin?: string
   ): Promise<ApiSchemas['OAuthChallenge']> {
     const configured = process.env.FRONTEND_ORIGIN ?? 'http://127.0.0.1:3000';
-    if (origin && !frontendOrigins(configured).includes(origin))
+    const origins = frontendOrigins(configured);
+    if (origin && !origins.includes(origin))
       throwHttpError(400, '登录来源无效');
-    const settings = config(provider, origin);
+    const settings = config(provider);
     const key = `cvory:oauth:rate:${digest(ip)}`;
     const count = await this.redis.eval(
       "local n=redis.call('incr',KEYS[1]); if n==1 then redis.call('expire',KEYS[1],60) end; return n",
@@ -83,7 +84,14 @@ export class OAuthService {
     );
     if (typeof count !== 'number' || count > 60)
       throwHttpError(429, '请求频繁，请稍后再试');
-    const state = random();
+    // On loopback reserve one character for the initiating host. The remaining
+    // 250 random bits and the host marker are bound to the one-time proof.
+    const nonce = random();
+    const state =
+      origins.length === 1
+        ? nonce
+        : (new URL(origin ?? configured).hostname === 'localhost' ? 'L' : 'I') +
+          nonce.slice(1);
     const proof = random();
     const verifier = random();
     const { authorize, scope } = providers[provider];

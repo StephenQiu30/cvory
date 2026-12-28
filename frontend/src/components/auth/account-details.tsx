@@ -5,7 +5,6 @@ import { isAxiosError } from "axios";
 import { Pencil, UserRound } from "lucide-react";
 import { getMeApiAuthMeGet, updateProfile } from "@/api/auth";
 import { LoginButton } from "./auth-dialog";
-import { PersonalLayout } from "./personal-layout";
 import { AccountAvatar, accountName, ProviderLabel, RoleBadge } from "./account-identity";
 import { PageHeader, SectionHeading } from "@/components/layout/headings";
 import { ThemePicker } from "@/components/layout/theme-menu";
@@ -34,11 +33,7 @@ export function AccountDetails() {
         <LoginButton />
       </EmptyState>
     );
-  return (
-    <PersonalLayout current="/account" user={session.user}>
-      <Profile key={session.user.id} user={session.user} />
-    </PersonalLayout>
-  );
+  return <Profile key={session.user.id} user={session.user} />;
 }
 
 function syncIdentity(user: API.AuthUserResponse) {
@@ -78,7 +73,7 @@ function Profile({ user }: { user: API.AuthUserResponse }) {
     return () => controller.abort();
   }, [owner, attempt]);
   return (
-    <section className="flex min-w-0 flex-col gap-8" aria-labelledby="account-title" data-nosnippet>
+    <section className="flex min-w-0 flex-col gap-6" aria-labelledby="account-title" data-nosnippet>
       <PageHeader id="account-title" title="我的账号" />
       {status === "loading" ? (
         <LoadingState label="正在读取账号" />

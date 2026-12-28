@@ -23,13 +23,7 @@ export function accountName(user: API.AuthUserResponse) {
   return user.display_name || user.email.split("@")[0];
 }
 
-export function AccountIdentity({
-  user,
-  menu = false,
-}: {
-  user: API.AuthUserResponse;
-  menu?: boolean;
-}) {
+export function AccountIdentity({ user }: { user: API.AuthUserResponse }) {
   const name = accountName(user);
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -38,18 +32,8 @@ export function AccountIdentity({
         <span title={name} className="text-foreground truncate text-sm font-semibold">
           {name}
         </span>
-        {menu ? (
-          <>
-            <span className="text-muted-foreground text-xs font-normal break-all">
-              {user.email}
-            </span>
-            <AccountMeta user={user} />
-          </>
-        ) : (
-          <span className="text-muted-foreground text-xs">
-            <ProviderLabel provider={user.provider} compact /> 登录
-          </span>
-        )}
+        <span className="text-muted-foreground text-xs font-normal break-all">{user.email}</span>
+        <AccountMeta user={user} />
       </div>
     </div>
   );

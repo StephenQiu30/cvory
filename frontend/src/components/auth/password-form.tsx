@@ -1,22 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { loginPassword, registerPassword } from "@/api/auth";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { FieldInput } from "@/components/shared/form-controls";
 import { PendingButton } from "@/components/shared/pending-button";
 import { useToast } from "@/components/shared/notifications";
 import type { AuthSession } from "@/lib/auth-session";
 
 export function PasswordForm({
+  children,
   mode,
   onModeChange,
   disabled,
   onBusyChange,
   onAuthenticated,
 }: {
+  children: ReactNode;
   mode: "login" | "register";
   onModeChange: (mode: "login" | "register") => void;
   disabled: boolean;
@@ -79,13 +81,14 @@ export function PasswordForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <FieldGroup className="gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <FieldGroup className="gap-4">
         <Field>
           <FieldLabel htmlFor="auth-email">邮箱</FieldLabel>
           <FieldInput
             id="auth-email"
             type="email"
+            placeholder="name@example.com"
             autoComplete="username"
             maxLength={254}
             required
@@ -100,6 +103,7 @@ export function PasswordForm({
             id="auth-password"
             type="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
+            aria-describedby={mode === "register" ? "password-hint" : undefined}
             minLength={12}
             maxLength={128}
             required
@@ -108,7 +112,7 @@ export function PasswordForm({
             onChange={(event) => setPassword(event.target.value)}
           />
           {mode === "register" && (
-            <span className="text-muted-foreground text-xs">至少 12 个字符</span>
+            <FieldDescription id="password-hint">至少 12 个字符</FieldDescription>
           )}
         </Field>
         {mode === "register" && (
@@ -132,25 +136,26 @@ export function PasswordForm({
             {mismatch && <FieldError id="auth-confirm-error">两次密码不一致</FieldError>}
           </Field>
         )}
-        {mode === "register" && (
-          <span className="text-muted-foreground text-xs">邮箱不验证，暂不支持找回密码。</span>
-        )}
+        {mode === "register" && <FieldDescription>邮箱不验证，暂不支持找回密码。</FieldDescription>}
       </FieldGroup>
       <PendingButton type="submit" size="lg" busy={busy} disabled={disabled}>
         {mode === "login" ? "登录" : "注册并登录"}
       </PendingButton>
-      <div className="text-muted-foreground flex items-center justify-center gap-1 text-sm">
-        {mode === "login" ? "还没有账号？" : "已有账号？"}
-        <Button
-          type="button"
-          variant="link"
-          className="h-auto p-0"
-          disabled={disabled || busy}
-          onClick={switchMode}
-        >
-          {mode === "login" ? "注册账号" : "返回登录"}
-        </Button>
-      </div>
+      {children}
+      {!disabled && (
+        <FieldDescription className="flex items-center justify-center gap-1">
+          {mode === "login" ? "还没有账号？" : "已有账号？"}
+          <Button
+            type="button"
+            variant="link"
+            className="px-0"
+            disabled={disabled || busy}
+            onClick={switchMode}
+          >
+            {mode === "login" ? "注册账号" : "返回登录"}
+          </Button>
+        </FieldDescription>
+      )}
     </form>
   );
 }

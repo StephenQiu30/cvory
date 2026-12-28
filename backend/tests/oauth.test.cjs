@@ -63,3 +63,59 @@ for (const provider of ['google', 'github']) {
     }
   );
 }
+
+test('OAuth pins the registered callback while preserving the initiating loopback host', async (t) => {
+  const previous = process.env.FRONTEND_ORIGIN;
+  t.after(() => {
+    if (previous === undefined) delete process.env.FRONTEND_ORIGIN;
+    else process.env.FRONTEND_ORIGIN = previous;
+  });
+  const hosts = ['http://localhost:4399', 'http://127.0.0.1:4399'];
+  const oauth = new OAuthService({ eval: async () => 1, set: async () => {} });
+  for (const registered of hosts) {
+    process.env.FRONTEND_ORIGIN = registered;
+    for (const provider of ['github', 'google']) {
+      process.env[provider.toUpperCase() + '_CLIENT_ID'] = 'fixture';
+      process.env[provider.toUpperCase() + '_CLIENT_SECRET'] = 'fixture';
+      for (const origin of hosts) {
+        const { url, state } = await oauth.start(provider, '127.0.0.1', origin);
+        const params = new URL(url).searchParams;
+        assert.equal(params.get('redirect_uri'), registered + '/auth/callback');
+        assert.equal(params.get('state'), state);
+        assert.equal(state.length, 43);
+        assert.equal(state[0], origin === hosts[0] ? 'L' : 'I');
+      }
+      await assert.rejects(
+        oauth.start(provider, '127.0.0.1', 'http://localhost:4401'),
+        { status: 400 }
+      );
+    }
+  }
+});
+
+test('verified Google email conflict points back to GitHub without linking accounts', async () => {
+  const { AuthService } = require('../dist/modules/auth/auth.service');
+  const email = 'existing@example.org';
+  const auth = new AuthService(
+    {
+      $transaction: async () => {
+        throw Object.assign(new Error('unique'), { code: 'P2002' });
+      },
+      user: {
+        findUnique: async ({ where }) => {
+          assert.deepEqual(where, { email });
+          return { identity: 'github:123' };
+        },
+      },
+    },
+    {},
+    { exchange: async () => ({ identity: 'google:456', email }) },
+    {}
+  );
+  await assert.rejects(
+    auth.login({}),
+    (error) =>
+      error.getStatus() === 400 &&
+      error.getResponse().detail === '该邮箱已绑定 GitHub'
+  );
+});

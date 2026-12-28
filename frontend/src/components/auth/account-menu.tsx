@@ -99,7 +99,7 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
       <ActionMenuContent align="end" sideOffset={8} className="w-68 max-w-[calc(100vw-2rem)]">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="p-3">
-            <AccountIdentity user={user} menu />
+            <AccountIdentity user={user} />
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

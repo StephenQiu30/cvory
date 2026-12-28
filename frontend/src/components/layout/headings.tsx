@@ -1,3 +1,4 @@
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import type { ComponentProps, ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,14 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <AnimatedContent
+      data-page-heading=""
+      trigger="mount"
+      distance={12}
+      duration={0.36}
+      initialOpacity={0.65}
+      className="flex flex-wrap items-center justify-between gap-2"
+    >
       <div className="flex items-center gap-2">
         <h1 id={id} tabIndex={-1} className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {title}
@@ -30,7 +38,7 @@ export function PageHeader({
         {count && <CountBadge count={count} />}
       </div>
       {children}
-    </div>
+    </AnimatedContent>
   );
 }
 

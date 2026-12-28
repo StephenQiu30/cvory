@@ -114,8 +114,20 @@ export class AuthService {
         return this.issueTokens(user);
       });
     } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'P2002')
+      if (error instanceof Error && 'code' in error && error.code === 'P2002') {
+        // Only disclose the original method after the provider verified this email.
+        const owner = await this.prisma.user.findUnique({
+          where: { email },
+          select: { identity: true },
+        });
+        if (owner?.identity?.startsWith('github:'))
+          throwHttpError(400, '该邮箱已绑定 GitHub');
+        if (owner?.identity?.startsWith('google:'))
+          throwHttpError(400, '该邮箱已绑定 Google');
+        if (owner?.identity?.startsWith('password:'))
+          throwHttpError(400, '该邮箱已注册密码账号');
         throwHttpError(400, '邮箱已被使用，请换用原账号或联系管理员');
+      }
       throw error;
     }
   }

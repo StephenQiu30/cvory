@@ -41,7 +41,7 @@
   }
 
   [data-layout="site"]
-    main
+    main:not(:has([data-page-heading]))
     > :nth-child(1 of :not(script, style, link, [hidden])):not([aria-labelledby="studio-title"]),
   [data-layout="share"] [data-slot="navbar"],
   [data-layout="editor"] [data-slot="navbar"],

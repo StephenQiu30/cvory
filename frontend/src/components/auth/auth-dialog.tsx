@@ -3,12 +3,12 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
-import { AppWindow, X } from "lucide-react";
+import { X } from "lucide-react";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { useToast } from "@/components/shared/notifications";
 import { loginProviders } from "./account-identity";
 import { startOauth, exchangeOauth, getAuthProviders } from "@/api/auth";
-import { BrandMark } from "@/components/layout/brand-mark";
+
 import {
   Dialog,
   DialogClose,
@@ -17,13 +17,19 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
+import { FieldError, FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { PendingButton } from "@/components/shared/pending-button";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "@/lib/auth-session";
 import { PasswordForm } from "./password-form";
-import { Separator } from "@/components/ui/separator";
+
+const conflictHints = new Map([
+  ["该邮箱已绑定 GitHub", "请使用 GitHub 登录，继续访问原有简历。"],
+  ["该邮箱已绑定 Google", "请使用 Google 登录，继续访问原有简历。"],
+  ["该邮箱已注册密码账号", "请使用邮箱和密码登录，继续访问原有简历。"],
+  ["邮箱已被使用，请换用原账号或联系管理员", "请使用原登录方式或联系管理员。"],
+]);
 
 interface AuthDialogProps {
   readonly description?: string;
@@ -90,6 +96,7 @@ export function AuthDialog({
   onAuthenticated,
   onCloseAutoFocus,
 }: AuthDialogProps) {
+  const [conflict, setConflict] = useState<string | null>(null);
   const [pending, setPending] = useState<API.OAuthStart["provider"] | null>(null);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [passwordBusy, setPasswordBusy] = useState(false);
@@ -132,6 +139,7 @@ export function AuthDialog({
   }, [open, pending]);
 
   function cancel() {
+    setConflict(null);
     active.current?.abort();
     active.current = null;
     setPending(null);
@@ -165,6 +173,7 @@ export function AuthDialog({
     active.current = controller;
     const { signal } = controller;
     signal.addEventListener("abort", () => popup.close());
+    setConflict(null);
     setPending(provider);
     toast.dismiss();
     try {
@@ -177,7 +186,10 @@ export function AuthDialog({
     } catch (cause) {
       if (!signal.aborted) {
         const response = isAxiosError(cause) ? cause.response : undefined;
-        if (response?.status === 503 && response.data?.detail === "此登录方式尚未配置") {
+        const detail = response?.data?.detail;
+        if (response?.status === 400 && conflictHints.has(detail)) {
+          setConflict(detail);
+        } else if (response?.status === 503 && response.data?.detail === "此登录方式尚未配置") {
           toast.error("此登录方式暂不可用", "请换一种方式登录。");
         } else if (response?.status === 429) {
           toast.error("登录尝试过于频繁", "请稍后再试。");
@@ -209,21 +221,21 @@ export function AuthDialog({
         size="compact"
         data-compact-toast="bottom"
         showCloseButton={false}
-        className="w-[calc(100%-2rem)] max-w-sm gap-0 overflow-x-hidden p-0 shadow-2xl transition-none md:max-w-3xl md:grid-cols-[9fr_11fr]"
+        className="w-[calc(100%-2rem)] max-w-sm gap-0 overflow-x-hidden p-0 transition-none md:max-w-3xl md:grid-cols-2"
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <div
           aria-hidden="true"
           data-auth-art=""
-          className="from-muted via-sidebar to-background relative isolate hidden overflow-clip bg-linear-to-br md:block"
+          className="bg-muted relative isolate hidden overflow-clip md:block"
         >
           <SpotlightCard>
             <AnimatedContent
               trigger="mount"
               className="absolute inset-0"
-              distance={40}
-              scale={0.88}
-              duration={0.8}
+              distance={14}
+              scale={0.97}
+              duration={0.4}
             >
               <Image
                 src="/brand/resume-stack.webp"
@@ -235,13 +247,9 @@ export function AuthDialog({
             </AnimatedContent>
           </SpotlightCard>
         </div>
-        <div className="flex min-w-0 flex-col justify-center gap-5 px-6 py-8 sm:px-10 md:min-h-[min(90dvh,24rem)] md:px-12 [@media(max-height:384px)]:gap-3 [@media(max-height:384px)]:py-3">
-          <DialogHeader>
-            <div className="mb-3 flex items-center gap-2 font-medium" aria-hidden="true">
-              <BrandMark />
-              CVory
-            </div>
-            <DialogTitle className="text-xl font-semibold tracking-tight">
+        <div className="flex min-w-0 flex-col justify-center gap-6 p-6 py-9 md:p-8">
+          <DialogHeader className="items-center text-center sm:text-center">
+            <DialogTitle className="text-2xl font-bold">
               {mode === "register" ? "注册简序" : "登录简序"}
             </DialogTitle>
             <DialogDescription>{description}</DialogDescription>
@@ -249,60 +257,62 @@ export function AuthDialog({
           {open && (
             <PasswordForm
               mode={mode}
-              onModeChange={setMode}
+              onModeChange={(next) => {
+                setConflict(null);
+                setMode(next);
+              }}
               disabled={!!pending}
-              onBusyChange={setPasswordBusy}
+              onBusyChange={(busy) => {
+                if (busy) setConflict(null);
+                setPasswordBusy(busy);
+              }}
               onAuthenticated={complete}
-            />
-          )}
-          {(providers?.github || providers?.google) && (
-            <div className="text-muted-foreground flex items-center gap-3 text-xs">
-              <Separator className="flex-1" />
-              其他登录方式
-              <Separator className="flex-1" />
-            </div>
-          )}
-          <FieldGroup className="gap-3" aria-live="polite">
-            {loginProviders
-              .filter(({ key }) => providers?.[key])
-              .map(({ key, label, icon: Icon }) => (
-                <PendingButton
-                  key={key}
-                  variant="outline"
-                  size="lg"
-                  className="min-h-11"
-                  busy={pending === key}
-                  disabled={!!pending || passwordBusy}
-                  icon={<Icon aria-hidden data-icon="inline-start" />}
-                  onClick={(event) => void login(key, event.currentTarget)}
-                >
-                  {pending === key ? `等待 ${label} 授权` : `使用 ${label} 登录`}
-                </PendingButton>
-              ))}
-          </FieldGroup>
-          {providerError && (
-            <Button variant="ghost" onClick={() => setProviderAttempt((value) => value + 1)}>
-              重试加载其他登录方式
-            </Button>
-          )}
-          {(pending || providers?.github || providers?.google) && (
-            <div className="flex h-11 items-center justify-center">
-              {pending ? (
+            >
+              {(providers?.github || providers?.google) && (
+                <>
+                  <FieldSeparator>或使用以下方式继续</FieldSeparator>
+                  <FieldGroup className="grid auto-cols-fr grid-flow-col gap-3" aria-live="polite">
+                    {loginProviders
+                      .filter(({ key }) => providers?.[key])
+                      .map(({ key, label, icon: Icon }) => (
+                        <PendingButton
+                          key={key}
+                          variant="outline"
+                          size="lg"
+                          type="button"
+                          aria-label={pending === key ? `等待 ${label} 授权` : `使用 ${label} 登录`}
+                          className="min-h-10"
+                          busy={pending === key}
+                          disabled={!!pending || passwordBusy}
+                          icon={<Icon aria-hidden data-icon="inline-start" />}
+                          onClick={(event) => void login(key, event.currentTarget)}
+                        >
+                          {label}
+                        </PendingButton>
+                      ))}
+                  </FieldGroup>
+                </>
+              )}
+              {conflict && (
+                <FieldError>
+                  {conflict}。{conflictHints.get(conflict)}
+                </FieldError>
+              )}
+              {providerError && (
                 <Button
-                  ref={cancelButton}
+                  type="button"
                   variant="ghost"
-                  className="max-[821px]:min-h-11 pointer-coarse:min-h-11"
-                  onClick={cancel}
+                  onClick={() => setProviderAttempt((value) => value + 1)}
                 >
+                  重试加载其他登录方式
+                </Button>
+              )}
+              {pending && (
+                <Button type="button" ref={cancelButton} variant="link" onClick={cancel}>
                   取消授权
                 </Button>
-              ) : (
-                <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                  <AppWindow aria-hidden className="size-3.5" />
-                  将在新窗口中完成授权
-                </span>
               )}
-            </div>
+            </PasswordForm>
           )}
         </div>
         <DialogClose asChild>

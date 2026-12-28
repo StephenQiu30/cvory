@@ -104,15 +104,21 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
         headers: { location: callback.href },
       });
     });
-  await p.getByRole('dialog').getByText('使用 Google 登录').waitFor();
+  await p
+    .getByRole('dialog')
+    .getByRole('button', { name: '使用 Google 登录' })
+    .waitFor();
   assert.equal(
-    await p.getByRole('dialog').getByText('使用 Google 登录').count(),
+    await p
+      .getByRole('dialog')
+      .getByRole('button', { name: '使用 Google 登录' })
+      .count(),
     1
   );
   const claim = p.waitForResponse(
     (r) => r.url().endsWith('/resumes/claim') && r.request().method() === 'POST'
   );
-  await click('使用 GitHub 登录');
+  await p.getByRole('button', { name: '使用 GitHub 登录' }).click();
   assert.equal((await claim).status(), 200);
   const save = p.waitForResponse((r) => r.request().method() === 'PUT');
   await p.locator('#basics-name').fill('林杉甲');

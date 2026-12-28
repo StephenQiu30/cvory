@@ -2,7 +2,9 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 
 // The local NestJS app verifies the OAuth exchange. Only the provider is simulated.
-module.exports = async function verifyResumeLibrary(browser, origin) {
+module.exports = async function verifyResumeLibrary(browser, registeredOrigin) {
+  // Exercise the same-port alias while the provider accepts only the registered host.
+  const origin = registeredOrigin.replace('127.0.0.1', 'localhost');
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -14,6 +16,7 @@ module.exports = async function verifyResumeLibrary(browser, origin) {
       .route('https://github.com/login/oauth/authorize**', (route) => {
         const params = new URL(route.request().url()).searchParams;
         const callback = new URL(params.get('redirect_uri'));
+        assert.equal(callback.href, registeredOrigin + '/auth/callback');
         callback.searchParams.set('state', params.get('state'));
         callback.searchParams.set('code', randomUUID());
         return route.fulfill({
@@ -26,12 +29,33 @@ module.exports = async function verifyResumeLibrary(browser, origin) {
     const list = page.getByRole('list', { name: '我的简历' });
     const rows = list.getByRole('listitem');
     await page.goto(origin);
+    const bounds = () =>
+      page
+        .locator(
+          '[data-slot="navbar"] > div, main#main-content, [data-slot="footer"] > div'
+        )
+        .evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const { x, width } = node.getBoundingClientRect();
+            return [x, width];
+          })
+        );
+    const home = await bounds();
+    assert.equal(home.length, 3);
     await button('登录').click();
     await button('使用 GitHub 登录').click();
     await page.waitForURL(origin + '/resumes');
     await page.getByText(/还没有简历/).waitFor();
-    const personal = page.getByRole('navigation', { name: '个人空间' });
-    await personal.getByRole('link', { name: '我的账号' }).click();
+    assert.deepEqual(await bounds(), home);
+    assert.equal(
+      await page.getByRole('navigation', { name: '个人空间' }).count(),
+      0
+    );
+    const fromAccountMenu = async (name) => {
+      await button('账号菜单').click();
+      await page.getByRole('menuitem', { name }).click();
+    };
+    await fromAccountMenu('我的账号');
     await button('编辑资料').click();
     const name = page.getByRole('textbox', { name: '显示名称' });
     await name.fill('林舟');
@@ -47,7 +71,8 @@ module.exports = async function verifyResumeLibrary(browser, origin) {
     await page.getByRole('heading', { name: '林舟' }).waitFor();
     await page.reload();
     await page.getByRole('heading', { name: '林舟' }).waitFor();
-    await personal.getByRole('link', { name: '我的简历' }).click();
+    assert.deepEqual(await bounds(), home);
+    await fromAccountMenu('我的简历');
     await button('新建空白简历').click();
     assert.equal(await page.locator('#basics-name').inputValue(), '');
     await page.locator('#basics-name').fill('林杉');
