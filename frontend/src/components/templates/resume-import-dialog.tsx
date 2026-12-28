@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { FileUp } from "lucide-react";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { FieldInput } from "@/components/shared/form-controls";
@@ -27,14 +27,16 @@ import { validateFile } from "@/lib/storage/read-import";
 import { useResumeImport, type ResumeImport } from "./use-resume-import";
 import { ImportReview, reviewDescription } from "./import-review";
 
-function ImportForm({
+export function ImportForm({
   importer,
   disabled,
   onCancelInline,
+  replacement,
 }: {
   importer: ResumeImport;
   disabled?: boolean;
   onCancelInline?: () => void;
+  replacement?: ComponentProps<typeof ImportReview>["replacement"];
 }) {
   const [mode, setMode] = useState("file");
   const [file, setFile] = useState<File | null>(null);
@@ -47,6 +49,7 @@ function ImportForm({
         importer={importer}
         parsed={parsed}
         disabled={disabled}
+        replacement={replacement}
         onBack={() => setFile(null)}
       />
     );

@@ -12,7 +12,11 @@ import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { EditorLayout, useEditorLayout } from "@/components/layout/editor-layout";
-import { type LocalResumeDocument, type ResumeSection } from "@/lib/contract/contract";
+import {
+  type LocalResumeDocument,
+  type ResumeContent,
+  type ResumeSection,
+} from "@/lib/contract/contract";
 import { getTemplatePreset } from "@/lib/templates/presets";
 import { editableSample, emptyPaperExample, type Example } from "@/lib/templates/samples";
 import {
@@ -25,6 +29,7 @@ import {
 import { sameRevision, type Selection } from "@/lib/storage/authoring";
 import { BasicInfoEditor } from "./basic-info-editor";
 import { EditorToolbar } from "./editor-toolbar";
+import { EditorImportDialog } from "./editor-import-dialog";
 import { usePagePosition } from "@/components/preview/paper-navigation";
 import { PaperCorrection } from "./paper-correction";
 import { PaperCanvas } from "./paper-canvas";
@@ -62,6 +67,8 @@ export function ResumeEditorWorkspace({
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [fileName, setFileName] = useState<string>();
   const [screen, setScreen] = useState<Screen>("edit");
+  const [importBase, setImportBase] = useState<LocalResumeDocument | null>(null);
+  const importTrigger = useRef<HTMLElement | null>(null);
   const returnScreen = screen === "proof-fit" ? "proof" : "edit";
   const [focusMode, setFocusMode] = useState(false);
   const [full, setFull] = useState(false);
@@ -207,6 +214,32 @@ export function ResumeEditorWorkspace({
         editor.switchTab("edit");
       } else editor.setMarkdown(null);
     });
+  }
+  function openImport(trigger: HTMLElement | null) {
+    guard(() => {
+      if (unsaved) {
+        toast.error("请先保存当前修改", "重试保存后再导入简历。");
+        return;
+      }
+      importTrigger.current = trigger;
+      setImportBase(doc);
+    });
+  }
+  function applyImport(content: ResumeContent) {
+    const live = getLocalDraftById(doc.id);
+    if (
+      !importBase ||
+      unsaved ||
+      !live ||
+      !sameRevision(importBase, doc) ||
+      !sameRevision(importBase, live)
+    )
+      return false;
+    editor.change(() => content);
+    editor.commit({ sectionId: "basics" });
+    if (mobile) editor.switchTab("edit");
+    toast.success("已应用导入内容，可撤销。");
+    return true;
   }
   function keys(e: KeyboardEvent<HTMLDivElement>) {
     if (
@@ -429,6 +462,7 @@ export function ResumeEditorWorkspace({
               onExport={() => guard(() => navigate("proof"))}
               undo={undo}
               onMarkdown={toggleMarkdown}
+              onImport={openImport}
               copy={copy}
               reset={
                 kind
@@ -522,6 +556,19 @@ export function ResumeEditorWorkspace({
         />
       )}
       {state.dialogs}
+      {importBase && (
+        <EditorImportDialog
+          base={importBase}
+          onClose={() => setImportBase(null)}
+          onApply={applyImport}
+          restoreFocus={(event) => {
+            event.preventDefault();
+            const trigger = importTrigger.current;
+            if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+            else document.getElementById("main-content")?.focus({ preventScroll: true });
+          }}
+        />
+      )}
       {editor.dialogs && <StructureDialogs key={editor.dialogs.prompt.kind} {...editor.dialogs} />}
     </div>
   );

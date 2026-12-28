@@ -7,6 +7,7 @@ import { PaperPreview } from "@/components/preview/paper-preview";
 import { NameInput, FieldSelect } from "@/components/shared/form-controls";
 import { PendingButton } from "@/components/shared/pending-button";
 import { Button } from "@/components/ui/button";
+import { StatusAlert } from "@/components/shared/feedback";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { SelectItem } from "@/components/ui/select";
 import { ViewTabs, ViewTab } from "@/components/shared/view-switcher";
@@ -17,6 +18,7 @@ import type { ImportCandidate } from "@/lib/storage/read-import";
 import { reviewImportedResume, summarizeResumeContent } from "@/lib/storage/resume-import";
 import { TemplateSelect } from "./template-select";
 import type { ResumeImport } from "./use-resume-import";
+import type { ResumeContent, StyleOverrides } from "@/lib/contract/contract";
 
 export const reviewDescription = "核对后新建独立本机稿，不会覆盖已有简历。";
 
@@ -25,11 +27,16 @@ export function ImportReview({
   parsed,
   disabled,
   onBack,
+  replacement,
 }: {
   importer: ResumeImport;
   parsed: ImportCandidate;
   disabled?: boolean;
   onBack?: () => void;
+  replacement?: {
+    style: StyleOverrides;
+    onApply: (content: ResumeContent) => void;
+  };
 }) {
   const mobile = useScreenLayout() === "mobile";
   const { raw, review, format, suggestedTitle, markdown } = parsed;
@@ -43,16 +50,22 @@ export function ImportReview({
         ? reviewImportedResume(markdown ?? raw, format, { text: pending, target: destination })
         : review;
       // Reassign only the unmatched paragraphs. Word photos live outside the extracted text.
-      const content = { ...assigned, basics: review.content.basics };
+      const content = {
+        ...assigned,
+        basics: review.content.basics,
+        ...(replacement && { style_overrides: replacement.style }),
+      };
       return { candidate: { content, summary: summarizeResumeContent(content) } };
     } catch (cause) {
       return { error: draftErrorMessage(cause, "无法识别，请检查原文。") };
     }
-  }, [raw, format, markdown, review, pending, destination]);
+  }, [raw, format, markdown, review, pending, destination, replacement]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (candidate && !disabled)
+    if (!candidate || disabled) return;
+    if (replacement) replacement.onApply(candidate.content);
+    else
       importer.create(template, (title.trim() || suggestedTitle).slice(0, 120), candidate.content);
   }
 
@@ -94,16 +107,29 @@ export function ImportReview({
           </Field>
         </>
       )}
-      <NameInput
-        id="resume-import-title"
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        placeholder="例如，导入的简历"
-      />
-      <Field>
-        <FieldLabel htmlFor="resume-import-template">套用模板</FieldLabel>
-        <TemplateSelect id="resume-import-template" value={template} onValueChange={setTemplate} />
-      </Field>
+      {replacement ? (
+        <StatusAlert
+          title="替换当前稿内容"
+          description="个人信息、头像和章节将以导入内容为准。保留稿名、模板和排版设置，应用后可以撤销。"
+        />
+      ) : (
+        <>
+          <NameInput
+            id="resume-import-title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="例如，导入的简历"
+          />
+          <Field>
+            <FieldLabel htmlFor="resume-import-template">套用模板</FieldLabel>
+            <TemplateSelect
+              id="resume-import-template"
+              value={template}
+              onValueChange={setTemplate}
+            />
+          </Field>
+        </>
+      )}
       <details className="text-sm">
         <summary className="cursor-pointer">核对提取原文</summary>
         <div
@@ -170,7 +196,7 @@ export function ImportReview({
           disabled={disabled || !candidate}
           busy={importer.opening}
         >
-          {importer.opening ? "正在打开…" : "创建并编辑"}
+          {importer.opening ? "正在打开…" : replacement ? "替换当前稿内容" : "创建并编辑"}
         </PendingButton>
       </div>
     </form>

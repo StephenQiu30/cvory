@@ -1,5 +1,6 @@
 "use client";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { useRef } from "react";
 
 import { motion } from "@/components/motion/presets";
 import { IconButton } from "@/components/shared/icon-button";
@@ -10,6 +11,7 @@ import {
   CircleAlert,
   Cloud,
   FileCheck2,
+  FileUp,
   LayoutTemplate,
   PanelLeftOpen,
   Redo2,
@@ -48,6 +50,7 @@ interface Props {
   onTrial: () => void;
   onExport: () => void;
   onMarkdown: () => void;
+  onImport: (trigger: HTMLElement | null) => void;
   undo: (forward: boolean) => void;
   copy: () => void;
   reset?: () => void;
@@ -60,12 +63,15 @@ export function EditorToolbar({
   onTrial,
   onExport,
   onMarkdown,
+  onImport,
   undo,
   copy,
   reset,
 }: Props) {
   const { history, doc, authSession, cloudSyncState, unsaved, saveIssue } = state;
   const { pending, guard } = editor;
+  const importButton = useRef<HTMLButtonElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   return (
     <>
       <IconButton label="返回我的简历" onClick={onBack}>
@@ -150,6 +156,16 @@ export function EditorToolbar({
         </IconButton>
       </ButtonGroup>
       <Button
+        ref={importButton}
+        variant="outline"
+        size="lg"
+        className="hidden min-[821px]:inline-flex"
+        onClick={() => onImport(importButton.current)}
+      >
+        <FileUp data-icon="inline-start" />
+        导入简历
+      </Button>
+      <Button
         variant="outline"
         size="lg"
         className="hidden min-[821px]:inline-flex"
@@ -163,8 +179,15 @@ export function EditorToolbar({
         <span className="hidden min-[821px]:inline">校对并导出</span>
         <span className="min-[821px]:hidden">导出</span>
       </Button>
-      <MoreActions compact={false} label="更多文档操作">
+      <MoreActions ref={menuButton} compact={false} label="更多文档操作">
         <DropdownMenuGroup>
+          <DropdownMenuItem
+            className="min-[821px]:hidden"
+            onSelect={() => onImport(menuButton.current)}
+          >
+            <FileUp />
+            导入简历
+          </DropdownMenuItem>
           <DropdownMenuItem
             className="min-[821px]:hidden"
             onSelect={() => undo(true)}
