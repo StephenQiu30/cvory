@@ -67,7 +67,7 @@ export function TypographyControls({
       aria-label="纸面排版"
       className={cn(
         compact
-          ? "flex min-w-0 flex-1 flex-row flex-wrap items-center gap-1"
+          ? "flex min-w-0 flex-1 flex-row flex-wrap items-center gap-1 @max-[24rem]/paper-tools:gap-0"
           : "grid grid-cols-2 gap-4"
       )}
     >
@@ -90,7 +90,12 @@ export function TypographyControls({
           return (
             <DropdownMenu key={key}>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost" title={name + " " + caption}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="@max-[24rem]/paper-tools:gap-0.5 @max-[24rem]/paper-tools:px-1"
+                  title={name + " " + caption}
+                >
                   <span className="text-muted-foreground sr-only @min-[36rem]/paper-tools:not-sr-only">
                     {name}
                   </span>

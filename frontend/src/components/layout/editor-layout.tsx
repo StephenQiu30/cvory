@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { writingColumns } from "./writing-surface";
 import { useScreenLayout } from "./use-screen-layout";
 
 export { useScreenLayout as useEditorLayout };
@@ -71,47 +72,38 @@ export function EditorLayout({
       {focusMode ? (
         panes.preview
       ) : desktop ? (
-        <div className="bg-muted/45 flex min-h-0 w-full min-w-0 flex-1">
-          {expanded && (
-            <Card
-              size="sm"
-              role="complementary"
-              aria-label="简历章节"
-              className="my-3 ml-3 min-h-0 w-[clamp(14.25rem,13vw,15rem)] shrink-0 xl:my-5 xl:ml-5"
-            >
-              <CardContent className="flex min-h-0 flex-1 flex-col">{panes.sections}</CardContent>
-            </Card>
-          )}
-          {layout === "compact" && (
-            <Sheet open={rail} onOpenChange={setRail}>
-              <SheetContent
-                side="left"
-                aria-describedby={undefined}
-                className="w-72 gap-0 px-4 pb-5"
-              >
-                <SheetHeader>
-                  <SheetTitle className="sr-only">章节导航</SheetTitle>
-                </SheetHeader>
+        <Card
+          size="sm"
+          className="mx-auto mt-1 mb-3 min-h-0 w-[calc(100%-2rem)] max-w-[112rem] flex-1 xl:mb-5 xl:w-[calc(100%-2.5rem)]"
+        >
+          <CardContent className="flex min-h-0 flex-1 gap-3">
+            {expanded && (
+              <aside aria-label="简历章节" className="flex min-h-0 w-52 shrink-0 flex-col">
                 {panes.sections}
-              </SheetContent>
-            </Sheet>
-          )}
-          <div className="flex min-h-0 min-w-0 flex-1 justify-center">
-            <div className="grid min-h-0 w-full max-w-[104rem] grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-3 px-3 pt-3 xl:gap-5 xl:px-5 xl:pt-5 2xl:gap-6 2xl:px-6">
-              <Card
-                size="sm"
-                role="region"
-                aria-label="简历填写区"
-                className="mb-3 min-h-0 min-w-0 py-0 xl:mb-5"
-              >
-                <CardContent className="flex min-h-0 flex-1 flex-col px-0">
-                  {panes.edit}
-                </CardContent>
-              </Card>
+              </aside>
+            )}
+            {layout === "compact" && (
+              <Sheet open={rail} onOpenChange={setRail}>
+                <SheetContent
+                  side="left"
+                  aria-describedby={undefined}
+                  className="w-72 gap-0 px-4 pb-5"
+                >
+                  <SheetHeader>
+                    <SheetTitle className="sr-only">章节导航</SheetTitle>
+                  </SheetHeader>
+                  {panes.sections}
+                </SheetContent>
+              </Sheet>
+            )}
+            <div className={cn(writingColumns, "min-h-0 flex-1 grid-rows-[minmax(0,1fr)]")}>
+              <section aria-label="简历填写区" className="flex min-h-0 min-w-0 flex-col">
+                {panes.edit}
+              </section>
               {panes.preview}
             </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ) : (
         <>
           {tabs.map(({ value }) => (

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-const controlSize = "min-w-0 mobile-control @min-[33rem]/form:min-h-10";
+const controlSize = "min-w-0 mobile-control";
 
 export function FieldInput({ className, ...props }: ComponentProps<typeof Input>) {
   return <Input className={cn(controlSize, className)} {...props} />;

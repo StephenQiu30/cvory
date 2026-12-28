@@ -47,7 +47,7 @@ function Navbar({ mode, toolbar, accountBusy }: Omit<LayoutProps, "children">) {
     return toolbar ? (
       <header
         data-slot="navbar"
-        className="flex h-14 shrink-0 items-center gap-1 border-b px-2 min-[821px]:h-16 min-[821px]:gap-3 min-[821px]:px-4"
+        className="mx-auto flex h-14 w-full max-w-[114.5rem] shrink-0 items-center gap-1 px-2 max-[821px]:border-b min-[821px]:h-16 min-[821px]:gap-3 min-[821px]:px-4 xl:px-5"
       >
         {toolbar}
       </header>

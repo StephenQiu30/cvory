@@ -297,7 +297,7 @@ export function BasicInfoEditor({
   }
   return (
     <section id="section-basics" className="@container/basics min-w-0 scroll-mt-4">
-      <FieldGroup className="gap-5 @min-[33rem]/form:gap-6">
+      <FieldGroup className="gap-4">
         <FieldGroup className="grid min-w-0 grid-cols-1 gap-3 @min-[19rem]/basics:grid-cols-2 @min-[32rem]/basics:grid-cols-[1fr_1fr_1.2fr] [&>:last-child]:col-span-full @min-[32rem]/basics:[&>:last-child]:col-span-1">
           <LabeledInput
             id="basics-name"

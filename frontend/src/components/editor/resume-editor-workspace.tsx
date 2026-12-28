@@ -314,7 +314,7 @@ export function ResumeEditorWorkspace({
   const edit =
     !mobile && markdown === null ? (
       <SectionForms editor={editor} tools={tools}>
-        <div className="px-4 pt-2 pb-2 xl:px-6 @min-[35rem]/form:py-4">{fields}</div>
+        <div className="px-3 py-2">{fields}</div>
         {sectionActions}
         {additionActions}
       </SectionForms>

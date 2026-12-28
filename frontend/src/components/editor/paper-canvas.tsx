@@ -7,7 +7,7 @@ import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { paperSurface } from "@/components/layout/writing-surface";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import {
   hasVisibleResumeContent,
@@ -91,7 +91,7 @@ export function PaperCanvas({
   const pageTools = paperMode && (!example || compact || focusMode) && (
     <div
       className={cn(
-        "text-muted-foreground mx-auto flex min-h-11 w-full max-w-[210mm] shrink-0 items-center justify-between gap-2 text-xs",
+        "text-muted-foreground mx-auto flex min-h-9 w-full max-w-[210mm] shrink-0 items-center justify-between gap-2 text-xs",
         sideTools &&
           "min-[540px]:landscape:flex-col min-[540px]:landscape:justify-start min-[540px]:landscape:gap-0 min-[540px]:landscape:overflow-y-auto"
       )}
@@ -135,69 +135,67 @@ export function PaperCanvas({
     <section
       className={cn(
         "flex min-h-0 min-w-0 flex-1 flex-col",
-        (compact || focusMode) && "bg-muted/45 px-3 pt-2",
+        compact || focusMode ? "bg-muted/45 px-3 pt-2" : cn(paperSurface, "px-2 pt-1 pb-2 xl:px-3"),
         sideTools &&
           "min-[540px]:landscape:grid min-[540px]:landscape:grid-cols-[10rem_minmax(0,1fr)] min-[540px]:landscape:grid-rows-[auto_minmax(0,1fr)]"
       )}
       aria-label="实时纸面预览"
     >
-      <Card size="sm" className="@container/paper-tools mx-auto w-full max-w-[210mm] shrink-0 py-0">
-        <CardContent
-          className={cn(
-            "flex min-h-12 items-center justify-between gap-1 px-2 py-1.5",
-            sideTools && "min-[540px]:landscape:flex-col"
-          )}
-        >
-          {focusMode ? (
-            <SectionHeading size="compact">专注预览</SectionHeading>
-          ) : compact && example ? (
-            <span className="text-sm font-medium">{sample ? "版式示例" : "我的简历"}</span>
-          ) : compact && suggestion ? (
-            suggestion
-          ) : compact ? (
-            <span className="text-muted-foreground pl-1 text-xs">
-              {hasContent ? "点正文即可修改" : "空白简历"}
-            </span>
-          ) : (
-            <>
-              <TypographyControls
-                compact
-                style={resolveEffectiveStyle(templateId, content.style_overrides)}
-                overrides={content.style_overrides}
-                onUpdate={onUpdate}
-              />
-              <IconButton
-                label="恢复默认排版"
-                onClick={onReset}
-                disabled={!hasStyleOverrides(content.style_overrides)}
-              >
-                <RotateCcw />
-              </IconButton>
-            </>
-          )}
-          {compact && example && !focusMode ? (
-            <Button variant="outline" className="min-h-11" onClick={onToggleExample}>
-              {sample ? "查看空白稿" : "查看版式示例"}
-            </Button>
-          ) : compact && !focusMode ? (
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={!hasContent}
-              onClick={toggleFull}
+      <div
+        className={cn(
+          "@container/paper-tools mx-auto flex min-h-10 w-full max-w-[210mm] shrink-0 items-center justify-between gap-1 py-1",
+          sideTools && "min-[540px]:landscape:flex-col"
+        )}
+      >
+        {focusMode ? (
+          <SectionHeading size="compact">专注预览</SectionHeading>
+        ) : compact && example ? (
+          <span className="text-sm font-medium">{sample ? "版式示例" : "我的简历"}</span>
+        ) : compact && suggestion ? (
+          suggestion
+        ) : compact ? (
+          <span className="text-muted-foreground pl-1 text-xs">
+            {hasContent ? "点正文即可修改" : "空白简历"}
+          </span>
+        ) : (
+          <>
+            <TypographyControls
+              compact
+              style={resolveEffectiveStyle(templateId, content.style_overrides)}
+              overrides={content.style_overrides}
+              onUpdate={onUpdate}
+            />
+            <IconButton
+              label="恢复默认排版"
+              onClick={onReset}
+              disabled={!hasStyleOverrides(content.style_overrides)}
             >
-              {full ? <Type data-icon="inline-start" /> : <Scan data-icon="inline-start" />}
-              {full ? "按屏阅读" : "整页预览"}
-            </Button>
-          ) : (
-            <IconButton id="paper-focus-mode" label={focusName} onClick={toggleFocus}>
-              {focusMode ? <Minimize2 /> : <Maximize2 />}
+              <RotateCcw />
             </IconButton>
-          )}
-        </CardContent>
-      </Card>
+          </>
+        )}
+        {compact && example && !focusMode ? (
+          <Button variant="outline" className="min-h-11" onClick={onToggleExample}>
+            {sample ? "查看空白稿" : "查看版式示例"}
+          </Button>
+        ) : compact && !focusMode ? (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={!hasContent}
+            onClick={toggleFull}
+          >
+            {full ? <Type data-icon="inline-start" /> : <Scan data-icon="inline-start" />}
+            {full ? "按屏阅读" : "整页预览"}
+          </Button>
+        ) : (
+          <IconButton id="paper-focus-mode" label={focusName} onClick={toggleFocus}>
+            {focusMode ? <Minimize2 /> : <Maximize2 />}
+          </IconButton>
+        )}
+      </div>
       {example && (
-        <div className="mx-auto flex min-h-11 w-full max-w-[210mm] shrink-0 items-center gap-2 px-1 text-xs">
+        <div className="mx-auto flex min-h-9 w-full max-w-[210mm] shrink-0 items-center gap-2 px-1 text-xs">
           {!compact && <Badge variant="secondary">{sample ? "版式示例" : "空白稿"}</Badge>}
           <span className="text-muted-foreground" role="status">
             {sample

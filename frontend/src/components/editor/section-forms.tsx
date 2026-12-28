@@ -39,15 +39,15 @@ export function SectionForms({ editor, tools, children }: Props) {
               else editor.select({ sectionId: id });
             }}
           >
-            <div className="flex min-h-13 items-center gap-1 px-2 xl:px-3">
+            <div className="flex min-h-11 items-center gap-1 px-1">
               <SectionHeading size="compact" className="min-w-0 flex-1">
                 <CollapsibleTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="min-h-10 w-full min-w-0 justify-start text-sm font-semibold @min-[35rem]/form:text-base"
+                    className="aria-expanded:hover:bg-muted w-full min-w-0 justify-start text-sm font-semibold aria-expanded:bg-transparent aria-expanded:text-lg"
                     aria-label={(open ? "收起" : "展开") + title + "表单"}
                   >
-                    <SectionIcon type={type} dataIcon="inline-start" />
+                    {!open && <SectionIcon type={type} dataIcon="inline-start" />}
                     <span className="truncate">{title}</span>
                     {open ? (
                       <ChevronDown className="ml-auto" />

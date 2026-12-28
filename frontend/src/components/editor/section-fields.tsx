@@ -137,7 +137,7 @@ export function SectionFields({
   const body = rich ? section.rich_text_html : (item?.content_html ?? "");
   const error = item ? dateIssue(item) : undefined;
   return (
-    <FieldGroup className="@container/entry gap-5">
+    <FieldGroup className="@container/entry gap-4">
       {item && (
         <>
           <FieldGroup className="grid grid-cols-2 gap-3 @min-[30rem]/entry:grid-cols-[1.25fr_1fr_0.75fr] [&>:first-child]:col-span-full @min-[30rem]/entry:[&>:first-child]:col-span-1">

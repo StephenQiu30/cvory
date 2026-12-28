@@ -140,7 +140,7 @@ export function SectionList({
   const [manage, setManage] = useState(false);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex min-h-11 items-center gap-1 px-1">
+      <div className="flex min-h-10 items-center gap-1 px-1">
         <SectionHeading size="compact" className="mr-auto">
           简历章节
         </SectionHeading>
@@ -164,7 +164,7 @@ export function SectionList({
       >
         <Button
           variant={selection.sectionId === "basics" ? "secondary" : "ghost"}
-          className="min-h-11 w-full justify-start"
+          className="mobile-control w-full justify-start"
           aria-current={selection.sectionId === "basics" ? "true" : undefined}
           onClick={() => onSelect({ sectionId: "basics" })}
         >
@@ -217,7 +217,7 @@ export function SectionList({
                         >
                           <Button
                             variant="ghost"
-                            className="min-h-11 min-w-0 flex-1 justify-start"
+                            className="mobile-control min-w-0 flex-1 justify-start"
                             aria-current={active ? "true" : undefined}
                             title={s.visible ? s.title : label}
                             onClick={() =>
@@ -331,14 +331,14 @@ export function SectionList({
           </ul>
         </SortableList>
       </nav>
-      <Button variant="outline" className="mx-1 min-h-10" onClick={onAdd}>
+      <Button variant="outline" className="mobile-control mx-1" onClick={onAdd}>
         <Plus data-icon="inline-start" />
         添加章节
       </Button>
       <Button
         variant="ghost"
         size="lg"
-        className="mx-1 h-auto min-h-14 justify-start"
+        className="mx-1 h-auto min-h-11 justify-start"
         onClick={onTrial}
       >
         <LayoutTemplate data-icon="inline-start" />

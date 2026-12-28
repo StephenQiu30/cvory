@@ -46,6 +46,7 @@ import {
   type ResumeSectionItem,
   type ResumeSection,
 } from "@/lib/contract/contract";
+import { paperSurface, writingColumns } from "@/components/layout/writing-surface";
 import { cn } from "@/lib/utils";
 import { TemplateSelect } from "./template-select";
 
@@ -249,7 +250,12 @@ export function StartPreview({
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="grid min-w-0 gap-3 min-[821px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[1081px]:grid-cols-[10rem_minmax(0,1.15fr)_minmax(0,1fr)]">
+      <CardContent
+        className={cn(
+          writingColumns,
+          "min-[1081px]:grid-cols-[10rem_minmax(0,1.15fr)_minmax(0,1fr)]"
+        )}
+      >
         <ToggleGroup
           aria-label="试写章节"
           type="single"
@@ -408,7 +414,7 @@ export function StartPreview({
         <PaperViewport
           ref={paper}
           aria-label="试写稿实时预览"
-          className={cn(pane, "bg-muted/50 overscroll-auto rounded-lg p-4 max-[821px]:hidden")}
+          className={cn(pane, paperSurface, "overscroll-auto p-4 max-[821px]:hidden")}
         >
           <PaperFrame className="[&_[data-selected]]:bg-current/5">
             <FadeContent {...motion.sample} key={templateId}>
