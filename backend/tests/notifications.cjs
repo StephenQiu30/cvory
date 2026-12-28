@@ -33,7 +33,9 @@ module.exports = async function checkNotifications(browser, origin, width) {
     await button('登录').click();
     const login = dialog.getByRole('button', { name: '登录', exact: true });
     await dialog.waitFor();
-    await dialog.getByRole('textbox', { name: '邮箱' }).fill('test@example.org');
+    await dialog
+      .getByRole('textbox', { name: '邮箱' })
+      .fill('test@example.org');
     await dialog.locator('#auth-password').fill('example-password');
     await page.evaluate(() => document.fonts.ready);
     await dialog.evaluate((el) =>
