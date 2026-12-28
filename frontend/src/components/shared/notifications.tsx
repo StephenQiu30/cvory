@@ -146,7 +146,10 @@ function Notification({ message, dismiss }: { message: Message; dismiss: () => v
           "pointer-events-none fixed inset-x-0 bottom-auto mx-auto my-0 w-[calc(100%-1.5rem)] max-w-sm overflow-visible border-0 bg-transparent p-0 print:hidden",
           container === document.body
             ? "top-[calc(4rem+env(safe-area-inset-top))]"
-            : "top-[max(0.75rem,env(safe-area-inset-top))]"
+            : "top-[max(0.75rem,env(safe-area-inset-top))]",
+          // Short dialogs with space below their actions can keep the close button clear.
+          container.dataset.compactToast === "bottom" &&
+            "[@media(max-height:32rem)]:top-auto [@media(max-height:32rem)]:bottom-[max(0.5rem,env(safe-area-inset-bottom))]"
         )}
       >
         <Toast.Viewport

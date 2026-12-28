@@ -42,7 +42,7 @@ export function AdminAccess({ children }: { children: ReactNode }) {
             <Link href="/">返回首页</Link>
           </Button>
         ) : (
-          <LoginButton />
+          <LoginButton description="使用管理员账号访问管理后台。" />
         )}
       </EmptyState>
     );

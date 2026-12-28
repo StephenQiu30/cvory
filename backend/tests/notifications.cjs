@@ -22,7 +22,7 @@ module.exports = async function checkNotifications(browser, origin, width) {
           b.x + b.width <= a.x ||
           a.y + a.height <= b.y ||
           b.y + b.height <= a.y,
-        `Toast obscured ${await target.innerText()}`
+        `Toast obscured ${(await target.getAttribute('aria-label')) || (await target.innerText())}`
       );
     }
     const dialog = page.getByRole('dialog', { name: '登录简序' });
@@ -48,6 +48,16 @@ module.exports = async function checkNotifications(browser, origin, width) {
     );
     assert.deepEqual(await login.boundingBox(), before);
     await assertUncovered(login);
+    if (width < 821) {
+      const portrait = page.viewportSize();
+      await page.setViewportSize({ width: 568, height: 320 });
+      await assertUncovered(
+        dialog.getByRole('button', { name: '关闭', exact: true })
+      );
+      await assertUncovered(login);
+      await assertUncovered(button('使用 Google 登录'));
+      await page.setViewportSize(portrait);
+    }
     await button('关闭提示').click();
     await toast.waitFor({ state: 'hidden' });
     assert.ok(await dialog.isVisible());

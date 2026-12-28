@@ -18,6 +18,7 @@ import { Field, FieldGroup, FieldLabel, FieldError } from "@/components/ui/field
 import { SectionHeading } from "@/components/layout/headings";
 import { useScreenLayout } from "@/components/layout/use-screen-layout";
 import { FieldInput, LabeledInput } from "@/components/shared/form-controls";
+import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -187,10 +188,11 @@ export function StartPreview({
       id="examples"
       size="sm"
       data-nosnippet
-      className="scroll-mt-20"
+      className="relative isolate scroll-mt-20"
       role="region"
       aria-label="试写简历"
     >
+      <SpotlightCard />
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <CardTitle className="truncate">
@@ -270,7 +272,9 @@ export function StartPreview({
           className={cn(pane, "relative overflow-auto px-1 pb-2 max-[821px]:max-h-[55svh]")}
         >
           <div className="mb-3 flex min-h-8 items-center gap-1">
-            <SectionHeading className="mr-auto">{section?.title ?? "个人信息"}</SectionHeading>
+            <SectionHeading key={target.sectionId} className="mr-auto" data-trial-heading="">
+              {section?.title ?? "个人信息"}
+            </SectionHeading>
             {current && (
               <>
                 <Button

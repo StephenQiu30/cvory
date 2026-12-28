@@ -90,9 +90,9 @@ export function ResumeStart({
   return (
     <section aria-labelledby="studio-title" className="scroll-mt-16 pt-12 sm:pt-16 lg:pt-24">
       <IntroHeading id="studio-title" tabIndex={-1}>
-        写下你的经历，
+        <span className="inline-block">写下你的经历，</span>
         <br />
-        实时预览简历排版。
+        <span className="inline-block">实时预览简历排版。</span>
       </IntroHeading>
       <div className="mt-6 mb-10 flex flex-wrap items-center gap-3 sm:mt-9 sm:mb-16 lg:mb-20">
         <div className="mr-auto flex items-center gap-3">
@@ -160,7 +160,9 @@ export function ResumeStart({
           </div>
         )}
       </div>
-      {children}
+      <div data-paper-stack="studio" className="relative isolate rounded-xl">
+        {children}
+      </div>
     </section>
   );
 }

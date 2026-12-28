@@ -59,7 +59,7 @@ function Navbar({ mode, toolbar, currentPage, accountBusy }: Omit<LayoutProps, "
       data-slot="navbar"
       id="page-top"
       tabIndex={-1}
-      className="bg-background sticky top-0 z-20"
+      className="bg-background supports-backdrop-filter:bg-background/85 sticky top-0 z-20 backdrop-blur-xl"
     >
       <div className={cn(container(currentPage), "flex h-14 items-center gap-3 sm:h-16 sm:gap-6")}>
         <div className="mr-auto flex items-center gap-2 sm:gap-3">

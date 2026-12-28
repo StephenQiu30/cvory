@@ -3,6 +3,7 @@ import { Expand } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { cn } from "@/lib/utils";
 
 // Clip the scaled white page at the same edge that casts the shadow.
@@ -55,15 +56,19 @@ export function PaperCover({
       data-nosnippet
       className={cn(
         "group relative",
-        size !== "draft" && "bg-muted overflow-clip rounded-lg",
+        size !== "draft" && "bg-muted isolate overflow-clip rounded-lg",
         coverSizes[size]
       )}
     >
-      <div aria-hidden inert className="absolute inset-0">
+      {size !== "draft" && <SpotlightCard />}
+      <div
+        aria-hidden
+        inert
+        data-template-cover={size === "draft" ? undefined : ""}
+        className="absolute inset-0"
+      >
         {size !== "draft" ? (
-          <PaperFrame className="mx-[8%] mt-[8%] motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-focus-within:-translate-y-1 motion-safe:pointer-fine:group-hover:-translate-y-1">
-            {children}
-          </PaperFrame>
+          <PaperFrame className="mx-[8%] mt-[8%]">{children}</PaperFrame>
         ) : (
           children
         )}

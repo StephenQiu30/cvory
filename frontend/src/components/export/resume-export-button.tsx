@@ -5,7 +5,7 @@ import { ActionMenuContent } from "@/components/shared/action-menu";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { resumeJsonBackupSchema, type LocalResumeDocument } from "@/lib/contract/contract";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, Download } from "lucide-react";
+import { Check, ChevronDown, Download } from "lucide-react";
 import {
   exportSnapshotDocxApiExportDocxPost,
   exportSnapshotPdfApiExportPdfPost,
@@ -74,6 +74,7 @@ export function ExportFormatPicker({
       >
         {formats.map((item) => (
           <ToggleGroupItem key={item.extension} value={item.extension} className="min-h-11 flex-1">
+            {value === item.extension && <Check aria-hidden data-icon="inline-start" />}
             {item.label}
           </ToggleGroupItem>
         ))}

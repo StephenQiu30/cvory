@@ -1,18 +1,29 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
+import { AppWindow, X } from "lucide-react";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { useToast } from "@/components/shared/notifications";
 import { loginProviders } from "./account-identity";
 import { startOauth, exchangeOauth } from "@/api/auth";
 import { BrandMark } from "@/components/layout/brand-mark";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { FieldGroup } from "@/components/ui/field";
 import { PendingButton } from "@/components/shared/pending-button";
+import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "@/lib/auth-session";
 
 interface AuthDialogProps {
+  readonly description?: string;
   readonly onCloseAutoFocus: (event: Event) => void;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -40,9 +51,11 @@ function receiveCode(state: string, signal: AbortSignal) {
 
 export function LoginButton({
   compact = false,
+  description,
   onAuthenticated,
 }: {
   compact?: boolean;
+  description?: string;
   onAuthenticated?: AuthDialogProps["onAuthenticated"];
 }) {
   const [open, setOpen] = useState(false);
@@ -54,6 +67,7 @@ export function LoginButton({
       </Button>
       <AuthDialog
         open={open}
+        description={description}
         onOpenChange={setOpen}
         onAuthenticated={onAuthenticated}
         onCloseAutoFocus={(event) => {
@@ -66,23 +80,36 @@ export function LoginButton({
 }
 
 export function AuthDialog({
+  description = "在不同设备上继续编辑已同步的简历。",
   open,
   onOpenChange,
   onAuthenticated,
   onCloseAutoFocus,
 }: AuthDialogProps) {
-  const [pending, setPending] = useState("");
+  const [pending, setPending] = useState<API.OAuthStart["provider"] | null>(null);
   const toast = useToast();
   const active = useRef<AbortController | null>(null);
+  const providerButton = useRef<HTMLButtonElement | null>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
   useEffect(() => () => active.current?.abort(), [open]);
+
+  // Both providers are disabled while the popup is open. Keep a usable tab stop.
+  useEffect(() => {
+    if (open && pending) {
+      cancelButton.current?.focus();
+    } else {
+      if (open) providerButton.current?.focus();
+      providerButton.current = null;
+    }
+  }, [open, pending]);
 
   function cancel() {
     active.current?.abort();
     active.current = null;
-    setPending("");
+    setPending(null);
     toast.dismiss();
   }
-  async function login(provider: API.OAuthStart["provider"]) {
+  async function login(provider: API.OAuthStart["provider"], trigger: HTMLButtonElement) {
     if (active.current) return;
     const popup = window.open("about:blank", "_blank", "popup,width=520,height=680");
     if (!popup) {
@@ -90,6 +117,7 @@ export function AuthDialog({
       return;
     }
     popup.opener = null;
+    providerButton.current = trigger;
     const controller = new AbortController();
     active.current = controller;
     const { signal } = controller;
@@ -126,7 +154,7 @@ export function AuthDialog({
       popup.close();
       if (active.current === controller) {
         active.current = null;
-        setPending("");
+        setPending(null);
       }
     }
   }
@@ -139,38 +167,89 @@ export function AuthDialog({
         onOpenChange(value);
       }}
     >
-      <DialogPanel size="compact" className="gap-6 p-7" onCloseAutoFocus={onCloseAutoFocus}>
-        <DialogHeader className="items-center gap-3">
-          <div className="bg-muted flex size-11 items-center justify-center rounded-xl">
-            <BrandMark />
-          </div>
-          <DialogTitle className="text-xl font-semibold tracking-tight">登录简序</DialogTitle>
-          <DialogDescription className="sr-only">
-            选择第三方账号，在新窗口完成授权。
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3">
-          {loginProviders.map(({ key, label, icon: Icon }) =>
-            pending && pending !== key ? (
-              <Button key={key} variant="ghost" className="h-11" onClick={cancel}>
-                取消授权
-              </Button>
-            ) : (
+      <DialogPanel
+        size="compact"
+        data-compact-toast="bottom"
+        showCloseButton={false}
+        className="w-[calc(100%-2rem)] max-w-sm gap-0 overflow-x-hidden p-0 shadow-2xl transition-none md:max-w-3xl md:grid-cols-[9fr_11fr]"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <div
+          aria-hidden="true"
+          data-auth-art=""
+          className="from-muted via-sidebar to-background relative isolate hidden overflow-clip bg-linear-to-br md:block"
+        >
+          <SpotlightCard>
+            <Image
+              src="/brand/resume-stack.webp"
+              alt=""
+              fill
+              unoptimized
+              className="object-contain px-[8%] drop-shadow-xl"
+            />
+            <Image
+              src="/brand/resume-rim.webp"
+              alt=""
+              fill
+              unoptimized
+              data-reflection=""
+              className="hidden object-contain px-[8%]"
+            />
+          </SpotlightCard>
+        </div>
+        <div className="flex min-w-0 flex-col justify-center gap-5 px-6 py-8 sm:px-10 md:min-h-[min(90dvh,24rem)] md:px-12 [@media(max-height:384px)]:gap-3 [@media(max-height:384px)]:py-3">
+          <DialogHeader>
+            <div className="mb-3 flex items-center gap-2 font-medium" aria-hidden="true">
+              <BrandMark />
+              CVory
+            </div>
+            <DialogTitle className="text-xl font-semibold tracking-tight">登录简序</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
+          <FieldGroup className="gap-3" aria-live="polite">
+            {loginProviders.map(({ key, label, icon: Icon }) => (
               <PendingButton
                 key={key}
                 variant={key === "github" ? "default" : "outline"}
                 size="lg"
-                className="h-11 gap-2.5"
+                className="min-h-11"
                 busy={pending === key}
                 disabled={!!pending}
-                icon={<Icon aria-hidden className="size-5" />}
-                onClick={() => void login(key)}
+                icon={<Icon aria-hidden data-icon="inline-start" />}
+                onClick={(event) => void login(key, event.currentTarget)}
               >
-                使用 {label} 登录
+                {pending === key ? `等待 ${label} 授权` : `使用 ${label} 登录`}
               </PendingButton>
-            )
-          )}
+            ))}
+          </FieldGroup>
+          <div className="flex h-11 items-center justify-center">
+            {pending ? (
+              <Button
+                ref={cancelButton}
+                variant="ghost"
+                className="max-[821px]:min-h-11 pointer-coarse:min-h-11"
+                onClick={cancel}
+              >
+                取消授权
+              </Button>
+            ) : (
+              <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                <AppWindow aria-hidden className="size-3.5" />
+                将在新窗口中完成授权
+              </span>
+            )}
+          </div>
         </div>
+        <DialogClose asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="absolute top-2 right-2 max-[821px]:size-11 pointer-coarse:size-11"
+            aria-label="关闭"
+          >
+            <X aria-hidden />
+          </Button>
+        </DialogClose>
       </DialogPanel>
     </Dialog>
   );

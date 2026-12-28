@@ -58,8 +58,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     getStoredAuthSession,
     getServerAuthSession
   );
-  const [authDialogOpen, setAuthDialogOpen] = useState(false);
-  const returnToShare = useRef(false);
+  const [authDialog, setAuthDialog] = useState({ open: false, returnToShare: false });
   const [shareDialogOpen, setShareDialogOpen] = useState(openShare);
   const toast = useToast();
   const saveToast = useToast();
@@ -357,7 +356,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
   const handleClaimOrSyncCloud = async (sessionOverride?: AuthSession) => {
     const activeSession = sessionOverride ?? authSession;
     if (!doc || !activeSession) {
-      setAuthDialogOpen(true);
+      setAuthDialog({ open: true, returnToShare: false });
       return;
     }
     if (doc.remote_id) {
@@ -418,13 +417,15 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     <>
       <AuthDialog
         onCloseAutoFocus={restoreFocus}
-        open={authDialogOpen}
-        onOpenChange={(open) => {
-          setAuthDialogOpen(open);
-          if (!open) returnToShare.current = false;
-        }}
+        open={authDialog.open}
+        description={
+          authDialog.returnToShare
+            ? "登录后返回分享设置，由你决定是否开启链接。"
+            : "登录后，当前简历将自动同步到云端。"
+        }
+        onOpenChange={(open) => setAuthDialog((current) => ({ ...current, open }))}
         onAuthenticated={(session) => {
-          if (returnToShare.current) setShareDialogOpen(true);
+          if (authDialog.returnToShare) setShareDialogOpen(true);
           else void handleClaimOrSyncCloud(session);
         }}
       />
@@ -437,9 +438,8 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         onCloseAutoFocus={restoreFocus}
         onToggle={handleToggleShare}
         onLogin={() => {
-          returnToShare.current = true;
           setShareDialogOpen(false);
-          setAuthDialogOpen(true);
+          setAuthDialog({ open: true, returnToShare: true });
         }}
       />
 

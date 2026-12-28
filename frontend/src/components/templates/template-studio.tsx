@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
+import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TemplateChoice } from "./template-choice";
@@ -260,9 +261,10 @@ export function TemplateStudio() {
         data-home-step=""
         className={cn(
           stepLayout,
-          "bg-muted/50 grid grid-cols-1 content-center items-center justify-center gap-6 rounded-xl px-4 sm:px-8 md:grid-cols-[minmax(0,22rem)_minmax(0,26rem)] md:gap-16 lg:gap-28"
+          "bg-muted/50 relative isolate grid grid-cols-1 content-center items-center justify-center gap-6 rounded-xl px-4 sm:px-8 md:grid-cols-[minmax(0,22rem)_minmax(0,26rem)] md:gap-16 lg:gap-28"
         )}
       >
+        <SpotlightCard />
         <div className="mx-auto grid w-full max-w-sm min-w-0 gap-4 sm:gap-5">
           <div className={stepCaption}>03 / 03　检查成品</div>
           <SectionHeading id="download-heading" size="display">
@@ -303,14 +305,19 @@ export function TemplateStudio() {
             </Button>
           </div>
         </div>
-        <PaperFrame className="relative mx-auto aspect-[210/297] w-full max-w-60 sm:max-w-72 md:max-w-full">
-          <div inert>
-            <PaperPreview content={doc.content} templateId={templateId} linkProfiles={false} />
-          </div>
-          <PaperViewer title="成品预览" content={doc.content} templateId={templateId}>
-            <PreviewButton label="放大成品预览" />
-          </PaperViewer>
-        </PaperFrame>
+        <div
+          data-paper-stack="export"
+          className="relative isolate mx-auto w-full max-w-60 rounded-md sm:max-w-72 md:max-w-full"
+        >
+          <PaperFrame className="relative aspect-[210/297]">
+            <div inert>
+              <PaperPreview content={doc.content} templateId={templateId} linkProfiles={false} />
+            </div>
+            <PaperViewer title="成品预览" content={doc.content} templateId={templateId}>
+              <PreviewButton label="放大成品预览" />
+            </PaperViewer>
+          </PaperFrame>
+        </div>
       </section>
     </>
   );

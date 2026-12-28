@@ -1,4 +1,58 @@
-/* Keep the final geometry from first paint. Never animate the A4 document or the print route. */
+/* Light sits behind controls. Paper, print and exported documents never inherit it. */
+@media screen and (forced-colors: none) {
+  [data-spotlight] {
+    --glint: color-mix(in srgb, var(--muted-foreground) 8%, transparent);
+    background: radial-gradient(ellipse at 8% 0%, var(--glint), transparent 65%);
+    box-shadow: inset 0 1px var(--glint);
+  }
+
+  #examples > [data-spotlight] {
+    background-color: color-mix(in srgb, var(--background) 42%, transparent);
+  }
+
+  /* Only the two sheets behind each surface move. The foremost page stays still. */
+  [data-paper-stack] {
+    box-shadow: 0 20px 56px -26px rgb(0 0 0 / 28%);
+  }
+  [data-paper-stack]::before,
+  [data-paper-stack]::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem 1rem 50%;
+    z-index: -1;
+    border-radius: inherit;
+    border: 1px solid var(--border);
+    background: var(--card);
+    opacity: 0.66;
+  }
+  [data-paper-stack]::before {
+    inset: -0.95rem 2rem 50%;
+    opacity: 0.32;
+  }
+  [data-paper-stack="export"]::before,
+  [data-paper-stack="export"]::after {
+    background: color-mix(in srgb, var(--card), white 40%);
+    inset: 50% 0.5rem -0.375rem;
+  }
+  [data-paper-stack="export"]::before {
+    inset: 50% 1rem -0.75rem;
+  }
+
+  [data-template-cover] {
+    mask-image: linear-gradient(black 68%, rgb(0 0 0 / 85%) 77%, transparent);
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+  }
+  :focus-within > [data-template-cover] {
+    mask-size: 100% 150%;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :hover > [data-template-cover] {
+      mask-size: 100% 150%;
+    }
+  }
+}
+
 @media screen and (prefers-reduced-motion: no-preference) {
   :root {
     --motion-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -6,7 +60,9 @@
   }
 
   /* FadeContent: one entrance per surface, never per keystroke or table row. */
-  [data-layout="site"] main > :nth-child(1 of :not(script, style, link, [hidden])),
+  [data-layout="site"]
+    main
+    > :nth-child(1 of :not(script, style, link, [hidden])):not([aria-labelledby="studio-title"]),
   [data-layout="share"] [data-slot="navbar"],
   [data-layout="editor"] [data-slot="navbar"],
   [data-slot="tabs-content"][data-state="active"] {
@@ -16,12 +72,98 @@
   html:has(#studio-title) {
     scroll-behavior: smooth;
   }
+  #studio-title span,
+  [data-auth-art] > [data-spotlight] {
+    animation: cv-reveal 480ms var(--motion-out) backwards;
+  }
+  #studio-title span:last-child {
+    animation-delay: 65ms;
+  }
+  [data-trial-heading] {
+    animation: cv-reveal 220ms var(--motion-out);
+  }
+  [data-paper-stack="studio"] {
+    animation: cv-arrive 600ms var(--motion-out);
+  }
+  [data-paper-stack="studio"]::before,
+  [data-paper-stack="studio"]::after {
+    animation: cv-unfold 700ms var(--motion-out) backwards;
+  }
+  [data-paper-stack="studio"]::before {
+    animation-delay: 70ms;
+  }
   @supports (animation-timeline: view()) {
-    [data-home-step] {
+    [data-home-step]:not(#download),
+    #download > [data-spotlight] {
       animation: cv-arrive linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 35%;
     }
+    #template-list [data-template-cover],
+    [data-paper-stack="export"]::before,
+    [data-paper-stack="export"]::after {
+      animation: cv-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    [data-spotlight]::before,
+    [data-spotlight]::after,
+    [data-reflection] {
+      transition: opacity 360ms var(--motion-out);
+      opacity: 0;
+    }
+    [data-spotlight]::before,
+    [data-spotlight]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(22rem at var(--spot-x) var(--spot-y), var(--glint), transparent);
+    }
+    @supports (mask-composite: exclude) {
+      [data-spotlight]::after {
+        padding: 1px;
+        border-radius: inherit;
+        background: radial-gradient(
+          16rem at var(--spot-x) var(--spot-y),
+          currentColor,
+          transparent
+        );
+        mask:
+          linear-gradient(black 0 0) content-box,
+          linear-gradient(black 0 0);
+        mask-composite: exclude;
+      }
+    }
+    [data-spotlight][data-active]::before,
+    [data-spotlight][data-active] > [data-reflection] {
+      transition-duration: 160ms;
+      opacity: 1;
+    }
+    [data-spotlight][data-active]::after {
+      opacity: 0.35;
+    }
+    /* A second exposure from the same camera reveals the metal nearest the pointer. */
+    [data-reflection] {
+      display: block;
+      mask-image: radial-gradient(
+        9rem at var(--spot-x) var(--spot-y),
+        rgb(0 0 0 / 85%),
+        transparent
+      );
+    }
+  }
+  [data-template-cover] {
+    transition: mask-size 360ms var(--motion-out);
+  }
+  [data-template-cover] > [data-paper-frame] {
+    transition: translate 320ms var(--motion-out);
+  }
+  :focus-within > [data-template-cover] > [data-paper-frame],
+  [data-spotlight][data-active] + [data-template-cover] > [data-paper-frame] {
+    translate: 0 -0.375rem;
   }
 
   /* Feedback travels inside the hit target. Keep Radix chevrons and spinners independent. */
@@ -74,6 +216,25 @@
   }
   [data-paper-preview] [data-selected] {
     transition: background-color 150ms var(--motion-out);
+  }
+}
+@keyframes cv-reveal {
+  from {
+    opacity: 0.42;
+    filter: blur(2px);
+    translate: 0 0.35rem;
+  }
+}
+@keyframes cv-unfold {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+@keyframes cv-rise {
+  from {
+    opacity: 0.55;
+    transform: translateY(1rem);
   }
 }
 @keyframes cv-arrive {

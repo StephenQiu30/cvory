@@ -152,7 +152,19 @@ test('guest can add an experience with live preview and reopen the saved draft',
         'none'
       );
       assert.deepEqual(await start.boundingBox(), geometry);
+      const studio = page.locator('#examples');
+      const light = studio.locator('[data-spotlight][data-active]');
+      const frame = await studio.boundingBox();
+      await page.mouse.move(frame.x + 24, frame.y + 12);
+      await light.waitFor();
+      assert.equal(
+        await light.evaluate((el) => getComputedStyle(el).pointerEvents),
+        'none'
+      );
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      await light.waitFor({ state: 'detached' });
+      assert.deepEqual(await studio.boundingBox(), frame);
+      await start.hover();
       assert.deepEqual(
         await arrow.evaluate((icon) => [
           getComputedStyle(icon).transitionDuration,
@@ -371,6 +383,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
     await t.test(
       `floating notifications keep the dialog and unsaved text at ${width}px`,
       () => require('./notifications.cjs')(browser, origin, width)
+    );
+    await t.test(
+      `sign-in keeps both providers in place and restores focus at ${width}px`,
+      () => require('./auth-dialog.cjs')(browser, origin, width)
     );
     await t.test(
       `home navigation preserves the example and template at ${width}px`,

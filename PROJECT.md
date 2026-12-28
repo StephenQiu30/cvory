@@ -97,7 +97,7 @@ frontend/
 - 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循官方 `radix-nova` 原生预设，不在 `globals.css` 中添加覆盖 `[data-slot=*]` 或自定义网格/布局类的非必要产品 UI CSS（`globals.css` 仅保留官方主题变量、`@layer base` 与 A4 纸面渲染 `.resume-paper` 规则）。业务页面优先使用官方 `variant`、`size` 与原生组件组合，`className` 仅用于位置、列宽、排列、滚动及响应式布局。
 - 同一用途的控件只维护一份。跨页面的搜索与清空、空态与错误重试、更多菜单、输入与确认弹窗、稿件保存状态和时间显示放在 `components/shared/`。标题层级统一由 `layout/headings.tsx` 控制。页面传入数据、操作和布局约束，组件负责视觉状态与键盘行为。
 - `pnpm lint` 检查产品页和业务组件是否绕开共享封装直接引入弹窗、确认框、下拉菜单容器、空态、提示、选择器触发按钮和输入框。新增展示方式时先扩展对应的共享组件。菜单项和选择项仍使用 shadcn/ui 原生组件。
-- 动效统一维护在 `frontend/src/app/motion.css`，首页滚动效果仅在首页生效。页面内容首次出现时可读，控件与图标只对真实操作和状态变化做短暂反馈。交互不依赖动画完成，触控不依赖悬停。系统开启「减少动态效果」或进入打印时关闭过渡和动画，A4 正文、分页和成品不参与动效。
+- 动效统一维护在 `frontend/src/app/motion.css`，首页滚动效果仅在首页生效。控件与图标对操作和状态变化做短暂反馈。登录插图、试写区、模板封面和导出区的光影复用 `components/shared/spotlight-card.tsx`，改编自 [React Bits SpotlightCard](https://reactbits.dev/components/spotlight-card)（[许可](frontend/public/licenses/react-bits.txt)）。装饰层不拦截操作，指针停稳后停止逐帧更新。触控不依赖悬停，开启「减少动态效果」或打印时关闭过渡和动画。A4 正文、分页和成品不参与动效。
 - 带加载状态的操作使用 `PendingButton`。提交时禁用按钮并标注 `aria-busy`，加载图标不参与按钮的可访问名称。失败后保留用户输入和重试入口。
 - 领域控件由所属模块统一维护。头像菜单、账号页和用户表格共用 `auth/account-identity.tsx` 中的 `RoleBadge`，普通用户与管理员使用相同的描边、尺寸和图标位置。模板选择和纸样封面分别复用 `TemplateSelect`、`TemplateCover`。屏幕上的纸张统一由 `PaperFrame` 裁切白底圆角并绘制轻阴影，滚动容器用 `PaperViewport` 为阴影留出空间。可点击封面用 `PaperCover`。页面不再给纸张加描边。打印与导出保留模板的章节线，去掉屏幕装饰和编辑提示。
 - 界面文案以字段名、动作和结果为主。格式限制在文件选择处说明一次，保留分享范围、覆盖和删除的后果以及可执行的错误提示。
