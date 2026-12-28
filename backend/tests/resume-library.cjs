@@ -48,7 +48,10 @@ module.exports = async function verifyResumeLibrary(browser, registeredOrigin) {
     await button('登录').click();
     await button('使用 GitHub 登录').click();
     await page.waitForURL(origin + '/resumes');
-    await page.getByText(/还没有简历/).waitFor();
+    await button('账号菜单').waitFor();
+    await button('新建空白简历').waitFor();
+    await page.getByRole('region', { name: '创建简历' }).waitFor();
+    assert.equal(await rows.count(), 0);
     assert.equal(await navPosition(), beforeLogin);
     assert.deepEqual(await bounds(), home);
     assert.equal(

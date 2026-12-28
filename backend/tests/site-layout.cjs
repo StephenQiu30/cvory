@@ -21,6 +21,9 @@ module.exports = async function checkSiteLayout(browser, origin) {
             exact: true,
           })
           .waitFor();
+        await header
+          .getByRole('button', { name: '登录', exact: true })
+          .waitFor();
         const layout = await page.evaluate(() => {
           const rect = (el) => [el.getBoundingClientRect().x, el.offsetWidth];
           const nav = document.querySelector('[data-slot="navbar"]');
