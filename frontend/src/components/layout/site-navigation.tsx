@@ -1,9 +1,11 @@
 "use client";
 
+import { drafts, examples, library } from "./navigation-config";
+import { IconButton } from "@/components/shared/icon-button";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, BriefcaseBusiness, ChevronDown, GraduationCap, Menu } from "lucide-react";
+import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, ChevronDown, Menu } from "lucide-react";
 import { TemplateChoice } from "@/components/templates/template-choice";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import {
@@ -13,13 +15,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   NavigationMenu,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-  navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 import {
   Sheet,
@@ -35,17 +36,30 @@ import {
 } from "@/lib/templates/presets";
 import { useScreenLayout } from "./use-screen-layout";
 
-const examples = [
-  { label: "职场人士", href: "/?example=career#templates", icon: BriefcaseBusiness },
-  { label: "应届毕业生", href: "/?example=graduate#templates", icon: GraduationCap },
-];
-
-const drafts = { label: "我的简历", href: "/resumes" };
+const navItem = buttonVariants({
+  variant: "ghost",
+  size: "lg",
+  className: "transition-colors aria-[current]:bg-muted data-[current=true]:bg-muted",
+});
+function useTemplateSection() {
+  const pathname = usePathname();
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (pathname !== "/") return;
+    const section = document.getElementById("templates");
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      rootMargin: "-64px 0px -50px 0px",
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [pathname]);
+  return pathname.startsWith("/templates/") || (pathname === "/" && visible);
+}
 
 function useHomeLinks() {
   const home = usePathname() === "/" ? "" : "/";
   return {
-    library: { label: "全部模板", href: "/?templates=all#templates" },
     guides: { label: "制作指南", href: home + "#guides" },
     questions: { label: "常见问题", href: home + "#faq" },
   };
@@ -150,12 +164,13 @@ function SectionMenu({
   onCloseAutoFocus: (event: Event) => void;
 }) {
   // Keep the menu inside its navigation landmark when Radix opens the portal.
+  const active = useTemplateSection();
   const [container, setContainer] = useState<HTMLLIElement | null>(null);
   return (
     <NavigationMenuItem ref={setContainer}>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost">
+          <Button variant="ghost" size="lg" className={navItem} data-current={active}>
             {label}
             <ChevronDown data-icon="inline-end" />
           </Button>
@@ -173,12 +188,12 @@ function SectionMenu({
   );
 }
 
-export function SiteNavigation({ inResumes }: { inResumes: boolean }) {
-  const { library } = useHomeLinks();
+export function SiteNavigation() {
+  const inResumes = usePathname() === drafts.href;
   const { go, onCloseAutoFocus } = useDestination();
   return (
     <NavigationMenu aria-label="主导航" className="hidden min-[821px]:flex">
-      <NavigationMenuList>
+      <NavigationMenuList className="gap-1">
         <SectionMenu label="简历模板" onCloseAutoFocus={onCloseAutoFocus}>
           <TemplateLinks />
           <DropdownMenuSeparator />
@@ -203,7 +218,7 @@ export function SiteNavigation({ inResumes }: { inResumes: boolean }) {
           </DropdownMenuGroup>
         </SectionMenu>
         <NavigationMenuItem>
-          <NavigationMenuLink asChild className={navigationMenuTriggerStyle()} active={inResumes}>
+          <NavigationMenuLink asChild className={navItem} active={inResumes}>
             <Link href={drafts.href}>{drafts.label}</Link>
           </NavigationMenuLink>
         </NavigationMenuItem>
@@ -213,22 +228,17 @@ export function SiteNavigation({ inResumes }: { inResumes: boolean }) {
 }
 
 export function MobileNavigation() {
-  const { library } = useHomeLinks();
   const { go, onCloseAutoFocus } = useDestination();
+  const pathname = usePathname();
   const layout = useScreenLayout();
   if (layout !== "mobile") return null;
 
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className="size-11 min-[821px]:hidden"
-          aria-label="打开导航"
-        >
+        <IconButton size="icon-lg" className="size-11 min-[821px]:hidden" label="打开导航">
           <Menu />
-        </Button>
+        </IconButton>
       </SheetTrigger>
       <SheetContent
         side="top"
@@ -242,8 +252,23 @@ export function MobileNavigation() {
         <nav aria-label="主导航" className="flex flex-col gap-1 px-4 pb-6">
           {[drafts, library, ...examples].map(({ href, label }) => (
             <SheetClose asChild key={href}>
-              <Button asChild variant="ghost" size="lg" className="min-h-11 justify-between">
-                <Link href={href} onNavigate={(event) => go(href, event)}>
+              <Button
+                asChild
+                variant="ghost"
+                size="lg"
+                className="aria-[current]:bg-muted min-h-11 justify-between"
+              >
+                <Link
+                  href={href}
+                  aria-current={
+                    href === pathname
+                      ? "page"
+                      : href === library.href && pathname.startsWith("/templates/")
+                        ? "location"
+                        : undefined
+                  }
+                  onNavigate={(event) => go(href, event)}
+                >
                   {href.includes("example=") ? `${label}示例` : label}
                   <ArrowRight data-icon="inline-end" />
                 </Link>
@@ -256,20 +281,26 @@ export function MobileNavigation() {
   );
 }
 
+export function RepositoryLink() {
+  return (
+    <Button asChild variant="ghost" size="sm" className="mobile-control">
+      <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
+    </Button>
+  );
+}
+
 export function SupportLinks() {
   const { guides, questions } = useHomeLinks();
   return (
     <nav aria-label="制作帮助" className="flex flex-wrap items-center">
       {[guides, questions].map(({ label, href }) => (
-        <Button asChild key={href} variant="ghost" size="sm" className="max-[821px]:min-h-11">
+        <Button asChild key={href} variant="ghost" size="sm" className="mobile-control">
           <Link href={href} onNavigate={(event) => revealSection(selectSection(href, event))}>
             {label}
           </Link>
         </Button>
       ))}
-      <Button asChild variant="ghost" size="sm" className="max-[821px]:min-h-11">
-        <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
-      </Button>
+      <RepositoryLink />
     </nav>
   );
 }

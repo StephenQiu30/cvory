@@ -108,6 +108,8 @@ frontend/
 - 纸面联系方式与求职字段使用对应的 Lucide 图标，保留字段值及有效链接。隐藏或空字段连同图标一起省略。
 - 主操作、导航与业务菜单项使用清楚的文字。更多操作、展开、拖动和富文本等紧凑操作使用与动作对应的 Lucide 图标，配可访问名称和桌面提示。同一动作在各处使用同一图标，隐藏字段用 `EyeOff`，移除头像用 `Trash2`，更多操作用 `Ellipsis`。处理中的操作用文字反馈，下拉箭头、选中标记和颜色样本保留其控件语义。
 - 全部产品页使用 `BasicLayout`。布局层统一维护 `Navbar`、`Content`、`Footer` 的宽度和间距。账号、稿件与管理页复用 `PageHeader`。编辑器通过 `EditorLayout` 向同一布局传入文档工具栏和工作区，手机底栏切换视图。只读分享页使用精简导航，打印只渲染正文。
+- 主站与编辑工具栏共用 `SiteBrand`。站点导航数据在 `components/layout/navigation-config.ts` 维护，账号区预留固定宽度。路由由导航组件识别，业务页不传选中态。返回模板和指南锚点使用 `BackLink`，保留原生片段导航。内容分区使用 `PageSection`，简历检索、来源筛选和视图切换由 `ResumeToolbar` 组合。
+- 图标操作复用 `IconButton` 与 shadcn Button 的尺寸、变体、焦点和禁用反馈。窄屏触控区域由 `globals.css` 的 `mobile-control` 和 `mobile-icon` 维护。紧凑工具栏使用 `compact`，避免挤压输入区。React Bits 入场和切换参数归入 `components/motion/presets.ts`，业务组件只决定触发条件。不要将正文、光标位置或保存时间作为动画重播键。
 - 仅管理员的头像下拉菜单显示「平台管理」。`/admin` 沿用 `BasicLayout`，不设单独侧栏或主导航项。`AdminSection` 在内容区统一提供概览、用户、简历、日志和系统导航。列表复用检索、分页、状态徽章和加载反馈，日志详情使用 `Dialog`，账号变更、撤销分享和平台开关使用 `AlertDialog`。服务端逐次验证会话和管理员权限。[头像菜单](https://ui.shadcn.com/docs/components/radix/dropdown-menu#avatar) · [表格示例](https://ui.shadcn.com/examples/tasks)
 - 首页 `ResumeStart` 在新建与导入下方展示可编辑的示例稿。主标题和章节标题复用 `IntroHeading` 与 `SectionHeading`，试写区用 `Card` 组合章节单选组、表单和纸面。试写复用 Tiptap、月份选择、撤销历史与 A4 预览。两种示例在当前页分别维护，试排和下载不建稿，只有「保存副本并继续编辑」将当前示例写入本机。`ResumeComposer` 复用 `InputGroup` 并接受拖放。已有文字时，`TemplateChoice` 让顶栏和模板卡都在当前页切换版式，只共享选款和是否正在输入。正文不写入链接。`TemplateStudio` 提供职场或应届示例，模板库从四款展开到八款。821 px 起四列，更窄时两列。
 - 缩略纸样复用 `PaperFrame` 和静态 `TemplateSample`。粘贴内容用 `PaperPreview` 试排，`PaperViewer` 放大，按屏阅读与整页预览共用一份数据。空输入时，模板卡可进详情再返回原款。示例写法和试写沿用同一份内容。顶栏聚焦模板与我的简历。指南和常见问题保留正文和页脚入口，问答与结构化数据同源。[首页取舍](workspace/content/research/13-AI产品首页与简历导入.md)

@@ -1,5 +1,7 @@
 "use client";
 
+import { motion } from "@/components/motion/presets";
+import { IconButton } from "@/components/shared/icon-button";
 import FadeContent from "@/components/react-bits/FadeContent";
 import {
   ArrowLeft,
@@ -32,7 +34,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { BrandMark } from "@/components/layout/brand-mark";
+import { SiteBrand } from "@/components/layout/brand-mark";
 import { ThemeMenu } from "@/components/layout/theme-menu";
 import type { useEditorDocument } from "./use-editor-document";
 import type { useAuthoring } from "./use-authoring";
@@ -65,29 +67,16 @@ export function EditorToolbar({
   const { pending, guard } = editor;
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="返回我的简历"
-        title="返回我的简历"
-        onClick={onBack}
-      >
+      <IconButton compact label="返回我的简历" onClick={onBack}>
         <ArrowLeft />
-      </Button>
+      </IconButton>
       {onOpenSections && (
-        <Button
-          variant="ghost"
-          size="icon"
-          title="展开章节栏"
-          aria-label="展开章节栏"
-          onClick={onOpenSections}
-        >
+        <IconButton compact label="展开章节栏" onClick={onOpenSections}>
           <PanelLeftOpen />
-        </Button>
+        </IconButton>
       )}
-      <div className="mr-1 hidden items-center gap-2 font-semibold min-[1081px]:flex">
-        <BrandMark />
-        简序
+      <div className="mr-1 hidden min-[1081px]:flex">
+        <SiteBrand />
       </div>
       <div className="flex min-w-0 flex-1 flex-col items-start min-[821px]:flex-row min-[821px]:items-center min-[821px]:gap-2">
         <Button
@@ -123,14 +112,14 @@ export function EditorToolbar({
                 <div className="flex gap-2">
                   <Button
                     size="sm"
-                    className="max-[821px]:min-h-11"
+                    className="mobile-control"
                     variant="outline"
                     onClick={state.backup}
                   >
                     备份 JSON
                   </Button>
                   <PopoverPrimitive.Close asChild>
-                    <Button size="sm" className="max-[821px]:min-h-11" onClick={state.retry}>
+                    <Button size="sm" className="mobile-control" onClick={state.retry}>
                       重试保存
                     </Button>
                   </PopoverPrimitive.Close>
@@ -138,12 +127,7 @@ export function EditorToolbar({
               </PopoverContent>
             </Popover>
           ) : (
-            <FadeContent
-              trigger="mount"
-              replayKey={pending ? "trial" : "document"}
-              initialOpacity={0.76}
-              duration={0.16}
-            >
+            <FadeContent {...motion.feedback} replayKey={pending ? "trial" : "document"}>
               <DraftStatus
                 draft={doc}
                 trial={!!pending}
@@ -155,27 +139,23 @@ export function EditorToolbar({
         </div>
       </div>
       <div className="flex shrink-0 gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="撤销"
-          title="撤销"
+        <IconButton
+          compact
+          label="撤销"
           disabled={!!pending || !history.canUndo}
           onClick={() => undo(false)}
         >
           <Undo2 />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="重做"
-          title="重做"
+        </IconButton>
+        <IconButton
+          compact
+          label="重做"
           className="hidden min-[821px]:inline-flex"
           disabled={!!pending || !history.canRedo}
           onClick={() => undo(true)}
         >
           <Redo2 />
-        </Button>
+        </IconButton>
       </div>
       <Button
         variant="outline"
@@ -186,7 +166,7 @@ export function EditorToolbar({
         <LayoutTemplate data-icon="inline-start" />
         试换模板
       </Button>
-      <Button size="lg" className="max-[821px]:min-h-11" onClick={onExport}>
+      <Button size="lg" className="mobile-control" onClick={onExport}>
         <FileCheck2 className="hidden min-[821px]:block" data-icon="inline-start" />
         <span className="hidden min-[821px]:inline">校对并导出</span>
         <span className="min-[821px]:hidden">导出</span>

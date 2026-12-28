@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSection } from "@/components/layout/page-section";
+import { motion } from "@/components/motion/presets";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import FadeContent from "@/components/react-bits/FadeContent";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
@@ -8,11 +10,11 @@ import { PageHeader } from "@/components/layout/headings";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { LoadingState } from "@/components/shared/feedback";
 import { ReloadAction, useToast } from "@/components/shared/notifications";
-import { ListToolbar, SearchField, NoResults } from "@/components/shared/list-controls";
+import { NoResults } from "@/components/shared/list-controls";
 import { NameDialog } from "@/components/shared/name-dialog";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ResumeToolbar } from "./resume-toolbar";
 import { RESUME_TEMPLATE_PRESETS, getTemplatePreset } from "@/lib/templates/presets";
-import { FilePlus2, FileUp, LayoutGrid, List, FileCode2, X } from "lucide-react";
+import { FilePlus2, FileUp, FileCode2, X } from "lucide-react";
 import { MarkdownQuickCreate } from "./markdown-quick-create";
 import { ResumeImportDialog } from "./resume-import-dialog";
 import { UseTemplateButton } from "./use-template-button";
@@ -219,10 +221,10 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     });
 
   return (
-    <BasicLayout currentPage="/resumes" accountBusy={busy}>
-      <section
+    <BasicLayout accountBusy={busy}>
+      <PageSection
         aria-labelledby="drafts-heading"
-        className="flex min-w-0 flex-col gap-6"
+
         data-nosnippet
       >
         <PageHeader
@@ -234,7 +236,8 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                className="max-[821px]:min-h-11"
+                className="mobile-control"
+                size="lg"
                 onClick={() => openCreation("import")}
               >
                 <FileUp data-icon="inline-start" />
@@ -242,7 +245,8 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               </Button>
               <Button
                 ref={newButton}
-                className="max-[821px]:min-h-11"
+                className="mobile-control"
+                size="lg"
                 onClick={() => openCreation("templates")}
               >
                 <FilePlus2 data-icon="inline-start" />
@@ -265,13 +269,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           />
         )}
         {!loading && !listError && !storageIssue && !hasDrafts && (
-          <FadeContent
-            trigger="mount"
-            duration={0.22}
-            initialOpacity={0.6}
-            role="status"
-            className="text-muted-foreground text-sm"
-          >
+          <FadeContent {...motion.switch} role="status" className="text-muted-foreground text-sm">
             还没有简历。选择模板、导入已有文件，或用 Markdown 开始写。
           </FadeContent>
         )}
@@ -281,13 +279,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             aria-label="创建简历"
             className="flex min-w-0 scroll-mt-20 flex-col lg:min-h-0"
           >
-            <AnimatedContent
-              trigger="mount"
-              distance={8}
-              reverse
-              duration={0.26}
-              initialOpacity={0.55}
-            >
+            <AnimatedContent {...motion.section} reverse>
               <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <TabsList
@@ -313,7 +305,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="max-[821px]:min-h-11"
+                        className="mobile-control"
                         onClick={() => {
                           setCreating(false);
                           newButton.current?.focus();
@@ -325,12 +317,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                     </div>
                   )}
                 </div>
-                <FadeContent
-                  trigger="mount"
-                  replayKey={createTab}
-                  initialOpacity={0.68}
-                  duration={0.2}
-                >
+                <FadeContent {...motion.switch} replayKey={createTab}>
                   <TabsContent value="templates" className="mt-3 min-w-0">
                     <TemplateGallery />
                   </TabsContent>
@@ -349,54 +336,17 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           </section>
         )}
         {hasDrafts && (
-          <ListToolbar className={showSources ? "flex-wrap" : undefined}>
-            <SearchField
-              className={showSources ? "max-[680px]:max-w-none min-[681px]:flex-1" : undefined}
-              aria-label="搜索我的简历"
-              placeholder="搜索稿名或模板…"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-            />
-            {showSources && (
-              <ToggleGroup
-                type="single"
-                value={source}
-                onValueChange={(value) => {
-                  if (value) setSource(value);
-                }}
-                aria-label="保存位置"
-                className="mr-auto"
-              >
-                <ToggleGroupItem value="all">全部</ToggleGroupItem>
-                <ToggleGroupItem value="cloud">云端</ToggleGroupItem>
-                <ToggleGroupItem value="local">本机</ToggleGroupItem>
-              </ToggleGroup>
-            )}
-            <ToggleGroup
-              type="single"
-              value={layout}
-              onValueChange={(v) => {
-                if (v) setLayout(v);
-              }}
-              aria-label="稿件视图"
-              variant="outline"
-            >
-              <ToggleGroupItem value="grid" aria-label="卡片视图" title="卡片视图">
-                <LayoutGrid />
-              </ToggleGroupItem>
-              <ToggleGroupItem value="list" aria-label="列表视图" title="列表视图">
-                <List />
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </ListToolbar>
+          <ResumeToolbar
+            showSources={showSources}
+            source={source}
+            layout={layout}
+            searchQuery={searchQuery}
+            setSource={setSource}
+            setLayout={setLayout}
+            setSearchQuery={setSearchQuery}
+          />
         )}
-        <FadeContent
-          trigger="mount"
-          replayKey={layout}
-          initialOpacity={0.55}
-          duration={0.23}
-          className="min-w-0"
-        >
+        <FadeContent {...motion.switch} replayKey={layout} className="min-w-0">
           {loading && <LoadingState label="正在读取云端简历" />}
           {hasDrafts && visibleDrafts.length === 0 && (
             <NoResults
@@ -407,43 +357,39 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               }}
             />
           )}
-          {hasDrafts && (
-            <AnimatedContent trigger="mount" distance={8} duration={0.26} initialOpacity={0.72}>
-              {visibleDrafts.length > 0 && (
-                <ItemGroup
-                  className={cn(
-                    "grid min-w-0",
-                    layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-2"
-                  )}
-                  aria-labelledby="drafts-heading"
-                >
-                  {visibleDrafts.map((draft, index) => (
-                    <ResumeCard
-                      key={draft.id}
-                      compact={layout === "list"}
-                      recent={index === 0 && !normalizedQuery}
-                      draft={draft}
-                      busy={busy}
-                      onRename={(button) => {
-                        actionOrigin.current = button;
-                        toast.dismiss();
-                        setRenameTarget(draft);
-                      }}
-                      onDelete={(button) => {
-                        actionOrigin.current = button;
-                        toast.dismiss();
-                        setDeleteTarget(draft);
-                      }}
-                      onDuplicate={() => void handleDuplicate(draft)}
-                      onBackup={() => void handleExportJson(draft)}
-                    />
-                  ))}
-                </ItemGroup>
+          {hasDrafts && visibleDrafts.length > 0 && (
+            <ItemGroup
+              className={cn(
+                "grid min-w-0",
+                layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-2"
               )}
-            </AnimatedContent>
+              aria-labelledby="drafts-heading"
+            >
+              {visibleDrafts.map((draft, index) => (
+                <ResumeCard
+                  key={draft.id}
+                  compact={layout === "list"}
+                  recent={index === 0 && !normalizedQuery}
+                  draft={draft}
+                  busy={busy}
+                  onRename={(button) => {
+                    actionOrigin.current = button;
+                    toast.dismiss();
+                    setRenameTarget(draft);
+                  }}
+                  onDelete={(button) => {
+                    actionOrigin.current = button;
+                    toast.dismiss();
+                    setDeleteTarget(draft);
+                  }}
+                  onDuplicate={() => void handleDuplicate(draft)}
+                  onBackup={() => void handleExportJson(draft)}
+                />
+              ))}
+            </ItemGroup>
           )}
         </FadeContent>
-      </section>
+      </PageSection>
 
       {renameTarget && (
         <NameDialog

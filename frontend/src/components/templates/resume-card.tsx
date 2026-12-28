@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
 import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { useToast } from "@/components/shared/notifications";
 import { useEffect, useRef, useState } from "react";
@@ -117,7 +118,7 @@ export function ResumeCard({
   );
   const actions = (
     <>
-      <Button asChild variant="ghost" size="icon" className="max-[821px]:size-11">
+      <Button asChild variant="ghost" size="icon" className="mobile-icon">
         <Link href={href + "?panel=share"} aria-label="只读分享" title="只读分享">
           <Share2 />
         </Link>
@@ -134,15 +135,9 @@ export function ResumeCard({
           beforeExport={validateExport}
         />
       ) : (
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled
-          aria-label="下载简历"
-          title="请等待简历内容载入"
-        >
+        <IconButton disabled label="下载简历" title="请等待简历内容载入">
           <Download />
-        </Button>
+        </IconButton>
       )}
     </>
   );
@@ -169,7 +164,7 @@ export function ResumeCard({
     <Button
       variant="link"
       size="sm"
-      className="max-[821px]:min-h-11"
+      className="mobile-control"
       onClick={() => setAttempt((n) => n + 1)}
     >
       重试加载
@@ -188,7 +183,7 @@ export function ResumeCard({
     </>
   );
   const edit = (
-    <Button asChild variant={recent ? "outline" : "ghost"} className="max-[821px]:min-h-11">
+    <Button asChild variant={recent ? "outline" : "ghost"} className="mobile-control">
       <Link href={href}>
         <Pencil data-icon="inline-start" />
         {compact && !recent ? "编辑简历" : "继续编辑"}
@@ -249,16 +244,9 @@ export function ResumeCard({
       {retry && <CardContent>{retry}</CardContent>}
       <CardFooter className="mt-auto justify-between gap-2">
         <div className="flex gap-1 max-[821px]:[&_button]:size-11">
-          <Button
-            size="icon"
-            variant="ghost"
-            title="复制为独立稿"
-            aria-label="复制为独立稿"
-            onClick={onDuplicate}
-            disabled={busy}
-          >
+          <IconButton label="复制为独立稿" onClick={onDuplicate} disabled={busy}>
             <Copy />
-          </Button>
+          </IconButton>
           {actions}
         </div>
         {edit}

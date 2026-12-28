@@ -13,6 +13,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
   const browser = await chromium.launch();
   t.after(() => browser.close());
   await t.test(
+    'shared site gutters and navigation sizes across breakpoints',
+    () => require('./site-layout.cjs')(browser, origin)
+  );
+  await t.test(
     'public pages expose readable, consistent metadata without JavaScript',
     () => require('./public-site.cjs')(browser, origin, templateIds)
   );

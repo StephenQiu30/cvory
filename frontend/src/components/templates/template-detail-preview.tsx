@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
 import { PaperFrame } from "@/components/preview/paper-frame";
 import { PaperViewer } from "@/components/preview/paper-viewer";
 import { samples, type Example } from "@/lib/templates/samples";
@@ -10,6 +11,7 @@ import { PaperPreview } from "@/components/preview/paper-preview";
 import { TemplateSample, TemplateBadge } from "@/components/templates/template-sample";
 import { UseTemplateButton } from "@/components/templates/use-template-button";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/layout/back-link";
 import { PageHeader } from "@/components/layout/headings";
 import { FieldGroup } from "@/components/ui/field";
 import type { StyleOverrides } from "@/lib/contract/contract";
@@ -52,9 +54,9 @@ export function TemplateDetailPreview({
   return (
     <div className="grid gap-5 md:grid-cols-[2fr_3fr] md:items-start md:gap-x-12">
       <section className="contents md:sticky md:top-20 md:flex md:flex-col md:items-start md:gap-5">
-        <Button asChild variant="ghost" size="sm" className="justify-self-start">
-          <a href={`${returnPath}#${preset.id}`}>{fromResumes ? "返回我的简历" : "返回模板库"}</a>
-        </Button>
+        <BackLink href={`${returnPath}#${preset.id}`}>
+          {fromResumes ? "返回我的简历" : "返回模板库"}
+        </BackLink>
 
         <PageHeader title={preset.name}>
           <TemplateBadge preset={preset} />
@@ -117,14 +119,9 @@ export function TemplateDetailPreview({
       </section>
       <div className="relative order-1 min-w-0">
         <PaperViewer title={preset.name} content={previewContent} templateId={preset.id}>
-          <Button
-            variant="secondary"
-            size="icon"
-            className="absolute top-2 right-2 z-10"
-            aria-label="放大纸样"
-          >
+          <IconButton variant="secondary" className="absolute top-2 right-2 z-10" label="放大纸样">
             <Expand />
-          </Button>
+          </IconButton>
         </PaperViewer>
         <PaperFrame className="mx-auto max-w-[min(100%,36svh)] md:max-w-none" data-nosnippet>
           <PaperPreview

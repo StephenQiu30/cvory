@@ -117,7 +117,7 @@ export function ResumeComposer({
                   onClick={() => picker.current?.click()}
                   disabled={locked}
                   aria-describedby="import-privacy"
-                  className="max-[821px]:min-h-11"
+                  className="mobile-control"
                 >
                   <Paperclip data-icon="inline-start" />
                   选择文件
@@ -127,7 +127,7 @@ export function ResumeComposer({
                     aria-label="清空正文"
                     title="清空正文"
                     size="icon-sm"
-                    className="max-[821px]:size-11"
+                    className="mobile-icon"
                     onClick={() => {
                       onTextChange("");
                       input.current?.focus();
@@ -149,7 +149,7 @@ export function ResumeComposer({
                   type="button"
                   busy={opening}
                   size="lg"
-                  className="max-[821px]:min-h-11"
+                  className="mobile-control"
                   onClick={() => void importer.read(text, true)}
                 >
                   {opening ? (
@@ -178,7 +178,7 @@ export function ResumeComposer({
                 templateId={templateId}
                 content={preview.review.content}
               >
-                <Button type="button" variant="ghost" size="sm" className="max-[821px]:min-h-11">
+                <Button type="button" variant="ghost" size="sm" className="mobile-control">
                   <Expand data-icon="inline-start" />
                   查看排版
                 </Button>

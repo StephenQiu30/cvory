@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Maximize2, Minimize2, Minus, Plus, RotateCcw, Scan, Type } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
@@ -71,7 +72,7 @@ export function PaperCanvas({
     <Button
       variant="ghost"
       size="sm"
-      className="text-foreground min-w-0 max-[821px]:min-h-11"
+      className="text-foreground mobile-control min-w-0"
       onClick={() => locate(action.target)}
     >
       <span className="truncate">{action.label}</span>
@@ -111,38 +112,22 @@ export function PaperCanvas({
         !compact && suggestion
       )}
       <div className="flex items-center">
-        <Button
-          size="icon"
-          variant="ghost"
-          className="max-[821px]:size-11"
-          disabled={zoom <= 60}
-          aria-label="缩小"
-          title="缩小"
-          onClick={() => setZoom(zoom - 10)}
-        >
+        <IconButton disabled={zoom <= 60} label="缩小" onClick={() => setZoom(zoom - 10)}>
           <Minus />
-        </Button>
+        </IconButton>
         <Button
           variant="ghost"
           size="sm"
-          className="max-[821px]:min-h-11"
+          className="mobile-control"
           title="适应宽度"
           aria-label={`${zoom}%，适应宽度`}
           onClick={() => setZoom(100)}
         >
           {zoom}%
         </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="max-[821px]:size-11"
-          disabled={zoom >= 160}
-          aria-label="放大"
-          title="放大"
-          onClick={() => setZoom(zoom + 10)}
-        >
+        <IconButton disabled={zoom >= 160} label="放大" onClick={() => setZoom(zoom + 10)}>
           <Plus />
-        </Button>
+        </IconButton>
       </div>
     </div>
   );
@@ -181,16 +166,13 @@ export function PaperCanvas({
                 overrides={content.style_overrides}
                 onUpdate={onUpdate}
               />
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="恢复默认排版"
-                title="恢复默认排版"
+              <IconButton
+                label="恢复默认排版"
                 onClick={onReset}
                 disabled={!hasStyleOverrides(content.style_overrides)}
               >
                 <RotateCcw />
-              </Button>
+              </IconButton>
             </>
           )}
           {compact && example && !focusMode ? (
@@ -208,16 +190,9 @@ export function PaperCanvas({
               {full ? "按屏阅读" : "整页预览"}
             </Button>
           ) : (
-            <Button
-              variant="ghost"
-              size="icon"
-              id="paper-focus-mode"
-              aria-label={focusName}
-              title={focusName}
-              onClick={toggleFocus}
-            >
+            <IconButton id="paper-focus-mode" label={focusName} onClick={toggleFocus}>
               {focusMode ? <Minimize2 /> : <Maximize2 />}
-            </Button>
+            </IconButton>
           )}
         </CardContent>
       </Card>

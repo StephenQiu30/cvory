@@ -1,5 +1,6 @@
 "use client";
 
+import { PageSection } from "@/components/layout/page-section";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -75,7 +76,7 @@ export function AdminSection({
 }) {
   const path = usePathname();
   return (
-    <section aria-labelledby="admin-heading" className="flex min-w-0 flex-col gap-5 sm:gap-6">
+    <PageSection aria-labelledby="admin-heading">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-4 lg:gap-x-8">
         <PageHeader id="admin-heading" title="平台管理" />
         <nav
@@ -87,7 +88,8 @@ export function AdminSection({
               asChild
               key={href}
               variant={path === href ? "secondary" : "ghost"}
-              className="min-w-0 max-[821px]:h-11 max-sm:px-1"
+              size="lg"
+              className="mobile-control min-w-0 max-sm:px-1"
             >
               <Link href={href} aria-current={path === href ? "page" : undefined}>
                 <Icon aria-hidden data-icon="inline-start" className="hidden sm:inline" />
@@ -100,7 +102,7 @@ export function AdminSection({
           {count && <CountBadge count={count} />}
           <PendingButton
             type="button"
-            className="max-[821px]:size-11"
+            className="mobile-icon"
             variant="outline"
             size="icon"
             aria-label="刷新"
@@ -112,6 +114,6 @@ export function AdminSection({
         </div>
       </div>
       {children}
-    </section>
+    </PageSection>
   );
 }

@@ -21,7 +21,7 @@ export function SectionNavigation({
       {section && !isRichTextOnlySection(section.type) && (
         <Button
           variant="outline"
-          className="min-w-0 max-[821px]:min-h-11"
+          className="mobile-control min-w-0"
           aria-label={(item ? "再加一段" : "添加") + section.title}
           onClick={() => editor.begin(section)}
         >
@@ -33,7 +33,7 @@ export function SectionNavigation({
         <Button
           id="section-continue"
           variant="secondary"
-          className="min-w-0 flex-1 max-[821px]:min-h-11"
+          className="mobile-control min-w-0 flex-1"
           onClick={editor.advance}
         >
           <span className="truncate">填写{next.title}</span>
@@ -43,7 +43,7 @@ export function SectionNavigation({
         <Button
           id="section-continue"
           variant="secondary"
-          className="min-w-0 flex-1 max-[821px]:min-h-11"
+          className="mobile-control min-w-0 flex-1"
           onClick={onPreview}
         >
           <Eye data-icon="inline-start" />

@@ -1,6 +1,7 @@
+import { IconButton } from "@/components/shared/icon-button";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { Ellipsis } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,16 +41,9 @@ export function MoreActions({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          ref={ref}
-          variant="ghost"
-          size="icon"
-          aria-label={label}
-          title={title}
-          disabled={disabled}
-        >
+        <IconButton compact ref={ref} label={label} title={title} disabled={disabled}>
           <Ellipsis />
-        </Button>
+        </IconButton>
       </DropdownMenuTrigger>
       <ActionMenuContent>{children}</ActionMenuContent>
     </DropdownMenu>

@@ -82,18 +82,14 @@ export function TemplateTile({ hidden, onPreview, ...cover }: CoverProps & { hid
           {onPreview && (
             <Button
               variant="outline"
-              className="max-[821px]:min-h-11"
+              className="mobile-control"
               onClick={() => onPreview(preset.id)}
             >
               试排
             </Button>
           )}
           {onTry ? (
-            <Button
-              variant="secondary"
-              onClick={() => onTry(preset.id)}
-              className="max-[821px]:min-h-11"
-            >
+            <Button variant="secondary" onClick={() => onTry(preset.id)} className="mobile-control">
               试排
             </Button>
           ) : (

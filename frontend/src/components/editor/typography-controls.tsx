@@ -144,7 +144,7 @@ export function TypographyControls({
               variant={compact ? "ghost" : "outline"}
               size={compact ? "sm" : "default"}
               title="主题色"
-              className={!compact ? "w-full justify-between max-[821px]:min-h-11" : undefined}
+              className={!compact ? "mobile-control w-full justify-between" : undefined}
               aria-label={`主题色，当前为${swatchName}`}
             >
               <span className="flex min-w-0 items-center gap-1.5">

@@ -128,7 +128,7 @@ function ResumeShortcut() {
   }
   return (
     <div className="min-w-0 sm:max-w-80" data-nosnippet>
-      <Button asChild variant="link" size="sm" className="max-w-full max-[821px]:min-h-11">
+      <Button asChild variant="link" size="sm" className="mobile-control max-w-full">
         <Link href={session ? "/resumes" : "/resume/" + recent.id}>
           <History data-icon="inline-start" />
           <span className="truncate">
@@ -183,7 +183,7 @@ export function ResumeStart({
           <Button
             variant="outline"
             size="lg"
-            className="max-[821px]:min-h-11"
+            className="mobile-control"
             aria-expanded={open}
             aria-controls="import-form"
             onClick={() => {

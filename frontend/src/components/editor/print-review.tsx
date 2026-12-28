@@ -1,5 +1,7 @@
 "use client";
 
+import { motion } from "@/components/motion/presets";
+import { IconButton } from "@/components/shared/icon-button";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame } from "@/components/preview/paper-frame";
@@ -64,15 +66,9 @@ export function ReviewHeader({
 }) {
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        title="返回编辑器"
-        aria-label="返回编辑器"
-        onClick={onClose}
-      >
+      <IconButton label="返回编辑器" onClick={onClose}>
         <ArrowLeft />
-      </Button>
+      </IconButton>
       <h1 className="shrink-0 text-lg font-semibold">{title}</h1>
       {doc.title !== "未命名简历" && (
         <span className="text-muted-foreground hidden min-w-0 truncate text-sm min-[821px]:block">
@@ -118,7 +114,7 @@ export function PrintReview({
   const toolbar = (
     <ReviewHeader title="投递前校对" doc={doc} onClose={onClose}>
       {ready && !mobile && pages > 1 && <PaperNavigation {...navigation} />}
-      <Button variant="outline" className="max-[821px]:min-h-11" onClick={onClose}>
+      <Button variant="outline" className="mobile-control" onClick={onClose}>
         {generating ? "取消下载并返回" : "返回修改"}
       </Button>
     </ReviewHeader>
@@ -132,13 +128,13 @@ export function PrintReview({
           title="还没有可导出的内容"
           description="版式示例和隐藏内容不会导出。"
         >
-          <Button className="max-[821px]:min-h-11" onClick={() => onFix(startSelection)}>
+          <Button className="mobile-control" onClick={() => onFix(startSelection)}>
             填写基本信息
           </Button>
           {first && (
             <Button
               variant="outline"
-              className="max-w-full min-w-0 max-[821px]:min-h-11"
+              className="mobile-control max-w-full min-w-0"
               onClick={() =>
                 onFix({
                   sectionId: first.id,
@@ -192,11 +188,7 @@ export function PrintReview({
           仅导出 {publicSectionCount(doc.content)} 个有内容的可见章节
         </span>
         {pages > 1 && (
-          <Button
-            variant="outline"
-            className="justify-start max-[821px]:min-h-11"
-            onClick={onTrial}
-          >
+          <Button variant="outline" className="mobile-control justify-start" onClick={onTrial}>
             <Minimize2 data-icon="inline-start" />共 {pages} 页，试试排成一页
             <ChevronRight className="ml-auto" data-icon="inline-end" />
           </Button>
@@ -248,13 +240,7 @@ export function PrintReview({
           />
         </PaperFrame>
       </div>
-      <AnimatedContent
-        trigger="mount"
-        duration={0.2}
-        distance={5}
-        initialOpacity={0.65}
-        className="flex min-h-0 flex-col overflow-y-auto"
-      >
+      <AnimatedContent {...motion.panel} className="flex min-h-0 flex-col overflow-y-auto">
         {!mobile && (
           <div
             role="region"
@@ -272,7 +258,7 @@ export function PrintReview({
             <FieldLabel htmlFor="download-name" className="min-w-max whitespace-nowrap">
               文件名
             </FieldLabel>
-            <InputGroup className="min-w-0 has-disabled:opacity-100 max-[821px]:min-h-11">
+            <InputGroup className="mobile-control min-w-0 has-disabled:opacity-100">
               <InputGroupInput
                 id="download-name"
                 className="disabled:text-foreground/75 disabled:opacity-100"

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -58,29 +59,15 @@ export function SectionActions({
     <div className="ml-auto flex shrink-0 items-center gap-1">
       {item && section.items.length > 1 && (
         <>
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={!previous}
-            aria-label="上一条"
-            title="上一条"
-            onClick={() => navigate(previous)}
-          >
+          <IconButton disabled={!previous} label="上一条" onClick={() => navigate(previous)}>
             <ChevronLeft />
-          </Button>
+          </IconButton>
           <span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
             {at + 1} / {section.items.length}
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={!next}
-            aria-label="下一条"
-            title="下一条"
-            onClick={() => navigate(next)}
-          >
+          <IconButton disabled={!next} label="下一条" onClick={() => navigate(next)}>
             <ChevronRight />
-          </Button>
+          </IconButton>
         </>
       )}
       <MoreActions label="章节操作">
@@ -194,7 +181,7 @@ export function SectionFields({
             />
             <Field
               orientation="horizontal"
-              className="col-start-2 row-start-2 min-h-8 w-auto justify-self-end max-[821px]:min-h-11 @min-[26rem]/entry:col-start-3 @min-[26rem]/entry:row-start-1 @min-[26rem]/entry:mt-6"
+              className="mobile-control col-start-2 row-start-2 min-h-8 w-auto justify-self-end @min-[26rem]/entry:col-start-3 @min-[26rem]/entry:row-start-1 @min-[26rem]/entry:mt-6"
             >
               <Switch
                 id="entry-is_current"
@@ -207,7 +194,7 @@ export function SectionFields({
               <Button
                 variant="ghost"
                 size="sm"
-                className="col-start-1 row-start-2 justify-self-start max-[821px]:min-h-11"
+                className="mobile-control col-start-1 row-start-2 justify-self-start"
                 onClick={() => {
                   setLinkOpen(true);
                   requestAnimationFrame(() => document.getElementById("entry-link")?.focus());

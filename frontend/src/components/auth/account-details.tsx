@@ -1,7 +1,11 @@
 "use client";
 
+import { PageSection } from "@/components/layout/page-section";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isAxiosError } from "axios";
+import FadeContent from "@/components/react-bits/FadeContent";
+import { motion } from "@/components/motion/presets";
+import { Separator } from "@/components/ui/separator";
 import { Pencil, UserRound } from "lucide-react";
 import { getMeApiAuthMeGet, updateProfile } from "@/api/auth";
 import { LoginButton } from "./auth-dialog";
@@ -73,7 +77,7 @@ function Profile({ user }: { user: API.AuthUserResponse }) {
     return () => controller.abort();
   }, [owner, attempt]);
   return (
-    <section className="flex min-w-0 flex-col gap-6" aria-labelledby="account-title" data-nosnippet>
+    <PageSection aria-labelledby="account-title" data-nosnippet>
       <PageHeader id="account-title" title="我的账号" />
       {status === "loading" ? (
         <LoadingState label="正在读取账号" />
@@ -87,37 +91,40 @@ function Profile({ user }: { user: API.AuthUserResponse }) {
         />
       ) : (
         <>
-          <div className="bg-muted/50 flex flex-wrap items-center gap-4 rounded-xl p-5 sm:p-6">
-            <AccountAvatar
-              email={user.email}
-              name={accountName(user)}
-              className="size-14 [&_[data-slot=avatar-fallback]]:text-xl"
-            />
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-              <SectionHeading className="max-w-full break-all">{accountName(user)}</SectionHeading>
-              <RoleBadge role={user.role} />
+          <FadeContent {...motion.switch} className="flex min-w-0 flex-col gap-6">
+            <div className="flex min-w-0 flex-wrap items-center gap-4">
+              <AccountAvatar
+                email={user.email}
+                name={accountName(user)}
+                className="size-14 [&_[data-slot=avatar-fallback]]:text-xl"
+              />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                <SectionHeading className="max-w-full break-all">
+                  {accountName(user)}
+                </SectionHeading>
+                <RoleBadge role={user.role} />
+              </div>
+              <Button
+                ref={trigger}
+                variant="outline"
+                className="mobile-control max-[420px]:w-full"
+                onClick={() => setEditing(true)}
+              >
+                <Pencil data-icon="inline-start" />
+                编辑资料
+              </Button>
             </div>
-            <Button
-              ref={trigger}
-              variant="outline"
-              className="max-[821px]:min-h-11 max-[420px]:w-full"
-              onClick={() => setEditing(true)}
-            >
-              <Pencil data-icon="inline-start" />
-              编辑资料
-            </Button>
-          </div>
-          <section className="flex flex-col gap-5">
-            <SectionHeading>登录信息</SectionHeading>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-8 gap-y-4 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
-              <dt className="text-muted-foreground">账号邮箱</dt>
-              <dd className="break-all">{user.email}</dd>
-              <dt className="text-muted-foreground">登录方式</dt>
-              <dd className="flex [&_svg]:size-4">
-                <ProviderLabel provider={user.provider} />
-              </dd>
-            </dl>
-          </section>
+            <SettingsSection heading="登录信息">
+              <dl className="grid items-center gap-x-8 gap-y-2 text-sm sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-y-4">
+                <dt className="text-muted-foreground">账号邮箱</dt>
+                <dd className="break-all">{user.email}</dd>
+                <dt className="text-muted-foreground">登录方式</dt>
+                <dd className="flex [&_svg]:size-4">
+                  <ProviderLabel provider={user.provider} />
+                </dd>
+              </dl>
+            </SettingsSection>
+          </FadeContent>
           {editing && (
             <EditProfile
               user={user}
@@ -127,10 +134,19 @@ function Profile({ user }: { user: API.AuthUserResponse }) {
           )}
         </>
       )}
-      <section className="flex flex-col items-start gap-4">
-        <SectionHeading>外观主题</SectionHeading>
+      <SettingsSection heading="外观主题">
         <ThemePicker />
-      </section>
+      </SettingsSection>
+    </PageSection>
+  );
+}
+
+function SettingsSection({ heading, children }: { heading: string; children: React.ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-4">
+      <Separator />
+      <SectionHeading>{heading}</SectionHeading>
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }

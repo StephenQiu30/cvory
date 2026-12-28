@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "@/components/motion/presets";
 import FadeContent from "@/components/react-bits/FadeContent";
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
@@ -288,12 +289,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
                   {was ? (
                     paper
                   ) : (
-                    <FadeContent
-                      trigger="mount"
-                      replayKey={id}
-                      duration={0.18}
-                      initialOpacity={0.64}
-                    >
+                    <FadeContent {...motion.feedback} replayKey={id}>
                       {paper}
                     </FadeContent>
                   )}
@@ -325,7 +321,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
               </span>
             )}
             {!busy && candidate && candidate.pageCount > 1 && (
-              <Button variant="outline" className="max-[821px]:min-h-11" onClick={fitPage}>
+              <Button variant="outline" className="mobile-control" onClick={fitPage}>
                 <Minimize2 data-icon="inline-start" />
                 试试排成一页
               </Button>

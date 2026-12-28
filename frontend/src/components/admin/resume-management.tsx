@@ -1,4 +1,5 @@
 "use client";
+import { IconButton } from "@/components/shared/icon-button";
 import { useRef } from "react";
 import { Link2Off } from "lucide-react";
 import { queryAdminResumes, revokeAdminShare } from "@/api/admin";
@@ -6,7 +7,7 @@ import { ManagementTable } from "@/components/layout/management-table";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { Timestamp } from "@/components/shared/timestamp";
 import { StatusBadge } from "./status-badge";
-import { Button } from "@/components/ui/button";
+
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
 import { AdminList, ListFilter } from "./admin-list";
@@ -36,17 +37,15 @@ function RevokeButton({
   );
   return (
     <>
-      <Button
+      <IconButton
         ref={trigger}
-        variant="ghost"
-        size="icon"
-        className="max-[821px]:size-11"
-        aria-label={`撤销分享 ${resume.id}`}
+
+        label={`撤销分享 ${resume.id}`}
         title="撤销分享"
         onClick={() => select(resume)}
       >
         <Link2Off />
-      </Button>
+      </IconButton>
       {selection && (
         <ConfirmDialog
           {...dialog}

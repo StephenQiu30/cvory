@@ -39,7 +39,7 @@ export default async function HomePage() {
 
   return (
     <HomeTemplateChoice>
-      <BasicLayout currentPage="/" flush>
+      <BasicLayout flush>
         <StructuredData
           data={{
             "@context": "https://schema.org",

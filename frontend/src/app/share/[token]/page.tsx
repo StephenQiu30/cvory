@@ -98,7 +98,7 @@ function SharedResume({ token }: { token: string }) {
           }
         >
           {result === "missing" && (
-            <Button asChild variant="secondary" size="sm">
+            <Button asChild variant="secondary" size="sm" className="mobile-control">
               <Link href="/#templates">浏览免费简历模板</Link>
             </Button>
           )}

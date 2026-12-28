@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "@/components/motion/presets";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
@@ -195,14 +196,14 @@ export function TemplateStudio() {
             onValueChange={changeExample}
             className="sm:mr-auto sm:ml-3"
           >
-            <ToggleGroupItem value="career" className="max-[821px]:min-h-11">
+            <ToggleGroupItem value="career" className="mobile-control">
               职场
             </ToggleGroupItem>
-            <ToggleGroupItem value="graduate" className="max-[821px]:min-h-11">
+            <ToggleGroupItem value="graduate" className="mobile-control">
               应届
             </ToggleGroupItem>
           </ToggleGroup>
-          <Button asChild variant="ghost" size="sm" className="max-[821px]:min-h-11">
+          <Button asChild variant="ghost" size="sm" className="mobile-control">
             <Link
               href={href}
               replace
@@ -219,7 +220,7 @@ export function TemplateStudio() {
             </Link>
           </Button>
         </div>
-        <AnimatedContent distance={56} duration={0.8} threshold={0.05} initialOpacity={0.25}>
+        <AnimatedContent {...motion.showcase} threshold={0.05}>
           <ul id="template-list" aria-label="简历模板" className={templateGrid(templates.length)}>
             {templates.map((preset, index) => (
               <TemplateTile
@@ -246,7 +247,7 @@ export function TemplateStudio() {
         <Collapsible className="flex flex-col items-start gap-3">
           <SectionHeading size="compact" id="examples-heading">
             <CollapsibleTrigger asChild>
-              <Button variant="ghost" className="group max-[821px]:min-h-11">
+              <Button variant="ghost" className="group mobile-control">
                 {sample.heading}
                 <ChevronDown
                   data-icon="inline-end"
@@ -302,13 +303,13 @@ export function TemplateStudio() {
           )}
           <ResumeExportButton disabled={!photo} snapshot={snapshot} format={format} />
           <div className="flex flex-wrap items-center justify-between">
-            <Button asChild variant="ghost">
+            <Button asChild variant="ghost" className="mobile-control">
               <a href="#examples">
                 <ArrowUp data-icon="inline-start" />
                 返回试写
               </a>
             </Button>
-            <Button asChild variant="ghost">
+            <Button asChild variant="ghost" className="mobile-control">
               <a href="#guides">
                 制作指南
                 <ArrowDown data-icon="inline-end" />
@@ -317,15 +318,14 @@ export function TemplateStudio() {
           </div>
         </div>
         <AnimatedContent
-          distance={48}
-          duration={0.85}
+          {...motion.showcase}
           threshold={0.12}
           data-paper-stack="export"
           className="relative isolate mx-auto w-full max-w-60 rounded-md sm:max-w-72 md:max-w-full"
         >
           <PaperFrame className="relative aspect-[210/297]">
             <div inert>
-              <FadeContent trigger="mount" duration={0.5} key={templateId} blur={6}>
+              <FadeContent {...motion.sample} key={templateId}>
                 <PaperPreview content={doc.content} templateId={templateId} linkProfiles={false} />
               </FadeContent>
             </div>

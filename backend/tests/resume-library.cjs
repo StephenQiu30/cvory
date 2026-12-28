@@ -40,12 +40,16 @@ module.exports = async function verifyResumeLibrary(browser, registeredOrigin) {
             return [x, width];
           })
         );
+    const navPosition = () =>
+      button('切换主题').evaluate((el) => el.getBoundingClientRect().x);
+    const beforeLogin = await navPosition();
     const home = await bounds();
     assert.equal(home.length, 3);
     await button('登录').click();
     await button('使用 GitHub 登录').click();
     await page.waitForURL(origin + '/resumes');
     await page.getByText(/还没有简历/).waitFor();
+    assert.equal(await navPosition(), beforeLogin);
     assert.deepEqual(await bounds(), home);
     assert.equal(
       await page.getByRole('navigation', { name: '个人空间' }).count(),

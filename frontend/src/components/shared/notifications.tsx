@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
 import {
   createContext,
   useContext,
@@ -127,15 +128,9 @@ function Notification({ message, dismiss }: { message: Message; dismiss: () => v
             )}
           </ItemContent>
           <Toast.Close asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="关闭提示"
-              className="max-[821px]:size-11"
-            >
+            <IconButton size="icon-sm" label="关闭提示">
               <X aria-hidden />
-            </Button>
+            </IconButton>
           </Toast.Close>
         </Toast.Root>
       </Item>
@@ -169,7 +164,7 @@ export function ReloadAction({ subject, onRetry }: { subject: string; onRetry: (
     toast.backgroundError(subject + "暂时无法加载", "请检查网络后重试。");
   }, [subject, toast]);
   return (
-    <Button variant="outline" className="w-fit max-[821px]:min-h-11" onClick={onRetry}>
+    <Button variant="outline" className="mobile-control w-fit" onClick={onRetry}>
       <RefreshCw data-icon="inline-start" />
       重新加载{subject}
     </Button>

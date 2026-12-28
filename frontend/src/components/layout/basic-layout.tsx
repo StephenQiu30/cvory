@@ -4,15 +4,14 @@ import { AccountMenu } from "@/components/auth/account-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { BrandMark } from "./brand-mark";
-import { MobileNavigation, SiteNavigation, SupportLinks } from "./site-navigation";
+import { SiteBrand } from "./brand-mark";
+import { MobileNavigation, SiteNavigation, SupportLinks, RepositoryLink } from "./site-navigation";
 import { ThemeMenu } from "./theme-menu";
 
 type LayoutMode = "site" | "share" | "editor" | "print";
 type LayoutProps = {
   mode?: LayoutMode;
   children: ReactNode;
-  currentPage?: "/" | "/resumes";
   accountBusy?: boolean;
   toolbar?: ReactNode;
   footer?: ReactNode;
@@ -32,15 +31,12 @@ function BrandLink({ compact }: { compact: boolean }) {
       title="简序，返回首页"
       className="focus-visible:ring-ring flex shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2"
     >
-      <BrandMark />
-      <span className={cn("text-lg font-semibold tracking-tight", compact && "hidden sm:inline")}>
-        简序
-      </span>
+      <SiteBrand compact={compact} />
     </Link>
   );
 }
 
-function Navbar({ mode, toolbar, currentPage, accountBusy }: Omit<LayoutProps, "children">) {
+function Navbar({ mode, toolbar, accountBusy }: Omit<LayoutProps, "children">) {
   if (mode === "editor")
     return toolbar ? (
       <header
@@ -57,15 +53,23 @@ function Navbar({ mode, toolbar, currentPage, accountBusy }: Omit<LayoutProps, "
       tabIndex={-1}
       className="bg-background supports-backdrop-filter:bg-background/85 sticky top-0 z-20 backdrop-blur-xl"
     >
-      <div className={cn(container, "flex h-14 items-center gap-3 sm:h-16 sm:gap-6")}>
+      <div
+        className={cn(container, "flex h-14 items-center gap-3 min-[821px]:h-16 min-[821px]:gap-6")}
+      >
         <div className="mr-auto flex items-center gap-2 sm:gap-3">
           <BrandLink compact={mode !== "site"} />
           {mode === "share" && <Badge variant="secondary">只读</Badge>}
         </div>
-        {mode === "site" && <SiteNavigation inResumes={currentPage === "/resumes"} />}
+        {mode === "site" && <SiteNavigation />}
         <div className="flex shrink-0 items-center gap-2">
           <ThemeMenu />
-          {mode === "share" ? toolbar : <AccountMenu disabled={accountBusy} />}
+          {mode === "share" ? (
+            toolbar
+          ) : (
+            <div className="flex w-13 justify-center">
+              <AccountMenu disabled={accountBusy} />
+            </div>
+          )}
           {mode === "site" && <MobileNavigation />}
         </div>
       </div>
@@ -112,13 +116,7 @@ function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
         )}
       >
         <span>简序 CVory</span>
-        {mode === "site" ? (
-          <SupportLinks />
-        ) : (
-          <Button asChild variant="ghost" size="sm">
-            <a href="https://github.com/StephenQiu30/cvory">GitHub</a>
-          </Button>
-        )}
+        {mode === "site" ? <SupportLinks /> : <RepositoryLink />}
       </div>
     </footer>
   );

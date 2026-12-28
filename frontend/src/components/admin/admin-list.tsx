@@ -1,4 +1,5 @@
 "use client";
+import { IconButton } from "@/components/shared/icon-button";
 import { ReloadAction } from "@/components/shared/notifications";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
@@ -112,27 +113,25 @@ export function AdminList<Q extends Query, T extends Page>({
           {children(data, refresh, () => document.getElementById(searchId)?.focus())}
           {pages > 1 && (
             <div className="text-muted-foreground flex items-center justify-end gap-3 text-xs tabular-nums">
-              <Button
+              <IconButton
                 variant="outline"
                 size="icon-sm"
-                className="max-[821px]:size-11"
-                aria-label="上一页"
+                label="上一页"
                 disabled={query.page === 1}
                 onClick={() => load({ ...query, page: query.page - 1 })}
               >
                 <ChevronLeft />
-              </Button>
+              </IconButton>
               {query.page} / {pages}
-              <Button
+              <IconButton
                 variant="outline"
                 size="icon-sm"
-                className="max-[821px]:size-11"
-                aria-label="下一页"
+                label="下一页"
                 disabled={query.page >= pages}
                 onClick={() => load({ ...query, page: query.page + 1 })}
               >
                 <ChevronRight />
-              </Button>
+              </IconButton>
             </div>
           )}
         </>

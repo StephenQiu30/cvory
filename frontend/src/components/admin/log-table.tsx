@@ -1,8 +1,9 @@
+import { IconButton } from "@/components/shared/icon-button";
 import { ChevronRight } from "lucide-react";
 import { ManagementTable } from "@/components/layout/management-table";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { Timestamp } from "@/components/shared/timestamp";
-import { Button } from "@/components/ui/button";
+
 import { Dialog, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { categories, describeLog } from "./labels";
@@ -28,15 +29,9 @@ function LogDetails({ entry }: { entry: API.PlatformLog }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="max-[821px]:size-11"
-          aria-label={`查看日志详情，${label}`}
-          title="查看详情"
-        >
+        <IconButton label={`查看日志详情，${label}`} title="查看详情">
           <ChevronRight />
-        </Button>
+        </IconButton>
       </DialogTrigger>
       <DialogPanel aria-describedby={undefined}>
         <DialogHeader>

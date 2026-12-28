@@ -1,5 +1,7 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
+import { motion } from "@/components/motion/presets";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, CalendarDays, Eye, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -67,7 +69,7 @@ function Period({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="min-w-0 justify-between max-[821px]:min-h-11"
+            className="mobile-control min-w-0 justify-between"
             aria-label="编辑起止月份"
             aria-invalid={!!error}
           >
@@ -203,26 +205,26 @@ export function StartPreview({
         </div>
         <div className="order-last flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto">
           <ButtonGroup aria-label="编辑历史">
-            <Button
+            <IconButton
+              compact
               size="icon-sm"
-              variant="ghost"
-              title="撤销"
-              aria-label="撤销"
+
+              label="撤销"
               disabled={!history.canUndo}
               onClick={() => history.step(false)}
             >
               <Undo2 />
-            </Button>
-            <Button
+            </IconButton>
+            <IconButton
+              compact
               size="icon-sm"
-              variant="ghost"
-              title="重做"
-              aria-label="重做"
+
+              label="重做"
               disabled={!history.canRedo}
               onClick={() => history.step(true)}
             >
               <Redo2 />
-            </Button>
+            </IconButton>
           </ButtonGroup>
           <TemplateSelect
             value={templateId}
@@ -234,9 +236,9 @@ export function StartPreview({
         </div>
         <CardAction className="flex items-center gap-2 self-center lg:flex-1 lg:justify-end">
           <PaperViewer title="试写预览" content={content} templateId={templateId}>
-            <Button variant="outline" size="icon" aria-label="放大简历示例" title="放大简历示例">
+            <IconButton variant="outline" label="放大简历示例">
               <Eye />
-            </Button>
+            </IconButton>
           </PaperViewer>
           <Button asChild variant="outline">
             <a href="#download">
@@ -261,7 +263,7 @@ export function StartPreview({
             <ToggleGroupItem
               key={s.id}
               value={s.id}
-              className="max-[821px]:min-h-11 min-[1081px]:justify-start"
+              className="mobile-control min-[1081px]:justify-start"
             >
               <SectionIcon type={s.type} dataIcon="inline-start" className="max-[380px]:hidden" />
               {s.title}
@@ -278,37 +280,34 @@ export function StartPreview({
             </SectionHeading>
             {current && (
               <>
-                <Button
+                <IconButton
+                  compact
                   size="icon-sm"
-                  variant="ghost"
-                  aria-label="上移这条经历"
-                  title="上移这条经历"
+                  label="上移这条经历"
                   disabled={!index}
                   onClick={() => move(-1)}
                 >
                   <ArrowUp />
-                </Button>
-                <Button
+                </IconButton>
+                <IconButton
+                  compact
                   size="icon-sm"
-                  variant="ghost"
-                  aria-label="下移这条经历"
-                  title="下移这条经历"
+                  label="下移这条经历"
                   disabled={index === items.length - 1}
                   onClick={() => move(1)}
                 >
                   <ArrowDown />
-                </Button>
-                <Button
+                </IconButton>
+                <IconButton
+                  compact
                   size="icon-sm"
-                  variant="ghost"
-                  aria-label="删除这条经历"
-                  title="删除这条经历"
+                  label="删除这条经历"
                   onClick={() =>
                     change((s) => ({ ...s, items: items.filter((i) => i !== current) }), false)
                   }
                 >
                   <Trash2 />
-                </Button>
+                </IconButton>
               </>
             )}
           </div>
@@ -410,7 +409,7 @@ export function StartPreview({
           className={cn(pane, "bg-muted/50 overscroll-auto rounded-lg p-4 max-[821px]:hidden")}
         >
           <PaperFrame className="[&_[data-selected]]:bg-current/5">
-            <FadeContent key={templateId} trigger="mount" duration={0.45} blur={5}>
+            <FadeContent {...motion.sample} key={templateId}>
               <PaperPreview
                 interactive
                 content={content}

@@ -1,8 +1,9 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
 import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
 import type { PaperPageMetrics } from "@/lib/templates/smart-one-page";
 
 export type PagePosition = readonly [number | undefined, (page: number) => void];
@@ -105,16 +106,9 @@ export function PaperNavigation({
       aria-label="简历翻页"
       className="flex shrink-0 items-center gap-1 text-sm tabular-nums"
     >
-      <Button
-        variant="ghost"
-        size="icon"
-        className="max-[821px]:size-11"
-        aria-label="上一页"
-        disabled={page <= 1}
-        onClick={() => goTo(page - 1)}
-      >
+      <IconButton label="上一页" disabled={page <= 1} onClick={() => goTo(page - 1)}>
         <ChevronLeft />
-      </Button>
+      </IconButton>
       <span role="status" aria-atomic="true" className="text-foreground">
         <span className="sr-only">
           第 {page} 页，共 {total} 页
@@ -123,16 +117,9 @@ export function PaperNavigation({
           {page} / {total}
         </span>
       </span>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="max-[821px]:size-11"
-        aria-label="下一页"
-        disabled={page >= total}
-        onClick={() => goTo(page + 1)}
-      >
+      <IconButton label="下一页" disabled={page >= total} onClick={() => goTo(page + 1)}>
         <ChevronRight />
-      </Button>
+      </IconButton>
     </div>
   );
 }

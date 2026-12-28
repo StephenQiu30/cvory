@@ -1,3 +1,4 @@
+import { IconButton } from "@/components/shared/icon-button";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import { LabeledInput, FieldSelect, FieldInput } from "@/components/shared/form-controls";
 import { SelectItem } from "@/components/ui/select";
@@ -108,16 +109,15 @@ function ChoiceField({
 
 function HideField({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
+    <IconButton
+      compact
+
       size="icon-xs"
-      aria-label={`隐藏${label}`}
-      title={`隐藏${label}`}
+      label={`隐藏${label}`}
       onClick={onClick}
     >
       <EyeOff aria-hidden="true" />
-    </Button>
+    </IconButton>
   );
 }
 
@@ -364,12 +364,11 @@ export function BasicInfoEditor({
                 {uploading ? "处理中…" : basics.avatar_url ? "更换头像" : "上传头像"}
               </PendingButton>
               {basics.avatar_url && (
-                <Button
-                  type="button"
-                  variant="ghost"
+                <IconButton
+                  compact
+
                   size="icon-sm"
-                  aria-label="移除头像"
-                  title="移除头像"
+                  label="移除头像"
                   onClick={() => {
                     onRemoveAvatar();
                     requestAnimationFrame(() =>
@@ -378,7 +377,7 @@ export function BasicInfoEditor({
                   }}
                 >
                   <Trash2 aria-hidden="true" />
-                </Button>
+                </IconButton>
               )}
             </div>
             {!basics.avatar_url && (

@@ -1,15 +1,17 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
 import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Files, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { accountLinks } from "@/components/layout/navigation-config";
+import { LogOut } from "lucide-react";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import { useToast } from "@/components/shared/notifications";
 import { logoutApiAuthLogoutPost } from "@/api/auth";
 import { LoginButton } from "@/components/auth/auth-dialog";
 import { AccountAvatar, AccountIdentity, accountName } from "./account-identity";
-import { Button } from "@/components/ui/button";
+
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -84,17 +86,16 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full max-[821px]:size-11"
-          aria-label="账号菜单"
+        <IconButton
+          size="icon-lg"
+          className="rounded-full"
+          label="账号菜单"
           title={accountName(user)}
           disabled={disabled || pending}
           aria-busy={pending}
         >
           <AccountAvatar email={user.email} name={accountName(user)} />
-        </Button>
+        </IconButton>
       </DropdownMenuTrigger>
       <ActionMenuContent align="end" sideOffset={8} className="w-68 max-w-[calc(100vw-2rem)]">
         <DropdownMenuGroup>
@@ -104,26 +105,26 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem asChild>
-            <Link href="/account">
-              <UserRound />
-              我的账号
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/resumes">
-              <Files />
-              我的简历
-            </Link>
-          </DropdownMenuItem>
-          {user.role === "admin" && (
-            <DropdownMenuItem asChild>
-              <Link href="/admin">
-                <ShieldCheck />
-                平台管理
-              </Link>
-            </DropdownMenuItem>
-          )}
+          {accountLinks
+            .filter(({ href }) => href !== "/admin" || user.role === "admin")
+            .map(({ href, label, icon: Icon }) => (
+              <DropdownMenuItem key={href} asChild>
+                <Link
+                  href={href}
+                  aria-current={
+                    pathname === href
+                      ? "page"
+                      : pathname.startsWith(href + "/")
+                        ? "location"
+                        : undefined
+                  }
+                  className="aria-[current]:bg-muted"
+                >
+                  <Icon />
+                  {label}
+                </Link>
+              </DropdownMenuItem>
+            ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>

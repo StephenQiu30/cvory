@@ -1,3 +1,4 @@
+import { motion } from "@/components/motion/presets";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import type { ComponentProps, ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -24,11 +25,8 @@ export function PageHeader({
 }) {
   return (
     <AnimatedContent
+      {...motion.heading}
       data-page-heading=""
-      trigger="mount"
-      distance={12}
-      duration={0.36}
-      initialOpacity={0.65}
       className="flex flex-wrap items-center justify-between gap-2"
     >
       <div className="flex items-center gap-2">

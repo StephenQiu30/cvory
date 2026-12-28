@@ -1,3 +1,5 @@
+import { IconButton } from "@/components/shared/icon-button";
+import { motion } from "@/components/motion/presets";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { SectionHeading } from "@/components/layout/headings";
 import { SortableList, SortableRow } from "./sortable-list";
@@ -100,26 +102,26 @@ function StepButtons({
 }) {
   return (
     <div className="flex shrink-0">
-      <Button
+      <IconButton
+        compact
         size="icon-sm"
-        variant="ghost"
-        aria-label={"上移" + name}
+        label={"上移" + name}
         title="上移"
         aria-disabled={!previous}
         onClick={() => previous && move(previous)}
       >
         <ArrowUp />
-      </Button>
-      <Button
+      </IconButton>
+      <IconButton
+        compact
         size="icon-sm"
-        variant="ghost"
-        aria-label={"下移" + name}
+        label={"下移" + name}
         title="下移"
         aria-disabled={!next}
         onClick={() => next && move(next)}
       >
         <ArrowDown />
-      </Button>
+      </IconButton>
     </div>
   );
 }
@@ -151,15 +153,9 @@ export function SectionList({
           {manage ? "完成" : "管理"}
         </Button>
         {onCollapse && (
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="收起章节栏"
-            title="收起章节栏"
-            onClick={onCollapse}
-          >
+          <IconButton compact size="icon-sm" label="收起章节栏" onClick={onCollapse}>
             <PanelLeftClose />
-          </Button>
+          </IconButton>
         )}
       </div>
       <nav
@@ -258,12 +254,7 @@ export function SectionList({
                         </Item>
                       )}
                       {active && s.visible && s.items.length > 1 && (
-                        <AnimatedContent
-                          trigger="mount"
-                          duration={0.16}
-                          distance={4}
-                          initialOpacity={0.74}
-                        >
+                        <AnimatedContent {...motion.panel}>
                           <SortableList items={s.items} move={(a, b) => moveItem(s.id, a, b)}>
                             <ul
                               className={cn(

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
 import { useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useScreenLayout } from "@/components/layout/use-screen-layout";
@@ -52,7 +53,7 @@ export function MonthPicker({ name, value, other, error, disabled, onChange }: P
             id={id}
             type="button"
             variant="outline"
-            className="w-full min-w-0 justify-between max-[821px]:min-h-11 @min-[33rem]/form:min-h-10"
+            className="mobile-control w-full min-w-0 justify-between @min-[33rem]/form:min-h-10"
             disabled={disabled}
             aria-labelledby={id + "-label " + id + "-value"}
             aria-describedby={error ? id + "-error" : undefined}
@@ -121,17 +122,13 @@ function MonthMenu({
   return (
     <>
       <div ref={setYearBar} className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="上一年"
-          className="max-[821px]:size-11"
+        <IconButton
+          label="上一年"
           disabled={index >= options.length - 1}
           onClick={() => setYear(options[index + 1])}
         >
           <ChevronLeft />
-        </Button>
+        </IconButton>
         <FieldSelect
           label="年份"
           container={yearBar}
@@ -146,17 +143,13 @@ function MonthMenu({
             </SelectItem>
           ))}
         </FieldSelect>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="下一年"
-          className="max-[821px]:size-11"
+        <IconButton
+          label="下一年"
           disabled={index <= 0}
           onClick={() => setYear(options[index - 1])}
         >
           <ChevronRight />
-        </Button>
+        </IconButton>
       </div>
       <ToggleGroup
         type="single"
@@ -180,12 +173,7 @@ function MonthMenu({
         {months.map((m) => {
           const v = monthValue(year, m);
           return (
-            <ToggleGroupItem
-              key={m}
-              value={v}
-              disabled={v < min}
-              className="h-10 max-[821px]:min-h-11"
-            >
+            <ToggleGroupItem key={m} value={v} disabled={v < min} className="mobile-control h-10">
               {m} 月
             </ToggleGroupItem>
           );
@@ -195,7 +183,7 @@ function MonthMenu({
         <Button
           type="button"
           variant="ghost"
-          className="max-[821px]:min-h-11"
+          className="mobile-control"
           disabled={!value}
           onClick={() => choose("")}
         >
@@ -204,7 +192,7 @@ function MonthMenu({
         <Button
           type="button"
           variant="secondary"
-          className="max-[821px]:min-h-11"
+          className="mobile-control"
           disabled={current < min}
           onClick={() => choose(current)}
         >

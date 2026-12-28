@@ -1,5 +1,7 @@
 "use client";
 
+import { IconButton } from "@/components/shared/icon-button";
+import { motion } from "@/components/motion/presets";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import FadeContent from "@/components/react-bits/FadeContent";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -247,13 +249,7 @@ export function ResumeEditorWorkspace({
     <SectionNavigation editor={editor} onPreview={preview} />
   );
   const additionActions = pending && (
-    <AnimatedContent
-      trigger="mount"
-      duration={0.18}
-      distance={4}
-      initialOpacity={0.72}
-      className="shrink-0"
-    >
+    <AnimatedContent {...motion.panel} className="shrink-0">
       <AdditionActions editor={editor} compactHeight={compactHeight} />
     </AnimatedContent>
   );
@@ -265,7 +261,7 @@ export function ResumeEditorWorkspace({
     ) : pending?.untouched && !pending.section.items.length && editor.following ? (
       <Button
         variant="ghost"
-        className="ml-auto max-[821px]:min-h-11"
+        className="mobile-control ml-auto"
         title={"继续填写" + editor.following.title}
         onClick={editor.advance}
       >
@@ -307,9 +303,7 @@ export function ResumeEditorWorkspace({
   // Keep the form mounted when typing, changing focus or updating the preview.
   const fields = (
     <FadeContent
-      trigger="mount"
-      duration={0.16}
-      initialOpacity={0.72}
+      {...motion.feedback}
       replayKey={
         markdown !== null ? "markdown" : JSON.stringify([selection.sectionId, selection.itemId])
       }
@@ -338,27 +332,21 @@ export function ResumeEditorWorkspace({
             {markdown !== null ? "Markdown" : (section?.title ?? "基本信息")}
           </SectionHeading>
           {mobile && !compactHeight && markdown === null && (
-            <Button
-              variant="ghost"
+            <IconButton
+              compact
               size="icon-lg"
-              aria-label="实时预览"
+              label="实时预览"
               aria-pressed={excerpt}
               title={excerpt ? "收起实时预览" : "展开实时预览"}
               onClick={() => setExcerpt(!excerpt)}
             >
               {excerpt ? <Eye /> : <EyeOff />}
-            </Button>
+            </IconButton>
           )}
           {tools}
         </div>
         {mobile && !compactHeight && excerpt && editor.preview && markdown === null && (
-          <AnimatedContent
-            className="shrink-0"
-            trigger="mount"
-            duration={0.18}
-            distance={4}
-            initialOpacity={0.76}
-          >
+          <AnimatedContent {...motion.panel} className="shrink-0">
             <MobileSectionPreview
               content={editor.content}
               templateId={doc.template_id}

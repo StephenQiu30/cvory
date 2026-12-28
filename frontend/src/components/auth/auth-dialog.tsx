@@ -1,21 +1,16 @@
 "use client";
 
+import { motion } from "@/components/motion/presets";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
-import { X } from "lucide-react";
+
 import { DialogPanel } from "@/components/shared/dialogs";
 import { useToast } from "@/components/shared/notifications";
 import { loginProviders } from "./account-identity";
 import { startOauth, exchangeOauth, getAuthProviders } from "@/api/auth";
 
-import {
-  Dialog,
-  DialogClose,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { PendingButton } from "@/components/shared/pending-button";
@@ -72,7 +67,12 @@ export function LoginButton({
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <Button ref={trigger} className="max-[821px]:min-h-11" onClick={() => setOpen(true)}>
+      <Button
+        ref={trigger}
+        size="lg"
+        className={compact ? "mobile-control w-full" : "mobile-control"}
+        onClick={() => setOpen(true)}
+      >
         {compact ? "登录" : "登录简序"}
       </Button>
       <AuthDialog
@@ -220,7 +220,7 @@ export function AuthDialog({
       <DialogPanel
         size="compact"
         data-compact-toast="bottom"
-        showCloseButton={false}
+
         className="w-[calc(100%-2rem)] max-w-sm gap-0 overflow-x-hidden p-0 transition-none md:max-w-3xl md:grid-cols-2"
         onCloseAutoFocus={onCloseAutoFocus}
       >
@@ -230,13 +230,7 @@ export function AuthDialog({
           className="bg-muted relative isolate hidden overflow-clip md:block"
         >
           <SpotlightCard>
-            <AnimatedContent
-              trigger="mount"
-              className="absolute inset-0"
-              distance={14}
-              scale={0.97}
-              duration={0.4}
-            >
+            <AnimatedContent {...motion.section} className="absolute inset-0">
               <Image
                 src="/brand/resume-stack.webp"
                 alt=""
@@ -315,16 +309,6 @@ export function AuthDialog({
             </PasswordForm>
           )}
         </div>
-        <DialogClose asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="absolute top-2 right-2 max-[821px]:size-11 pointer-coarse:size-11"
-            aria-label="关闭"
-          >
-            <X aria-hidden />
-          </Button>
-        </DialogClose>
       </DialogPanel>
     </Dialog>
   );

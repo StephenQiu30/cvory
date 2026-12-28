@@ -3,6 +3,20 @@
 @import "shadcn/tailwind.css";
 @import "./motion.css";
 
+/* Match useScreenLayout. Compact editor controls opt in individually. */
+@utility mobile-control {
+  @media (width < 821px) {
+    min-height: 2.75rem;
+  }
+}
+
+@utility mobile-icon {
+  @media (width < 821px) {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

@@ -85,7 +85,7 @@ export function UseTemplateButton({
     <PendingButton
       size={prominent ? "lg" : "default"}
       variant={example ? "ghost" : prominent ? "default" : "secondary"}
-      className={cn("max-[821px]:min-h-11", className)}
+      className={cn("mobile-control", className)}
       busy={busy || opening || loading}
       icon={example ? <PenLine data-icon="inline-start" /> : null}
       onClick={createDraft}

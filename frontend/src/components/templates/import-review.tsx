@@ -154,7 +154,7 @@ export function ImportReview({
         <Button
           variant="outline"
           type="button"
-          className="max-[821px]:min-h-11"
+          className="mobile-control"
           disabled={importer.opening}
           onClick={() => {
             onBack?.();
@@ -165,7 +165,7 @@ export function ImportReview({
         </Button>
         <PendingButton
           type="submit"
-          className="max-[821px]:min-h-11"
+          className="mobile-control"
           disabled={disabled || !candidate}
           busy={importer.opening}
         >

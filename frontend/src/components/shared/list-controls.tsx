@@ -37,7 +37,7 @@ export function SearchField({
   ...props
 }: Omit<ComponentProps<typeof InputGroupInput>, "type">) {
   return (
-    <InputGroup className={cn("max-w-md max-[821px]:min-h-11", className)}>
+    <InputGroup className={cn("mobile-control max-w-md", className)}>
       <InputGroupInput {...props} type="search" />
       <InputGroupAddon align="inline-start">
         <Search aria-hidden />

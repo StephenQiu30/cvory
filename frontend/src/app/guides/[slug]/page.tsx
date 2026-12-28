@@ -1,6 +1,7 @@
+import { BackLink } from "@/components/layout/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { PageHeader, SectionHeading } from "@/components/layout/headings";
 import { StructuredData } from "@/components/layout/structured-data";
@@ -40,12 +41,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
         }}
       />
       <article className="mx-auto flex w-full max-w-2xl flex-col items-start gap-7 pb-8">
-        <Button asChild size="sm" variant="ghost" className="max-[821px]:min-h-11">
-          <Link href="/#guides">
-            <ArrowLeft data-icon="inline-start" />
-            简历制作指南
-          </Link>
-        </Button>
+        <BackLink href="/#guides">简历制作指南</BackLink>
         <header className="grid gap-3">
           <PageHeader title={title} />
           <p className="text-muted-foreground leading-relaxed">{summary}</p>
@@ -62,7 +58,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
         {slug === "import-resume" ? (
           <ResumeImportDialog />
         ) : (
-          <Button asChild size="lg" className="max-[821px]:min-h-11">
+          <Button asChild size="lg" className="mobile-control">
             {slug === "graduate-resume" ? (
               <Link href="/?example=graduate#templates">
                 看应届简历示例
@@ -80,7 +76,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
           {guides
             .filter((guide) => guide.slug !== slug)
             .map((guide) => (
-              <Button asChild key={guide.slug} variant="link" className="max-[821px]:min-h-11">
+              <Button asChild key={guide.slug} variant="link" className="mobile-control">
                 <Link href={`/guides/${guide.slug}`}>
                   {guide.heading}
                   <ArrowRight data-icon="inline-end" />
