@@ -22,7 +22,7 @@ export function ViewTab({ className, ...props }: ComponentProps<typeof TabsTrigg
   return (
     <TabsTrigger
       className={cn(
-        "hover:bg-muted/60 min-h-11 gap-1 px-2 transition-colors group-data-horizontal/tabs:after:bottom-0 data-active:font-semibold motion-reduce:transition-none max-[359px]:px-1 max-[359px]:text-xs sm:px-3",
+        "hover:bg-muted/60 min-h-11 gap-1 px-2 transition-colors group-data-horizontal/tabs:after:bottom-0 motion-reduce:transition-none max-[359px]:px-1 max-[359px]:text-xs sm:px-3",
         className
       )}
       {...props}

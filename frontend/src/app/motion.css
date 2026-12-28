@@ -29,8 +29,6 @@
 
   [data-template-cover] {
     mask-image: linear-gradient(black 68%, rgb(0 0 0 / 85%) 77%, transparent);
-    mask-size: 100% 100%;
-    mask-repeat: no-repeat;
   }
 }
 
@@ -43,9 +41,7 @@
   [data-layout="site"]
     main:not(:has([data-page-heading]))
     > :nth-child(1 of :not(script, style, link, [hidden])):not([aria-labelledby="studio-title"]),
-  [data-layout="share"] [data-slot="navbar"],
-  [data-layout="editor"] [data-slot="navbar"],
-  [data-slot="tabs-content"][data-state="active"]:not(#create-resume *) {
+  :is([data-layout="share"], [data-layout="editor"]) [data-slot="navbar"] {
     animation: cv-arrive 200ms var(--motion-out);
   }
 
@@ -53,25 +49,24 @@
     scroll-behavior: smooth;
   }
   /* Feedback travels inside the hit target. Keep Radix chevrons and spinners independent. */
-  :is(button, a, [role="menuitem"], [role="tab"])
+  :is(button, a, [role="menuitem"]):not([role="tab"])
     > svg.lucide:not([data-slot], .absolute, .lucide-sun, .lucide-moon, .animate-spin),
   a[data-slot="item"] svg.lucide-arrow-up-right {
-    transition:
-      translate var(--motion-quick) var(--motion-out),
-      rotate 180ms var(--motion-out),
-      scale var(--motion-quick) var(--motion-out);
-  }
-  :is(button, a, [role="tab"]):not(:disabled, [aria-disabled="true"]):active
-    > svg.lucide:not([data-slot], .absolute, .lucide-sun, .lucide-moon, .animate-spin) {
-    scale: 0.91;
-    transition-duration: 70ms;
+    transition-property: translate, rotate, scale;
+    transition-duration: var(--motion-quick), 180ms, var(--motion-quick);
+    transition-timing-function: var(--motion-out);
+
+    :is(button, a):not(:disabled, [aria-disabled="true"]):active > & {
+      scale: 0.91;
+      transition-duration: 70ms;
+    }
   }
   :is([data-slot="select-trigger"], [data-slot="dropdown-menu-trigger"])[aria-expanded="true"]
     > svg.lucide-chevron-down {
     rotate: 180deg;
   }
   @media (hover: hover) and (pointer: fine) {
-    :is(a, button:not(:disabled)):is(:hover, :focus-visible) {
+    :is(a, button:not(:disabled, [role="tab"])):is(:hover, :focus-visible) {
       & > svg.lucide-arrow-right {
         translate: 2px;
       }
@@ -107,9 +102,6 @@
 @keyframes cv-arrive {
   from {
     opacity: 0.78;
-  }
-  to {
-    opacity: 1;
   }
 }
 @keyframes cv-confirm {

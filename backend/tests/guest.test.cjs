@@ -210,6 +210,27 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await answer.waitFor({ state: 'hidden' });
     }
   );
+  await t.test('creation tabs stay in place when panels shrink', async (t) => {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 828 },
+    });
+    t.after(() => page.close());
+    await page.goto(origin + '/resumes');
+    const tabs = page.getByRole('tablist', { name: '创建简历' });
+    await tabs.waitFor();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      window.scrollTo(0, 130);
+    });
+    const before = await tabs.boundingBox();
+    assert.ok(await page.evaluate(() => window.scrollY > 0));
+    for (const name of ['导入简历', 'Markdown 速写', '从模板新建']) {
+      const tab = tabs.getByRole('tab', { name });
+      await tab.click();
+      assert.equal(await tab.getAttribute('aria-selected'), 'true');
+      assert.deepEqual(await tabs.boundingBox(), before);
+    }
+  });
   await t.test(
     'three filtered templates fit across a tablet and preserve focus',
     async (t) => {

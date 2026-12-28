@@ -2,7 +2,6 @@
 
 import { PageSection } from "@/components/layout/page-section";
 import { motion } from "@/components/motion/presets";
-import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import FadeContent from "@/components/react-bits/FadeContent";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -278,9 +277,9 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           <section
             id="create-resume"
             aria-label="创建简历"
-            className="flex min-w-0 scroll-mt-20 flex-col lg:min-h-0"
+            className="flex min-h-[calc(100dvh-9rem)] min-w-0 scroll-mt-20 flex-col [overflow-anchor:none]"
           >
-            <AnimatedContent {...motion.section} reverse>
+            <FadeContent {...motion.feedback}>
               <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <ViewTabs className="max-w-full sm:w-fit sm:gap-4" aria-label="创建简历">
@@ -315,22 +314,22 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                     </div>
                   )}
                 </div>
-                <FadeContent {...motion.switch} replayKey={createTab}>
-                  <TabsContent value="templates" className="mt-3 min-w-0">
+                <div className="mt-3 min-w-0">
+                  <TabsContent value="templates">
                     <TemplateGallery />
                   </TabsContent>
-                  <TabsContent value="markdown" className="mt-3 min-w-0">
+                  <TabsContent value="markdown">
                     <MarkdownQuickCreate disabled={busy} />
                   </TabsContent>
-                  <TabsContent value="import" className="mt-3 max-w-3xl min-w-0">
+                  <TabsContent value="import" className="max-w-3xl">
                     <ResumeImportDialog
                       disabled={busy}
                       onCancelInline={() => setCreateTab("templates")}
                     />
                   </TabsContent>
-                </FadeContent>
+                </div>
               </Tabs>
-            </AnimatedContent>
+            </FadeContent>
           </section>
         )}
         {hasDrafts && (
