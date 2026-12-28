@@ -20,7 +20,8 @@ import { ResumeImportDialog } from "./resume-import-dialog";
 import { UseTemplateButton } from "./use-template-button";
 import { TemplateGallery } from "./template-gallery";
 import { ResumeCard } from "./resume-card";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ViewTabs, ViewTab } from "@/components/shared/view-switcher";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ItemGroup } from "@/components/ui/item";
 import { listResumesApiResumesGet } from "@/api/resumes";
 import {
@@ -281,24 +282,21 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           >
             <AnimatedContent {...motion.section} reverse>
               <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <TabsList
-                    className="max-w-full shrink-0 max-[821px]:min-h-13"
-                    aria-label="创建简历"
-                  >
-                    <TabsTrigger value="templates">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <ViewTabs className="max-w-full sm:w-fit sm:gap-4" aria-label="创建简历">
+                    <ViewTab value="templates">
                       <FilePlus2 data-icon="inline-start" className="hidden sm:block" />
                       从模板新建
-                    </TabsTrigger>
-                    <TabsTrigger value="import">
+                    </ViewTab>
+                    <ViewTab value="import">
                       <FileUp data-icon="inline-start" className="hidden sm:block" />
                       导入简历
-                    </TabsTrigger>
-                    <TabsTrigger value="markdown">
+                    </ViewTab>
+                    <ViewTab value="markdown">
                       <FileCode2 data-icon="inline-start" className="hidden sm:block" />
                       Markdown 速写
-                    </TabsTrigger>
-                  </TabsList>
+                    </ViewTab>
+                  </ViewTabs>
                   {hasDrafts && (
                     <div className="flex items-center gap-2">
                       <UseTemplateButton templateId="classic-single" label="新建空白简历" />
@@ -324,7 +322,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                   <TabsContent value="markdown" className="mt-3 min-w-0">
                     <MarkdownQuickCreate disabled={busy} />
                   </TabsContent>
-                  <TabsContent value="import" className="mt-4 max-w-3xl min-w-0">
+                  <TabsContent value="import" className="mt-3 max-w-3xl min-w-0">
                     <ResumeImportDialog
                       disabled={busy}
                       onCancelInline={() => setCreateTab("templates")}

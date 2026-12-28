@@ -1,6 +1,6 @@
 import { LayoutGrid, List } from "lucide-react";
 import { ListToolbar, SearchField } from "@/components/shared/list-controls";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ViewGroup, ViewOption } from "@/components/shared/view-switcher";
 
 interface ToolbarProps {
   showSources: boolean;
@@ -31,7 +31,7 @@ export function ResumeToolbar({
         onChange={(event) => setSearchQuery(event.target.value)}
       />
       {showSources && (
-        <ToggleGroup
+        <ViewGroup
           type="single"
           value={source}
           onValueChange={(value) => {
@@ -40,27 +40,26 @@ export function ResumeToolbar({
           aria-label="保存位置"
           className="mr-auto"
         >
-          <ToggleGroupItem value="all">全部</ToggleGroupItem>
-          <ToggleGroupItem value="cloud">云端</ToggleGroupItem>
-          <ToggleGroupItem value="local">本机</ToggleGroupItem>
-        </ToggleGroup>
+          <ViewOption value="all">全部</ViewOption>
+          <ViewOption value="cloud">云端</ViewOption>
+          <ViewOption value="local">本机</ViewOption>
+        </ViewGroup>
       )}
-      <ToggleGroup
+      <ViewGroup
         type="single"
         value={layout}
         onValueChange={(v) => {
           if (v) setLayout(v);
         }}
         aria-label="稿件视图"
-        variant="outline"
       >
-        <ToggleGroupItem value="grid" aria-label="卡片视图" title="卡片视图">
+        <ViewOption className="mobile-icon" value="grid" aria-label="卡片视图" title="卡片视图">
           <LayoutGrid />
-        </ToggleGroupItem>
-        <ToggleGroupItem value="list" aria-label="列表视图" title="列表视图">
+        </ViewOption>
+        <ViewOption className="mobile-icon" value="list" aria-label="列表视图" title="列表视图">
           <List />
-        </ToggleGroupItem>
-      </ToggleGroup>
+        </ViewOption>
+      </ViewGroup>
     </ListToolbar>
   );
 }

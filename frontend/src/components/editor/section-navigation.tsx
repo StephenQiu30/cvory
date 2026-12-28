@@ -17,7 +17,7 @@ export function SectionNavigation({
 }) {
   const { section, item, following: next } = editor;
   return (
-    <div className="flex shrink-0 gap-2 px-5 py-3">
+    <div className="flex shrink-0 gap-2 px-4 py-3">
       {section && !isRichTextOnlySection(section.type) && (
         <Button
           variant="outline"
@@ -64,7 +64,7 @@ export function AdditionActions({
   const { pending, selection, select } = editor;
   const pendingDateIssue = pending?.item && dateIssue(pending.item);
   return (
-    <div className={"flex shrink-0 flex-col gap-2 px-5 " + (compactHeight ? "py-1" : "py-3")}>
+    <div className={"flex shrink-0 flex-col gap-2 px-4 " + (compactHeight ? "py-1" : "py-3")}>
       {(!compactHeight || !editor.canAdd) && (
         <p className="text-muted-foreground text-xs" role="status">
           {editor.stale ? (

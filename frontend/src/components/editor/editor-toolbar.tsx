@@ -67,7 +67,7 @@ export function EditorToolbar({
   const { pending, guard } = editor;
   return (
     <>
-      <IconButton compact label="返回我的简历" onClick={onBack}>
+      <IconButton label="返回我的简历" onClick={onBack}>
         <ArrowLeft />
       </IconButton>
       {onOpenSections && (
@@ -140,7 +140,6 @@ export function EditorToolbar({
       </div>
       <div className="flex shrink-0 gap-1">
         <IconButton
-          compact
           label="撤销"
           disabled={!!pending || !history.canUndo}
           onClick={() => undo(false)}
@@ -171,7 +170,7 @@ export function EditorToolbar({
         <span className="hidden min-[821px]:inline">校对并导出</span>
         <span className="min-[821px]:hidden">导出</span>
       </Button>
-      <MoreActions label="更多文档操作">
+      <MoreActions compact={false} label="更多文档操作">
         <DropdownMenuGroup>
           <DropdownMenuItem
             className="min-[821px]:hidden"

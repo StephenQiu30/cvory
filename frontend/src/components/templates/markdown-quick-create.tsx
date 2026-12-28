@@ -55,7 +55,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
   }
 
   return (
-    <form onSubmit={handleCreate} className="mt-5 grid max-w-2xl gap-5">
+    <form onSubmit={handleCreate} className="grid max-w-3xl gap-4">
       <FieldGroup>
         <div className="grid gap-4 sm:grid-cols-2">
           <NameInput
@@ -137,7 +137,11 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
         )}
 
         <div className="flex items-center justify-end gap-2">
-          <Button type="submit" disabled={disabled || opening || !preview.content}>
+          <Button
+            className="mobile-control"
+            type="submit"
+            disabled={disabled || opening || !preview.content}
+          >
             <FileCode2 data-icon="inline-start" aria-hidden="true" />
             {opening ? "正在创建…" : "生成简历并编辑"}
           </Button>

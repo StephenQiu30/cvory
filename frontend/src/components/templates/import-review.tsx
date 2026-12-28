@@ -9,7 +9,8 @@ import { PendingButton } from "@/components/shared/pending-button";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { SelectItem } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ViewTabs, ViewTab } from "@/components/shared/view-switcher";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import type { ImportCandidate } from "@/lib/storage/read-import";
@@ -131,12 +132,12 @@ export function ImportReview({
     <form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
       {mobile ? (
         <Tabs defaultValue="details" className="h-[60dvh] min-h-0">
-          <TabsList aria-label="导入核对视图" className="min-h-13 w-full">
-            <TabsTrigger value="details">核对内容</TabsTrigger>
-            <TabsTrigger value="preview" disabled={!candidate}>
+          <ViewTabs aria-label="导入核对视图">
+            <ViewTab value="details">核对内容</ViewTab>
+            <ViewTab value="preview" disabled={!candidate}>
               排版预览
-            </TabsTrigger>
-          </TabsList>
+            </ViewTab>
+          </ViewTabs>
           <TabsContent value="details" className="flex min-h-0 flex-col">
             {details}
           </TabsContent>

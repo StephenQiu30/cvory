@@ -4,7 +4,8 @@ import { BasicLayout } from "@/components/layout/basic-layout";
 import type { ReactNode } from "react";
 import { Eye, FilePenLine, ListTree, SlidersHorizontal } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WorkspaceTab } from "@/components/shared/view-switcher";
+import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { writingColumns } from "./writing-surface";
@@ -58,12 +59,15 @@ export function EditorLayout({
       }
       footer={
         mobile && (
-          <TabsList aria-label="工作台视图" className="min-h-14 w-full">
+          <TabsList
+            aria-label="工作台视图"
+            className="mx-auto flex min-h-12 w-full max-w-xl gap-1 bg-transparent p-0"
+          >
             {tabs.map(({ value, label, icon: Icon }) => (
-              <TabsTrigger key={value} value={value} className="flex-col gap-0.5">
+              <WorkspaceTab key={value} value={value}>
                 <Icon aria-hidden />
-                <span className="text-xs">{label}</span>
-              </TabsTrigger>
+                {label}
+              </WorkspaceTab>
             ))}
           </TabsList>
         )

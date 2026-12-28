@@ -19,7 +19,32 @@ module.exports = async function checkEditorMotion(browser, origin, width) {
     await name.fill('虚构');
     await name.pressSequentially('ABC');
     assert.equal(await name.inputValue(), '虚构ABC');
-    if (mobile) await tab('章节').click();
+    if (mobile) {
+      const active = tab('填写');
+      await active.hover();
+      const contrast = await active.evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map((a) => a.finished));
+        const ctx = document.createElement('canvas').getContext('2d');
+        function luminance(color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = Array.from(
+            ctx.getImageData(0, 0, 1, 1).data,
+            (v) => {
+              const c = v / 255;
+              return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            }
+          );
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        const style = getComputedStyle(el);
+        const text = luminance(style.color);
+        const fill = luminance(style.backgroundColor);
+        return (Math.max(text, fill) + 0.05) / (Math.min(text, fill) + 0.05);
+      });
+      assert.ok(contrast >= 4.5, 'Selected tab lost contrast on hover');
+      await tab('章节').click();
+    }
     await page
       .getByRole('navigation', { name: '章节导航' })
       .getByRole('button', { name: '工作经历', exact: true })

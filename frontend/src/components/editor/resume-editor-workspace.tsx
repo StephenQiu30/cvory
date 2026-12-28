@@ -325,7 +325,7 @@ export function ResumeEditorWorkspace({
       >
         <div
           className={
-            "flex shrink-0 items-center gap-1 px-5 " + (compactHeight ? "min-h-10" : "min-h-14")
+            "flex shrink-0 items-center gap-1 px-4 " + (compactHeight ? "min-h-10" : "min-h-14")
           }
         >
           <SectionHeading className="min-w-0 truncate">
@@ -333,7 +333,6 @@ export function ResumeEditorWorkspace({
           </SectionHeading>
           {mobile && !compactHeight && markdown === null && (
             <IconButton
-              compact
               size="icon-lg"
               label="实时预览"
               aria-pressed={excerpt}
@@ -357,7 +356,7 @@ export function ResumeEditorWorkspace({
         )}
         <div
           id="editor-fields"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-8"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-6"
         >
           {fields}
           {compactHeight && sectionActions}

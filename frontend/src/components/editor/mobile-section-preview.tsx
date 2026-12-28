@@ -1,6 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { paperSurface } from "@/components/layout/writing-surface";
+import { cn } from "@/lib/utils";
 import { PaperFrame, PreviewButton } from "@/components/preview/paper-frame";
 import { ResumePaper } from "@/components/preview/resume-paper";
 import type { ResumeContent, SupportedTemplateId } from "@/lib/contract/contract";
@@ -61,23 +63,25 @@ export function MobileSectionPreview({ content, templateId, selection, onPreview
     };
   }, [selection, content]);
   return (
-    <PaperFrame className="relative mx-5 mb-3 shrink-0" aria-label="当前段落实时预览" role="region">
-      <div
-        key={selection.itemId ?? selection.sectionId}
-        ref={clip}
-        inert
-        aria-hidden
-        className="max-h-[clamp(6rem,17dvh,10rem)] overflow-hidden"
-      >
-        <ResumePaper
-          templateId={templateId}
-          content={content}
-          linkProfiles={false}
-          selection={selection}
-          excerpt
-        />
-      </div>
-      <PreviewButton label="查看整份简历" onPreview={onPreview} />
-    </PaperFrame>
+    <div className={cn(paperSurface, "mx-4 shrink-0 p-2")}>
+      <PaperFrame className="relative" aria-label="当前段落实时预览" role="region">
+        <div
+          key={selection.itemId ?? selection.sectionId}
+          ref={clip}
+          inert
+          aria-hidden
+          className="max-h-[clamp(6rem,17dvh,10rem)] overflow-hidden"
+        >
+          <ResumePaper
+            templateId={templateId}
+            content={content}
+            linkProfiles={false}
+            selection={selection}
+            excerpt
+          />
+        </div>
+        <PreviewButton label="查看整份简历" onPreview={onPreview} />
+      </PaperFrame>
+    </div>
   );
 }

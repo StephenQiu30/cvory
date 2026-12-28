@@ -1,6 +1,8 @@
 "use client";
 
 import { LayoutTemplate, Minimize2, RotateCcw, Scan } from "lucide-react";
+import { paperSurface } from "@/components/layout/writing-surface";
+import { cn } from "@/lib/utils";
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame, PreviewButton } from "@/components/preview/paper-frame";
 import { PaperPreview } from "@/components/preview/paper-preview";
@@ -40,7 +42,7 @@ export function MobileTypography({
   const overrides = doc.content.style_overrides;
   const multiple = hasContent && metrics && metrics.pageCount > 1;
   return (
-    <section className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-5 pt-2 pb-5 min-[600px]:landscape:max-w-none min-[600px]:landscape:flex-row min-[600px]:landscape:items-start min-[600px]:landscape:gap-6">
+    <section className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-5 min-[600px]:landscape:max-w-none min-[600px]:landscape:flex-row min-[600px]:landscape:items-start min-[600px]:landscape:gap-6">
       <div className="flex min-w-0 shrink-0 flex-col gap-4 min-[600px]:landscape:w-1/2 min-[600px]:landscape:gap-2">
         <div className="flex shrink-0 items-center justify-between gap-2">
           <SectionHeading>排版</SectionHeading>
@@ -56,7 +58,7 @@ export function MobileTypography({
         </div>
         <section
           aria-label="排版预览"
-          className="flex shrink-0 items-center justify-center gap-4 py-1"
+          className={cn(paperSurface, "flex shrink-0 items-center justify-center gap-3 p-3")}
         >
           <PaperFrame className="relative aspect-[210/297] w-[clamp(7.5rem,24dvh,15rem)] min-w-0">
             <div inert ref={viewport} className="absolute inset-0 overflow-hidden">
