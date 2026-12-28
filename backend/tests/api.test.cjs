@@ -137,12 +137,41 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
     credentials
   );
   assert.equal(registered.user.provider, 'password');
+  await request('/auth/me', 'PATCH', { display_name: '访客' }, null, 401);
+  await request(
+    '/auth/me',
+    'PATCH',
+    { display_name: 'a'.repeat(33) },
+    registered.access_token,
+    422
+  );
+  const profile = await request(
+    '/auth/me',
+    'PATCH',
+    { display_name: '  林舟  ' },
+    registered.access_token
+  );
+  assert.deepEqual(profile, { ...registered.user, display_name: '林舟' });
+  assert.deepEqual(
+    await request('/auth/me', 'GET', null, registered.access_token),
+    profile
+  );
   const passwordSession = await request(
     '/auth/password/login',
     'POST',
     credentials
   );
   assert.equal(passwordSession.user.id, registered.user.id);
+  assert.deepEqual(passwordSession.user, profile);
+  assert.deepEqual(
+    await request(
+      '/auth/me',
+      'PATCH',
+      { display_name: '' },
+      passwordSession.access_token
+    ),
+    registered.user
+  );
   await request(
     '/auth/logout',
     'POST',

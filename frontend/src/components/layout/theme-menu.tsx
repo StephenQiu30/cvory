@@ -4,6 +4,7 @@ import * as React from "react";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import { ActionMenuContent } from "@/components/shared/action-menu";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,23 +27,46 @@ export function ThemeProvider({
 
 export const AppearanceProvider = ThemeProvider;
 
+const themes = [
+  { value: "light", label: "浅色", icon: SunIcon },
+  { value: "dark", label: "深色", icon: MoonIcon },
+  { value: "system", label: "跟随系统", icon: MonitorIcon },
+];
+
+export function ThemePicker() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <ToggleGroup
+      type="single"
+      aria-label="外观主题"
+      variant="outline"
+      value={theme ?? "system"}
+      onValueChange={(v) => {
+        if (v) setTheme(v);
+      }}
+      className="max-sm:w-full"
+    >
+      {themes.map(({ value, label, icon: Icon }) => (
+        <ToggleGroupItem key={value} value={value} className="max-[821px]:min-h-11 max-sm:flex-1">
+          <Icon className="max-[380px]:hidden" />
+          {label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+}
+
 export function ModeToggle({ submenu = false }: { submenu?: boolean }) {
   const { theme, setTheme } = useTheme();
 
   const choices = (
     <DropdownMenuRadioGroup aria-label="外观主题" value={theme} onValueChange={setTheme}>
-      <DropdownMenuRadioItem value="light">
-        <SunIcon />
-        浅色
-      </DropdownMenuRadioItem>
-      <DropdownMenuRadioItem value="dark">
-        <MoonIcon />
-        深色
-      </DropdownMenuRadioItem>
-      <DropdownMenuRadioItem value="system">
-        <MonitorIcon />
-        跟随系统
-      </DropdownMenuRadioItem>
+      {themes.map(({ value, label, icon: Icon }) => (
+        <DropdownMenuRadioItem key={value} value={value}>
+          <Icon />
+          {label}
+        </DropdownMenuRadioItem>
+      ))}{" "}
     </DropdownMenuRadioGroup>
   );
 

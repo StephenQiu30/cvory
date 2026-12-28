@@ -188,11 +188,7 @@ export function ResumeCard({
     </>
   );
   const edit = (
-    <Button
-      asChild
-      variant={!compact ? "outline" : recent ? "default" : "ghost"}
-      className="max-[821px]:min-h-11"
-    >
+    <Button asChild variant={recent ? "outline" : "ghost"} className="max-[821px]:min-h-11">
       <Link href={href}>
         <Pencil data-icon="inline-start" />
         {compact && !recent ? "编辑简历" : "继续编辑"}
@@ -201,22 +197,25 @@ export function ResumeCard({
   );
   if (compact) {
     return (
-      <Item ref={card} role="listitem" aria-labelledby={titleId} className="min-w-0 sm:gap-5">
-        <div className="w-20 shrink-0 sm:w-28">{cover}</div>
-        <ItemContent className="min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_8rem_10rem] lg:items-center lg:gap-x-4">
+      <Item
+        ref={card}
+        role="listitem"
+        aria-labelledby={titleId}
+        className="hover:bg-muted/45 focus-within:bg-muted/45 min-w-0 gap-4 py-4 sm:gap-5"
+      >
+        <div className="bg-muted w-24 shrink-0 rounded-lg p-2 sm:w-32 sm:p-3">{cover}</div>
+        <ItemContent className="min-w-0 gap-1.5">
           <ItemTitle className="w-full min-w-0">
-            <h2 id={titleId} className="min-w-0">
+            <h2 id={titleId} className="min-w-0 text-base font-semibold">
               {name}
             </h2>
           </ItemTitle>
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm lg:contents">
-            <span className="lg:row-start-2">{template.name}</span>
-            <div className="flex lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <DraftStatus draft={draft} />
-            </div>
-            <div className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
-              <Timestamp value={draft.updated_at} />
-            </div>
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <span>{template.name}</span>
+            <Timestamp value={draft.updated_at} />
+          </div>
+          <div className="flex">
+            <DraftStatus draft={draft} />
           </div>
           {retry}
         </ItemContent>
@@ -232,7 +231,7 @@ export function ResumeCard({
     <Card ref={card} role="listitem" className="min-w-0">
       <CardContent>
         <div
-          className="relative"
+          className="bg-muted relative rounded-lg p-3"
           onPointerEnter={(event) => setHovered(event.pointerType === "mouse")}
           onPointerLeave={() => setHovered(false)}
         >

@@ -8,6 +8,7 @@ export interface AuthClaims {
   provider: 'github' | 'google' | 'password';
   version: number;
   email: string;
+  display_name?: string;
   jti: string;
   exp: number;
   type: TokenType;

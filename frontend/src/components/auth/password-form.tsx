@@ -11,15 +11,18 @@ import { useToast } from "@/components/shared/notifications";
 import type { AuthSession } from "@/lib/auth-session";
 
 export function PasswordForm({
+  mode,
+  onModeChange,
   disabled,
   onBusyChange,
   onAuthenticated,
 }: {
+  mode: "login" | "register";
+  onModeChange: (mode: "login" | "register") => void;
   disabled: boolean;
   onBusyChange: (busy: boolean) => void;
   onAuthenticated: (session: AuthSession) => void;
 }) {
-  const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -30,7 +33,7 @@ export function PasswordForm({
   useEffect(() => () => active.current?.abort(), []);
 
   function switchMode() {
-    setMode(mode === "login" ? "register" : "login");
+    onModeChange(mode === "login" ? "register" : "login");
     setPassword("");
     setConfirmation("");
     setMismatch(false);

@@ -90,6 +90,8 @@ frontend/
 
 桌面公共顶栏使用 `NavigationMenu`。直接入口用 `NavigationMenuLink asChild` 组合 Next.js Link。模板和示例用 `DropdownMenu` 分组，`ActionMenuContent` 把 Radix 的 `Portal` 挂到对应导航项内，保证键盘与读屏定位。820 px 及以下使用顶部 `Sheet`，选择后关闭，Esc 返回触发按钮。访客点击「登录」原地打开登录注册弹窗（`AuthDialog`）。邮箱密码表单复用共享输入控件，GitHub / Google 按服务端配置展示。头像菜单分组展示账号身份、常用页面和退出操作。编辑器内的同步、分享与我的账号未登录态复用同一份登录弹窗。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方弹窗](https://ui.shadcn.com/docs/components/radix/dialog)
 
+登录后的「我的简历」和「我的账号」共用 `PersonalLayout`，桌面显示身份和侧栏，窄屏使用横向导航。账号菜单和个人区共用显示名称与首字头像。编辑资料使用 `FormDialog`，只更新当前账号的显示名称，留空时回退到邮箱前缀。登录邮箱、登录方式和角色只读。简历姓名、证件照和本机稿件独立维护，登录不自动上传。
+
 外观由根布局的 `next-themes` 管理。浅色、深色与跟随系统保存在当前浏览器，公共顶栏和编辑器「更多」复用单选菜单。A4 纸张、正文和稿件主题色由模板控制。[Next.js 主题切换](https://ui.shadcn.com/docs/dark-mode/next)
 
 产品界面采用 `frontend/components.json` 中的 **shadcn/ui Radix Nova、Neutral、Lucide**。浅色与深色主题由 `src/app/globals.css` 的预设语义变量提供。首页参考 Linear 的导航、标题与交互区布局，浅色沿用 Vercel 的黑白灰层次，深色用近黑背景。按钮、字段、菜单和焦点环直接使用组件预设。[shadcn/ui 主题](https://ui.shadcn.com/docs/theming) · [Vercel 界面指南](https://vercel.com/design/guidelines)

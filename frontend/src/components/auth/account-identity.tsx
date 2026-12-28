@@ -19,13 +19,50 @@ export function AccountMeta({ user }: { user: Pick<API.ManagedUser, "provider" |
   );
 }
 
+export function accountName(user: API.AuthUserResponse) {
+  return user.display_name || user.email.split("@")[0];
+}
+
+export function AccountIdentity({
+  user,
+  menu = false,
+}: {
+  user: API.AuthUserResponse;
+  menu?: boolean;
+}) {
+  const name = accountName(user);
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <AccountAvatar email={user.email} name={name} size="lg" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span title={name} className="text-foreground truncate text-sm font-semibold">
+          {name}
+        </span>
+        {menu ? (
+          <>
+            <span className="text-muted-foreground text-xs font-normal break-all">
+              {user.email}
+            </span>
+            <AccountMeta user={user} />
+          </>
+        ) : (
+          <span className="text-muted-foreground text-xs">
+            <ProviderLabel provider={user.provider} compact /> 登录
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function AccountAvatar({
   email,
+  name,
   ...props
-}: { email: string } & Pick<ComponentProps<typeof Avatar>, "size" | "className">) {
+}: { email: string; name?: string } & Pick<ComponentProps<typeof Avatar>, "size" | "className">) {
   return (
-    <Avatar {...props}>
-      <AvatarFallback>{email.slice(0, 1).toUpperCase()}</AvatarFallback>
+    <Avatar aria-hidden="true" {...props}>
+      <AvatarFallback>{Array.from(name || email)[0]?.toUpperCase()}</AvatarFallback>
     </Avatar>
   );
 }

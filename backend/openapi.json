@@ -164,6 +164,41 @@
             "HTTPBearer": []
           }
         ]
+      },
+      "patch": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "编辑我的账号资料",
+        "description": "Update the signed-in user display name.",
+        "operationId": "updateProfile",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfile"
+              }
+            }
+          }
+        }
       }
     },
     "/api/resumes": {
@@ -1628,6 +1663,11 @@
               "google",
               "password"
             ]
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "账号显示名称，留空恢复默认名称"
           }
         },
         "type": "object",
@@ -3502,6 +3542,20 @@
           "google"
         ],
         "additionalProperties": false
+      },
+      "UpdateProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "账号显示名称，留空恢复默认名称"
+          }
+        },
+        "required": [
+          "display_name"
+        ]
       }
     },
     "securitySchemes": {

@@ -80,6 +80,8 @@ declare namespace API {
     email: string;
     role: "user" | "admin";
     provider: "github" | "google" | "password";
+    /** 账号显示名称，留空恢复默认名称 */
+    display_name?: string;
   };
 
   type AvatarUploadRequest = {
@@ -632,6 +634,11 @@ declare namespace API {
     share_enabled: boolean;
     /** Share Token */
     share_token?: string | null;
+  };
+
+  type UpdateProfile = {
+    /** 账号显示名称，留空恢复默认名称 */
+    display_name: string;
   };
 
   type UserAction = {

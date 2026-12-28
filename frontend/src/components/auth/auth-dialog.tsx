@@ -91,6 +91,7 @@ export function AuthDialog({
   onCloseAutoFocus,
 }: AuthDialogProps) {
   const [pending, setPending] = useState<API.OAuthStart["provider"] | null>(null);
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [providerResult, setProviderResult] = useState<{
     attempt: number;
@@ -146,6 +147,7 @@ export function AuthDialog({
       toast.error("无法保存登录状态", "请允许本站使用浏览器存储，然后重新登录。");
       return;
     }
+    setMode("login");
     onAuthenticated?.(session);
     onOpenChange(false);
   }
@@ -196,7 +198,10 @@ export function AuthDialog({
     <Dialog
       open={open}
       onOpenChange={(value) => {
-        if (!value) cancel();
+        if (!value) {
+          cancel();
+          setMode("login");
+        }
         onOpenChange(value);
       }}
     >
@@ -236,11 +241,15 @@ export function AuthDialog({
               <BrandMark />
               CVory
             </div>
-            <DialogTitle className="text-xl font-semibold tracking-tight">登录简序</DialogTitle>
+            <DialogTitle className="text-xl font-semibold tracking-tight">
+              {mode === "register" ? "注册简序" : "登录简序"}
+            </DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           {open && (
             <PasswordForm
+              mode={mode}
+              onModeChange={setMode}
               disabled={!!pending}
               onBusyChange={setPasswordBusy}
               onAuthenticated={complete}
@@ -259,7 +268,7 @@ export function AuthDialog({
               .map(({ key, label, icon: Icon }) => (
                 <PendingButton
                   key={key}
-                  variant={key === "github" ? "default" : "outline"}
+                  variant="outline"
                   size="lg"
                   className="min-h-11"
                   busy={pending === key}

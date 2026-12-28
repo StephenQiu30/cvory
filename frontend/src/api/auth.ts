@@ -25,6 +25,18 @@ export async function getMeApiAuthMeGet(options?: { [key: string]: any }) {
   });
 }
 
+/** 编辑我的账号资料 Update the signed-in user display name. PATCH /api/auth/me */
+export async function updateProfile(body: API.UpdateProfile, options?: { [key: string]: any }) {
+  return request<API.AuthUserResponse>("/api/auth/me", {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
 /** 完成第三方登录 POST /api/auth/oauth/exchange */
 export async function exchangeOauth(body: API.OAuthExchange, options?: { [key: string]: any }) {
   return request<API.AuthTokensResponse>("/api/auth/oauth/exchange", {

@@ -161,7 +161,45 @@ export class AuthService {
       throwHttpError(401, '访问令牌已失效，请重新登录');
     }
     const user = await this.current(claims);
-    return { ...claims, role: user.role, email: user.email };
+    return {
+      ...claims,
+      role: user.role,
+      email: user.email,
+      display_name: user.display_name ?? undefined,
+    };
+  }
+
+  async updateProfile(
+    claims: AuthClaims,
+    input: string
+  ): Promise<ApiSchemas['AuthUserResponse']> {
+    const name = input.trim();
+    if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(name))
+      throwHttpError(422, '显示名称不能包含控制字符或换行');
+    const user = await this.prisma.user.update({
+      where: {
+        id: claims.sub,
+        disabled: false,
+        session_version: claims.version,
+      },
+      data: { display_name: name || null },
+    });
+    return this.profile(user);
+  }
+
+  private profile(user: User): ApiSchemas['AuthUserResponse'] {
+    const provider = user.identity?.startsWith('github:')
+      ? 'github'
+      : user.identity?.startsWith('password:')
+        ? 'password'
+        : 'google';
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      provider,
+      display_name: user.display_name ?? undefined,
+    };
   }
 
   async refreshSession(
@@ -194,11 +232,8 @@ export class AuthService {
   }
 
   private issueTokens(user: User): ApiSchemas['AuthTokensResponse'] {
-    const provider = user.identity?.startsWith('github:')
-      ? 'github'
-      : user.identity?.startsWith('password:')
-        ? 'password'
-        : 'google';
+    const profile = this.profile(user);
+    const { provider } = profile;
     const signToken = (type: TokenType): string => {
       const tokenPayload: Omit<AuthClaims, 'exp'> = {
         sub: user.id,
@@ -219,7 +254,7 @@ export class AuthService {
       access_token: signToken('access'),
       refresh_token: signToken('refresh'),
       expires_in_seconds: this.ttlSeconds.access,
-      user: { id: user.id, provider, role: user.role, email: user.email },
+      user: profile,
     };
   }
 

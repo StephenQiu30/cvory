@@ -30,7 +30,26 @@ module.exports = async function verifyResumeLibrary(browser, origin) {
     await button('使用 GitHub 登录').click();
     await page.waitForURL(origin + '/resumes');
     await page.getByText(/还没有简历/).waitFor();
+    const personal = page.getByRole('navigation', { name: '个人空间' });
+    await personal.getByRole('link', { name: '我的账号' }).click();
+    await button('编辑资料').click();
+    const name = page.getByRole('textbox', { name: '显示名称' });
+    await name.fill('林舟');
+    await page.route(
+      '**/api/auth/me',
+      (route) => route.fulfill({ status: 503, json: { detail: 'fixture' } }),
+      { times: 1 }
+    );
+    await button('保存修改').click();
+    await page.getByText('资料未能保存，请重试。').waitFor();
+    assert.equal(await name.inputValue(), '林舟');
+    await button('保存修改').click();
+    await page.getByRole('heading', { name: '林舟' }).waitFor();
+    await page.reload();
+    await page.getByRole('heading', { name: '林舟' }).waitFor();
+    await personal.getByRole('link', { name: '我的简历' }).click();
     await button('新建空白简历').click();
+    assert.equal(await page.locator('#basics-name').inputValue(), '');
     await page.locator('#basics-name').fill('林杉');
     await button('更多文档操作').click();
     const claim = page.waitForResponse(

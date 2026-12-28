@@ -4,6 +4,7 @@ import {
   Headers,
   Ip,
   HttpCode,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -84,6 +85,15 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Patch('me')
+  updateProfile(
+    @CurrentUser() claims: AuthClaims,
+    @ContractBody('UpdateProfile') body: ApiSchemas['UpdateProfile']
+  ): Promise<ApiSchemas['AuthUserResponse']> {
+    return this.authService.updateProfile(claims, body.display_name);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get('me')
   getCurrentUser(
     @CurrentUser() claims: AuthClaims
@@ -91,6 +101,7 @@ export class AuthController {
     return {
       id: claims.sub,
       email: claims.email,
+      display_name: claims.display_name,
       role: claims.role,
       provider: claims.provider,
     };

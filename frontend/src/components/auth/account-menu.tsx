@@ -8,7 +8,7 @@ import { ActionMenuContent } from "@/components/shared/action-menu";
 import { useToast } from "@/components/shared/notifications";
 import { logoutApiAuthLogoutPost } from "@/api/auth";
 import { LoginButton } from "@/components/auth/auth-dialog";
-import { AccountAvatar, AccountMeta } from "./account-identity";
+import { AccountAvatar, AccountIdentity, accountName } from "./account-identity";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -89,18 +89,17 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
           size="icon"
           className="rounded-full max-[821px]:size-11"
           aria-label="账号菜单"
-          title={user.email}
+          title={accountName(user)}
           disabled={disabled || pending}
           aria-busy={pending}
         >
-          <AccountAvatar email={user.email} />
+          <AccountAvatar email={user.email} name={accountName(user)} />
         </Button>
       </DropdownMenuTrigger>
-      <ActionMenuContent sideOffset={8} className="w-56">
+      <ActionMenuContent align="end" sideOffset={8} className="w-68 max-w-[calc(100vw-2rem)]">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex flex-col gap-1 py-2">
-            <span className="text-foreground text-sm break-all">{user.email}</span>
-            <AccountMeta user={user} />
+          <DropdownMenuLabel className="p-3">
+            <AccountIdentity user={user} menu />
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

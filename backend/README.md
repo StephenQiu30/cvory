@@ -21,11 +21,14 @@ Linux 需要 antiword、中文字体及 Chromium 系统库，macOS 读取 DOC �
 
 邮箱密码可直接注册并登录，无需 GitHub、Google 或邮件服务。邮箱仅作为登录标识，当前不验证邮箱归属，不支持邮件找回密码。密码至少 12 个字符，按 [OWASP 建议](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt) 使用随机盐和 scrypt 存储；登录与注册均有 Redis 限流。相同邮箱已被其他方式使用时不会自动合并账号。管理员应独立核验身份后再授予权限，不能仅凭邮箱判断归属。
 
-已有数据库升级前备份并核对结构，确认缺少该列后由获授权的维护者执行以下增量 SQL，再运行上节的 Prisma 结构差异检查。空库仍按上节初始化：
+已有数据库升级前备份并核对结构，由获授权的维护者仅执行缺失列对应的增量 SQL，再运行上节的 Prisma 结构差异检查。空库仍按上节初始化：
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "password_hash" VARCHAR(255);
+ALTER TABLE "users" ADD COLUMN "display_name" VARCHAR(32);
 ```
+
+登录后通过 `GET /api/auth/me` 读取资料，`PATCH /api/auth/me` 仅接收当前用户的 `display_name`（单行、最多 32 个字符，清空后恢复默认名称）。显示名称不参与登录校验、账号归属或简历正文生成。
 
 1. 在 [GitHub OAuth Apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) 和 [Google Web 客户端](https://developers.google.com/identity/openid-connect/openid-connect) 登记回调地址。本机默认 `http://127.0.0.1:3000/auth/callback`，Compose 默认 `http://127.0.0.1:4399/auth/callback`。回调使用浏览器发起授权的来源，必须在第三方登记对应的完整地址。建议本机统一使用 127.0.0.1；使用 localhost 时也需按渠道规则登记其回调。线上使用 HTTPS。反向代理日志不要记录回调参数。
 2. 后端配置 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`。密钥只留在服务端。未配置的渠道不显示，接口返回 503。浏览器需允许授权窗口并支持 BroadcastChannel。Redis 6.2+ 保存一次性授权状态和 PKCE 校验值，五分钟过期。每个来源 IP 每分钟最多发起 60 次，反向代理部署注意共享来源地址。
