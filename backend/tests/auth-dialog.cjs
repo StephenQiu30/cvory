@@ -15,6 +15,9 @@ module.exports = async function checkAuthDialog(browser, origin, width) {
     const focused = (target) => target.and(page.locator(':focus')).waitFor();
     // Leave the popup on a local page until the user cancels the attempt.
     const url = origin + '/robots.txt';
+    await page.route('**/api/auth/providers', (route) =>
+      route.fulfill({ json: { github: true, google: true } })
+    );
     await page.route('**/api/auth/oauth/start', (route) =>
       route.fulfill({ json: { url, state: 'wait', proof: 'fixture' } })
     );

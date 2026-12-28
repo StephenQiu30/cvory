@@ -123,6 +123,32 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
     await request('/auth/oauth/exchange', 'POST', exchange, null, 400);
     return result;
   }
+  assert.deepEqual(await request('/auth/providers'), {
+    github: true,
+    google: true,
+  });
+  const credentials = {
+    email: randomUUID() + '@example.org',
+    password: 'fixture-' + randomUUID(),
+  };
+  const registered = await request(
+    '/auth/password/register',
+    'POST',
+    credentials
+  );
+  assert.equal(registered.user.provider, 'password');
+  const passwordSession = await request(
+    '/auth/password/login',
+    'POST',
+    credentials
+  );
+  assert.equal(passwordSession.user.id, registered.user.id);
+  await request(
+    '/auth/logout',
+    'POST',
+    { refresh_token: passwordSession.refresh_token },
+    passwordSession.access_token
+  );
   await request('/auth/otp/send', 'POST', {}, null, 404);
   await request(
     '/auth/oauth/start',
