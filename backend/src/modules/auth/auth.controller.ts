@@ -1,6 +1,14 @@
-import { Controller, Get, Ip, HttpCode, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Headers,
+  Ip,
+  HttpCode,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { type ApiSchemas, ContractBody } from '../../common';
-import { OAuthService } from './oauth.service';
+import { isOAuthConfigured, OAuthService } from './oauth.service';
 import { AuthService } from './auth.service';
 import type { AuthClaims } from './auth.types';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -13,13 +21,40 @@ export class AuthController {
     private readonly oauth: OAuthService
   ) {}
 
+  @Get('providers')
+  providers(): ApiSchemas['AuthProviders'] {
+    return {
+      github: isOAuthConfigured('github'),
+      google: isOAuthConfigured('google'),
+    };
+  }
+
+  @Post('password/register')
+  @HttpCode(200)
+  registerPassword(
+    @Ip() ip: string,
+    @ContractBody('PasswordCredentials') body: ApiSchemas['PasswordCredentials']
+  ): Promise<ApiSchemas['AuthTokensResponse']> {
+    return this.authService.registerPassword(body, ip);
+  }
+
+  @Post('password/login')
+  @HttpCode(200)
+  loginPassword(
+    @Ip() ip: string,
+    @ContractBody('PasswordCredentials') body: ApiSchemas['PasswordCredentials']
+  ): Promise<ApiSchemas['AuthTokensResponse']> {
+    return this.authService.loginPassword(body, ip);
+  }
+
   @Post('oauth/start')
   @HttpCode(200)
   start(
     @Ip() ip: string,
+    @Headers('origin') origin: string | undefined,
     @ContractBody('OAuthStart') body: ApiSchemas['OAuthStart']
   ): Promise<ApiSchemas['OAuthChallenge']> {
-    return this.oauth.start(body.provider, ip);
+    return this.oauth.start(body.provider, ip, origin);
   }
 
   @Post('oauth/exchange')

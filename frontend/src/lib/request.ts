@@ -123,6 +123,7 @@ httpClient.interceptors.response.use(
       originalConfig &&
       !originalConfig._retried &&
       !url.includes("/api/auth/refresh") &&
+      !url.includes("/api/auth/password/") &&
       !url.includes("/api/auth/oauth/")
     ) {
       originalConfig._retried = true;

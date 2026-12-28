@@ -2,6 +2,7 @@ import { Injectable, HttpException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { type ApiSchemas, throwHttpError } from '../../common';
 import { RedisService } from '../../core';
+import { frontendOrigins } from '../../config';
 
 interface Profile {
   identity: string;
@@ -24,14 +25,23 @@ const random = () => randomBytes(32).toString('base64url');
 const digest = (value: string) =>
   createHash('sha256').update(value).digest('base64url');
 
-function config(provider: Provider) {
+export function isOAuthConfigured(provider: Provider): boolean {
+  const prefix = provider.toUpperCase();
+  return Boolean(
+    process.env[`${prefix}_CLIENT_ID`]?.trim() &&
+    process.env[`${prefix}_CLIENT_SECRET`]?.trim()
+  );
+}
+
+function config(provider: Provider, origin?: string) {
   const prefix = provider.toUpperCase();
   const clientId = process.env[`${prefix}_CLIENT_ID`];
   const clientSecret = process.env[`${prefix}_CLIENT_SECRET`];
-  if (!clientId || !clientSecret) throwHttpError(503, '此登录方式尚未配置');
+  if (!isOAuthConfigured(provider) || !clientId || !clientSecret)
+    throwHttpError(503, '此登录方式尚未配置');
   const redirectUri = new URL(
     '/auth/callback',
-    process.env.FRONTEND_ORIGIN ?? 'http://127.0.0.1:3000'
+    origin ?? process.env.FRONTEND_ORIGIN ?? 'http://127.0.0.1:3000'
   ).href;
   return {
     client_id: clientId,
@@ -58,9 +68,13 @@ export class OAuthService {
   constructor(private readonly redis: RedisService) {}
   async start(
     provider: Provider,
-    ip: string
+    ip: string,
+    origin?: string
   ): Promise<ApiSchemas['OAuthChallenge']> {
-    const settings = config(provider);
+    const configured = process.env.FRONTEND_ORIGIN ?? 'http://127.0.0.1:3000';
+    if (origin && !frontendOrigins(configured).includes(origin))
+      throwHttpError(400, '登录来源无效');
+    const settings = config(provider, origin);
     const key = `cvory:oauth:rate:${digest(ip)}`;
     const count = await this.redis.eval(
       "local n=redis.call('incr',KEYS[1]); if n==1 then redis.call('expire',KEYS[1],60) end; return n",
@@ -86,7 +100,11 @@ export class OAuthService {
     // Only the initiating dialog holds proof. It never travels through the provider.
     await this.redis.set(
       `cvory:oauth:${digest(state + proof)}`,
-      JSON.stringify({ provider, verifier }),
+      JSON.stringify({
+        provider,
+        verifier,
+        redirectUri: settings.redirect_uri,
+      }),
       'EX',
       300
     );
@@ -102,12 +120,13 @@ export class OAuthService {
       `cvory:oauth:${digest(state + proof)}`
     );
     if (!stored) throwHttpError(400, '授权已失效，请重新登录');
-    const { provider, verifier } = JSON.parse(stored) as {
+    const { provider, verifier, redirectUri } = JSON.parse(stored) as {
       provider: Provider;
       verifier: string;
+      redirectUri: string;
     };
     try {
-      return await this.profile(provider, code, verifier);
+      return await this.profile(provider, code, verifier, redirectUri);
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throwHttpError(503, '暂时无法完成授权，请重试');
@@ -117,13 +136,15 @@ export class OAuthService {
   async profile(
     provider: Provider,
     code: string,
-    verifier: string
+    verifier: string,
+    redirectUri: string
   ): Promise<Profile> {
     const token = await json(providers[provider].token, {
       method: 'POST',
       headers: { Accept: 'application/json' },
       body: new URLSearchParams({
         ...config(provider),
+        redirect_uri: redirectUri,
         code,
         code_verifier: verifier,
         grant_type: 'authorization_code',

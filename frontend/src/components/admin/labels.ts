@@ -45,6 +45,7 @@ const targets = new Map<string, string>([
   ...Object.entries(settingLabels),
   ["github", "GitHub"],
   ["google", "Google"],
+  ["password", "邮箱密码"],
   ["pdf", "PDF"],
   ["docx", "Word"],
   ["png", "PNG"],

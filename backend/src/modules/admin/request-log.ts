@@ -30,7 +30,11 @@ function describe(
   if (endpoint === 'POST /api/auth/logout') {
     return { category: 'auth', action: 'logout' };
   }
-  if (failed && endpoint.startsWith('POST /api/auth/oauth/')) {
+  if (
+    failed &&
+    (endpoint.startsWith('POST /api/auth/oauth/') ||
+      endpoint.startsWith('POST /api/auth/password/'))
+  ) {
     return { category: 'auth', action: 'login' };
   }
   if (failed && endpoint === 'POST /api/auth/refresh') {

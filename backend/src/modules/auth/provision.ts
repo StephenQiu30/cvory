@@ -7,11 +7,14 @@ async function provision(): Promise<void> {
     !process.env.DATABASE_URL ||
     !id ||
     !identity ||
-    !/^(github:[1-9]\d*|google:[a-zA-Z0-9_-]{1,245})$/.test(identity) ||
+    !/^(github:[1-9]\d*|google:[a-zA-Z0-9_-]{1,245}|password:[a-f0-9]{32})$/.test(
+      identity
+    ) ||
+    (operation === 'link' && identity.startsWith('password:')) ||
     !['bootstrap', 'link'].includes(operation)
   ) {
     throw new Error(
-      '需要指定 DATABASE_URL、bootstrap 或 link、用户 ID 和已核验的第三方身份'
+      '需要指定 DATABASE_URL、bootstrap 或 link、用户 ID 和已核验的账号身份'
     );
   }
   const db = new PrismaService();

@@ -37,6 +37,7 @@ export class PrismaService
         select: {
           id: true,
           identity: true,
+          password_hash: true,
           role: true,
           disabled: true,
           session_version: true,

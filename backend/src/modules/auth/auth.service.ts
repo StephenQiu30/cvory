@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { OAuthService } from './oauth.service';
+import { PasswordService } from './password.service';
 import type { User } from '../../generated/prisma/client';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
@@ -57,8 +58,23 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    private readonly oauth: OAuthService
+    private readonly oauth: OAuthService,
+    private readonly password: PasswordService
   ) {}
+
+  async registerPassword(
+    body: ApiSchemas['PasswordCredentials'],
+    ip: string
+  ): Promise<ApiSchemas['AuthTokensResponse']> {
+    return this.issueTokens(await this.password.register(body, ip));
+  }
+
+  async loginPassword(
+    body: ApiSchemas['PasswordCredentials'],
+    ip: string
+  ): Promise<ApiSchemas['AuthTokensResponse']> {
+    return this.issueTokens(await this.password.login(body, ip));
+  }
 
   async login(
     body: ApiSchemas['OAuthExchange']
@@ -178,7 +194,11 @@ export class AuthService {
   }
 
   private issueTokens(user: User): ApiSchemas['AuthTokensResponse'] {
-    const provider = user.identity?.startsWith('github:') ? 'github' : 'google';
+    const provider = user.identity?.startsWith('github:')
+      ? 'github'
+      : user.identity?.startsWith('password:')
+        ? 'password'
+        : 'google';
     const signToken = (type: TokenType): string => {
       const tokenPayload: Omit<AuthClaims, 'exp'> = {
         sub: user.id,

@@ -1459,6 +1459,119 @@
           }
         ]
       }
+    },
+    "/api/auth/password/register": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "注册账号并登录",
+        "operationId": "register_password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordCredentials"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          },
+          "409": {
+            "description": "Account already exists"
+          },
+          "422": {
+            "description": "Invalid request"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "503": {
+            "description": "Service unavailable or registration paused"
+          }
+        }
+      }
+    },
+    "/api/auth/password/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "使用邮箱和密码登录",
+        "operationId": "login_password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordCredentials"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokensResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          },
+          "409": {
+            "description": "Account already exists"
+          },
+          "422": {
+            "description": "Invalid request"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "503": {
+            "description": "Service unavailable or registration paused"
+          }
+        }
+      }
+    },
+    "/api/auth/providers": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "查询已配置的第三方登录方式",
+        "operationId": "get_auth_providers",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProviders"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1512,7 +1625,8 @@
             "type": "string",
             "enum": [
               "github",
-              "google"
+              "google",
+              "password"
             ]
           }
         },
@@ -3351,6 +3465,43 @@
           "running",
           "queued"
         ]
+      },
+      "PasswordCredentials": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "AuthProviders": {
+        "type": "object",
+        "properties": {
+          "github": {
+            "type": "boolean"
+          },
+          "google": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "github",
+          "google"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

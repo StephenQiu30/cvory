@@ -7,7 +7,7 @@ import { AppWindow, X } from "lucide-react";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { useToast } from "@/components/shared/notifications";
 import { loginProviders } from "./account-identity";
-import { startOauth, exchangeOauth } from "@/api/auth";
+import { startOauth, exchangeOauth, getAuthProviders } from "@/api/auth";
 import { BrandMark } from "@/components/layout/brand-mark";
 import {
   Dialog,
@@ -22,6 +22,8 @@ import { PendingButton } from "@/components/shared/pending-button";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "@/lib/auth-session";
+import { PasswordForm } from "./password-form";
+import { Separator } from "@/components/ui/separator";
 
 interface AuthDialogProps {
   readonly description?: string;
@@ -47,6 +49,7 @@ function receiveCode(state: string, signal: AbortSignal) {
     }
     signal.addEventListener("abort", abort);
     channel.onmessage = (event) => finish(event.data?.code);
+    if (signal.aborted) abort();
   });
 }
 
@@ -88,11 +91,34 @@ export function AuthDialog({
   onCloseAutoFocus,
 }: AuthDialogProps) {
   const [pending, setPending] = useState<API.OAuthStart["provider"] | null>(null);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [providerResult, setProviderResult] = useState<{
+    attempt: number;
+    data?: API.AuthProviders;
+    error?: boolean;
+  } | null>(null);
+  const [providerAttempt, setProviderAttempt] = useState(0);
+  const providers = providerResult?.attempt === providerAttempt ? providerResult.data : null;
+  const providerError = providerResult?.attempt === providerAttempt && providerResult.error;
   const toast = useToast();
   const active = useRef<AbortController | null>(null);
   const providerButton = useRef<HTMLButtonElement | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   useEffect(() => () => active.current?.abort(), [open]);
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    getAuthProviders({ signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted)
+          setProviderResult({ attempt: providerAttempt, data: result });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setProviderResult({ attempt: providerAttempt, error: true });
+      });
+    return () => controller.abort();
+  }, [open, providerAttempt]);
 
   // Both providers are disabled while the popup is open. Keep a usable tab stop.
   useEffect(() => {
@@ -108,8 +134,22 @@ export function AuthDialog({
     active.current?.abort();
     active.current = null;
     setPending(null);
+    setPasswordBusy(false);
     toast.dismiss();
   }
+
+  function complete(session: AuthSession) {
+    if (getStoredAuthSession()) return;
+    try {
+      setStoredAuthSession(session);
+    } catch {
+      toast.error("无法保存登录状态", "请允许本站使用浏览器存储，然后重新登录。");
+      return;
+    }
+    onAuthenticated?.(session);
+    onOpenChange(false);
+  }
+
   async function login(provider: API.OAuthStart["provider"], trigger: HTMLButtonElement) {
     if (active.current) return;
     const popup = window.open("about:blank", "_blank", "popup,width=520,height=680");
@@ -131,15 +171,7 @@ export function AuthDialog({
       popup.location.replace(url);
       const code = await receiveCode(state, signal);
       const session = await exchangeOauth({ state, proof, code }, { signal });
-      if (signal.aborted || getStoredAuthSession()) return;
-      try {
-        setStoredAuthSession(session);
-      } catch {
-        toast.error("无法保存登录状态", "请允许本站使用浏览器存储，然后重新登录。");
-        return;
-      }
-      onAuthenticated?.(session);
-      onOpenChange(false);
+      if (!signal.aborted) complete(session);
     } catch (cause) {
       if (!signal.aborted) {
         const response = isAxiosError(cause) ? cause.response : undefined;
@@ -207,39 +239,62 @@ export function AuthDialog({
             <DialogTitle className="text-xl font-semibold tracking-tight">登录简序</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
+          {open && (
+            <PasswordForm
+              disabled={!!pending}
+              onBusyChange={setPasswordBusy}
+              onAuthenticated={complete}
+            />
+          )}
+          {(providers?.github || providers?.google) && (
+            <div className="text-muted-foreground flex items-center gap-3 text-xs">
+              <Separator className="flex-1" />
+              其他登录方式
+              <Separator className="flex-1" />
+            </div>
+          )}
           <FieldGroup className="gap-3" aria-live="polite">
-            {loginProviders.map(({ key, label, icon: Icon }) => (
-              <PendingButton
-                key={key}
-                variant={key === "github" ? "default" : "outline"}
-                size="lg"
-                className="min-h-11"
-                busy={pending === key}
-                disabled={!!pending}
-                icon={<Icon aria-hidden data-icon="inline-start" />}
-                onClick={(event) => void login(key, event.currentTarget)}
-              >
-                {pending === key ? `等待 ${label} 授权` : `使用 ${label} 登录`}
-              </PendingButton>
-            ))}
+            {loginProviders
+              .filter(({ key }) => providers?.[key])
+              .map(({ key, label, icon: Icon }) => (
+                <PendingButton
+                  key={key}
+                  variant={key === "github" ? "default" : "outline"}
+                  size="lg"
+                  className="min-h-11"
+                  busy={pending === key}
+                  disabled={!!pending || passwordBusy}
+                  icon={<Icon aria-hidden data-icon="inline-start" />}
+                  onClick={(event) => void login(key, event.currentTarget)}
+                >
+                  {pending === key ? `等待 ${label} 授权` : `使用 ${label} 登录`}
+                </PendingButton>
+              ))}
           </FieldGroup>
-          <div className="flex h-11 items-center justify-center">
-            {pending ? (
-              <Button
-                ref={cancelButton}
-                variant="ghost"
-                className="max-[821px]:min-h-11 pointer-coarse:min-h-11"
-                onClick={cancel}
-              >
-                取消授权
-              </Button>
-            ) : (
-              <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                <AppWindow aria-hidden className="size-3.5" />
-                将在新窗口中完成授权
-              </span>
-            )}
-          </div>
+          {providerError && (
+            <Button variant="ghost" onClick={() => setProviderAttempt((value) => value + 1)}>
+              重试加载其他登录方式
+            </Button>
+          )}
+          {(pending || providers?.github || providers?.google) && (
+            <div className="flex h-11 items-center justify-center">
+              {pending ? (
+                <Button
+                  ref={cancelButton}
+                  variant="ghost"
+                  className="max-[821px]:min-h-11 pointer-coarse:min-h-11"
+                  onClick={cancel}
+                >
+                  取消授权
+                </Button>
+              ) : (
+                <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                  <AppWindow aria-hidden className="size-3.5" />
+                  将在新窗口中完成授权
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <DialogClose asChild>
           <Button

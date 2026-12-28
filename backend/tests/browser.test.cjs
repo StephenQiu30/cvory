@@ -104,6 +104,7 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
         headers: { location: callback.href },
       });
     });
+  await p.getByRole('dialog').getByText('使用 Google 登录').waitFor();
   assert.equal(
     await p.getByRole('dialog').getByText('使用 Google 登录').count(),
     1

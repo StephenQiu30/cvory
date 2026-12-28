@@ -43,6 +43,7 @@ model Resume {
 
 model User {
   identity        String?       @unique @db.VarChar(255)
+  password_hash   String?       @db.VarChar(255)
   role            Role          @default(user)
   disabled        Boolean       @default(false)
   session_version Int           @default(0)

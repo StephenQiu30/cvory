@@ -22,7 +22,8 @@ module.exports = async function checkAuthDialog(browser, origin, width) {
     await button('登录').click();
     const github = button('使用 GitHub 登录');
     const google = button('使用 Google 登录');
-    await focused(github);
+    await focused(dialog.getByRole('textbox', { name: '邮箱' }));
+    await github.waitFor();
     await page.evaluate(() => document.fonts.ready);
     const art = dialog.locator('[data-auth-art]');
     assert.equal(await art.isVisible(), twoColumns);
@@ -35,6 +36,7 @@ module.exports = async function checkAuthDialog(browser, origin, width) {
       assert.ok(panel.x + panel.width < (await github.boundingBox()).x);
     }
     const before = await google.boundingBox();
+    await github.focus();
     await page.keyboard.press('Tab');
     await focused(google);
     const [popup] = await Promise.all([
@@ -57,11 +59,7 @@ module.exports = async function checkAuthDialog(browser, origin, width) {
     if (mobile) {
       await page.setViewportSize({ width: 568, height: 320 });
       assert.ok(
-        await dialog.evaluate(
-          (el) =>
-            el.scrollHeight <= el.clientHeight &&
-            el.scrollWidth <= el.clientWidth
-        )
+        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)
       );
     }
     await page.keyboard.press('Escape');

@@ -31,8 +31,10 @@ module.exports = async function checkNotifications(browser, origin, width) {
     );
     await page.goto(origin);
     await button('登录').click();
-    const login = button('使用 GitHub 登录');
+    const login = dialog.getByRole('button', { name: '登录', exact: true });
     await dialog.waitFor();
+    await dialog.getByRole('textbox', { name: '邮箱' }).fill('test@example.org');
+    await dialog.locator('#auth-password').fill('example-password');
     await page.evaluate(() => document.fonts.ready);
     await dialog.evaluate((el) =>
       Promise.all(el.getAnimations().map((a) => a.finished))
@@ -54,8 +56,8 @@ module.exports = async function checkNotifications(browser, origin, width) {
       await assertUncovered(
         dialog.getByRole('button', { name: '关闭', exact: true })
       );
+      await login.scrollIntoViewIfNeeded();
       await assertUncovered(login);
-      await assertUncovered(button('使用 Google 登录'));
       await page.setViewportSize(portrait);
     }
     await button('关闭提示').click();

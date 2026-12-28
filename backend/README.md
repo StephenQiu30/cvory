@@ -19,9 +19,17 @@ Linux 需要 antiword、中文字体及 Chromium 系统库，macOS 读取 DOC �
 
 ## 登录与平台管理
 
-1. 在 [GitHub OAuth Apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) 和 [Google Web 客户端](https://developers.google.com/identity/openid-connect/openid-connect) 登记回调地址 `${FRONTEND_ORIGIN}/auth/callback`。本机默认 `http://127.0.0.1:3000/auth/callback`，Compose 默认 `http://127.0.0.1:4399/auth/callback`。线上使用 HTTPS。浏览器访问地址必须与配置同源，不能混用 localhost 和 127.0.0.1。反向代理日志不要记录回调参数。
-2. 后端配置 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`。密钥只留在服务端。未配置的渠道返回 503。浏览器需允许授权窗口并支持 BroadcastChannel。Redis 6.2+ 保存一次性授权状态和 PKCE 校验值，五分钟过期。每个来源 IP 每分钟最多发起 60 次，反向代理部署注意共享来源地址。
-3. 首次登录默认普通用户。使用 Prisma Studio 或受控数据库工具核对用户 ID 和第三方身份。经授权后，在已构建的后端目录执行 `node dist/modules/auth/provision.js bootstrap USER_ID github:123456`。示例身份须替换为实际的 `github:数字ID` 或 `google:sub`。仅在没有管理员且身份匹配时生效，重新登录后从头像菜单进入「平台管理」。
+邮箱密码可直接注册并登录，无需 GitHub、Google 或邮件服务。邮箱仅作为登录标识，当前不验证邮箱归属，不支持邮件找回密码。密码至少 12 个字符，按 [OWASP 建议](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt) 使用随机盐和 scrypt 存储；登录与注册均有 Redis 限流。相同邮箱已被其他方式使用时不会自动合并账号。管理员应独立核验身份后再授予权限，不能仅凭邮箱判断归属。
+
+已有数据库升级前备份并核对结构，确认缺少该列后由获授权的维护者执行以下增量 SQL，再运行上节的 Prisma 结构差异检查。空库仍按上节初始化：
+
+```sql
+ALTER TABLE "users" ADD COLUMN "password_hash" VARCHAR(255);
+```
+
+1. 在 [GitHub OAuth Apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) 和 [Google Web 客户端](https://developers.google.com/identity/openid-connect/openid-connect) 登记回调地址。本机默认 `http://127.0.0.1:3000/auth/callback`，Compose 默认 `http://127.0.0.1:4399/auth/callback`。回调使用浏览器发起授权的来源，必须在第三方登记对应的完整地址。建议本机统一使用 127.0.0.1；使用 localhost 时也需按渠道规则登记其回调。线上使用 HTTPS。反向代理日志不要记录回调参数。
+2. 后端配置 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`。密钥只留在服务端。未配置的渠道不显示，接口返回 503。浏览器需允许授权窗口并支持 BroadcastChannel。Redis 6.2+ 保存一次性授权状态和 PKCE 校验值，五分钟过期。每个来源 IP 每分钟最多发起 60 次，反向代理部署注意共享来源地址。
+3. 首次注册默认普通用户。使用 Prisma Studio 或受控数据库工具核对用户 ID 和身份。经授权后，在已构建的后端目录执行 `node dist/modules/auth/provision.js bootstrap USER_ID github:123456`。第三方身份替换为实际的 `github:数字ID` 或 `google:sub`；邮箱密码账号使用 `password:USER_ID`。仅在没有管理员且身份匹配时生效，重新登录后从头像菜单进入「平台管理」。
 4. 已有库先备份、核对结构差异并经授权应用新增身份字段、平台日志表 `admin_events` 及开关表 `platform_settings`。已存在管理记录表的实例需补齐分类、状态、接口、耗时和索引。旧令牌失效，旧稿件仍归原用户 ID。旧账号没有第三方身份，须独立核验原账号归属和第三方稳定 ID 后，使用 `node dist/modules/auth/provision.js link USER_ID google:SUB` 关联，再由用户登录。命令拒绝覆盖已有绑定。禁止仅凭邮箱相同认领旧账号。
 
 登录按钮参考 [Vercel](https://vercel.com/login)，通过 shadcn Dialog 在原页面发起。`/api/admin/*` 逐次验证会话和管理员角色。写操作在事务内再次校验管理员身份，业务变更和审计记录同时提交。

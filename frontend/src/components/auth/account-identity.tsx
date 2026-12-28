@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { FaGithub } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
-import { Shield, UserRound } from "lucide-react";
+import { KeyRound, Shield, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 
@@ -37,6 +37,15 @@ export function ProviderLabel({
   provider: string;
   compact?: boolean;
 }) {
+  if (provider === "password")
+    return compact ? (
+      <>邮箱密码</>
+    ) : (
+      <span className="inline-flex items-center gap-2">
+        <KeyRound aria-hidden />
+        邮箱密码
+      </span>
+    );
   const entry = loginProviders.find((item) => item.key === provider);
   if (!entry) return <>未关联</>;
   const { icon: Icon, label } = entry;

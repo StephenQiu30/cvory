@@ -58,6 +58,11 @@ declare namespace API {
       | "rendercv-opal";
   };
 
+  type AuthProviders = {
+    github: boolean;
+    google: boolean;
+  };
+
   type AuthTokensResponse = {
     /** Access Token */
     access_token: string;
@@ -74,7 +79,7 @@ declare namespace API {
     /** Email */
     email: string;
     role: "user" | "admin";
-    provider: "github" | "google";
+    provider: "github" | "google" | "password";
   };
 
   type AvatarUploadRequest = {
@@ -324,6 +329,11 @@ declare namespace API {
 
   type OAuthStart = {
     provider: "github" | "google";
+  };
+
+  type PasswordCredentials = {
+    email: string;
+    password: string;
   };
 
   type PlatformLog = {

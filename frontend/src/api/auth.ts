@@ -49,6 +49,44 @@ export async function startOauth(body: API.OAuthStart, options?: { [key: string]
   });
 }
 
+/** 使用邮箱和密码登录 POST /api/auth/password/login */
+export async function loginPassword(
+  body: API.PasswordCredentials,
+  options?: { [key: string]: any }
+) {
+  return request<API.AuthTokensResponse>("/api/auth/password/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 注册账号并登录 POST /api/auth/password/register */
+export async function registerPassword(
+  body: API.PasswordCredentials,
+  options?: { [key: string]: any }
+) {
+  return request<API.AuthTokensResponse>("/api/auth/password/register", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 查询已配置的第三方登录方式 GET /api/auth/providers */
+export async function getAuthProviders(options?: { [key: string]: any }) {
+  return request<API.AuthProviders>("/api/auth/providers", {
+    method: "GET",
+    ...(options || {}),
+  });
+}
+
 /** 使用 Refresh Token 轮换新令牌对 Rotates refresh token and revokes the previous refresh JTI in Redis. POST /api/auth/refresh */
 export async function refreshTokensApiAuthRefreshPost(
   body: API.RefreshTokenRequest,
