@@ -184,6 +184,22 @@ export function useAuthoring({
       else commit(resolveSelection(doc.content, target));
     });
   }
+  function selectOnPaper(target: Selection) {
+    if (pending || markdown !== null) return;
+    nextFocus.current = null;
+    setPosition(resolveSelection(doc.content, target));
+    setFolded(false);
+    requestAnimationFrame(() => {
+      const fields = document.getElementById("editor-fields");
+      if (fields) revealForm(fields);
+      const panel = document.getElementById("paper-correction");
+      panel
+        ?.querySelector<HTMLElement>(
+          "input:not([hidden]),[contenteditable=true],button[role=combobox]"
+        )
+        ?.focus({ preventScroll: true });
+    });
+  }
   function advance() {
     if (following)
       select({
@@ -282,6 +298,7 @@ export function useAuthoring({
     content,
     tab,
     switchTab,
+    selectOnPaper,
     select,
     commit,
     guard,

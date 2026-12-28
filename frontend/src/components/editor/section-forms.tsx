@@ -23,7 +23,7 @@ export function SectionForms({ editor, tools, children }: Props) {
   return (
     <div
       id="editor-fields"
-      className="@container/form min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      className="@container/form min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain"
     >
       {groups.map(({ id, title, type }) => {
         const active = editor.selection.sectionId === id;
@@ -33,13 +33,13 @@ export function SectionForms({ editor, tools, children }: Props) {
             key={id}
             open={open}
             data-active-form={open || undefined}
-            className="border-b last:border-b-0"
+            className="bg-card data-[active-form=true]:border-foreground/25 rounded-xl border"
             onOpenChange={(next) => {
               if (active) editor.setFolded(!next);
               else editor.select({ sectionId: id });
             }}
           >
-            <div className="flex min-h-11 items-center gap-1 px-1">
+            <div className="flex min-h-12 items-center gap-1 px-2">
               <SectionHeading size="compact" className="min-w-0 flex-1">
                 <CollapsibleTrigger asChild>
                   <Button
@@ -47,7 +47,7 @@ export function SectionForms({ editor, tools, children }: Props) {
                     className="aria-expanded:hover:bg-muted w-full min-w-0 justify-start text-sm font-semibold aria-expanded:bg-transparent aria-expanded:text-lg"
                     aria-label={(open ? "收起" : "展开") + title + "表单"}
                   >
-                    {!open && <SectionIcon type={type} dataIcon="inline-start" />}
+                    <SectionIcon type={type} dataIcon="inline-start" />
                     <span className="truncate">{title}</span>
                     {open ? (
                       <ChevronDown className="ml-auto" />
@@ -59,7 +59,7 @@ export function SectionForms({ editor, tools, children }: Props) {
               </SectionHeading>
               {open && tools}
             </div>
-            <CollapsibleContent>{open && children}</CollapsibleContent>
+            <CollapsibleContent className="border-t pt-2">{open && children}</CollapsibleContent>
           </Collapsible>
         );
       })}

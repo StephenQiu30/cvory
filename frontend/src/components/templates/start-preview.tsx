@@ -199,12 +199,8 @@ export function StartPreview({
       <SpotlightCard />
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <CardTitle className="truncate">
-            {content.basics.full_name || "未命名"} · 示例稿
-          </CardTitle>
-          <CardDescription className="shrink-0 max-sm:sr-only">
-            试写内容不会自动保存
-          </CardDescription>
+          <CardTitle className="truncate">示例稿</CardTitle>
+          <CardDescription className="shrink-0 max-sm:sr-only">试写不保存</CardDescription>
         </div>
         <div className="order-last flex w-full flex-wrap items-center justify-center gap-2 lg:order-none lg:w-auto">
           <ButtonGroup aria-label="编辑历史">
@@ -238,16 +234,18 @@ export function StartPreview({
           <div ref={setToolbar} className={cn((rich || current) && "min-h-7 w-72 max-w-full")} />
         </div>
         <CardAction className="flex items-center gap-2 self-center lg:flex-1 lg:justify-end">
-          <PaperViewer title="试写预览" content={content} templateId={templateId}>
-            <IconButton variant="outline" label="放大简历示例">
-              <Eye />
-            </IconButton>
-          </PaperViewer>
-          <Button asChild variant="outline">
-            <a href="#download">
-              导出 <ArrowDown data-icon="inline-end" />
-            </a>
-          </Button>
+          <ButtonGroup aria-label="预览与导出">
+            <PaperViewer title="试写预览" content={content} templateId={templateId}>
+              <IconButton variant="outline" label="放大简历示例">
+                <Eye />
+              </IconButton>
+            </PaperViewer>
+            <Button asChild variant="outline">
+              <a href="#download">
+                导出 <ArrowDown data-icon="inline-end" />
+              </a>
+            </Button>
+          </ButtonGroup>
         </CardAction>
       </CardHeader>
       <CardContent

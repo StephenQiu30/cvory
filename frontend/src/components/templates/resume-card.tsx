@@ -13,21 +13,14 @@ import { Timestamp } from "@/components/shared/timestamp";
 import { ResumeExportButton } from "@/components/export/resume-export-button";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardHeader,
-  CardContent,
-  CardDescription,
-  CardTitle,
-  CardFooter,
-} from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { CVORY_CONTRACT_VERSION, hasVisibleResumeContent } from "@/lib/contract/contract";
 import { proofread } from "@/lib/storage/authoring";
@@ -181,82 +174,64 @@ export function ResumeCard({
       {title}
     </Link>
   );
-  const metadata = (
-    <>
-      <DraftStatus draft={draft} />
-      <span>{template.name}</span>
-      <Timestamp value={draft.updated_at} />
-    </>
-  );
-  const edit = (
-    <Button asChild variant={recent ? "outline" : "ghost"} className="mobile-control">
-      <Link href={href}>
-        <Pencil data-icon="inline-start" />
-        {compact && !recent ? "编辑简历" : "继续编辑"}
-      </Link>
-    </Button>
-  );
-  if (compact) {
-    return (
-      <Item
-        ref={card}
-        role="listitem"
-        aria-labelledby={titleId}
-        className="hover:bg-muted/45 focus-within:bg-muted/45 min-w-0 gap-4 py-4 sm:gap-5"
-      >
-        <div className="bg-muted w-24 shrink-0 rounded-lg p-2 sm:w-32 sm:p-3">{cover}</div>
-        <ItemContent className="min-w-0 gap-1.5">
-          <ItemTitle className="w-full min-w-0">
-            <h2 id={titleId} className="min-w-0 text-base font-semibold">
-              {name}
-            </h2>
-          </ItemTitle>
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <span>{template.name}</span>
-            <Timestamp value={draft.updated_at} />
-          </div>
-          <div className="flex">
-            <DraftStatus draft={draft} />
-          </div>
-          {retry}
-        </ItemContent>
-        <ItemActions className="max-[680px]:w-full max-[680px]:justify-end">
-          <div className="mr-auto min-[680px]:mr-2">{edit}</div>
-          {actions}
-          {menu}
-        </ItemActions>
-      </Item>
-    );
-  }
   return (
-    <Card ref={card} role="listitem" className="min-w-0">
-      <CardContent>
-        <div
-          className="bg-muted relative rounded-lg p-3"
-          onPointerEnter={(event) => setHovered(event.pointerType === "mouse")}
-          onPointerLeave={() => setHovered(false)}
-        >
-          {cover}
-          {hovered && <SpotlightCard cover />}
+    <Card
+      ref={card}
+      role="listitem"
+      aria-labelledby={titleId}
+      size="sm"
+      className={cn(
+        "group/draft focus-within:ring-foreground/25 hover:ring-foreground/25 min-w-0 gap-3 p-3 transition-shadow",
+        compact &&
+          "grid grid-cols-[5rem_minmax(0,1fr)] items-center sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:gap-5"
+      )}
+    >
+      <div
+        className={cn("bg-muted/65 relative rounded-lg", compact ? "p-2" : "p-4")}
+        onPointerEnter={(event) => setHovered(event.pointerType === "mouse")}
+        onPointerLeave={() => setHovered(false)}
+      >
+        {cover}
+        {!compact && hovered && <SpotlightCard cover />}
+      </div>
+      <div className="min-w-0 space-y-2 px-1">
+        <div className="flex items-center gap-2">
+          <h2 id={titleId} className="min-w-0 flex-1 text-base font-semibold">
+            {name}
+          </h2>
+          {!compact && menu}
         </div>
-      </CardContent>
-      <CardHeader className="min-w-0">
-        <CardTitle id={titleId} role="heading" aria-level={2} className="min-w-0">
-          {name}
-        </CardTitle>
-        <CardDescription className="flex flex-wrap items-center gap-2">{metadata}</CardDescription>
-        <CardAction>{menu}</CardAction>
-      </CardHeader>
-      {retry && <CardContent>{retry}</CardContent>}
-      <CardFooter className="mt-auto justify-between gap-2">
-        <div className="flex gap-1">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span>{template.name}</span>
+          <Timestamp value={draft.updated_at} />
+        </div>
+        <DraftStatus draft={draft} />
+        {retry}
+      </div>
+      <div
+        className={cn(
+          "flex items-center gap-1",
+          compact ? "max-sm:col-span-full max-sm:border-t max-sm:pt-2" : "mt-auto border-t pt-3"
+        )}
+      >
+        {!compact && (
           <IconButton label="复制为独立稿" onClick={onDuplicate} disabled={busy}>
             <Copy />
           </IconButton>
-          {actions}
-        </div>
-        {edit}
-      </CardFooter>
+        )}
+        <Button
+          asChild
+          variant={recent ? "default" : "outline"}
+          className={cn("mobile-control", compact ? "mr-auto sm:mr-2" : "order-last ml-auto")}
+        >
+          <Link href={href}>
+            <Pencil data-icon="inline-start" />
+            {compact && !recent ? "编辑简历" : "继续编辑"}
+          </Link>
+        </Button>
+        {actions}
+        {compact && menu}
+      </div>
     </Card>
   );
 }

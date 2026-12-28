@@ -13,6 +13,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { isMonth, normalizeMonth } from "@/lib/storage/authoring";
 
 interface Props {
+  id?: string;
   name: "start_month" | "end_month";
   value: string;
   other: string;
@@ -26,8 +27,15 @@ const monthValue = (year: number, month: number) =>
   String(year).padStart(4, "0") + "-" + String(month).padStart(2, "0");
 
 // The document stores a calendar month. No date, timezone or day-of-month conversion is involved.
-export function MonthPicker({ name, value, other, error, disabled, onChange }: Props) {
-  const id = "entry-" + name;
+export function MonthPicker({
+  name,
+  value,
+  other,
+  error,
+  disabled,
+  onChange,
+  id = "entry-" + name,
+}: Props) {
   const end = name === "end_month";
   const mobile = useScreenLayout() === "mobile";
   const label = end ? "结束月份" : "开始月份";

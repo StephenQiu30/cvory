@@ -26,6 +26,7 @@ import { sameRevision, type Selection } from "@/lib/storage/authoring";
 import { BasicInfoEditor } from "./basic-info-editor";
 import { EditorToolbar } from "./editor-toolbar";
 import { usePagePosition } from "@/components/preview/paper-navigation";
+import { PaperCorrection } from "./paper-correction";
 import { PaperCanvas } from "./paper-canvas";
 import { PrintReview } from "./print-review";
 import { SectionFields, SectionActions } from "./section-fields";
@@ -467,6 +468,34 @@ export function ResumeEditorWorkspace({
               templateId={doc.template_id}
               selection={editor.preview}
               locate={select}
+              onCorrect={editor.selectOnPaper}
+              correction={
+                !pending &&
+                markdown === null && (
+                  <>
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="text-muted-foreground min-w-0 truncate text-xs">
+                        {section?.title ?? "基本信息"} · 点击纸面切换修改内容
+                      </span>
+                      {section && (
+                        <SectionActions
+                          section={section}
+                          item={item}
+                          commands={{
+                            ...editor.commands,
+                            select: (target) => editor.selectOnPaper({ ...target, field: "title" }),
+                          }}
+                        />
+                      )}
+                    </div>
+                    <PaperCorrection
+                      key={JSON.stringify(selection)}
+                      editor={editor}
+                      profile={state.profile}
+                    />
+                  </>
+                )
+              }
               compact={mobile}
               focusMode={focusMode}
               toggleFocus={toggleFocus}

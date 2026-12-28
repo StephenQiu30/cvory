@@ -41,7 +41,6 @@ import {
 } from "@/components/export/resume-export-button";
 import { cn } from "@/lib/utils";
 
-const stepCaption = "text-muted-foreground text-xs tabular-nums";
 const stepLayout =
   "min-h-[calc(100svh-3.5rem)] scroll-mt-14 py-10 sm:min-h-[calc(100svh-4rem)] sm:scroll-mt-16 sm:py-16";
 
@@ -150,7 +149,6 @@ export function TemplateStudio() {
         onWritingChange={setWriting}
       >
         <StartPreview key={example} doc={doc} save={save} onTemplateChange={setTemplateId}>
-          <span className={cn(stepCaption, "hidden sm:inline")}>01 / 03　试写经历</span>
           {photo === "" ? (
             <Button className="mr-auto" variant="ghost" onClick={retry}>
               重新载入示例照
@@ -178,7 +176,6 @@ export function TemplateStudio() {
         data-home-step=""
         className={cn(stepLayout, "mt-4 flex flex-col justify-center gap-4 sm:gap-6")}
       >
-        <div className={stepCaption}>02 / 03　选择版式</div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionHeading size="display" id="templates-heading" tabIndex={-1}>
             <ShinyText
@@ -278,7 +275,6 @@ export function TemplateStudio() {
       >
         <SpotlightCard />
         <div className="mx-auto grid w-full max-w-sm min-w-0 gap-4 sm:gap-5">
-          <div className={stepCaption}>03 / 03　检查成品</div>
           <SectionHeading id="download-heading" size="display">
             导出示例稿
           </SectionHeading>

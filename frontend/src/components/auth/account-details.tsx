@@ -1,13 +1,13 @@
 "use client";
+import { useSession, useAccount, syncIdentity, getLoginUser } from "@/lib/client-state";
 
 import { PageSection } from "@/components/layout/page-section";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { isAxiosError } from "axios";
-import FadeContent from "@/components/react-bits/FadeContent";
-import { motion } from "@/components/motion/presets";
+
 import { Separator } from "@/components/ui/separator";
 import { Pencil, UserRound } from "lucide-react";
-import { getMeApiAuthMeGet, updateProfile } from "@/api/auth";
+import { updateProfile } from "@/api/auth";
 import { LoginButton } from "./auth-dialog";
 import { AccountAvatar, accountName, ProviderLabel, RoleBadge } from "./account-identity";
 import { PageHeader, SectionHeading } from "@/components/layout/headings";
@@ -18,19 +18,11 @@ import { EmptyState, LoadingState } from "@/components/shared/feedback";
 import { ReloadAction, useToast } from "@/components/shared/notifications";
 import { Field, FieldLabel, FieldDescription, FieldError } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
-import {
-  getStoredAuthSession,
-  getServerAuthSession,
-  subscribeAuthSession,
-  setStoredAuthSession,
-} from "@/lib/auth-session";
+import { getStoredAuthSession } from "@/lib/auth-session";
 
 export function AccountDetails() {
-  const session = useSyncExternalStore(
-    subscribeAuthSession,
-    getStoredAuthSession,
-    getServerAuthSession
-  );
+  const session = useSession();
+  if (session === undefined) return <LoadingState label="正在读取账号" />;
   if (!session)
     return (
       <EmptyState icon={UserRound} title="尚未登录账号">
@@ -40,100 +32,61 @@ export function AccountDetails() {
   return <Profile key={session.user.id} user={session.user} />;
 }
 
-function syncIdentity(user: API.AuthUserResponse) {
-  const current = getStoredAuthSession();
-  if (current?.user.id !== user.id) return;
-  const previous = current.user;
-  if (
-    previous.display_name !== user.display_name ||
-    previous.email !== user.email ||
-    previous.role !== user.role ||
-    previous.provider !== user.provider
-  )
-    setStoredAuthSession({ ...current, user });
-}
-
 function Profile({ user }: { user: API.AuthUserResponse }) {
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
-  const [attempt, setAttempt] = useState(0);
+  const status = useAccount((state) => state.verification);
   const [editing, setEditing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const owner = user.id;
-  useEffect(() => {
-    const controller = new AbortController();
-    getMeApiAuthMeGet({ signal: controller.signal })
-      .then((profile) => {
-        if (controller.signal.aborted) return;
-        if (profile.id !== owner) {
-          setStatus("failed");
-          return;
-        }
-        syncIdentity(profile);
-        setStatus("ready");
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStatus("failed");
-      });
-    return () => controller.abort();
-  }, [owner, attempt]);
   return (
-    <PageSection aria-labelledby="account-title" data-nosnippet>
+    <PageSection
+      className="mx-auto w-full max-w-3xl gap-8"
+      aria-labelledby="account-title"
+      data-nosnippet
+    >
       <PageHeader id="account-title" title="我的账号" />
-      {status === "loading" ? (
-        <LoadingState label="正在读取账号" />
-      ) : status === "failed" ? (
-        <ReloadAction
-          subject="账号信息"
-          onRetry={() => {
-            setStatus("loading");
-            setAttempt((a) => a + 1);
-          }}
-        />
-      ) : (
-        <>
-          <FadeContent {...motion.switch} className="flex min-w-0 flex-col gap-6">
-            <div className="flex min-w-0 flex-wrap items-center gap-4">
-              <AccountAvatar
-                email={user.email}
-                name={accountName(user)}
-                className="size-14 [&_[data-slot=avatar-fallback]]:text-xl"
-              />
-              <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                <SectionHeading className="max-w-full break-all">
-                  {accountName(user)}
-                </SectionHeading>
-                <RoleBadge role={user.role} />
-              </div>
-              <Button
-                ref={trigger}
-                variant="outline"
-                className="mobile-control max-[420px]:w-full"
-                onClick={() => setEditing(true)}
-              >
-                <Pencil data-icon="inline-start" />
-                编辑资料
-              </Button>
-            </div>
-            <SettingsSection heading="登录信息">
-              <dl className="grid items-center gap-x-8 gap-y-2 text-sm sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-y-4">
-                <dt className="text-muted-foreground">账号邮箱</dt>
-                <dd className="break-all">{user.email}</dd>
-                <dt className="text-muted-foreground">登录方式</dt>
-                <dd className="flex [&_svg]:size-4">
-                  <ProviderLabel provider={user.provider} />
-                </dd>
-              </dl>
-            </SettingsSection>
-          </FadeContent>
-          {editing && (
-            <EditProfile
-              user={user}
-              close={() => setEditing(false)}
-              restore={() => trigger.current?.focus({ preventScroll: true })}
-            />
-          )}
-        </>
+      {status === "failed" && (
+        <ReloadAction subject="账号信息" onRetry={() => void getLoginUser()} />
       )}
+      <SettingsSection heading="个人资料">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
+          <AccountAvatar
+            email={user.email}
+            name={accountName(user)}
+            className="size-14 [&_[data-slot=avatar-fallback]]:text-xl"
+          />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+            <SectionHeading className="max-w-full break-all">{accountName(user)}</SectionHeading>
+            <RoleBadge role={user.role} />
+          </div>
+          <Button
+            ref={trigger}
+            variant="outline"
+            className="mobile-control max-[420px]:w-full"
+            onClick={() => setEditing(true)}
+          >
+            <Pencil data-icon="inline-start" />
+            编辑资料
+          </Button>
+        </div>
+      </SettingsSection>
+      <SettingsSection heading="登录信息">
+        <dl className="grid items-center gap-x-8 gap-y-2 text-sm sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-y-4">
+          <dt className="text-muted-foreground">账号邮箱</dt>
+          <dd className="break-all">{user.email}</dd>
+          <dt className="text-muted-foreground">登录方式</dt>
+          <dd className="flex [&_svg]:size-4">
+            <ProviderLabel provider={user.provider} />
+          </dd>
+        </dl>
+      </SettingsSection>
+
+      {editing && (
+        <EditProfile
+          user={user}
+          close={() => setEditing(false)}
+          restore={() => trigger.current?.focus({ preventScroll: true })}
+        />
+      )}
+
       <SettingsSection heading="外观主题">
         <ThemePicker />
       </SettingsSection>
@@ -143,9 +96,9 @@ function Profile({ user }: { user: API.AuthUserResponse }) {
 
 function SettingsSection({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-4">
-      <Separator />
-      <SectionHeading>{heading}</SectionHeading>
+    <section className="grid min-w-0 items-start gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      <Separator className="sm:col-span-2" />
+      <SectionHeading size="compact">{heading}</SectionHeading>
       <div className="min-w-0">{children}</div>
     </section>
   );

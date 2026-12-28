@@ -14,14 +14,24 @@ export function TemplateGallery() {
   const [category, setCategory] = useState<"all" | TemplateCategory>("all");
 
   useEffect(() => {
+    let frame = 0;
     function focusReturnedCard() {
-      const tile = document.getElementById(window.location.hash.slice(1));
-      if (tile?.closest("#templates")) tile.querySelector("a")?.focus();
+      // Let route and fragment focus settle before restoring the card link.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const tile = document.getElementById(window.location.hash.slice(1));
+        if (!tile?.closest("#templates")) return;
+        const active = document.activeElement;
+        if (active === document.body || active === tile || active?.id === "main-content") {
+          tile.querySelector("a")?.focus({ preventScroll: true });
+        }
+      });
     }
     focusReturnedCard();
     window.addEventListener("hashchange", focusReturnedCard);
     window.addEventListener("pageshow", focusReturnedCard);
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", focusReturnedCard);
       window.removeEventListener("pageshow", focusReturnedCard);
     };

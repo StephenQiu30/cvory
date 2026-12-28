@@ -3,7 +3,7 @@ import { BasicLayout } from "@/components/layout/basic-layout";
 
 import type { ReactNode } from "react";
 import { Eye, FilePenLine, ListTree, SlidersHorizontal } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+
 import { WorkspaceTab } from "@/components/shared/view-switcher";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
@@ -76,13 +76,13 @@ export function EditorLayout({
       {focusMode ? (
         panes.preview
       ) : desktop ? (
-        <Card
-          size="sm"
-          className="mx-auto mt-1 mb-3 min-h-0 w-[calc(100%-2rem)] max-w-[112rem] flex-1 xl:mb-5 xl:w-[calc(100%-2.5rem)]"
-        >
-          <CardContent className="flex min-h-0 flex-1 gap-3">
+        <div className="bg-muted/55 flex min-h-0 flex-1 border-t p-3 xl:p-4">
+          <div className="mx-auto flex min-h-0 w-full max-w-[112rem] gap-3 xl:gap-4">
             {expanded && (
-              <aside aria-label="简历章节" className="flex min-h-0 w-52 shrink-0 flex-col">
+              <aside
+                aria-label="简历章节"
+                className="bg-card flex min-h-0 w-52 shrink-0 flex-col rounded-xl border p-2 xl:w-56 xl:p-3"
+              >
                 {panes.sections}
               </aside>
             )}
@@ -101,13 +101,13 @@ export function EditorLayout({
               </Sheet>
             )}
             <div className={cn(writingColumns, "min-h-0 flex-1 grid-rows-[minmax(0,1fr)]")}>
-              <section aria-label="简历填写区" className="flex min-h-0 min-w-0 flex-col">
+              <section aria-label="简历填写区" className="flex min-h-0 min-w-0 flex-col gap-2">
                 {panes.edit}
               </section>
               {panes.preview}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       ) : (
         <>
           {tabs.map(({ value }) => (

@@ -13,6 +13,72 @@ test('guest can add an experience with live preview and reopen the saved draft',
   const browser = await chromium.launch();
   t.after(() => browser.close());
   await t.test(
+    'restores the account without a guest frame and shares theme and profile changes',
+    async (t) => {
+      const page = await browser.newPage();
+      t.after(() => page.close());
+      page.setDefaultTimeout(5000);
+      const user = {
+        id: 'fixture',
+        email: 'demo@example.com',
+        display_name: '测试甲',
+        role: 'user',
+        provider: 'github',
+      };
+      await page.addInitScript(() => {
+        window.guestFrame = false;
+        new MutationObserver(() => {
+          if (
+            [...document.querySelectorAll('header button')].some(
+              (el) => el.textContent.trim() === '登录'
+            )
+          )
+            window.guestFrame = true;
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await page.goto(origin);
+      await page.evaluate(
+        (user) =>
+          localStorage.setItem(
+            'cvory:v1:auth',
+            JSON.stringify({
+              user,
+              access_token: 'sample',
+              refresh_token: 'sample',
+            })
+          ),
+        user
+      );
+      let reads = 0;
+      await page.route('**/api/auth/me', async (route) => {
+        if (route.request().method() === 'PATCH')
+          user.display_name = route.request().postDataJSON().display_name;
+        else reads++;
+        return route.fulfill({
+          json: user,
+          headers: { 'access-control-allow-origin': origin },
+        });
+      });
+      const button = (name) => page.getByRole('button', { name, exact: true });
+      await page.reload();
+      await button('账号菜单').waitFor();
+      assert.equal(await page.evaluate(() => window.guestFrame), false);
+      await button('账号菜单').click();
+      await page.getByRole('menuitem', { name: '我的账号' }).click();
+      await button('编辑资料').click();
+      await page.getByLabel('显示名称', { exact: true }).fill('测试乙');
+      await button('保存修改').click();
+      await page.getByRole('heading', { name: '测试乙' }).waitFor();
+      assert.equal(reads, 1);
+      await page.getByText('深色', { exact: true }).click();
+      await page.locator('html.dark').waitFor();
+      await page.reload();
+      await page.locator('html.dark').waitFor();
+      await page.getByRole('heading', { name: '测试乙' }).waitFor();
+      assert.equal(await page.evaluate(() => window.guestFrame), false);
+    }
+  );
+  await t.test(
     'shared site gutters and navigation sizes across breakpoints',
     () => require('./site-layout.cjs')(browser, origin)
   );
@@ -135,6 +201,62 @@ test('guest can add an experience with live preview and reopen the saved draft',
   );
 
   await t.test(
+    'site navigation and pressed controls stay anchored',
+    async (t) => {
+      const desktop = await chromium.launch({
+        ignoreDefaultArgs: ['--hide-scrollbars'],
+      });
+      t.after(() => desktop.close());
+      const page = await desktop.newPage({
+        reducedMotion: 'no-preference',
+        viewport: { width: 1869, height: 930 },
+      });
+      await page.goto(origin);
+      await page.getByRole('button', { name: '保存副本并继续编辑' }).click();
+      await page.waitForURL('**/resume/*');
+      await page.goto(origin);
+      await page.locator('[data-swap-index]').first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const button = page
+        .locator('section[aria-labelledby="studio-title"]')
+        .getByRole('button', { name: '导入简历', exact: true });
+      await button.hover();
+      const rest = await button.boundingBox();
+      await page.mouse.down();
+      assert.deepEqual(await button.boundingBox(), rest);
+      await page.mouse.move(1, 1);
+      await page.mouse.up();
+      const link = page.locator('header a[href="/resumes"]');
+      const before = await link.boundingBox();
+      for (const name of ['切换主题', '登录']) {
+        await page
+          .locator('header')
+          .getByRole('button', { name, exact: true })
+          .click();
+        await page.locator('body[data-scroll-locked]').waitFor();
+        assert.deepEqual(await link.boundingBox(), before);
+        await page.keyboard.press('Escape');
+        await page
+          .locator('body[data-scroll-locked]')
+          .waitFor({ state: 'detached' });
+      }
+      await link.click();
+      await page.locator('[data-page-heading] h1').waitFor();
+      assert.deepEqual(await link.boundingBox(), before);
+      const positions = await page
+        .locator('[data-page-heading]')
+        .evaluate(async (el) => {
+          const samples = [];
+          for (let i = 0; i < 12; i++) {
+            await new Promise(requestAnimationFrame);
+            samples.push(el.getBoundingClientRect().top);
+          }
+          return samples;
+        });
+      assert.equal(new Set(positions).size, 1);
+    }
+  );
+  await t.test(
     'motion follows the live system preference without moving controls or losing keyboard focus',
     async (t) => {
       const page = await browser.newPage({ reducedMotion: 'no-preference' });
@@ -231,6 +353,54 @@ test('guest can add an experience with live preview and reopen the saved draft',
       assert.deepEqual(await tabs.boundingBox(), before);
     }
   });
+  await t.test(
+    'paper corrections share the form, undo and saved draft',
+    async (t) => {
+      const page = await browser.newPage({
+        viewport: { width: 1440, height: 900 },
+        reducedMotion: 'reduce',
+      });
+      t.after(() => page.close());
+      const button = (name) => page.getByRole('button', { name, exact: true });
+      const paper = page
+        .getByRole('region', { name: '实时纸面预览' })
+        .locator('article');
+      const edit = page.getByRole('region', { name: '纸面修改' });
+      await page.goto(origin);
+      await button('保存副本并继续编辑').click();
+      await button('纸面编辑').click();
+      await paper.locator('[data-field=full_name]').first().click();
+      const name = page.locator('#basics-name');
+      const original = await name.inputValue();
+      await edit.getByRole('textbox').fill('测试姓名');
+      assert.equal(await name.inputValue(), '测试姓名');
+      await button('撤销').click();
+      assert.equal(await edit.getByRole('textbox').inputValue(), original);
+      await name.fill('测试甲');
+      assert.equal(await edit.getByRole('textbox').inputValue(), '测试甲');
+      await paper.locator('[data-field=title]').first().click();
+      await edit.getByRole('textbox').fill('示例公司');
+      assert.equal(await page.locator('#entry-title').inputValue(), '示例公司');
+      await paper
+        .locator('[data-resume-item] .resume-richtext p')
+        .first()
+        .click();
+      await edit.locator('[contenteditable=true]').fill('示例工作成果');
+      await page
+        .locator('#editor-fields [contenteditable=true]')
+        .getByText('示例工作成果')
+        .waitFor();
+      await page.reload();
+      await paper.getByText('示例工作成果', { exact: true }).first().waitFor();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole('tab', { name: '预览' }).click();
+      await button('纸面编辑').click();
+      await paper.locator('[data-field=full_name]').first().click();
+      await edit.getByRole('textbox').fill('测试乙');
+      await page.getByRole('tab', { name: '填写' }).click();
+      assert.equal(await name.inputValue(), '测试乙');
+    }
+  );
   await t.test(
     'three filtered templates fit across a tablet and preserve focus',
     async (t) => {

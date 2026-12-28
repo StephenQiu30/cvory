@@ -1,3 +1,10 @@
+@media screen {
+  /* Radix compensates the scrollbar with a body margin while a modal is open. */
+  html:has([data-layout="site"], [data-layout="share"]):not(:has(body[data-scroll-locked])) {
+    overflow-y: scroll;
+  }
+}
+
 /* Light sits behind controls. Paper, print and exported documents never inherit it. */
 @media screen and (forced-colors: none) {
   [data-paper-stack] {
@@ -52,14 +59,9 @@
   :is(button, a, [role="menuitem"]):not([role="tab"])
     > svg.lucide:not([data-slot], .absolute, .lucide-sun, .lucide-moon, .animate-spin),
   a[data-slot="item"] svg.lucide-arrow-up-right {
-    transition-property: translate, rotate, scale;
-    transition-duration: var(--motion-quick), 180ms, var(--motion-quick);
+    transition-property: translate, rotate;
+    transition-duration: var(--motion-quick), 180ms;
     transition-timing-function: var(--motion-out);
-
-    :is(button, a):not(:disabled, [aria-disabled="true"]):active > & {
-      scale: 0.91;
-      transition-duration: 70ms;
-    }
   }
   :is([data-slot="select-trigger"], [data-slot="dropdown-menu-trigger"])[aria-expanded="true"]
     > svg.lucide-chevron-down {
@@ -84,9 +86,6 @@
       }
       & > svg.lucide-download {
         translate: 0 1px;
-      }
-      & > svg:is(.lucide-eye, .lucide-expand, .lucide-plus, .lucide-pencil) {
-        scale: 1.08;
       }
     }
   }

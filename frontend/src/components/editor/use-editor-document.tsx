@@ -1,8 +1,9 @@
 "use client";
+import { useSession } from "@/lib/client-state";
 
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { useToast } from "@/components/shared/notifications";
-import { useCallback, useEffect, useState, useSyncExternalStore, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { Timestamp } from "@/components/shared/timestamp";
 import { useEditionHistory } from "@/hooks/use-edition-history";
@@ -34,7 +35,7 @@ import {
 import { draftStorageIssue } from "@/lib/storage/draft-cache";
 import { prepareDraftAvatar } from "@/lib/storage/avatar";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
-import { subscribeAuthSession, getServerAuthSession } from "@/lib/auth-session";
+
 import { assertAccount, matchesClaimReceipt } from "@/lib/storage/account-drafts";
 import { VersionConflictError, getStoredAuthSession, type AuthSession } from "@/lib/request";
 import {
@@ -53,11 +54,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
   const doc = buffer?.current ?? stored;
   const docId = doc.id;
   const { rememberTrigger, restoreFocus } = useOverlayFocus();
-  const authSession = useSyncExternalStore(
-    subscribeAuthSession,
-    getStoredAuthSession,
-    getServerAuthSession
-  );
+  const authSession = useSession() ?? null;
   const [authDialog, setAuthDialog] = useState({ open: false, returnToShare: false });
   const [shareDialogOpen, setShareDialogOpen] = useState(openShare);
   const toast = useToast();

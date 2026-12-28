@@ -1,5 +1,5 @@
 import { motion } from "@/components/motion/presets";
-import AnimatedContent from "@/components/react-bits/AnimatedContent";
+import FadeContent from "@/components/react-bits/FadeContent";
 import type { ComponentProps, ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -24,8 +24,8 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <AnimatedContent
-      {...motion.heading}
+    <FadeContent
+      {...motion.switch}
       data-page-heading=""
       className="flex flex-wrap items-center justify-between gap-2"
     >
@@ -36,7 +36,7 @@ export function PageHeader({
         {count && <CountBadge count={count} />}
       </div>
       {children}
-    </AnimatedContent>
+    </FadeContent>
   );
 }
 

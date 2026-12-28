@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "@/lib/client-state";
 
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { EmptyState, LoadingState } from "@/components/shared/feedback";
@@ -8,11 +9,7 @@ import Link from "next/link";
 import axios from "axios";
 import { ResumeEditorWorkspace } from "./resume-editor-workspace";
 import { Button } from "@/components/ui/button";
-import {
-  getStoredAuthSession,
-  getServerAuthSession,
-  subscribeAuthSession,
-} from "@/lib/auth-session";
+import { getStoredAuthSession } from "@/lib/auth-session";
 import { loadAccountDraft } from "@/lib/storage/account-drafts";
 import {
   deleteLocalDraft,
@@ -21,11 +18,7 @@ import {
 } from "@/lib/storage/local-drafts";
 
 export function ResumeEditorEntry({ id, openShare }: { id: string; openShare?: boolean }) {
-  const session = useSyncExternalStore(
-    subscribeAuthSession,
-    getStoredAuthSession,
-    getServerAuthSession
-  );
+  const session = useSession();
   return <DraftEntry key={id} id={id} openShare={openShare} owner={session?.user.id} />;
 }
 

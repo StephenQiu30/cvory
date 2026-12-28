@@ -29,8 +29,6 @@ export function getStoredAuthSession(): AuthSession | null {
   }
 }
 
-export const getServerAuthSession = () => null;
-
 export function subscribeAuthSession(callback: () => void) {
   const handleStorage = (event: StorageEvent) => {
     if (event.key === AUTH_STORAGE_KEY || event.key === null) callback();

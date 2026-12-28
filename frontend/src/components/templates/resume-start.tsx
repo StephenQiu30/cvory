@@ -26,7 +26,7 @@ function subscribeDisplay(update: () => void) {
   media.forEach((m) => m.addEventListener("change", update));
   return () => media.forEach((m) => m.removeEventListener("change", update));
 }
-function HeroTitle({ starter }: { starter: Example }) {
+function HeroTitle({ starter, children }: { starter: Example; children: React.ReactNode }) {
   const [playing, setPlaying] = useState(true);
   const motion = useSyncExternalStore(
     subscribeDisplay,
@@ -39,33 +39,32 @@ function HeroTitle({ starter }: { starter: Example }) {
     () => false
   );
   return (
-    <div className="relative">
-      <IntroHeading id="studio-title" tabIndex={-1}>
-        {["写下你的经历，", "实时预览简历排版。"].map((text, i) =>
-          motion ? (
-            <BlurText
-              key={text}
-              text={text}
-              animateBy="letters"
-              direction="bottom"
-              delay={i ? 65 : 45}
-              blur={12}
-              distance={26}
-              stepDuration={0.32}
-            />
-          ) : (
-            <span key={text} className="block">
-              {text}
-            </span>
-          )
-        )}
-      </IntroHeading>
-      {motion && wide && (
-        <div
-          inert
-          aria-hidden="true"
-          className="absolute -top-16 right-[9%] h-56 w-80 overflow-clip"
-        >
+    <div className="mb-10 flex items-center justify-between gap-6 sm:mb-16 lg:mb-20">
+      <div>
+        <IntroHeading id="studio-title" tabIndex={-1}>
+          {["写下你的经历，", "实时预览简历排版。"].map((text, i) =>
+            motion ? (
+              <BlurText
+                key={text}
+                text={text}
+                animateBy="letters"
+                direction="bottom"
+                delay={i ? 65 : 45}
+                blur={12}
+                distance={26}
+                stepDuration={0.32}
+              />
+            ) : (
+              <span key={text} className="block">
+                {text}
+              </span>
+            )
+          )}
+        </IntroHeading>
+        {children}
+      </div>
+      <div inert aria-hidden="true" className="hidden h-56 w-64 shrink-0 overflow-clip lg:block">
+        {motion && wide && (
           <CardSwap
             width={132}
             height={187}
@@ -88,8 +87,8 @@ function HeroTitle({ starter }: { starter: Example }) {
               </Card>
             ))}
           </CardSwap>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -120,31 +119,34 @@ export function ResumeStart({
   const [open, setOpen] = useState(false);
   return (
     <section aria-labelledby="studio-title" className="scroll-mt-16 pt-12 sm:pt-16 lg:pt-24">
-      <HeroTitle starter={starter} />
-      <div className="mt-6 mb-10 flex flex-wrap items-center gap-3 sm:mt-9 sm:mb-16 lg:mb-20">
-        <Magnet padding={12} magnetStrength={16} maxOffset={3}>
-          <UseTemplateButton
-            templateId={templateId}
-            prominent
-            label="新建简历"
-            starter={starter}
-            icon={ArrowUpRight}
-          />
-        </Magnet>
-        <Button
-          variant="outline"
-          size="lg"
-          className="mobile-control"
-          aria-expanded={open}
-          aria-controls="import-form"
-          onClick={() => {
-            setOpen(!open);
-            onWritingChange(!open && Boolean(text.trim()));
-          }}
-        >
-          {open ? "收起导入" : "导入简历"}
-        </Button>
-      </div>
+      <HeroTitle starter={starter}>
+        {" "}
+        <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-9">
+          <Magnet padding={12} magnetStrength={16} maxOffset={3}>
+            <UseTemplateButton
+              templateId={templateId}
+              prominent
+              label="新建简历"
+              starter={starter}
+              icon={ArrowUpRight}
+            />
+          </Magnet>
+          <Button
+            variant="outline"
+            size="lg"
+            className="mobile-control"
+            aria-expanded={open}
+            aria-controls="import-form"
+            onClick={() => {
+              setOpen(!open);
+              onWritingChange(!open && Boolean(text.trim()));
+            }}
+          >
+            {open ? "收起导入" : "导入简历"}
+          </Button>
+        </div>
+      </HeroTitle>
+
       <div
         id="import-form"
         className={cn(open && "mb-6 grid items-center gap-6 md:grid-cols-[2fr_1fr]")}

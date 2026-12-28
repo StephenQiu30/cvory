@@ -1,7 +1,8 @@
 "use client";
+import { useSession } from "@/lib/client-state";
 
 import { PageSection } from "@/components/layout/page-section";
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -18,11 +19,6 @@ import { CountBadge, PageHeader } from "@/components/layout/headings";
 import { EmptyState } from "@/components/shared/feedback";
 import { PendingButton } from "@/components/shared/pending-button";
 import { Button } from "@/components/ui/button";
-import {
-  getServerAuthSession,
-  getStoredAuthSession,
-  subscribeAuthSession,
-} from "@/lib/auth-session";
 
 const AdminId = createContext("");
 export function useAdminId() {
@@ -30,11 +26,8 @@ export function useAdminId() {
 }
 
 export function AdminAccess({ children }: { children: ReactNode }) {
-  const session = useSyncExternalStore(
-    subscribeAuthSession,
-    getStoredAuthSession,
-    getServerAuthSession
-  );
+  const session = useSession();
+  if (session === undefined) return null;
   if (session?.user.role !== "admin") {
     return (
       <EmptyState icon={Shield} title={session ? "仅管理员可访问" : "请使用管理员账号登录"}>

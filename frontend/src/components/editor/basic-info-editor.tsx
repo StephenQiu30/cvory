@@ -47,7 +47,7 @@ interface OptionalFieldSpec {
   options?: readonly string[];
   maxLength: number;
 }
-const fields: Record<OptionalBasicField, OptionalFieldSpec> = {
+export const fields: Record<OptionalBasicField, OptionalFieldSpec> = {
   gender: { group: "profile", options: ["男", "女"], maxLength: 20 },
   age: { placeholder: "例如 24 岁", group: "profile", maxLength: 20 },
   github: { placeholder: "github.com/username", group: "profile", type: "url", maxLength: 200 },
@@ -58,7 +58,7 @@ const fields: Record<OptionalBasicField, OptionalFieldSpec> = {
   expected_salary: { placeholder: "例如 15–20K", group: "other", maxLength: 60 },
   work_years: { placeholder: "例如 3 年", group: "other", maxLength: 40 },
 };
-const jobStatuses = [
+export const jobStatuses = [
   "在职",
   "在职-考虑机会",
   "在职-暂不考虑",
@@ -76,7 +76,7 @@ function optionalFieldId(key: OptionalBasicField) {
   return key === "location" ? "basics-city" : `basics-${key}`;
 }
 
-function ChoiceField({
+export function ChoiceField({
   id,
   label,
   value,

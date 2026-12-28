@@ -1,4 +1,5 @@
 "use client";
+import { ButtonGroup } from "@/components/ui/button-group";
 
 import { motion } from "@/components/motion/presets";
 import { IconButton } from "@/components/shared/icon-button";
@@ -138,7 +139,7 @@ export function EditorToolbar({
           )}
         </div>
       </div>
-      <div className="flex shrink-0 gap-1">
+      <ButtonGroup aria-label="编辑历史">
         <IconButton
           label="撤销"
           disabled={!!pending || !history.canUndo}
@@ -155,7 +156,7 @@ export function EditorToolbar({
         >
           <Redo2 />
         </IconButton>
-      </div>
+      </ButtonGroup>
       <Button
         variant="outline"
         size="lg"

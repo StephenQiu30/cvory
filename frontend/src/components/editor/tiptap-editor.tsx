@@ -1,4 +1,5 @@
 "use client";
+import { ButtonGroup } from "@/components/ui/button-group";
 
 import { cn } from "@/lib/utils";
 import { createPortal } from "react-dom";
@@ -237,44 +238,46 @@ export function TiptapEditor({
           <Icon aria-hidden="true" />
         </Toggle>
       ))}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="插入或移除链接"
-        title="插入或移除链接"
-        onClick={() => {
-          setUrl(String(editor.getAttributes("link").href ?? ""));
-          setLinkOpen(true);
-        }}
-      >
-        <Link2 aria-hidden="true" />
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" title="文字颜色" aria-label="文字颜色">
-            <Palette aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <ActionMenuContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            editor.commands.focus();
+      <ButtonGroup aria-label="链接与颜色">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="插入或移除链接"
+          title="插入或移除链接"
+          onClick={() => {
+            setUrl(String(editor.getAttributes("link").href ?? ""));
+            setLinkOpen(true);
           }}
         >
-          <DropdownMenuRadioGroup
-            value={editor.getAttributes("textStyle").color ?? ""}
-            onValueChange={(v) => {
-              const command = editor.chain().focus();
-              if (v) command.setColor(v).run();
-              else command.unsetColor().run();
+          <Link2 aria-hidden="true" />
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" title="文字颜色" aria-label="文字颜色">
+              <Palette aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <ActionMenuContent
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              editor.commands.focus();
             }}
           >
-            {TEXT_COLOR_SWATCHES.map(([v, name]) => (
-              <ColorOption key={name} value={v} name={name} />
-            ))}
-          </DropdownMenuRadioGroup>
-        </ActionMenuContent>
-      </DropdownMenu>
+            <DropdownMenuRadioGroup
+              value={editor.getAttributes("textStyle").color ?? ""}
+              onValueChange={(v) => {
+                const command = editor.chain().focus();
+                if (v) command.setColor(v).run();
+                else command.unsetColor().run();
+              }}
+            >
+              {TEXT_COLOR_SWATCHES.map(([v, name]) => (
+                <ColorOption key={name} value={v} name={name} />
+              ))}
+            </DropdownMenuRadioGroup>
+          </ActionMenuContent>
+        </DropdownMenu>
+      </ButtonGroup>
     </div>
   );
   return (

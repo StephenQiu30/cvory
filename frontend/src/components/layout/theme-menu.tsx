@@ -1,6 +1,7 @@
 "use client";
 
 import { IconButton } from "@/components/shared/icon-button";
+import { connectAccount, useAppearance } from "@/lib/client-state";
 import * as React from "react";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
@@ -19,11 +20,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+function ClientState() {
+  const { theme, resolvedTheme, setTheme } = useTheme();
+  React.useLayoutEffect(connectAccount, []);
+  React.useLayoutEffect(() => {
+    useAppearance.setState({ theme, resolvedTheme, setTheme });
+  }, [theme, resolvedTheme, setTheme]);
+  return null;
+}
+
 export function ThemeProvider({
   children,
   ...props
 }: React.ComponentProps<typeof NextThemesProvider>) {
-  return <NextThemesProvider {...props}>{children}</NextThemesProvider>;
+  return (
+    <NextThemesProvider {...props}>
+      <ClientState />
+      {children}
+    </NextThemesProvider>
+  );
 }
 
 export const AppearanceProvider = ThemeProvider;
@@ -35,7 +50,7 @@ const themes = [
 ];
 
 export function ThemePicker() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme } = useAppearance();
   return (
     <ToggleGroup
       type="single"
@@ -58,7 +73,7 @@ export function ThemePicker() {
 }
 
 export function ModeToggle({ submenu = false }: { submenu?: boolean }) {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme } = useAppearance();
 
   const choices = (
     <DropdownMenuRadioGroup aria-label="外观主题" value={theme} onValueChange={setTheme}>

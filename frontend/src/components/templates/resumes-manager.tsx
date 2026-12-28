@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "@/lib/client-state";
 
 import { PageSection } from "@/components/layout/page-section";
 import { motion } from "@/components/motion/presets";
@@ -23,12 +24,7 @@ import { ViewTabs, ViewTab } from "@/components/shared/view-switcher";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ItemGroup } from "@/components/ui/item";
 import { listResumesApiResumesGet } from "@/api/resumes";
-import {
-  getStoredAuthSession,
-  subscribeAuthSession,
-  getServerAuthSession,
-  type AuthSession,
-} from "@/lib/auth-session";
+import { getStoredAuthSession, type AuthSession } from "@/lib/auth-session";
 import { VersionConflictError } from "@/lib/request";
 import {
   assertAccount,
@@ -53,11 +49,13 @@ import {
 } from "@/lib/storage/local-drafts";
 
 export function ResumesManager() {
-  const session = useSyncExternalStore(
-    subscribeAuthSession,
-    getStoredAuthSession,
-    getServerAuthSession
-  );
+  const session = useSession();
+  if (session === undefined)
+    return (
+      <BasicLayout>
+        <LoadingState label="正在读取简历" />
+      </BasicLayout>
+    );
   return <AccountResumes key={session?.user.id ?? "guest"} session={session} />;
 }
 
@@ -222,11 +220,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
 
   return (
     <BasicLayout accountBusy={busy}>
-      <PageSection
-        aria-labelledby="drafts-heading"
-
-        data-nosnippet
-      >
+      <PageSection aria-labelledby="drafts-heading" data-nosnippet>
         <PageHeader
           id="drafts-heading"
           title="我的简历"
@@ -270,14 +264,14 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
         )}
         {!loading && !listError && !storageIssue && !hasDrafts && (
           <FadeContent {...motion.switch} role="status" className="text-muted-foreground text-sm">
-            还没有简历。选择模板、导入已有文件，或用 Markdown 开始写。
+            从模板开始，或导入已有简历。
           </FadeContent>
         )}
         {((!hasDrafts && !loading) || creating) && (
           <section
             id="create-resume"
             aria-label="创建简历"
-            className="flex min-h-[calc(100dvh-9rem)] min-w-0 scroll-mt-20 flex-col [overflow-anchor:none]"
+            className="bg-card flex min-h-[calc(100dvh-9rem)] min-w-0 scroll-mt-20 flex-col rounded-xl border px-3 py-4 [overflow-anchor:none] sm:p-5"
           >
             <FadeContent {...motion.feedback}>
               <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
@@ -333,15 +327,22 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           </section>
         )}
         {hasDrafts && (
-          <ResumeToolbar
-            showSources={showSources}
-            source={source}
-            layout={layout}
-            searchQuery={searchQuery}
-            setSource={setSource}
-            setLayout={setLayout}
-            setSearchQuery={setSearchQuery}
-          />
+          <div className="space-y-3">
+            {visibleDrafts.length !== drafts.length && (
+              <span role="status" className="text-muted-foreground text-xs">
+                找到 {visibleDrafts.length} 份
+              </span>
+            )}
+            <ResumeToolbar
+              showSources={showSources}
+              source={source}
+              layout={layout}
+              searchQuery={searchQuery}
+              setSource={setSource}
+              setLayout={setLayout}
+              setSearchQuery={setSearchQuery}
+            />
+          </div>
         )}
         <FadeContent {...motion.switch} replayKey={layout} className="min-w-0">
           {loading && <LoadingState label="正在读取云端简历" />}
@@ -358,7 +359,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             <ItemGroup
               className={cn(
                 "grid min-w-0",
-                layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-2"
+                layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-3"
               )}
               aria-labelledby="drafts-heading"
             >

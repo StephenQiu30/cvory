@@ -1,7 +1,9 @@
 "use client";
+import { useSession } from "@/lib/client-state";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { IconButton } from "@/components/shared/icon-button";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { accountLinks } from "@/components/layout/navigation-config";
@@ -20,12 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  getServerAuthSession,
-  getStoredAuthSession,
-  setStoredAuthSession,
-  subscribeAuthSession,
-} from "@/lib/auth-session";
+import { getStoredAuthSession, setStoredAuthSession } from "@/lib/auth-session";
 import { assertAccount } from "@/lib/storage/account-drafts";
 import { getLocalDraftsSnapshot } from "@/lib/storage/local-drafts";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
@@ -34,11 +31,7 @@ import { VersionConflictError } from "@/lib/request";
 export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
-  const session = useSyncExternalStore(
-    subscribeAuthSession,
-    getStoredAuthSession,
-    getServerAuthSession
-  );
+  const session = useSession();
   const [pending, setPending] = useState(false);
   const toast = useToast();
   const working = useRef(false);
@@ -74,6 +67,7 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
     }
   }
 
+  if (session === undefined) return <Skeleton aria-hidden className="size-8 rounded-full" />;
   if (!session)
     return (
       <LoginButton

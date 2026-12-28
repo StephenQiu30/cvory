@@ -25,7 +25,7 @@ export function TemplateSelect({
   return (
     <FieldSelect
       value={value}
-      displayValue={optionLabel(getTemplatePreset(value))}
+      displayValue={getTemplatePreset(value).name}
       disabled={disabled}
       onValueChange={(id) => {
         const template = templates.find((item) => item.id === id);
