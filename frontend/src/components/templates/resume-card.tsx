@@ -1,5 +1,6 @@
 "use client";
 
+import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { useToast } from "@/components/shared/notifications";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -56,6 +57,7 @@ export function ResumeCard({
   const { content, remote_id: remoteId, owner_id: owner, version } = draft;
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const [hovered, setHovered] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [failedRequest, setFailedRequest] = useState("");
   const requestKey = `${remoteId}/${version}/${attempt}`;
@@ -228,7 +230,16 @@ export function ResumeCard({
   }
   return (
     <Card ref={card} role="listitem" className="min-w-0">
-      <CardContent>{cover}</CardContent>
+      <CardContent>
+        <div
+          className="relative"
+          onPointerEnter={(event) => setHovered(event.pointerType === "mouse")}
+          onPointerLeave={() => setHovered(false)}
+        >
+          {cover}
+          {hovered && <SpotlightCard cover />}
+        </div>
+      </CardContent>
       <CardHeader className="min-w-0">
         <CardTitle id={titleId} role="heading" aria-level={2} className="min-w-0">
           {name}

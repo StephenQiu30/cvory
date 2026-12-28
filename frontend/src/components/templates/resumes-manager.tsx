@@ -1,5 +1,7 @@
 "use client";
 
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
+import FadeContent from "@/components/react-bits/FadeContent";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PageHeader } from "@/components/layout/headings";
@@ -263,9 +265,15 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           />
         )}
         {!loading && !listError && !storageIssue && !hasDrafts && (
-          <p role="status" className="text-muted-foreground text-sm">
+          <FadeContent
+            trigger="mount"
+            duration={0.22}
+            initialOpacity={0.6}
+            role="status"
+            className="text-muted-foreground text-sm"
+          >
             还没有简历。选择模板、导入已有文件，或用 Markdown 开始写。
-          </p>
+          </FadeContent>
         )}
         {((!hasDrafts && !loading) || creating) && (
           <section
@@ -273,56 +281,71 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             aria-label="创建简历"
             className="flex min-w-0 scroll-mt-20 flex-col lg:min-h-0"
           >
-            <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <TabsList
-                  className="max-w-full shrink-0 max-[821px]:min-h-13"
-                  aria-label="创建简历"
+            <AnimatedContent
+              trigger="mount"
+              distance={8}
+              reverse
+              duration={0.26}
+              initialOpacity={0.55}
+            >
+              <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <TabsList
+                    className="max-w-full shrink-0 max-[821px]:min-h-13"
+                    aria-label="创建简历"
+                  >
+                    <TabsTrigger value="templates">
+                      <FilePlus2 data-icon="inline-start" className="hidden sm:block" />
+                      从模板新建
+                    </TabsTrigger>
+                    <TabsTrigger value="import">
+                      <FileUp data-icon="inline-start" className="hidden sm:block" />
+                      导入简历
+                    </TabsTrigger>
+                    <TabsTrigger value="markdown">
+                      <FileCode2 data-icon="inline-start" className="hidden sm:block" />
+                      Markdown 速写
+                    </TabsTrigger>
+                  </TabsList>
+                  {hasDrafts && (
+                    <div className="flex items-center gap-2">
+                      <UseTemplateButton templateId="classic-single" label="新建空白简历" />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="max-[821px]:min-h-11"
+                        onClick={() => {
+                          setCreating(false);
+                          newButton.current?.focus();
+                        }}
+                      >
+                        <X data-icon="inline-start" />
+                        收起
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <FadeContent
+                  trigger="mount"
+                  replayKey={createTab}
+                  initialOpacity={0.68}
+                  duration={0.2}
                 >
-                  <TabsTrigger value="templates">
-                    <FilePlus2 data-icon="inline-start" className="hidden sm:block" />
-                    从模板新建
-                  </TabsTrigger>
-                  <TabsTrigger value="import">
-                    <FileUp data-icon="inline-start" className="hidden sm:block" />
-                    导入简历
-                  </TabsTrigger>
-                  <TabsTrigger value="markdown">
-                    <FileCode2 data-icon="inline-start" className="hidden sm:block" />
-                    Markdown 速写
-                  </TabsTrigger>
-                </TabsList>
-                {hasDrafts && (
-                  <div className="flex items-center gap-2">
-                    <UseTemplateButton templateId="classic-single" label="新建空白简历" />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="max-[821px]:min-h-11"
-                      onClick={() => {
-                        setCreating(false);
-                        newButton.current?.focus();
-                      }}
-                    >
-                      <X data-icon="inline-start" />
-                      收起
-                    </Button>
-                  </div>
-                )}
-              </div>
-              <TabsContent value="templates" className="mt-3 min-w-0">
-                <TemplateGallery />
-              </TabsContent>
-              <TabsContent value="markdown" className="mt-3 min-w-0">
-                <MarkdownQuickCreate disabled={busy} />
-              </TabsContent>
-              <TabsContent value="import" className="mt-4 max-w-3xl min-w-0">
-                <ResumeImportDialog
-                  disabled={busy}
-                  onCancelInline={() => setCreateTab("templates")}
-                />
-              </TabsContent>
-            </Tabs>
+                  <TabsContent value="templates" className="mt-3 min-w-0">
+                    <TemplateGallery />
+                  </TabsContent>
+                  <TabsContent value="markdown" className="mt-3 min-w-0">
+                    <MarkdownQuickCreate disabled={busy} />
+                  </TabsContent>
+                  <TabsContent value="import" className="mt-4 max-w-3xl min-w-0">
+                    <ResumeImportDialog
+                      disabled={busy}
+                      onCancelInline={() => setCreateTab("templates")}
+                    />
+                  </TabsContent>
+                </FadeContent>
+              </Tabs>
+            </AnimatedContent>
           </section>
         )}
         {hasDrafts && (
@@ -367,7 +390,13 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             </ToggleGroup>
           </ListToolbar>
         )}
-        <div className="min-w-0">
+        <FadeContent
+          trigger="mount"
+          replayKey={layout}
+          initialOpacity={0.55}
+          duration={0.23}
+          className="min-w-0"
+        >
           {loading && <LoadingState label="正在读取云端简历" />}
           {hasDrafts && visibleDrafts.length === 0 && (
             <NoResults
@@ -378,38 +407,42 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
               }}
             />
           )}
-          {visibleDrafts.length > 0 && (
-            <ItemGroup
-              className={cn(
-                "grid min-w-0",
-                layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-2"
+          {hasDrafts && (
+            <AnimatedContent trigger="mount" distance={8} duration={0.26} initialOpacity={0.72}>
+              {visibleDrafts.length > 0 && (
+                <ItemGroup
+                  className={cn(
+                    "grid min-w-0",
+                    layout === "grid" ? "gap-4 md:grid-cols-2 lg:grid-cols-3" : "gap-2"
+                  )}
+                  aria-labelledby="drafts-heading"
+                >
+                  {visibleDrafts.map((draft, index) => (
+                    <ResumeCard
+                      key={draft.id}
+                      compact={layout === "list"}
+                      recent={index === 0 && !normalizedQuery}
+                      draft={draft}
+                      busy={busy}
+                      onRename={(button) => {
+                        actionOrigin.current = button;
+                        toast.dismiss();
+                        setRenameTarget(draft);
+                      }}
+                      onDelete={(button) => {
+                        actionOrigin.current = button;
+                        toast.dismiss();
+                        setDeleteTarget(draft);
+                      }}
+                      onDuplicate={() => void handleDuplicate(draft)}
+                      onBackup={() => void handleExportJson(draft)}
+                    />
+                  ))}
+                </ItemGroup>
               )}
-              aria-labelledby="drafts-heading"
-            >
-              {visibleDrafts.map((draft, index) => (
-                <ResumeCard
-                  key={draft.id}
-                  compact={layout === "list"}
-                  recent={index === 0 && !normalizedQuery}
-                  draft={draft}
-                  busy={busy}
-                  onRename={(button) => {
-                    actionOrigin.current = button;
-                    toast.dismiss();
-                    setRenameTarget(draft);
-                  }}
-                  onDelete={(button) => {
-                    actionOrigin.current = button;
-                    toast.dismiss();
-                    setDeleteTarget(draft);
-                  }}
-                  onDuplicate={() => void handleDuplicate(draft)}
-                  onBackup={() => void handleExportJson(draft)}
-                />
-              ))}
-            </ItemGroup>
+            </AnimatedContent>
           )}
-        </div>
+        </FadeContent>
       </section>
 
       {renameTarget && (

@@ -1,5 +1,6 @@
 "use client";
 
+import FadeContent from "@/components/react-bits/FadeContent";
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { DialogPanel } from "@/components/shared/dialogs";
@@ -257,6 +258,17 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
             const id = was ? source.template_id : templateId;
             const caption = was ? "原稿" : "试排";
             const label = getTemplatePreset(id).name;
+            const paper = (
+              <PaperFrame className="mx-auto max-w-[210mm]">
+                <PaperPreview
+                  templateId={id}
+                  key={!was && busy ? "fit" : "actual"}
+                  content={was ? content : preview}
+                  linkProfiles={false}
+                  onPageMetricsChange={was ? setOriginal : measured}
+                />
+              </PaperFrame>
+            );
             return (
               <div
                 key={key}
@@ -273,15 +285,18 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
                   {(was || !busy) && <PaperNavigation {...(was ? originalNav : trialNav)} />}
                 </div>
                 <PaperViewport aria-label={caption + "纸面"} ref={was ? old : trial}>
-                  <PaperFrame className="mx-auto max-w-[210mm]">
-                    <PaperPreview
-                      templateId={id}
-                      key={!was && busy ? "fit" : "actual"}
-                      content={was ? content : preview}
-                      linkProfiles={false}
-                      onPageMetricsChange={was ? setOriginal : measured}
-                    />
-                  </PaperFrame>
+                  {was ? (
+                    paper
+                  ) : (
+                    <FadeContent
+                      trigger="mount"
+                      replayKey={id}
+                      duration={0.18}
+                      initialOpacity={0.64}
+                    >
+                      {paper}
+                    </FadeContent>
+                  )}
                 </PaperViewport>
               </div>
             );

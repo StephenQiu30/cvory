@@ -9,7 +9,13 @@ function subscribe(update: () => void) {
   media.addEventListener("change", update);
   return () => media.removeEventListener("change", update);
 }
-export function SpotlightCard({ children }: { children?: ReactNode }) {
+export function SpotlightCard({
+  children,
+  cover = false,
+}: {
+  children?: ReactNode;
+  cover?: boolean;
+}) {
   const enabled = useSyncExternalStore(
     subscribe,
     () => matchMedia(query).matches,
@@ -18,16 +24,16 @@ export function SpotlightCard({ children }: { children?: ReactNode }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 overflow-clip rounded-[inherit] print:hidden"
+      className={`pointer-events-none absolute inset-0 overflow-clip print:hidden ${cover ? "rounded-md" : "-z-10 rounded-[inherit]"}`}
     >
       {children}
       {enabled && (
         <Spotlight
           data-spotlight=""
           spotlightColor="var(--foreground)"
-          intensity={0.14}
+          intensity={cover ? 0.055 : 0.14}
           spotlightSize={280}
-          borderGlow={0.36}
+          borderGlow={cover ? 0.2 : 0.36}
           proximity={12}
           className="absolute! inset-0 rounded-[inherit]! bg-transparent! p-0! shadow-none!"
           style={{ "--spotlight-card-border": "transparent" } as React.CSSProperties}

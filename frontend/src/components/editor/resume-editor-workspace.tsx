@@ -1,5 +1,7 @@
 "use client";
 
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
+import FadeContent from "@/components/react-bits/FadeContent";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { SectionHeading } from "@/components/layout/headings";
@@ -245,7 +247,15 @@ export function ResumeEditorWorkspace({
     <SectionNavigation editor={editor} onPreview={preview} />
   );
   const additionActions = pending && (
-    <AdditionActions editor={editor} compactHeight={compactHeight} />
+    <AnimatedContent
+      trigger="mount"
+      duration={0.18}
+      distance={4}
+      initialOpacity={0.72}
+      className="shrink-0"
+    >
+      <AdditionActions editor={editor} compactHeight={compactHeight} />
+    </AnimatedContent>
   );
   const tools =
     markdown !== null ? (
@@ -266,7 +276,7 @@ export function ResumeEditorWorkspace({
       section &&
       !pending && <SectionActions section={section} item={item} commands={editor.commands} />
     );
-  const fields =
+  const contentFields =
     markdown !== null ? (
       <div className="flex flex-col gap-3">
         <p className="text-muted-foreground text-sm">用 # 写姓名，## 写章节，### 写经历标题。</p>
@@ -294,6 +304,19 @@ export function ResumeEditorWorkspace({
     ) : (
       <BasicInfoEditor portrait={template.portrait} {...state.profile} />
     );
+  // Keep the form mounted when typing, changing focus or updating the preview.
+  const fields = (
+    <FadeContent
+      trigger="mount"
+      duration={0.16}
+      initialOpacity={0.72}
+      replayKey={
+        markdown !== null ? "markdown" : JSON.stringify([selection.sectionId, selection.itemId])
+      }
+    >
+      {contentFields}
+    </FadeContent>
+  );
   const edit =
     !mobile && markdown === null ? (
       <SectionForms editor={editor} tools={tools}>
@@ -329,12 +352,20 @@ export function ResumeEditorWorkspace({
           {tools}
         </div>
         {mobile && !compactHeight && excerpt && editor.preview && markdown === null && (
-          <MobileSectionPreview
-            content={editor.content}
-            templateId={doc.template_id}
-            selection={editor.preview}
-            onPreview={() => editor.switchTab("preview")}
-          />
+          <AnimatedContent
+            className="shrink-0"
+            trigger="mount"
+            duration={0.18}
+            distance={4}
+            initialOpacity={0.76}
+          >
+            <MobileSectionPreview
+              content={editor.content}
+              templateId={doc.template_id}
+              selection={editor.preview}
+              onPreview={() => editor.switchTab("preview")}
+            />
+          </AnimatedContent>
         )}
         <div
           id="editor-fields"

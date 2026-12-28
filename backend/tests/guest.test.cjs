@@ -304,6 +304,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
 
   for (const width of [1440, 390]) {
     await t.test(
+      `editor motion preserves caret, focus and live preview at ${width}px`,
+      () => require('./editor-motion.cjs')(browser, origin, width)
+    );
+    await t.test(
       'interactive home rehearsal and template export on ' + width,
       async (t) => {
         const page = await browser.newPage({

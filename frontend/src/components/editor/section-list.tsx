@@ -1,3 +1,4 @@
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { SectionHeading } from "@/components/layout/headings";
 import { SortableList, SortableRow } from "./sortable-list";
 import {
@@ -257,72 +258,79 @@ export function SectionList({
                         </Item>
                       )}
                       {active && s.visible && s.items.length > 1 && (
-                        <SortableList items={s.items} move={(a, b) => moveItem(s.id, a, b)}>
-                          <ul
-                            className={cn(
-                              "my-1 flex flex-col gap-1",
-                              !manage && "ml-5 border-l pl-1"
-                            )}
-                            aria-label={s.title + "条目"}
-                          >
-                            {s.items.map((it, j) => {
-                              const current = it.id === selection.itemId;
-                              const name = it.subtitle || it.title || "第 " + (j + 1) + " 条";
-                              return (
-                                <SortableRow
-                                  key={it.id}
-                                  as="li"
-                                  item={it}
-                                  disabled={!manage}
-                                  label={"拖动" + name}
-                                  className="flex min-w-0 items-center"
-                                >
-                                  {(grip) => (
-                                    <>
-                                      {grip}
-                                      {manage ? (
-                                        <>
-                                          <span className="min-w-0 flex-1 truncate text-xs">
-                                            {name}
-                                          </span>
-                                          <StepButtons
-                                            name={name}
-                                            previous={s.items[j - 1]?.id}
-                                            next={s.items[j + 1]?.id}
-                                            move={(target) => moveItem(s.id, it.id, target)}
-                                          />
-                                        </>
-                                      ) : (
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          className="w-full min-w-0 justify-start max-[821px]:min-h-10"
-                                          aria-current={current ? "true" : undefined}
-                                          title={name}
-                                          onClick={() =>
-                                            onSelect({ sectionId: s.id, itemId: it.id })
-                                          }
-                                        >
-                                          <span
-                                            className={cn(
-                                              "truncate",
-                                              current ? "font-semibold" : "text-foreground/75"
-                                            )}
+                        <AnimatedContent
+                          trigger="mount"
+                          duration={0.16}
+                          distance={4}
+                          initialOpacity={0.74}
+                        >
+                          <SortableList items={s.items} move={(a, b) => moveItem(s.id, a, b)}>
+                            <ul
+                              className={cn(
+                                "my-1 flex flex-col gap-1",
+                                !manage && "ml-5 border-l pl-1"
+                              )}
+                              aria-label={s.title + "条目"}
+                            >
+                              {s.items.map((it, j) => {
+                                const current = it.id === selection.itemId;
+                                const name = it.subtitle || it.title || "第 " + (j + 1) + " 条";
+                                return (
+                                  <SortableRow
+                                    key={it.id}
+                                    as="li"
+                                    item={it}
+                                    disabled={!manage}
+                                    label={"拖动" + name}
+                                    className="flex min-w-0 items-center"
+                                  >
+                                    {(grip) => (
+                                      <>
+                                        {grip}
+                                        {manage ? (
+                                          <>
+                                            <span className="min-w-0 flex-1 truncate text-xs">
+                                              {name}
+                                            </span>
+                                            <StepButtons
+                                              name={name}
+                                              previous={s.items[j - 1]?.id}
+                                              next={s.items[j + 1]?.id}
+                                              move={(target) => moveItem(s.id, it.id, target)}
+                                            />
+                                          </>
+                                        ) : (
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="w-full min-w-0 justify-start max-[821px]:min-h-10"
+                                            aria-current={current ? "true" : undefined}
+                                            title={name}
+                                            onClick={() =>
+                                              onSelect({ sectionId: s.id, itemId: it.id })
+                                            }
                                           >
-                                            {name}
-                                          </span>
-                                          <span className="text-foreground/75 ml-auto text-xs">
-                                            {it.start_month.slice(0, 4)}
-                                          </span>
-                                        </Button>
-                                      )}
-                                    </>
-                                  )}
-                                </SortableRow>
-                              );
-                            })}
-                          </ul>
-                        </SortableList>
+                                            <span
+                                              className={cn(
+                                                "truncate",
+                                                current ? "font-semibold" : "text-foreground/75"
+                                              )}
+                                            >
+                                              {name}
+                                            </span>
+                                            <span className="text-foreground/75 ml-auto text-xs">
+                                              {it.start_month.slice(0, 4)}
+                                            </span>
+                                          </Button>
+                                        )}
+                                      </>
+                                    )}
+                                  </SortableRow>
+                                );
+                              })}
+                            </ul>
+                          </SortableList>
+                        </AnimatedContent>
                       )}
                     </>
                   )}

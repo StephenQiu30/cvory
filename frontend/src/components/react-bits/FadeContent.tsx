@@ -21,6 +21,8 @@ export type FadeContentStaggerFrom = "start" | "end" | "center" | "edges" | "ran
 export interface FadeContentProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
   container?: Element | string | null;
+  /** Replay a transition without remounting inputs or preview observers. */
+  replayKey?: string;
   effect?: FadeContentEffect;
   blur?: boolean | number;
   duration?: number;
@@ -244,6 +246,7 @@ const getLooks = (effect: string, blur: number, initialOpacity: number): Look[] 
 const FadeContent = ({
   children,
   container,
+  replayKey,
   effect = "fade",
   blur = false,
   duration = 1,
@@ -289,7 +292,8 @@ const FadeContent = ({
     const ctx = gsap.context(() => {
       const targets: HTMLElement[] =
         stagger > 0 && el.children.length ? (Array.from(el.children) as HTMLElement[]) : [el];
-      gsap.set(el, { visibility: "visible" });
+      // Respect the hidden side of the mobile original/trial comparison.
+      gsap.set(el, { visibility: "inherit" });
 
       if (reduce) {
         callbacksRef.current.onComplete?.();
@@ -455,6 +459,7 @@ const FadeContent = ({
     };
   }, [
     reduce,
+    replayKey,
     container,
     effect,
     blur,

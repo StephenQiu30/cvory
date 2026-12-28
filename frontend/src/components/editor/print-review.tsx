@@ -1,5 +1,6 @@
 "use client";
 
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame } from "@/components/preview/paper-frame";
 import { EmptyState } from "@/components/shared/feedback";
@@ -247,7 +248,13 @@ export function PrintReview({
           />
         </PaperFrame>
       </div>
-      <div className="flex min-h-0 flex-col overflow-y-auto">
+      <AnimatedContent
+        trigger="mount"
+        duration={0.2}
+        distance={5}
+        initialOpacity={0.65}
+        className="flex min-h-0 flex-col overflow-y-auto"
+      >
         {!mobile && (
           <div
             role="region"
@@ -315,7 +322,7 @@ export function PrintReview({
             {downloadStatus}
           </p>
         </div>
-      </div>
+      </AnimatedContent>
     </BasicLayout>
   );
 }

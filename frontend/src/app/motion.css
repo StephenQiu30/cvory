@@ -45,7 +45,7 @@
     > :nth-child(1 of :not(script, style, link, [hidden])):not([aria-labelledby="studio-title"]),
   [data-layout="share"] [data-slot="navbar"],
   [data-layout="editor"] [data-slot="navbar"],
-  [data-slot="tabs-content"][data-state="active"] {
+  [data-slot="tabs-content"][data-state="active"]:not(#create-resume *) {
     animation: cv-arrive 200ms var(--motion-out);
   }
 

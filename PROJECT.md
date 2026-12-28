@@ -98,6 +98,7 @@ frontend/
 - 同一用途的控件只维护一份。跨页面的搜索与清空、空态与错误重试、更多菜单、输入与确认弹窗、稿件保存状态和时间显示放在 `components/shared/`。标题层级统一由 `layout/headings.tsx` 控制。页面传入数据、操作和布局约束，组件负责视觉状态与键盘行为。
 - `pnpm lint` 检查产品页和业务组件是否绕开共享封装直接引入弹窗、确认框、下拉菜单容器、空态、提示、选择器触发按钮和输入框。新增展示方式时先扩展对应的共享组件。菜单项和选择项仍使用 shadcn/ui 原生组件。
 - 首页动效直接使用 [React Bits 官方注册表](https://reactbits.dev/r/registry.json) 的 TS-TW 组件，源码位于 `frontend/src/components/react-bits`（[许可](frontend/public/licenses/react-bits.txt)）。标题使用 BlurText，宽屏示例使用 CardSwap，新建按钮使用 Magnet，模板标题使用 ShinyText，封面使用 TiltedCard，分区与登录插图使用 AnimatedContent，切换版式使用 FadeContent，指针光影复用 SpotlightCard。保留本地的语义标签、服务端可见性、React 生命周期及减少动态效果适配。更新时排除 CardSwap 演示素材。
+- 我的简历和编辑器复用 AnimatedContent、FadeContent 和 SpotlightCard。稿件封面仅在卡片视图悬停时显示光影。表单过渡使用 FadeContent 的 `replayKey` 标识章节、条目或 Markdown 模式，不用 React 的 `key` 重建输入控件。正文、光标、自动保存和实时排版变化均不触发过渡。试换模板仅淡入候选版式，校对只移动操作区。
 - 通用控件反馈与静态纸张样式在 `frontend/src/app/motion.css` 维护。动效不拦截操作，触屏无需悬停。减少动态效果和打印时保持静态。试写仅在版式切换时过渡，输入、分页和导出文件不参与动画。
 - 带加载状态的操作使用 `PendingButton`。提交时禁用按钮并标注 `aria-busy`，加载图标不参与按钮的可访问名称。失败后保留用户输入和重试入口。
 - 领域控件由所属模块统一维护。头像菜单、账号页和用户表格共用 `auth/account-identity.tsx` 中的 `RoleBadge`，普通用户与管理员使用相同的描边、尺寸和图标位置。模板选择和纸样封面分别复用 `TemplateSelect`、`TemplateCover`。屏幕上的纸张统一由 `PaperFrame` 裁切白底圆角并绘制轻阴影，滚动容器用 `PaperViewport` 为阴影留出空间。可点击封面用 `PaperCover`。页面不再给纸张加描边。打印与导出保留模板的章节线，去掉屏幕装饰和编辑提示。

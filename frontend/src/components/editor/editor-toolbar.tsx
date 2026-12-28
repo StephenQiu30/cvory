@@ -1,5 +1,6 @@
 "use client";
 
+import FadeContent from "@/components/react-bits/FadeContent";
 import {
   ArrowLeft,
   ChevronDown,
@@ -137,12 +138,19 @@ export function EditorToolbar({
               </PopoverContent>
             </Popover>
           ) : (
-            <DraftStatus
-              draft={doc}
-              trial={!!pending}
-              syncing={cloudSyncState === "saving"}
-              conflict={cloudSyncState === "conflict"}
-            />
+            <FadeContent
+              trigger="mount"
+              replayKey={pending ? "trial" : "document"}
+              initialOpacity={0.76}
+              duration={0.16}
+            >
+              <DraftStatus
+                draft={doc}
+                trial={!!pending}
+                syncing={cloudSyncState === "saving"}
+                conflict={cloudSyncState === "conflict"}
+              />
+            </FadeContent>
           )}
         </div>
       </div>
