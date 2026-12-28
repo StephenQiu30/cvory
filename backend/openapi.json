@@ -570,54 +570,6 @@
         }
       }
     },
-    "/api/resumes/{resume_id}/export/json": {
-      "get": {
-        "tags": [
-          "resumes"
-        ],
-        "summary": "导出简历结构化 JSON 备份",
-        "description": "Exports the resume in the portable single-contract JSON backup format.",
-        "operationId": "export_resume_json_api_resumes__resume_id__export_json_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "resume_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Resume Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResumeJsonExportPayload"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/resumes/{resume_id}/share": {
       "patch": {
         "tags": [
@@ -2379,45 +2331,6 @@
           "text"
         ],
         "title": "ResumeImportResponse"
-      },
-      "ResumeJsonExportPayload": {
-        "properties": {
-          "contract_version": {
-            "type": "integer",
-            "title": "Contract Version"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Title"
-          },
-          "template_id": {
-            "type": "string",
-            "enum": [
-              "classic-single",
-              "compact-single",
-              "chinese-letter",
-              "billryan-zh",
-              "modern-cv",
-              "rendercv-harvard",
-              "rendercv-ink",
-              "rendercv-opal"
-            ],
-            "title": "Template Id"
-          },
-          "content": {
-            "$ref": "#/components/schemas/ResumeContent"
-          }
-        },
-        "type": "object",
-        "required": [
-          "contract_version",
-          "title",
-          "template_id",
-          "content"
-        ],
-        "title": "ResumeJsonExportPayload"
       },
       "ResumeListItem": {
         "properties": {

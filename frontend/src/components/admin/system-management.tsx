@@ -44,7 +44,7 @@ const features = {
   exports: {
     icon: FileDown,
     on: "恢复 PDF、Word 和图片导出。",
-    off: "暂停 PDF、Word 和图片导出。JSON 备份不受影响。",
+    off: "暂停 PDF、Word 和 PNG 导出。",
   },
 };
 function loadSystem(_: null, options: { signal: AbortSignal }) {

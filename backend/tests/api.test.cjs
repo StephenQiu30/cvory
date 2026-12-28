@@ -331,10 +331,8 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
     (await request(path + '/duplicate', 'POST', {}, token, 201)).version,
     1
   );
-  assert.match(
-    JSON.stringify(await request(path + '/export/json', 'GET', null, token)),
-    /private-contact/
-  );
+  assert.match(JSON.stringify(saved), /private-contact/);
+  await request(path + '/export/json', 'GET', null, token, 404);
   const share = (enabled) =>
     request(path + '/share', 'PATCH', { enabled }, token);
   const url = '/share/' + (await share(true)).share_token;

@@ -26,7 +26,6 @@ import {
   type BasicsSection,
 } from "@/lib/contract/contract";
 import {
-  exportDraftToJson,
   copyDraftTitle,
   generateStableId,
   getLocalDraftsSnapshot,
@@ -34,12 +33,12 @@ import {
 } from "@/lib/storage/local-drafts";
 import { draftStorageIssue } from "@/lib/storage/draft-cache";
 import { prepareDraftAvatar } from "@/lib/storage/avatar";
+import { ensureRemoteDraft } from "@/lib/storage/claim-draft";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
 
-import { assertAccount, matchesClaimReceipt } from "@/lib/storage/account-drafts";
-import { VersionConflictError, getStoredAuthSession, type AuthSession } from "@/lib/request";
+import { assertAccount } from "@/lib/storage/account-drafts";
+import { VersionConflictError, getStoredAuthSession } from "@/lib/request";
 import {
-  claimGuestDraftApiResumesClaimPost,
   getResumeDetailApiResumesResumeIdGet,
   toggleShareApiResumesResumeIdSharePatch,
 } from "@/api/resumes";
@@ -62,7 +61,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
   const saveIssue = buffer?.reason;
   useEffect(() => {
     if (!saveIssue) return;
-    saveToast.backgroundError("修改未保存，请保留此页", "点「未保存」重试或备份。");
+    saveToast.backgroundError("修改未保存，请保留此页", "点「未保存」重试。");
     return saveToast.dismiss;
   }, [saveIssue, saveToast]);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -87,25 +86,36 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const readDraft = () => getLocalDraftsSnapshot().find((draft) => draft.id === docId);
-  const syncPending = useCallback(async () => {
-    setCloudSyncState("saving");
-    try {
-      await flushPendingDraft(docId);
-      setConflictState(null);
-      setCloudSyncState("synced");
-    } catch (error) {
-      setCloudSyncState("conflict");
-      if (error instanceof VersionConflictError) {
-        setResolution(null);
-        setConflictState({ currentVersion: error.currentVersion, updatedAt: error.updatedAt });
-      } else
-        toast.backgroundError("已存到本机，云端同步未完成", "请在更多操作中选择「同步云端」重试。");
-    }
-  }, [docId, toast]);
+  const syncPending = useCallback(
+    async (owner: string) => {
+      if (getStoredAuthSession()?.user.id !== owner) return;
+      const draft = getLocalDraftsSnapshot().find((d) => d.id === docId);
+      if (!draft) return;
+      setCloudSyncState("saving");
+      try {
+        if (!draft.remote_id) await ensureRemoteDraft(docId, owner);
+        await flushPendingDraft(docId);
+        setConflictState(null);
+        setCloudSyncState("synced");
+      } catch (error) {
+        setCloudSyncState("conflict");
+        if (error instanceof VersionConflictError) {
+          setResolution(null);
+          setConflictState({ currentVersion: error.currentVersion, updatedAt: error.updatedAt });
+        } else
+          toast.backgroundError(
+            "已存到本机，云端同步未完成",
+            "联网、重新打开或继续编辑时将自动重试。"
+          );
+      }
+    },
+    [docId, toast]
+  );
   useEffect(() => {
     const resume = () => {
-      if (authSession && getLocalDraftsSnapshot().find((d) => d.id === docId)?.pending_sync)
-        void syncPending();
+      const draft = getLocalDraftsSnapshot().find((d) => d.id === docId);
+      const owner = authSession?.user.id;
+      if (owner && draft?.pending_sync && draft.owner_id === owner) void syncPending(owner);
     };
     resume();
     window.addEventListener("online", resume);
@@ -121,7 +131,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       return true;
     }
     if (!live || !sameEdition(base, live) || live.owner_id !== base.owner_id) {
-      return retain(changed, "其他页面已修改这份简历。请先备份本页内容，再重新打开。");
+      return retain(changed, "其他页面已修改这份简历。请先复制本页修改的内容，再重新打开。");
     }
     const next = {
       ...live,
@@ -129,17 +139,18 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       template_id: changed.template_id,
       title: changed.title,
       updated_at: new Date().toISOString(),
-      pending_sync: live.remote_id ? generateStableId("edit") : undefined,
+      owner_id: live.owner_id ?? authSession?.user.id,
+      pending_sync: live.remote_id || authSession ? generateStableId("edit") : undefined,
     };
     if (!saveLocalDraft(next)) {
       return retain(next, draftStorageIssue() ?? "请检查存储权限和剩余空间。");
     }
     if (buffer) toast.success("修改已保存到本机");
     setBuffer(null);
-    if (next.remote_id && authSession && !conflictState) {
+    if (authSession && !conflictState) {
       setCloudSyncState("saving");
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => void syncPending(), 800);
+      saveTimerRef.current = setTimeout(() => void syncPending(authSession.user.id), 800);
     }
     return true;
   }
@@ -233,7 +244,6 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       toast.error("未能保存副本", "请检查本机剩余空间。");
       return;
     }
-    setConflictState(null);
     toast.success("已另存为独立副本", "可在「我的简历」中查看。");
   };
 
@@ -301,84 +311,10 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     }
   };
 
-  const ensureRemoteDraft = async () => {
-    const snapshot = readDraft() ?? doc;
-    if (snapshot.remote_id) return snapshot.remote_id;
-    const owner = getStoredAuthSession()?.user.id;
-    if (!owner) throw new Error("请先登录。");
-    const claimed = await claimGuestDraftApiResumesClaimPost({
-      client_draft_id: snapshot.id,
-      title: snapshot.title,
-      template_id: snapshot.template_id,
-      contract_version: snapshot.contract_version,
-      content: resumeJsonBackupSchema.shape.content.parse(snapshot.content),
-    });
-    assertAccount(owner);
-    const latest = readDraft();
-    if (!latest) throw new Error("草稿已删除。");
-    if (latest.remote_id) {
-      if (latest.owner_id !== owner || latest.remote_id !== claimed.resume.id)
-        throw new Error("稿件绑定已更改。");
-      if (latest.pending_sync) await flushPendingDraft(docId);
-      return latest.remote_id;
-    }
-    const acknowledged = matchesClaimReceipt(latest, claimed.resume);
-    const updated: LocalResumeDocument = {
-      ...latest,
-      remote_id: claimed.resume.id,
-      owner_id: owner,
-      pending_sync: acknowledged ? undefined : generateStableId("edit"),
-      // A lost claim response confirms version 1. Later cloud edits require the usual conflict choice.
-      version: claimed.already_claimed && !acknowledged ? 1 : claimed.resume.version,
-      share_enabled: claimed.resume.share_enabled,
-      share_token: claimed.resume.share_token,
-      updated_at: acknowledged ? claimed.resume.updated_at : latest.updated_at,
-    };
-    if (!saveLocalDraft(updated)) throw new Error("无法保存认领状态。");
-    if (updated.pending_sync) {
-      try {
-        await flushPendingDraft(docId);
-      } catch (error) {
-        if (error instanceof VersionConflictError) {
-          setCloudSyncState("conflict");
-          setResolution(null);
-          setConflictState({ currentVersion: error.currentVersion, updatedAt: error.updatedAt });
-        }
-        throw error;
-      }
-    }
-    return claimed.resume.id;
-  };
-
-  const handleClaimOrSyncCloud = async (sessionOverride?: AuthSession) => {
-    const activeSession = sessionOverride ?? authSession;
-    if (!doc || !activeSession) {
-      setAuthDialog({ open: true, returnToShare: false });
-      return;
-    }
-    if (doc.remote_id) {
-      if (conflictState) return;
-      if (readDraft()?.pending_sync) await syncPending();
-      else await handlePullLatestFromCloud();
-      return;
-    }
-    setCloudSyncState("saving");
-    try {
-      await ensureRemoteDraft();
-      setCloudSyncState("synced");
-      toast.success("已开启自动同步");
-    } catch (error) {
-      setCloudSyncState("conflict");
-      if (!(error instanceof VersionConflictError)) {
-        toast.error("已存到本机，云端同步未完成", "请检查网络后重试。");
-      }
-    }
-  };
-
   const handleToggleShare = async (enabled: boolean) => {
     const owner = authSession?.user.id;
     if (!owner) throw new Error("请先登录。");
-    const remoteId = await ensureRemoteDraft();
+    const remoteId = await ensureRemoteDraft(docId, owner);
     if (enabled) await flushPendingDraft(docId);
     assertAccount(owner);
     const res = await toggleShareApiResumesResumeIdSharePatch({ resume_id: remoteId }, { enabled });
@@ -390,19 +326,6 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     ) {
       throw new Error("无法保存本机分享状态。");
     }
-  };
-
-  const handleExportJson = () => {
-    if (!doc) {
-      return;
-    }
-    const blob = new Blob([exportDraftToJson(doc)], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${doc.title || "cvory-resume"}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const shareUrl =
@@ -423,7 +346,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         onOpenChange={(open) => setAuthDialog((current) => ({ ...current, open }))}
         onAuthenticated={(session) => {
           if (authDialog.returnToShare) setShareDialogOpen(true);
-          else void handleClaimOrSyncCloud(session);
+          else void syncPending(session.user.id);
         }}
       />
 
@@ -533,8 +456,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     dismissSaveToast: saveToast.dismiss,
     unsaved: !!buffer,
     share: () => setShareDialogOpen(true),
-    sync: () => void handleClaimOrSyncCloud(),
-    backup: handleExportJson,
+    login: () => setAuthDialog({ open: true, returnToShare: false }),
     profile: {
       basics: doc.content.basics,
       onUpdate: updateBasics,

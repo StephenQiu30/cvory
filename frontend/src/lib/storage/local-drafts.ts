@@ -59,7 +59,7 @@ export function getLocalDraftsSnapshot(): readonly LocalResumeDocument[] {
   cachedRaw = raw;
   cachedOwner = owner;
   cachedList = readAllDrafts().filter((draft) =>
-    draft.remote_id ? Boolean(owner && draft.owner_id === owner) : !draft.owner_id
+    draft.remote_id || draft.owner_id ? Boolean(owner && draft.owner_id === owner) : true
   );
   return cachedList;
 }
@@ -94,7 +94,10 @@ export function createLocalDraft(
 }
 
 export function saveLocalDraft(doc: LocalResumeDocument): boolean {
-  if (doc.remote_id && (!doc.owner_id || doc.owner_id !== getStoredAuthSession()?.user.id))
+  if (
+    (doc.remote_id || doc.owner_id) &&
+    (!doc.owner_id || doc.owner_id !== getStoredAuthSession()?.user.id)
+  )
     return false;
   const existing = readAllDrafts().filter((item) => item.id !== doc.id);
   return writeAllDrafts([doc, ...existing]);
@@ -135,16 +138,6 @@ export function deleteLocalDraft(id: string): void {
   if (!target) return;
   if (!writeAllDrafts(readAllDrafts().filter((item) => item.id !== target.id)))
     throw new DraftError("请检查存储权限后重试。");
-}
-
-export function exportDraftToJson(doc: LocalResumeDocument): string {
-  const payload = {
-    contract_version: CVORY_CONTRACT_VERSION,
-    title: doc.title,
-    template_id: doc.template_id,
-    content: doc.content,
-  };
-  return JSON.stringify(payload, null, 2);
 }
 
 /**

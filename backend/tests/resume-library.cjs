@@ -49,8 +49,11 @@ module.exports = async function verifyResumeLibrary(browser, registeredOrigin) {
     await button('使用 GitHub 登录').click();
     await page.waitForURL(origin + '/resumes');
     await button('账号菜单').waitFor();
-    await button('新建空白简历').waitFor();
-    await page.getByRole('region', { name: '创建简历' }).waitFor();
+    await button('新建简历').waitFor();
+    assert.equal(
+      await page.getByRole('region', { name: '创建简历' }).count(),
+      0
+    );
     assert.equal(await rows.count(), 0);
     assert.equal(await navPosition(), beforeLogin);
     assert.deepEqual(await bounds(), home);
@@ -80,15 +83,14 @@ module.exports = async function verifyResumeLibrary(browser, registeredOrigin) {
     await page.getByRole('heading', { name: '林舟' }).waitFor();
     assert.deepEqual(await bounds(), home);
     await fromAccountMenu('我的简历');
+    await button('新建简历').click();
     await button('新建空白简历').click();
     assert.equal(await page.locator('#basics-name').inputValue(), '');
-    await page.locator('#basics-name').fill('林杉');
-    await button('更多文档操作').click();
     const claim = page.waitForResponse(
       (r) =>
         r.url().endsWith('/resumes/claim') && r.request().method() === 'POST'
     );
-    await page.getByRole('menuitem', { name: '同步云端' }).click();
+    await page.locator('#basics-name').fill('林杉');
     assert.equal((await claim).status(), 200);
     await page.waitForFunction(
       () => JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0].remote_id
@@ -97,7 +99,7 @@ module.exports = async function verifyResumeLibrary(browser, registeredOrigin) {
     await list.getByText('已同步到云端').waitFor();
     await button('新建简历').click();
     await button('新建空白简历').click();
-    await page.locator('#basics-name').fill('林杉乙');
+    await page.locator('#basics-name').waitFor();
     await page.getByLabel('返回我的简历').click();
     await radio('本机').waitFor();
     assert.equal(await rows.count(), 2);
@@ -118,7 +120,7 @@ module.exports = async function verifyResumeLibrary(browser, registeredOrigin) {
     assert.equal(await page.locator('#resume-import-file').count(), 0);
     await recent.click();
     await page.locator('#basics-name').waitFor();
-    assert.equal(await page.locator('#basics-name').inputValue(), '林杉乙');
+    assert.equal(await page.locator('#basics-name').inputValue(), '');
   } finally {
     await page.close();
   }

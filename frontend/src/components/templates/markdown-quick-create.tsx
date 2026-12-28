@@ -21,12 +21,12 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
   const [opening, startNavigation] = useTransition();
   const [templateId, setTemplateId] = useState<SupportedTemplateId>("classic-single");
   const [title, setTitle] = useState("Markdown 简历");
-  const [markdown, setMarkdown] = useState(STARTER_RESUME_MARKDOWN);
+  const [markdown, setMarkdown] = useState("");
   const toast = useToast();
 
   const preview = useMemo(() => {
     if (!markdown.trim()) {
-      return { content: null, error: "请输入或粘贴 Markdown 简历内容。" };
+      return { content: null, error: "" };
     }
     try {
       const content = parseImportedResume(markdown, "md");
@@ -67,7 +67,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
           />
 
           <Field>
-            <FieldLabel htmlFor="md-quick-template">初始纸样模板</FieldLabel>
+            <FieldLabel htmlFor="md-quick-template">简历模板</FieldLabel>
             <TemplateSelect
               id="md-quick-template"
               value={templateId}
@@ -110,7 +110,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
             aria-describedby={preview.error ? "md-quick-hint md-quick-error" : "md-quick-hint"}
             onChange={(event) => setMarkdown(event.target.value)}
             placeholder="# 姓名&#10;手机号 | 邮箱 | 意向岗位&#10;&#10;## 工作经历&#10;### 公司 | 职位 | 2023-03 - 至今&#10;- 用数据量化成果"
-            className="min-h-72 font-mono text-sm"
+            className="field-sizing-fixed h-72 font-mono text-sm"
           />
           <FieldDescription id="md-quick-hint">
             使用 <code className="text-xs"># 姓名</code>、<code className="text-xs">## 模块</code>、

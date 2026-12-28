@@ -125,7 +125,7 @@ module.exports = async function checkNotifications(browser, origin, width) {
     await button('关闭提示').click();
     await toast.waitFor({ state: 'hidden' });
     await button('未保存').click();
-    assert.ok(await button('备份 JSON').isVisible());
+    assert.equal(await button('备份 JSON').count(), 0);
     await button('重试保存').click();
     await toast.getByText('仍未保存，请保留此页').waitFor();
     assert.equal(await name.inputValue(), '林知夏测试');

@@ -1,4 +1,5 @@
 "use client";
+import { EditorCard } from "@/components/layout/editor-card";
 import { BasicLayout } from "@/components/layout/basic-layout";
 
 import type { ReactNode } from "react";
@@ -76,15 +77,16 @@ export function EditorLayout({
       {focusMode ? (
         panes.preview
       ) : desktop ? (
-        <div className="bg-muted/55 flex min-h-0 flex-1 border-t p-3 xl:p-4">
+        <div className="bg-muted/80 flex min-h-0 flex-1 p-3 xl:p-4">
           <div className="mx-auto flex min-h-0 w-full max-w-[112rem] gap-3 xl:gap-4">
             {expanded && (
-              <aside
+              <EditorCard
+                role="complementary"
                 aria-label="简历章节"
-                className="bg-card flex min-h-0 w-52 shrink-0 flex-col rounded-xl border p-2 xl:w-56 xl:p-3"
+                className="w-52 shrink-0 p-2 xl:w-56 xl:p-3"
               >
                 {panes.sections}
-              </aside>
+              </EditorCard>
             )}
             {layout === "compact" && (
               <Sheet open={rail} onOpenChange={setRail}>

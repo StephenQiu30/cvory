@@ -1,4 +1,5 @@
 "use client";
+import { EditorCard } from "@/components/layout/editor-card";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 import { IconButton } from "@/components/shared/icon-button";
@@ -141,20 +142,20 @@ export function PaperCanvas({
       </ButtonGroup>
     </div>
   );
+  const PreviewPanel = compact || focusMode ? "section" : EditorCard;
   return (
-    <section
+    <PreviewPanel
+      role="region"
       className={cn(
         "flex min-h-0 min-w-0 flex-1 flex-col",
-        compact || focusMode
-          ? "bg-muted/45 px-3 pt-2"
-          : cn(paperSurface, "bg-card rounded-xl border px-2 pt-2 pb-2 xl:px-3"),
+        compact || focusMode ? "bg-muted/45 px-3 pt-2" : "p-3",
         sideTools &&
           "min-[540px]:landscape:grid min-[540px]:landscape:grid-cols-[10rem_minmax(0,1fr)] min-[540px]:landscape:grid-rows-[auto_auto_minmax(0,1fr)]"
       )}
       aria-label="实时纸面预览"
     >
       {!focusMode && (!compact || canCorrect) && (
-        <div className="mx-auto flex min-h-10 w-full max-w-[210mm] shrink-0 items-center justify-between border-b px-1 pb-1">
+        <div className="mx-auto flex min-h-10 w-full max-w-[210mm] shrink-0 items-center justify-between px-1 pb-1">
           <SectionHeading size="compact">实时预览</SectionHeading>
           {canCorrect && (
             <Button
@@ -170,14 +171,14 @@ export function PaperCanvas({
         </div>
       )}
       {editing && (
-        <div
+        <EditorCard
           id="paper-correction"
           role="region"
           aria-label="纸面修改"
-          className="bg-background mx-auto mt-2 max-h-[30dvh] w-full max-w-[210mm] shrink-0 overflow-auto rounded-lg border p-3 text-sm min-[540px]:max-[821px]:landscape:max-h-[42dvh]"
+          className="bg-muted mx-auto my-2 max-h-[30dvh] w-full max-w-[210mm] shrink-0 overflow-auto p-3 shadow-none min-[540px]:max-[821px]:landscape:max-h-[42dvh]"
         >
           {correction}
-        </div>
+        </EditorCard>
       )}
       <div
         className={cn(
@@ -256,7 +257,7 @@ export function PaperCanvas({
         ref={viewport}
         aria-label={sample ? "版式示例纸面" : "简历纸面"}
         className={cn(
-          !compact && !focusMode && paperSurface,
+          !compact && !focusMode && [paperSurface, "bg-muted mt-2 p-3"],
           editing &&
             "[&_[data-field]:hover]:bg-current/10 [&_[data-resume-portrait]:hover]:opacity-75",
           compact && !example && "mt-2",
@@ -293,6 +294,6 @@ export function PaperCanvas({
       </PaperViewport>
       {compact && pageTools}
       {footer}
-    </section>
+    </PreviewPanel>
   );
 }

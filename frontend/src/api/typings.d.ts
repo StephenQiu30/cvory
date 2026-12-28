@@ -228,10 +228,6 @@ declare namespace API {
     title?: string | null;
   };
 
-  type exportResumeJsonApiResumesResumeIdExportJsonGetParams = {
-    resume_id: string;
-  };
-
   type exportSavedResumeDocxApiResumesResumeIdExportDocxPostParams = {
     resume_id: string;
   };
@@ -441,24 +437,6 @@ declare namespace API {
     markdown?: string;
     /** DOCX 单张页首照片 可明确识别时返回本机草稿支持的内嵌 JPEG，不写入头像存储。 */
     avatar_url?: string;
-  };
-
-  type ResumeJsonExportPayload = {
-    /** Contract Version */
-    contract_version: number;
-    /** Title */
-    title: string;
-    /** Template Id */
-    template_id:
-      | "classic-single"
-      | "compact-single"
-      | "chinese-letter"
-      | "billryan-zh"
-      | "modern-cv"
-      | "rendercv-harvard"
-      | "rendercv-ink"
-      | "rendercv-opal";
-    content: ResumeContent;
   };
 
   type ResumeListItem = {

@@ -42,7 +42,7 @@ export interface DeleteResumeResult {
 
 /**
  * Manages resume persistence, optimistic concurrency updates, idempotent guest claims,
- * duplication, soft deletion, share toggle, and private JSON backups.
+ * duplication, soft deletion, share toggle, and export snapshots.
  */
 @Injectable()
 export class ResumesService {
@@ -259,7 +259,7 @@ export class ResumesService {
     return { id: resumeId, deleted_at: deletedAt };
   }
 
-  async getBackupSnapshot(
+  async getExportSnapshot(
     userId: string,
     resumeId: string
   ): Promise<ResumeSnapshot> {

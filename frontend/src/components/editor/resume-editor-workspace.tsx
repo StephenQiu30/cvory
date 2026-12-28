@@ -165,7 +165,7 @@ export function ResumeEditorWorkspace({
         openPrompt({
           kind: "confirm",
           title: "离开未保存的简历？",
-          description: "当前修改未写入本机。请先备份 JSON，或返回重试。",
+          description: "当前修改未写入本机。请返回重试，离开将丢失未保存的修改。",
           action: "放弃并离开",
           destructive: true,
           proceed: () => router.push("/resumes"),

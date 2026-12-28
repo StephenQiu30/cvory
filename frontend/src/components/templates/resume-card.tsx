@@ -34,7 +34,6 @@ interface ResumeCardProps {
   busy: boolean;
   onRename: (button: HTMLButtonElement | null) => void;
   onDuplicate: () => void;
-  onBackup: () => void;
   onDelete: (button: HTMLButtonElement | null) => void;
 }
 
@@ -45,7 +44,6 @@ export function ResumeCard({
   busy,
   onRename,
   onDuplicate,
-  onBackup,
   onDelete,
 }: ResumeCardProps) {
   const { content, remote_id: remoteId, owner_id: owner, version } = draft;
@@ -104,7 +102,7 @@ export function ResumeCard({
           <Pencil />
           重命名
         </DropdownMenuItem>
-        <DraftMenuItems onDuplicate={onDuplicate} onBackup={onBackup} />
+        <DraftMenuItems onDuplicate={onDuplicate} />
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>

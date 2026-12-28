@@ -13,6 +13,92 @@ test('guest can add an experience with live preview and reopen the saved draft',
   const browser = await chromium.launch();
   t.after(() => browser.close());
   await t.test(
+    'automatic claim preserves in-flight edits and enables read-only QR sharing',
+    async (t) => {
+      const p = await browser.newPage(),
+        user = {
+          id: 'fixture',
+          role: 'user',
+          email: 'demo@example.com',
+          provider: 'github',
+        };
+      t.after(() => p.close());
+      p.setDefaultTimeout(6000);
+      await p.addInitScript(
+        (user) =>
+          localStorage.setItem(
+            'cvory:v1:auth',
+            JSON.stringify({
+              user,
+              access_token: 'sample',
+              refresh_token: 'sample',
+            })
+          ),
+        user
+      );
+      let claims = 0,
+        saves = [],
+        release;
+      const pause = new Promise((r) => (release = r));
+      await p.route('**/api/**', async (r) => {
+        const q = r.request(),
+          url = q.url(),
+          send = (json) =>
+            r.fulfill({
+              json,
+              headers: { 'access-control-allow-origin': origin },
+            });
+        if (url.endsWith('/auth/me')) return send(user);
+        if (url.endsWith('/claim')) {
+          claims++;
+          await pause;
+          return send({
+            resume: {
+              ...q.postDataJSON(),
+              id: 'sample',
+              version: 1,
+              updated_at: new Date().toISOString(),
+              share_enabled: false,
+              share_token: null,
+            },
+            already_claimed: false,
+          });
+        }
+        if (q.method() === 'PUT') {
+          const data = q.postDataJSON();
+          saves.push(data);
+          return send({
+            version: data.expected_version + 1,
+            updated_at: new Date().toISOString(),
+          });
+        }
+        if (q.method() === 'PATCH')
+          return send({ share_enabled: true, share_token: 'demo' });
+        return send([]);
+      });
+      await p.goto(origin + '/resumes');
+      const click = (name) =>
+        p.getByText(name, { exact: true }).first().click();
+      await click('新建简历');
+      await click('新建空白简历');
+      const input = p.locator('#basics-name');
+      const request = p.waitForRequest('**/claim');
+      await input.fill('林杉');
+      await request;
+      await input.fill('林杉乙');
+      release();
+      await p.getByText('已同步到云端').first().waitFor();
+      assert.equal(claims, 1);
+      assert.equal(saves.at(-1).content.basics.full_name, '林杉乙');
+      assert.equal(saves.at(-1).expected_version, 1);
+      await p.getByRole('button', { name: '更多文档操作' }).click();
+      assert.equal(await p.getByText(/同步云端|备份 JSON/).count(), 0);
+      await click('分享');
+      await p.locator('#share-enabled').click();
+      await p.getByRole('img', { name: '只读分享二维码' }).waitFor();
+    }
+  );
+  await t.test(
     'restores the account without a guest frame and shares theme and profile changes',
     async (t) => {
       const page = await browser.newPage();
@@ -339,6 +425,11 @@ test('guest can add an experience with live preview and reopen the saved draft',
     t.after(() => page.close());
     await page.goto(origin + '/resumes');
     const tabs = page.getByRole('tablist', { name: '创建简历' });
+    const create = page.getByRole('button', { name: '新建简历', exact: true });
+    await create.waitFor();
+    assert.equal(await tabs.count(), 0);
+    assert.equal(await page.locator('#create-resume').count(), 0);
+    await create.click();
     await tabs.waitFor();
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -351,7 +442,12 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await tab.click();
       assert.equal(await tab.getAttribute('aria-selected'), 'true');
       assert.deepEqual(await tabs.boundingBox(), before);
+      if (name === 'Markdown 速写')
+        assert.equal(await page.locator('#md-quick-source').inputValue(), '');
     }
+    await page.getByRole('button', { name: '收起', exact: true }).click();
+    await create.and(page.locator(':focus')).waitFor();
+    assert.equal(await tabs.count(), 0);
   });
   await t.test(
     'paper corrections share the form, undo and saved draft',
@@ -409,6 +505,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       });
       t.after(() => page.close());
       await page.goto(origin + '/resumes');
+      await page.getByRole('button', { name: '新建简历', exact: true }).click();
       await page.locator('#templates img').first().waitFor();
       await page.getByRole('radio', { name: '高密紧凑' }).click();
       const grid = page.getByRole('list', { name: '从模板新建' });

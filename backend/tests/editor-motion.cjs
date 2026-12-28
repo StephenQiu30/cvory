@@ -14,6 +14,7 @@ module.exports = async function checkEditorMotion(browser, origin, width) {
   page.on('pageerror', (e) => errors.push(e.message));
   try {
     await page.goto(origin + '/resumes');
+    await button('新建简历').click();
     await button('新建空白简历').first().click();
     const name = page.locator('#basics-name');
     await name.fill('虚构');

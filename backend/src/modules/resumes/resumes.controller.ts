@@ -12,7 +12,6 @@ import {
 import {
   type ApiSchemas,
   ContractBody,
-  type ResumeSnapshot,
   validateResumeContent,
 } from '../../common';
 import { type AuthClaims, CurrentUser, JwtAuthGuard } from '../auth';
@@ -97,13 +96,5 @@ export class ResumesController {
     @ContractBody('ToggleShareRequest') body: ApiSchemas['ToggleShareRequest']
   ): Promise<ShareStateResult> {
     return this.resumesService.toggleShare(user.sub, resumeId, body.enabled);
-  }
-
-  @Get(':id/export/json')
-  exportJsonBackup(
-    @CurrentUser() user: AuthClaims,
-    @Param('id') resumeId: string
-  ): Promise<ResumeSnapshot> {
-    return this.resumesService.getBackupSnapshot(user.sub, resumeId);
   }
 }

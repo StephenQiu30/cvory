@@ -111,14 +111,6 @@ export function EditorToolbar({
                   <PopoverDescription>{saveIssue}</PopoverDescription>
                 </PopoverHeader>
                 <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    className="mobile-control"
-                    variant="outline"
-                    onClick={state.backup}
-                  >
-                    备份 JSON
-                  </Button>
                   <PopoverPrimitive.Close asChild>
                     <Button size="sm" className="mobile-control" onClick={state.retry}>
                       重试保存
@@ -185,10 +177,12 @@ export function EditorToolbar({
             <LayoutTemplate />
             试换模板
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={unsaved} onSelect={() => guard(state.sync)}>
-            <Cloud />
-            {authSession ? "同步云端" : "登录同步"}
-          </DropdownMenuItem>
+          {!authSession && (
+            <DropdownMenuItem disabled={unsaved} onSelect={() => guard(state.login)}>
+              <Cloud />
+              登录同步
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem disabled={unsaved} onSelect={() => guard(state.share)}>
             <Share2 />
             分享
@@ -200,7 +194,7 @@ export function EditorToolbar({
             <SquareCode />
             {editor.markdown === null ? "切换到 Markdown" : "切换到表单"}
           </DropdownMenuItem>
-          <DraftMenuItems onDuplicate={() => guard(copy)} onBackup={state.backup} />
+          <DraftMenuItems onDuplicate={() => guard(copy)} />
           {reset && (
             <DropdownMenuItem onSelect={() => guard(reset)}>
               <RotateCcw />

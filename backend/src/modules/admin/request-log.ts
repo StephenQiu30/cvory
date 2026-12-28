@@ -17,7 +17,6 @@ const activities: Record<string, string> = {
   'DELETE /api/resumes/:id': 'delete_resume',
   'POST /api/resumes/import': 'import',
   'POST /api/uploads/avatar': 'avatar',
-  'GET /api/resumes/:id/export/json': 'backup',
 };
 
 // Read only the route template registered by Nest, never URLs, tokens or request/response bodies.

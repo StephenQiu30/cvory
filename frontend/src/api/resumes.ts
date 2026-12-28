@@ -91,20 +91,6 @@ export async function duplicateResumeApiResumesResumeIdDuplicatePost(
   });
 }
 
-/** 导出简历结构化 JSON 备份 Exports the resume in the portable single-contract JSON backup format. GET /api/resumes/${param0}/export/json */
-export async function exportResumeJsonApiResumesResumeIdExportJsonGet(
-  // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
-  params: API.exportResumeJsonApiResumesResumeIdExportJsonGetParams,
-  options?: { [key: string]: any }
-) {
-  const { resume_id: param0, ...queryParams } = params;
-  return request<API.ResumeJsonExportPayload>(`/api/resumes/${param0}/export/json`, {
-    method: "GET",
-    params: { ...queryParams },
-    ...(options || {}),
-  });
-}
-
 /** 开启或关闭在线只读分享链接 Enables or disables the read-only public share link for a resume. PATCH /api/resumes/${param0}/share */
 export async function toggleShareApiResumesResumeIdSharePatch(
   // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)

@@ -53,7 +53,7 @@ export class ExportsController {
     @Param('format') format: string,
     @Res() res: Response
   ): Promise<void> {
-    const snapshot = await this.resumesService.getBackupSnapshot(
+    const snapshot = await this.resumesService.getExportSnapshot(
       user.sub,
       resumeId
     );

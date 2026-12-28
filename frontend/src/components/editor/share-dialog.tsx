@@ -1,5 +1,6 @@
 "use client";
 
+import { QRCodeSVG } from "qrcode.react";
 import { useRef, useState } from "react";
 import { isSharingPaused } from "@/lib/request";
 import { DialogPanel } from "@/components/shared/dialogs";
@@ -91,17 +92,28 @@ export function ShareDialog({
               />
             </Field>
             {shareUrl && (
-              <InputGroup>
-                <InputGroupInput
-                  ref={linkInput}
-                  readOnly
+              <>
+                <QRCodeSVG
+                  role="img"
+                  aria-label="只读分享二维码"
                   value={shareUrl}
-                  aria-label="只读分享链接"
+                  level="M"
+                  marginSize={4}
+                  size={176}
+                  className="mx-auto rounded-lg"
                 />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton onClick={() => void copy()}>复制</InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
+                <InputGroup>
+                  <InputGroupInput
+                    ref={linkInput}
+                    readOnly
+                    value={shareUrl}
+                    aria-label="只读分享链接"
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton onClick={() => void copy()}>复制</InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
+              </>
             )}
           </FieldGroup>
         ) : (

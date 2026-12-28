@@ -8,13 +8,13 @@ import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PageHeader } from "@/components/layout/headings";
 import { ConfirmDialog } from "@/components/shared/dialogs";
-import { LoadingState } from "@/components/shared/feedback";
+import { EmptyState, LoadingState } from "@/components/shared/feedback";
 import { ReloadAction, useToast } from "@/components/shared/notifications";
 import { NoResults } from "@/components/shared/list-controls";
 import { NameDialog } from "@/components/shared/name-dialog";
 import { ResumeToolbar } from "./resume-toolbar";
 import { RESUME_TEMPLATE_PRESETS, getTemplatePreset } from "@/lib/templates/presets";
-import { FilePlus2, FileUp, FileCode2, X } from "lucide-react";
+import { Files, FilePlus2, FileUp, FileCode2, X } from "lucide-react";
 import { MarkdownQuickCreate } from "./markdown-quick-create";
 import { ResumeImportDialog } from "./resume-import-dialog";
 import { UseTemplateButton } from "./use-template-button";
@@ -31,7 +31,6 @@ import {
   deleteRow,
   duplicateRow,
   listRows,
-  readRow,
   reconcileAccountList,
   renameRow,
   type ResumeRow,
@@ -42,7 +41,6 @@ import { draftStorageIssue } from "@/lib/storage/draft-cache";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { cn } from "@/lib/utils";
 import {
-  exportDraftToJson,
   getLocalDraftsServerSnapshot,
   getLocalDraftsSnapshot,
   subscribeLocalDrafts,
@@ -192,21 +190,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       router.push(`/resume/${id}`);
     });
 
-  const handleExportJson = (draft: ResumeRow) =>
-    run("未能备份简历", async () => {
-      const snapshot = await readRow(draft);
-      if (owner) assertAccount(owner);
-      const blob = new Blob([exportDraftToJson(snapshot)], {
-        type: "application/json;charset=utf-8",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${draft.title || "cvory-resume"}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
   const handleConfirmDelete = () =>
     run("未能删除简历", async () => {
       if (!deleteTarget) return;
@@ -218,6 +201,27 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       setDeleteTarget(null);
     });
 
+  const createButton = (
+    <Button
+      ref={newButton}
+      className="mobile-control"
+      size="lg"
+      onClick={() => openCreation("templates")}
+    >
+      <FilePlus2 data-icon="inline-start" />
+      新建简历
+    </Button>
+  );
+  function closeCreation() {
+    setCreating(false);
+    if (
+      location.hash === "#create-resume" ||
+      RESUME_TEMPLATE_PRESETS.some((t) => location.hash === "#" + t.id)
+    ) {
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
+    requestAnimationFrame(() => newButton.current?.focus());
+  }
   return (
     <BasicLayout accountBusy={busy}>
       <PageSection aria-labelledby="drafts-heading" data-nosnippet>
@@ -226,7 +230,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           title="我的简历"
           count={hasDrafts ? `${drafts.length} 份` : undefined}
         >
-          {hasDrafts ? (
+          {hasDrafts && !creating && (
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -237,20 +241,8 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 <FileUp data-icon="inline-start" />
                 导入简历
               </Button>
-              <Button
-                ref={newButton}
-                className="mobile-control"
-                size="lg"
-                onClick={() => openCreation("templates")}
-              >
-                <FilePlus2 data-icon="inline-start" />
-                新建简历
-              </Button>
+              {createButton}
             </div>
-          ) : (
-            !loading && (
-              <UseTemplateButton templateId="classic-single" prominent label="新建空白简历" />
-            )
           )}
         </PageHeader>
         {listError && (
@@ -262,16 +254,21 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             }}
           />
         )}
-        {!loading && !listError && !storageIssue && !hasDrafts && (
-          <FadeContent {...motion.switch} role="status" className="text-muted-foreground text-sm">
-            从模板开始，或导入已有简历。
-          </FadeContent>
+        {!loading && !hasDrafts && !creating && (
+          <div className="flex min-h-[50dvh] items-center">
+            <EmptyState
+              icon={Files}
+              title={listError || storageIssue ? "简历未能全部加载" : "还没有简历"}
+            >
+              {createButton}
+            </EmptyState>
+          </div>
         )}
-        {((!hasDrafts && !loading) || creating) && (
+        {creating && (
           <section
             id="create-resume"
             aria-label="创建简历"
-            className="bg-card flex min-h-[calc(100dvh-9rem)] min-w-0 scroll-mt-20 flex-col rounded-xl border px-3 py-4 [overflow-anchor:none] sm:p-5"
+            className="bg-card flex min-h-[calc(100dvh-5rem)] min-w-0 scroll-mt-20 flex-col rounded-xl border px-3 py-4 [overflow-anchor:none] sm:p-5"
           >
             <FadeContent {...motion.feedback}>
               <Tabs className="min-h-0 flex-1" value={createTab} onValueChange={setCreateTab}>
@@ -290,23 +287,18 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                       Markdown 速写
                     </ViewTab>
                   </ViewTabs>
-                  {hasDrafts && (
-                    <div className="flex items-center gap-2">
-                      <UseTemplateButton templateId="classic-single" label="新建空白简历" />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="mobile-control"
-                        onClick={() => {
-                          setCreating(false);
-                          newButton.current?.focus();
-                        }}
-                      >
-                        <X data-icon="inline-start" />
-                        收起
-                      </Button>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2 max-sm:order-first max-sm:w-full max-sm:justify-between">
+                    <UseTemplateButton templateId="classic-single" label="新建空白简历" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="mobile-control"
+                      onClick={closeCreation}
+                    >
+                      <X data-icon="inline-start" />
+                      收起
+                    </Button>
+                  </div>
                 </div>
                 <div className="mt-3 min-w-0">
                   <TabsContent value="templates">
@@ -326,7 +318,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             </FadeContent>
           </section>
         )}
-        {hasDrafts && (
+        {hasDrafts && !creating && (
           <div className="space-y-3">
             {visibleDrafts.length !== drafts.length && (
               <span role="status" className="text-muted-foreground text-xs">
@@ -344,7 +336,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             />
           </div>
         )}
-        <FadeContent {...motion.switch} replayKey={layout} className="min-w-0">
+        <FadeContent {...motion.switch} replayKey={layout} className="min-w-0" hidden={creating}>
           {loading && <LoadingState label="正在读取云端简历" />}
           {hasDrafts && visibleDrafts.length === 0 && (
             <NoResults
@@ -381,7 +373,6 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                     setDeleteTarget(draft);
                   }}
                   onDuplicate={() => void handleDuplicate(draft)}
-                  onBackup={() => void handleExportJson(draft)}
                 />
               ))}
             </ItemGroup>

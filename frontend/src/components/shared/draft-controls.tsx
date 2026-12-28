@@ -1,10 +1,10 @@
-import { Copy, FileJson } from "lucide-react";
+import { Copy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { LocalResumeDocument } from "@/lib/contract/contract";
 import { formatTimestamp } from "./timestamp";
 
-type Draft = Pick<LocalResumeDocument, "updated_at" | "remote_id" | "pending_sync">;
+type Draft = Pick<LocalResumeDocument, "updated_at" | "remote_id" | "pending_sync" | "version">;
 
 export function DraftStatus({
   draft,
@@ -33,30 +33,23 @@ export function DraftStatus({
       role="status"
       className="max-w-full min-w-0"
       variant={saved ? "secondary" : "outline"}
-      title={trial ? "确认添加后才会保存" : formatTimestamp(draft.updated_at, true)}
+      title={
+        trial
+          ? "确认添加后才会保存"
+          : (draft.remote_id ? `云端版本 v${draft.version} · ` : "") +
+            formatTimestamp(draft.updated_at, true)
+      }
     >
       <span className="truncate">{label}</span>
     </Badge>
   );
 }
 
-export function DraftMenuItems({
-  onDuplicate,
-  onBackup,
-}: {
-  onDuplicate: () => void;
-  onBackup: () => void;
-}) {
+export function DraftMenuItems({ onDuplicate }: { onDuplicate: () => void }) {
   return (
-    <>
-      <DropdownMenuItem onSelect={onDuplicate}>
-        <Copy />
-        复制为独立稿
-      </DropdownMenuItem>
-      <DropdownMenuItem onSelect={onBackup}>
-        <FileJson />
-        备份 JSON
-      </DropdownMenuItem>
-    </>
+    <DropdownMenuItem onSelect={onDuplicate}>
+      <Copy />
+      复制为独立稿
+    </DropdownMenuItem>
   );
 }

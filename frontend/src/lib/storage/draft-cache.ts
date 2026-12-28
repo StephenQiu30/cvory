@@ -23,7 +23,7 @@ const localSchema = resumeJsonBackupSchema.extend({
   share_token: z.string().nullish(),
 });
 
-const damaged = "部分本机记录无法读取，已暂停写入。请保留浏览器数据，先备份能打开的简历。";
+const damaged = "部分本机记录无法读取，已暂停写入。请勿清除浏览器数据。";
 const blocked = "无法访问本机存储，请检查浏览器权限后重试。";
 type Cache = { raw?: string | null; drafts: LocalResumeDocument[]; error: string | null };
 let cached: Cache | undefined;

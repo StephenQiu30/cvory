@@ -25,6 +25,7 @@ import {
 import { getStoredAuthSession, setStoredAuthSession } from "@/lib/auth-session";
 import { assertAccount } from "@/lib/storage/account-drafts";
 import { getLocalDraftsSnapshot } from "@/lib/storage/local-drafts";
+import { ensureRemoteDraft } from "@/lib/storage/claim-draft";
 import { flushPendingDraft } from "@/lib/storage/sync-draft";
 import { VersionConflictError } from "@/lib/request";
 
@@ -46,6 +47,7 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
       for (const doc of getLocalDraftsSnapshot()) {
         if (doc.owner_id === owner && doc.pending_sync) {
           assertAccount(owner);
+          if (!doc.remote_id) await ensureRemoteDraft(doc.id, owner);
           await flushPendingDraft(doc.id);
         }
       }

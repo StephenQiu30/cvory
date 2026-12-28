@@ -1,5 +1,6 @@
 "use client";
 
+import { EditorCard } from "@/components/layout/editor-card";
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
@@ -23,7 +24,7 @@ export function SectionForms({ editor, tools, children }: Props) {
   return (
     <div
       id="editor-fields"
-      className="@container/form min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain"
+      className="@container/form min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-1 pb-2"
     >
       {groups.map(({ id, title, type }) => {
         const active = editor.selection.sectionId === id;
@@ -33,33 +34,35 @@ export function SectionForms({ editor, tools, children }: Props) {
             key={id}
             open={open}
             data-active-form={open || undefined}
-            className="bg-card data-[active-form=true]:border-foreground/25 rounded-xl border"
+            asChild
             onOpenChange={(next) => {
               if (active) editor.setFolded(!next);
               else editor.select({ sectionId: id });
             }}
           >
-            <div className="flex min-h-12 items-center gap-1 px-2">
-              <SectionHeading size="compact" className="min-w-0 flex-1">
-                <CollapsibleTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="aria-expanded:hover:bg-muted w-full min-w-0 justify-start text-sm font-semibold aria-expanded:bg-transparent aria-expanded:text-lg"
-                    aria-label={(open ? "收起" : "展开") + title + "表单"}
-                  >
-                    <SectionIcon type={type} dataIcon="inline-start" />
-                    <span className="truncate">{title}</span>
-                    {open ? (
-                      <ChevronDown className="ml-auto" />
-                    ) : (
-                      <ChevronRight className="ml-auto" />
-                    )}
-                  </Button>
-                </CollapsibleTrigger>
-              </SectionHeading>
-              {open && tools}
-            </div>
-            <CollapsibleContent className="border-t pt-2">{open && children}</CollapsibleContent>
+            <EditorCard>
+              <div className="flex min-h-12 items-center gap-1 px-2">
+                <SectionHeading size="compact" className="min-w-0 flex-1">
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="aria-expanded:hover:bg-muted w-full min-w-0 justify-start text-sm font-semibold aria-expanded:bg-transparent aria-expanded:text-lg"
+                      aria-label={(open ? "收起" : "展开") + title + "表单"}
+                    >
+                      <SectionIcon type={type} dataIcon="inline-start" />
+                      <span className="truncate">{title}</span>
+                      {open ? (
+                        <ChevronDown className="ml-auto" />
+                      ) : (
+                        <ChevronRight className="ml-auto" />
+                      )}
+                    </Button>
+                  </CollapsibleTrigger>
+                </SectionHeading>
+                {open && tools}
+              </div>
+              <CollapsibleContent className="pt-1">{open && children}</CollapsibleContent>
+            </EditorCard>
           </Collapsible>
         );
       })}

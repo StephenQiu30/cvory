@@ -140,7 +140,7 @@ export function SectionList({
   const [manage, setManage] = useState(false);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex min-h-10 items-center gap-1 border-b px-1 pb-2">
+      <div className="flex min-h-10 items-center gap-1 px-1 pb-2">
         <SectionHeading size="compact" className="mr-auto">
           简历章节
         </SectionHeading>

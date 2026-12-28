@@ -79,6 +79,7 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
       .waitFor();
   }
   await p.goto(origin + '/resumes');
+  await click('新建简历');
   await click('导入简历');
   await p.locator('#resume-import-file').setInputFiles({
     name: '林杉.txt',
