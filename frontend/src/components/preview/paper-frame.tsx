@@ -3,6 +3,7 @@ import { Expand } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import TiltedCard from "@/components/react-bits/TiltedCard";
 import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { cn } from "@/lib/utils";
 
@@ -51,15 +52,8 @@ export function PaperCover({
   children: ReactNode;
 }) {
   const Cover = size === "draft" ? PaperFrame : "div";
-  return (
-    <Cover
-      data-nosnippet
-      className={cn(
-        "group relative",
-        size !== "draft" && "bg-muted isolate overflow-clip rounded-lg",
-        coverSizes[size]
-      )}
-    >
+  const face = (
+    <>
       {size !== "draft" && <SpotlightCard />}
       <div
         aria-hidden
@@ -89,6 +83,30 @@ export function PaperCover({
           </span>
         )}
       </Link>
+    </>
+  );
+  return (
+    <Cover data-nosnippet className={cn("group relative", coverSizes[size])}>
+      {size === "draft" ? (
+        face
+      ) : (
+        <TiltedCard
+          className="absolute! inset-0"
+          containerHeight="100%"
+          imageHeight="100%"
+          imageWidth="100%"
+          rotateAmplitude={3}
+          scaleOnHover={1.012}
+          glare={0.12}
+          shadow={0.16}
+          gyroscope={false}
+          radius={10}
+          intro={false}
+          showTooltip={false}
+        >
+          <div className="bg-muted relative isolate h-full">{face}</div>
+        </TiltedCard>
+      )}
     </Cover>
   );
 }

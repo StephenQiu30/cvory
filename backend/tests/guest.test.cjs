@@ -153,16 +153,27 @@ test('guest can add an experience with live preview and reopen the saved draft',
       );
       assert.deepEqual(await start.boundingBox(), geometry);
       const studio = page.locator('#examples');
-      const light = studio.locator('[data-spotlight][data-active]');
+      const light = studio.locator('[data-spotlight]');
       const frame = await studio.boundingBox();
       await page.mouse.move(frame.x + 24, frame.y + 12);
-      await light.waitFor();
+      await page.waitForFunction(() => {
+        const glow = document.querySelector(
+          '#examples [data-spotlight] > span'
+        );
+        return glow && Number(getComputedStyle(glow).opacity) > 0.12;
+      });
+      assert.equal(await page.locator('#studio-title .blur-text').count(), 2);
+      assert.equal(await page.locator('[data-swap-index]').count(), 3);
       assert.equal(
         await light.evaluate((el) => getComputedStyle(el).pointerEvents),
         'none'
       );
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await light.waitFor({ state: 'detached' });
+      await page
+        .locator('[data-swap-index]')
+        .first()
+        .waitFor({ state: 'detached' });
       assert.deepEqual(await studio.boundingBox(), frame);
       await start.hover();
       assert.deepEqual(

@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
+import FadeContent from "@/components/react-bits/FadeContent";
+import ShinyText from "@/components/react-bits/ShinyText";
 import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -177,7 +180,13 @@ export function TemplateStudio() {
         <div className={stepCaption}>02 / 03　选择版式</div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionHeading size="display" id="templates-heading" tabIndex={-1}>
-            简历模板
+            <ShinyText
+              text="简历模板"
+              trigger="view"
+              color="var(--foreground)"
+              shineColor="var(--muted-foreground)"
+              speed={1.4}
+            />
           </SectionHeading>
           <ToggleGroup
             type="single"
@@ -210,28 +219,30 @@ export function TemplateStudio() {
             </Link>
           </Button>
         </div>
-        <ul id="template-list" aria-label="简历模板" className={templateGrid(templates.length)}>
-          {templates.map((preset, index) => (
-            <TemplateTile
-              key={preset.id}
-              hidden={!expanded && index >= featuredCount}
-              onTry={tryTemplate}
-              onPreview={
-                tryTemplate
-                  ? undefined
-                  : (id) => {
-                      setTemplateId(id);
-                      const destination = document.getElementById("download");
-                      destination?.focus({ preventScroll: true });
-                      destination?.scrollIntoView({ block: "start" });
-                    }
-              }
-              preset={preset}
-              example={example}
-              href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
-            />
-          ))}
-        </ul>
+        <AnimatedContent distance={56} duration={0.8} threshold={0.05} initialOpacity={0.25}>
+          <ul id="template-list" aria-label="简历模板" className={templateGrid(templates.length)}>
+            {templates.map((preset, index) => (
+              <TemplateTile
+                key={preset.id}
+                hidden={!expanded && index >= featuredCount}
+                onTry={tryTemplate}
+                onPreview={
+                  tryTemplate
+                    ? undefined
+                    : (id) => {
+                        setTemplateId(id);
+                        const destination = document.getElementById("download");
+                        destination?.focus({ preventScroll: true });
+                        destination?.scrollIntoView({ block: "start" });
+                      }
+                }
+                preset={preset}
+                example={example}
+                href={`/templates/${preset.id}${example === "graduate" ? "?example=graduate" : ""}`}
+              />
+            ))}
+          </ul>
+        </AnimatedContent>
         <Collapsible className="flex flex-col items-start gap-3">
           <SectionHeading size="compact" id="examples-heading">
             <CollapsibleTrigger asChild>
@@ -305,19 +316,24 @@ export function TemplateStudio() {
             </Button>
           </div>
         </div>
-        <div
+        <AnimatedContent
+          distance={48}
+          duration={0.85}
+          threshold={0.12}
           data-paper-stack="export"
           className="relative isolate mx-auto w-full max-w-60 rounded-md sm:max-w-72 md:max-w-full"
         >
           <PaperFrame className="relative aspect-[210/297]">
             <div inert>
-              <PaperPreview content={doc.content} templateId={templateId} linkProfiles={false} />
+              <FadeContent trigger="mount" duration={0.5} key={templateId} blur={6}>
+                <PaperPreview content={doc.content} templateId={templateId} linkProfiles={false} />
+              </FadeContent>
             </div>
             <PaperViewer title="成品预览" content={doc.content} templateId={templateId}>
               <PreviewButton label="放大成品预览" />
             </PaperViewer>
           </PaperFrame>
-        </div>
+        </AnimatedContent>
       </section>
     </>
   );

@@ -1,5 +1,10 @@
 "use client";
 
+import BlurText from "@/components/react-bits/BlurText";
+import Magnet from "@/components/react-bits/Magnet";
+import CardSwap, { Card } from "@/components/react-bits/CardSwap";
+import { RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
+import { TemplateSample } from "./template-sample";
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ArrowUpRight, History } from "lucide-react";
@@ -25,6 +30,80 @@ import { TemplateSelect } from "./template-select";
 import { PaperFrame } from "@/components/preview/paper-frame";
 import { cn } from "@/lib/utils";
 
+const motionQuery = "(prefers-reduced-motion: no-preference)";
+const wideQuery = "(min-width: 1024px)";
+function subscribeDisplay(update: () => void) {
+  const media = [matchMedia(motionQuery), matchMedia(wideQuery)];
+  media.forEach((m) => m.addEventListener("change", update));
+  return () => media.forEach((m) => m.removeEventListener("change", update));
+}
+function HeroTitle({ starter }: { starter: Example }) {
+  const [playing, setPlaying] = useState(true);
+  const motion = useSyncExternalStore(
+    subscribeDisplay,
+    () => matchMedia(motionQuery).matches,
+    () => false
+  );
+  const wide = useSyncExternalStore(
+    subscribeDisplay,
+    () => matchMedia(wideQuery).matches,
+    () => false
+  );
+  return (
+    <div className="relative">
+      <IntroHeading id="studio-title" tabIndex={-1}>
+        {["写下你的经历，", "实时预览简历排版。"].map((text, i) =>
+          motion ? (
+            <BlurText
+              key={text}
+              text={text}
+              animateBy="letters"
+              direction="bottom"
+              delay={i ? 65 : 45}
+              blur={12}
+              distance={26}
+              stepDuration={0.32}
+            />
+          ) : (
+            <span key={text} className="block">
+              {text}
+            </span>
+          )
+        )}
+      </IntroHeading>
+      {motion && wide && (
+        <div
+          inert
+          aria-hidden="true"
+          className="absolute -top-16 right-[9%] h-56 w-80 overflow-clip"
+        >
+          <CardSwap
+            width={132}
+            height={187}
+            cardDistance={50}
+            verticalDistance={14}
+            skewAmount={3}
+            visibleCards={3}
+            cardRadius={5}
+            delay={2100}
+            autoplay={playing}
+            onChange={(index) => {
+              if (index === 0) setPlaying(false);
+            }}
+            draggable={false}
+            theme="light"
+          >
+            {RESUME_TEMPLATE_PRESETS.slice(0, 3).map((preset, index) => (
+              <Card key={preset.id}>
+                <TemplateSample priority={index === 0} preset={preset} example={starter} />
+              </Card>
+            ))}
+          </CardSwap>
+        </div>
+      )}
+    </div>
+  );
+}
 function ResumeShortcut() {
   const session = useSyncExternalStore(
     subscribeAuthSession,
@@ -89,20 +168,18 @@ export function ResumeStart({
   const [open, setOpen] = useState(false);
   return (
     <section aria-labelledby="studio-title" className="scroll-mt-16 pt-12 sm:pt-16 lg:pt-24">
-      <IntroHeading id="studio-title" tabIndex={-1}>
-        <span className="inline-block">写下你的经历，</span>
-        <br />
-        <span className="inline-block">实时预览简历排版。</span>
-      </IntroHeading>
+      <HeroTitle starter={starter} />
       <div className="mt-6 mb-10 flex flex-wrap items-center gap-3 sm:mt-9 sm:mb-16 lg:mb-20">
         <div className="mr-auto flex items-center gap-3">
-          <UseTemplateButton
-            templateId={templateId}
-            prominent
-            label="新建简历"
-            starter={starter}
-            icon={ArrowUpRight}
-          />
+          <Magnet padding={12} magnetStrength={16} maxOffset={3}>
+            <UseTemplateButton
+              templateId={templateId}
+              prominent
+              label="新建简历"
+              starter={starter}
+              icon={ArrowUpRight}
+            />
+          </Magnet>
           <Button
             variant="outline"
             size="lg"

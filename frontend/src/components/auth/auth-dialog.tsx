@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { PendingButton } from "@/components/shared/pending-button";
+import AnimatedContent from "@/components/react-bits/AnimatedContent";
 import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "@/lib/auth-session";
 
@@ -180,21 +181,21 @@ export function AuthDialog({
           className="from-muted via-sidebar to-background relative isolate hidden overflow-clip bg-linear-to-br md:block"
         >
           <SpotlightCard>
-            <Image
-              src="/brand/resume-stack.webp"
-              alt=""
-              fill
-              unoptimized
-              className="object-contain px-[8%] drop-shadow-xl"
-            />
-            <Image
-              src="/brand/resume-rim.webp"
-              alt=""
-              fill
-              unoptimized
-              data-reflection=""
-              className="hidden object-contain px-[8%]"
-            />
+            <AnimatedContent
+              trigger="mount"
+              className="absolute inset-0"
+              distance={40}
+              scale={0.88}
+              duration={0.8}
+            >
+              <Image
+                src="/brand/resume-stack.webp"
+                alt=""
+                fill
+                unoptimized
+                className="object-contain px-[8%] drop-shadow-xl"
+              />
+            </AnimatedContent>
           </SpotlightCard>
         </div>
         <div className="flex min-w-0 flex-col justify-center gap-5 px-6 py-8 sm:px-10 md:min-h-[min(90dvh,24rem)] md:px-12 [@media(max-height:384px)]:gap-3 [@media(max-height:384px)]:py-3">

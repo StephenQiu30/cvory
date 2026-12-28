@@ -18,6 +18,7 @@ import { Field, FieldGroup, FieldLabel, FieldError } from "@/components/ui/field
 import { SectionHeading } from "@/components/layout/headings";
 import { useScreenLayout } from "@/components/layout/use-screen-layout";
 import { FieldInput, LabeledInput } from "@/components/shared/form-controls";
+import FadeContent from "@/components/react-bits/FadeContent";
 import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -409,13 +410,15 @@ export function StartPreview({
           className={cn(pane, "bg-muted/50 overscroll-auto rounded-lg p-4 max-[821px]:hidden")}
         >
           <PaperFrame className="[&_[data-selected]]:bg-current/5">
-            <PaperPreview
-              interactive
-              content={content}
-              templateId={templateId}
-              selection={{ sectionId: target.sectionId, itemId, trial: false }}
-              onLocateSection={locate}
-            />
+            <FadeContent key={templateId} trigger="mount" duration={0.45} blur={5}>
+              <PaperPreview
+                interactive
+                content={content}
+                templateId={templateId}
+                selection={{ sectionId: target.sectionId, itemId, trial: false }}
+                onLocateSection={locate}
+              />
+            </FadeContent>
           </PaperFrame>
         </PaperViewport>
       </CardContent>
