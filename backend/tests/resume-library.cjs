@@ -115,7 +115,18 @@ module.exports = async function verifyResumeLibrary(browser, registeredOrigin) {
     await list.getByText('已保存到本机').waitFor();
     await radio('全部').click();
     await button('导入简历').click();
-    await page.locator('#resume-import-file').waitFor();
+    await button('上传简历').waitFor();
+    const preview = button('识别并预览');
+    assert.equal(await preview.isDisabled(), true);
+    await page.locator('#resume-import-file').setInputFiles({
+      name: '无效简历.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.alloc(0),
+    });
+    await page.getByText(/这个文件是空的/).waitFor();
+    assert.equal(await preview.isDisabled(), true);
+    await button('移除文件').click();
+    await button('上传简历').waitFor();
     await button('收起').click();
     assert.equal(await page.locator('#resume-import-file').count(), 0);
     await recent.click();

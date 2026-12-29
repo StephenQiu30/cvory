@@ -75,3 +75,22 @@ export function EmptyState({
 export function LoadingState({ label, className }: { label: string; className?: string }) {
   return <Skeleton role="status" aria-label={label} className={cn("h-32 w-full", className)} />;
 }
+
+export function FileDropArea({
+  dragging,
+  hintId,
+  children,
+  hint,
+}: {
+  dragging: boolean;
+  hintId: string;
+  children: ReactNode;
+  hint: ReactNode;
+}) {
+  return (
+    <Empty className={cn("border", dragging && "bg-muted border-ring")}>
+      {children}
+      <EmptyDescription id={hintId}>{hint}</EmptyDescription>
+    </Empty>
+  );
+}

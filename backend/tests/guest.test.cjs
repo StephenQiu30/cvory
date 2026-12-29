@@ -480,7 +480,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await page.getByText('投递前', { exact: true }).waitFor();
       await page.keyboard.press('Escape');
       await button('导入简历').click();
-      await page.getByRole('radio', { name: '粘贴文本 / Markdown' }).click();
+      await page.getByRole('button', { name: '粘贴文本' }).click();
       await page
         .locator('#resume-import-text')
         .fill(

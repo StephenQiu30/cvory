@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { ArrowRight, Expand, FileUp, Paperclip, X } from "lucide-react";
+import { ArrowRight, Expand, Paperclip, X } from "lucide-react";
 import { PaperViewer } from "@/components/preview/paper-viewer";
 import type { ImportCandidate } from "@/lib/storage/read-import";
 import { DialogPanel } from "@/components/shared/dialogs";
@@ -24,6 +24,8 @@ import {
 } from "@/lib/storage/import-formats";
 import { ImportReview, reviewDescription } from "./import-review";
 import { useResumeImport } from "./use-resume-import";
+import { ImportIllustration } from "./import-illustration";
+import { FileDropArea } from "@/components/shared/feedback";
 import { useFileDrop } from "./use-file-drop";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
 
@@ -114,6 +116,7 @@ export function ResumeComposer({
               <div className="flex items-center gap-1">
                 <InputGroupButton
                   size="sm"
+                  variant="secondary"
                   onClick={() => picker.current?.click()}
                   disabled={locked}
                   aria-describedby="import-privacy"
@@ -196,9 +199,10 @@ export function ResumeComposer({
           role="status"
           className="bg-background/95 pointer-events-none fixed inset-0 z-50 grid place-content-center justify-items-center gap-3 px-5 text-center"
         >
-          <FileUp className="size-8" aria-hidden />
-          <strong className="text-xl">松开文件，导入简历</strong>
-          <p className="text-muted-foreground text-sm">{importPrivacy}</p>
+          <FileDropArea dragging hintId="home-drop-hint" hint={importPrivacy}>
+            <ImportIllustration />
+            <strong>松开文件，导入简历</strong>
+          </FileDropArea>
         </div>
       )}
       <Dialog

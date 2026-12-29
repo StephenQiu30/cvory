@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
-import { FileUp } from "lucide-react";
+import { useRef, useState, type ComponentProps } from "react";
+import { FileUp, FileText, Paperclip, X } from "lucide-react";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { FieldInput } from "@/components/shared/form-controls";
 import { PendingButton } from "@/components/shared/pending-button";
@@ -16,8 +16,25 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  InputGroup,
+  InputGroupTextarea,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupText,
+} from "@/components/ui/input-group";
+import { FileDropArea } from "@/components/shared/feedback";
+import { IconButton } from "@/components/shared/icon-button";
+import {
+  Item,
+  ItemMedia,
+  ItemContent,
+  ItemTitle,
+  ItemDescription,
+  ItemActions,
+} from "@/components/ui/item";
+import { ImportIllustration } from "./import-illustration";
+import { useFileDrop } from "./use-file-drop";
 import {
   importPrivacy,
   resumeImportExtensions,
@@ -26,6 +43,43 @@ import {
 import { validateFile } from "@/lib/storage/read-import";
 import { useResumeImport, type ResumeImport } from "./use-resume-import";
 import { ImportReview, reviewDescription } from "./import-review";
+
+function SelectedFile({
+  file,
+  disabled,
+  onRemove,
+}: {
+  file: File;
+  disabled: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <Item className="min-w-0 flex-nowrap text-left" role="status">
+      <ItemMedia variant="icon">
+        <FileText />
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="max-w-full">
+          <span className="truncate" title={file.name}>
+            {file.name}
+          </span>
+        </ItemTitle>
+        <ItemDescription>
+          {file.size < 1024
+            ? file.size + " B"
+            : file.size < 1048576
+              ? Math.ceil(file.size / 1024) + " KB"
+              : (file.size / 1048576).toFixed(1) + " MB"}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <IconButton label="移除文件" disabled={disabled} onClick={onRemove}>
+          <X />
+        </IconButton>
+      </ItemActions>
+    </Item>
+  );
+}
 
 export function ImportForm({
   importer,
@@ -42,7 +96,19 @@ export function ImportForm({
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
   const { busy, parsed } = importer;
-  const error = file ? validateFile(file) : "";
+  const body = useRef<HTMLTextAreaElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const zone = useRef<HTMLDivElement>(null);
+  const [multiple, setMultiple] = useState(false);
+  function select(files: FileList) {
+    if (!files.length) return;
+    setMultiple(files.length > 1);
+    setFile(files.length === 1 ? files[0] : null);
+  }
+  const locked = busy || !!disabled;
+  const dragging = useFileDrop(select, locked || !!parsed || mode !== "file", zone);
+  const error = multiple ? "请一次只导入一份简历。" : file ? validateFile(file) : "";
+  const ready = !locked && (mode === "file" ? !!file && !error : !!text.trim());
   if (parsed)
     return (
       <ImportReview
@@ -54,18 +120,14 @@ export function ImportForm({
       />
     );
   const cancel = (
-    <Button variant="outline" type="button" onClick={onCancelInline}>
+    <Button variant="ghost" type="button" onClick={onCancelInline}>
       取消
     </Button>
   );
   const actions = (
     <>
       {onCancelInline ? cancel : <DialogClose asChild>{cancel}</DialogClose>}
-      <PendingButton
-        busy={busy}
-        disabled={disabled || (mode === "file" ? !file || !!error : !text.trim())}
-        type="submit"
-      >
+      <PendingButton busy={busy} disabled={!ready} type="submit">
         {busy ? "正在识别…" : "识别并预览"}
       </PendingButton>
     </>
@@ -75,70 +137,126 @@ export function ImportForm({
       onSubmit={(event) => {
         event.preventDefault();
         const source = mode === "file" ? file : text;
-        if (source && !disabled) void importer.read(source);
+        if (source && ready) void importer.read(source);
       }}
     >
       <FieldGroup>
         {onCancelInline && <FieldDescription>{importPrivacy}</FieldDescription>}
-        <Field>
-          <ToggleGroup
-            disabled={busy}
-            aria-label="导入方式"
-            className="w-full"
-            type="single"
-            variant="outline"
-            value={mode}
-            onValueChange={(value) => {
-              if (value) {
-                setMode(value);
-                setFile(null);
-              }
-            }}
-          >
-            <ToggleGroupItem value="file" className="mobile-control flex-1">
-              文件
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="text"
-              className="mobile-control flex-1"
-              aria-label="粘贴文本 / Markdown"
-            >
-              粘贴文本
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </Field>
         {mode === "file" ? (
-          <Field data-invalid={!!error}>
-            <FieldLabel htmlFor="resume-import-file" className="sr-only">
-              简历文件
-            </FieldLabel>
+          <Field data-invalid={!!error} data-disabled={locked}>
             <FieldInput
+              ref={input}
               type="file"
               id="resume-import-file"
+              className="hidden"
+              aria-label="简历文件"
               accept={resumeImportExtensions.join(",")}
-              disabled={busy}
+              disabled={locked}
               aria-invalid={!!error}
-              aria-describedby={
-                error ? "resume-import-error resume-import-hint" : "resume-import-hint"
-              }
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              onChange={(event) => {
+                if (event.target.files) select(event.target.files);
+                event.target.value = "";
+              }}
             />
-            <FieldDescription id="resume-import-hint">{resumeImportHint}</FieldDescription>
-            {error && <FieldError id="resume-import-error">{error}</FieldError>}
+            <div ref={zone}>
+              <FileDropArea
+                hintId="resume-import-hint"
+                dragging={dragging}
+                hint={
+                  dragging ? (
+                    "松开以选择简历"
+                  ) : (
+                    <>
+                      {!file && <span className="block">也可将简历拖到这里</span>}
+                      {resumeImportHint}
+                    </>
+                  )
+                }
+              >
+                {file ? (
+                  <SelectedFile file={file} disabled={locked} onRemove={() => setFile(null)} />
+                ) : (
+                  <ImportIllustration />
+                )}
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="mobile-control"
+                    disabled={locked}
+                    aria-describedby={
+                      error ? "resume-import-hint resume-import-error" : "resume-import-hint"
+                    }
+                    onClick={() => input.current?.click()}
+                  >
+                    {file ? "重新选择" : "上传简历"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="mobile-control"
+                    disabled={locked}
+                    onClick={() => {
+                      setMode("text");
+                      setMultiple(false);
+                    }}
+                  >
+                    粘贴文本
+                  </Button>
+                </div>
+              </FileDropArea>
+            </div>
+            {error && (
+              <FieldError id="resume-import-error" role="alert">
+                {error}
+              </FieldError>
+            )}
           </Field>
         ) : (
-          <Field>
-            <FieldLabel htmlFor="resume-import-text" className="sr-only">
-              粘贴简历正文
+          <Field data-disabled={locked}>
+            <FieldLabel className="sr-only" htmlFor="resume-import-text">
+              简历正文
             </FieldLabel>
-            <Textarea
-              id="resume-import-text"
-              value={text}
-              disabled={busy}
-              onChange={(event) => setText(event.target.value)}
-              placeholder="粘贴简历正文或 Markdown"
-              className="min-h-40"
-            />
+            <InputGroup>
+              <InputGroupTextarea
+                id="resume-import-text"
+                value={text}
+                disabled={locked}
+                autoFocus
+                onChange={(event) => setText(event.target.value)}
+                placeholder="粘贴简历正文或 Markdown"
+                ref={body}
+                className="max-h-64 min-h-40"
+              />
+              <InputGroupAddon align="block-end" className="justify-between">
+                <InputGroupButton
+                  size="sm"
+                  className="mobile-control"
+                  disabled={locked}
+                  onClick={() => setMode("file")}
+                >
+                  <Paperclip data-icon="inline-start" />
+                  返回文件导入
+                </InputGroupButton>
+                {text && (
+                  <div className="flex items-center gap-1">
+                    <InputGroupText>{text.length} 字符</InputGroupText>
+                    <InputGroupButton
+                      className="mobile-icon"
+                      size="icon-sm"
+                      aria-label="清空正文"
+                      disabled={locked}
+                      onClick={() => {
+                        setText("");
+                        body.current?.focus();
+                      }}
+                    >
+                      <X />
+                    </InputGroupButton>
+                  </div>
+                )}
+              </InputGroupAddon>
+            </InputGroup>
           </Field>
         )}
         {onCancelInline ? (
