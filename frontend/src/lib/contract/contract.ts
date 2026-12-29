@@ -89,6 +89,7 @@ export interface ResumeSectionItem {
   readonly id: string;
   readonly title: string;
   readonly subtitle: string;
+  readonly department?: string;
   readonly start_month: string;
   readonly end_month: string;
   readonly is_current: boolean;
@@ -215,6 +216,7 @@ export const resumeJsonBackupSchema = z.object({
               id: z.string().min(1),
               title: z.string().default(""),
               subtitle: z.string().default(""),
+              department: z.string().max(160).optional(),
               start_month: z.string().default(""),
               end_month: z.string().default(""),
               is_current: z.boolean().default(false),
@@ -365,8 +367,23 @@ export function getBasicHeader(b: BasicsSection) {
   };
 }
 
+// Only infer a department from a clearly separated work heading. An explicit
+// empty department means the author has already chosen to leave it blank.
+export function workFields(item: Pick<ResumeSectionItem, "department" | "subtitle">) {
+  const { department, subtitle } = item;
+  if (department !== undefined) return { department, subtitle };
+  const match =
+    /^([\p{Script=Han}A-Za-z0-9]{1,30}(?:部|中心|团队|组))(?:\s*\|\s*|\s+)([^|]+)$/u.exec(subtitle);
+  return match ? { department: match[1], subtitle: match[2] } : { department: "", subtitle };
+}
+
 export function hasPrintableItemContent(item: ResumeSectionItem): boolean {
-  return Boolean(item.title.trim() || item.subtitle.trim() || stripHtmlToText(item.content_html));
+  return Boolean(
+    item.title.trim() ||
+    item.department?.trim() ||
+    item.subtitle.trim() ||
+    stripHtmlToText(item.content_html)
+  );
 }
 
 export function hasVisibleResumeContent(content: ResumeContent): boolean {

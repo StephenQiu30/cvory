@@ -1,5 +1,6 @@
 "use client";
 
+import { workFields } from "@/lib/contract/contract";
 import "@fontsource-variable/noto-sans-sc";
 import "@fontsource-variable/noto-serif-sc";
 
@@ -324,6 +325,7 @@ export function ResumePaper({
         if (!visibleItems.length) return null;
         const inline =
           entryLayout === "inline" ||
+          (templateId === "classic-single" && section.type === "work") ||
           (templateId === "classic-single" &&
             style.spacing === "compact" &&
             section.type === "education");
@@ -332,7 +334,10 @@ export function ResumePaper({
             {/* Word reads the heading directly under the section. In the editor
                 it shares the first entry's hit area, even at small A4 scales. */}
             {!interactive && heading}
-            {visibleItems.map((item, index) => {
+            {visibleItems.map((sourceItem, index) => {
+              const item =
+                section.type === "work" ? { ...sourceItem, ...workFields(sourceItem) } : sourceItem;
+              const hasRole = item.department?.trim() || item.subtitle.trim();
               const start = item.start_month.trim();
               const end = item.is_current ? "至今" : item.end_month.trim();
               const dateRange =
@@ -357,7 +362,7 @@ export function ResumePaper({
                     {(item.title.trim() ||
                       (!split && dateRange) ||
                       ((inline || locationFirst || split) && item.location.trim()) ||
-                      (inline && item.subtitle.trim())) && (
+                      (inline && hasRole)) && (
                       <div data-resume-item-heading className="paper-entry-heading">
                         {dateFirst && dateRange}
                         <div className="min-w-0">
@@ -380,27 +385,25 @@ export function ResumePaper({
                           : !dateFirst && dateRange}
                       </div>
                     )}
-                    {split && (item.subtitle.trim() || dateRange) && (
+                    {split && (hasRole || dateRange) && (
                       <div data-resume-item-heading className="paper-entry-heading paper-meta">
-                        <span data-field="subtitle" className="paper-role">
-                          {item.subtitle.trim()}
+                        <span>
+                          <EntryRole item={item} />
                         </span>
                         {dateRange}
                       </div>
                     )}
-                    {!split &&
-                      !inline &&
-                      (item.subtitle.trim() || (!locationFirst && item.location.trim())) && (
-                        <p className="paper-meta">
-                          {locationFirst ? (
-                            <span data-field="subtitle" className="paper-role">
-                              {item.subtitle.trim()}
-                            </span>
-                          ) : (
-                            <EntryDetails item={item} />
-                          )}
-                        </p>
-                      )}
+                    {!split && !inline && (hasRole || (!locationFirst && item.location.trim())) && (
+                      <p className="paper-meta">
+                        {locationFirst ? (
+                          <span>
+                            <EntryRole item={item} />
+                          </span>
+                        ) : (
+                          <EntryDetails item={item} />
+                        )}
+                      </p>
+                    )}
                     {item.link.trim() && (
                       <p data-field="link" className="paper-link">
                         {linkProfiles && /^https?:\/\//i.test(item.link.trim()) ? (
@@ -430,14 +433,27 @@ export function ResumePaper({
   );
 }
 
-function EntryDetails({ item }: { item: Pick<ResumeSectionItem, "subtitle" | "location"> }) {
+function EntryRole({ item }: { item: ResumeSectionItem }) {
   return (
     <>
+      {item.department?.trim() && (
+        <span data-field="department" className="paper-role">
+          {item.department.trim()}
+        </span>
+      )}
       {item.subtitle.trim() && (
         <span data-field="subtitle" className="paper-role">
           {item.subtitle.trim()}
         </span>
       )}
+    </>
+  );
+}
+
+function EntryDetails({ item }: { item: ResumeSectionItem }) {
+  return (
+    <>
+      <EntryRole item={item} />
       {item.location.trim() && (
         <span data-field="location" className="paper-location">
           {item.location.trim()}

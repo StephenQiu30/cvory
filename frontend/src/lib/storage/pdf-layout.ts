@@ -1,5 +1,6 @@
 import {
   createEmptyBasics,
+  workFields,
   getVisibleOptionalFields,
   isRichTextOnlySection,
   type ResumeContent,
@@ -264,7 +265,8 @@ function richBody(lines: PdfLine[]) {
     .join("");
 }
 
-function readEntries(source: PdfLine[], id: string, education: boolean) {
+function readEntries(source: PdfLine[], id: string, type: ResumeSection["type"]) {
+  const education = type === "education";
   const role = education ? degree : roleEnding;
   const city = (value: string) =>
     shortCity.test(value) && !roleEnding.test(value) && !degree.test(value);
@@ -338,7 +340,9 @@ function readEntries(source: PdfLine[], id: string, education: boolean) {
     entries.push({
       ...blankItem(id + "-" + (index + 1)),
       title,
-      subtitle: cells.join(" "),
+      ...(type === "work"
+        ? workFields({ subtitle: cells.join(" ") })
+        : { subtitle: cells.join(" ") }),
       link: entryUrl.test(body[0]?.text ?? "") ? body.shift()!.text : "",
       location,
       start_month: match[1] + "-" + match[2].padStart(2, "0"),
@@ -364,7 +368,7 @@ export function structuredPdf(lines: PdfLine[]): ResumeContent | undefined {
     const id = "sec-import-" + (index + 1);
     const body = lines.slice(i + 1, headings[index + 1]?.i);
     const rich = isRichTextOnlySection(type);
-    const items = rich ? [] : readEntries(body, id, type === "education");
+    const items = rich ? [] : readEntries(body, id, type);
     const rich_text_html = rich ? richBody(body) : "";
     if (!items || items.some((t) => t.content_html.length > 20000) || rich_text_html.length > 20000)
       return;

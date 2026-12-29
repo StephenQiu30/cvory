@@ -18,7 +18,10 @@ export function ResumePortrait({ src, layout, variant = "paper", readingSide }: 
   const widths = { paper: layout.width, field: 60, list: circle ? 32 : 30 };
   const width = readingSide ? 44 : widths[variant];
   const height = (width * layout.height) / layout.width;
-  const shape = cn("shrink-0", circle ? "rounded-full" : "rounded");
+  const shape = cn(
+    "shrink-0",
+    circle ? "rounded-full" : variant === "field" ? "rounded-lg" : "rounded"
+  );
   if (!src || src === failedSrc) {
     if (variant !== "field") return null;
     const Icon = src ? ImageOff : UserRound;
@@ -28,7 +31,7 @@ export function ResumePortrait({ src, layout, variant = "paper", readingSide }: 
         aria-label={src ? "头像载入失败，可重新选择" : undefined}
         aria-hidden={!src || undefined}
         title={src ? "头像载入失败，可重新选择" : undefined}
-        className={cn(shape, "bg-muted text-muted-foreground grid place-items-center border")}
+        className={cn(shape, "bg-muted text-muted-foreground grid place-items-center")}
         style={{ width, height }}
       >
         <Icon aria-hidden="true" className="size-5" />
@@ -47,6 +50,7 @@ export function ResumePortrait({ src, layout, variant = "paper", readingSide }: 
       className={cn(
         shape,
         "object-cover object-center",
+        variant === "field" && "bg-muted",
         readingSide && "row-start-1",
         readingSide === "left" && "col-start-1",
         readingSide === "right" && "col-start-2"

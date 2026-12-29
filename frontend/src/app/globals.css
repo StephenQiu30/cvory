@@ -354,6 +354,7 @@
       margin-top: 0.08em;
     }
     .paper-entry-heading .paper-role,
+    .paper-entry-heading .paper-location,
     .paper-date {
       color: #60646b;
       font-weight: 400;

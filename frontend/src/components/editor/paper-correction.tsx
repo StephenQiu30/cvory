@@ -155,13 +155,22 @@ export function PaperCorrection({ editor, profile }: Props) {
       </div>
     );
   }
-  const key = field === "subtitle" || field === "location" || field === "link" ? field : "title";
-  const labels = { title: names[0], subtitle: names[1], location: "城市", link: "相关链接" };
+  const key =
+    field === "department" || field === "subtitle" || field === "location" || field === "link"
+      ? field
+      : "title";
+  const labels = {
+    department: "部门名称",
+    title: names[0],
+    subtitle: names[1],
+    location: "城市",
+    link: "相关链接",
+  };
   return (
     <LabeledInput
       label={labels[key]}
       maxLength={key === "location" ? 80 : key === "link" ? 300 : 160}
-      value={item[key]}
+      value={item[key] ?? ""}
       onChange={(e) => patch({ [key]: e.target.value })}
     />
   );

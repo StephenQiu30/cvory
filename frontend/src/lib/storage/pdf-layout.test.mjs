@@ -76,7 +76,8 @@ test("PDF columns, month ranges and typography stay independently editable", () 
   );
   const [w, e] = doc.sections.map((s) => s.items[0]);
   assert.equal(w.title, "云上设计");
-  assert.equal(w.subtitle, "体验组 交互设计师");
+  assert.equal(w.department, "体验组");
+  assert.equal(w.subtitle, "交互设计师");
   assert.equal(w.location, "苏州");
   assert.equal(w.start_month, "2022-07");
   assert(w.is_current);

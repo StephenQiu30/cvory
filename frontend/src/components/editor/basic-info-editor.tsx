@@ -3,7 +3,7 @@ import { ActionMenuContent } from "@/components/shared/action-menu";
 import { LabeledInput, FieldSelect, FieldInput } from "@/components/shared/form-controls";
 import { SelectItem } from "@/components/ui/select";
 import { useRef, useState } from "react";
-import { AlignLeft, AlignRight, ChevronDown, EyeOff, ImageUp, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, EyeOff, ImageUp, Plus, Trash2 } from "lucide-react";
 import { PendingButton } from "@/components/shared/pending-button";
 import type { PortraitLayout } from "@/lib/templates/presets";
 import { ResumePortrait } from "@/components/preview/resume-portrait";
@@ -25,7 +25,6 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { ViewGroup, ViewOption } from "@/components/shared/view-switcher";
 import {
   getVisibleOptionalFields,
   HEADER_FIELD_LABELS,
@@ -306,11 +305,9 @@ export function BasicInfoEditor({
         </FieldGroup>
 
         <Field aria-busy={uploading}>
-          <span className="text-muted-foreground text-sm">头像</span>
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
-            <div className="row-span-2">
-              <ResumePortrait src={basics.avatar_url} layout={portrait} variant="field" />
-            </div>
+          <FieldLabel htmlFor="basics-avatar-upload">头像</FieldLabel>
+          <div className="flex min-w-0 items-center gap-3">
+            <ResumePortrait src={basics.avatar_url} layout={portrait} variant="field" />
             <input
               type="file"
               ref={avatarInput}
@@ -322,70 +319,57 @@ export function BasicInfoEditor({
                 e.currentTarget.value = "";
               }}
             />
-            <div className="flex flex-wrap items-center gap-1 self-end">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <PendingButton
                 id="basics-avatar-upload"
+                className="mobile-control h-9"
                 aria-describedby={basics.avatar_url ? undefined : "avatar-hint"}
                 aria-label={
                   uploading ? "正在处理头像" : basics.avatar_url ? "更换头像" : "上传头像"
                 }
                 type="button"
-                variant="secondary"
-                size="sm"
+                variant="outline"
                 busy={uploading}
                 icon={<ImageUp data-icon="inline-start" aria-hidden />}
                 onClick={() => avatarInput.current?.click()}
               >
                 {uploading ? "处理中…" : basics.avatar_url ? "更换头像" : "上传头像"}
               </PendingButton>
-              {basics.avatar_url && (
-                <IconButton
-                  compact
-
-                  size="icon-sm"
-                  label="移除头像"
-                  onClick={() => {
-                    onRemoveAvatar();
-                    requestAnimationFrame(() =>
-                      document.getElementById("basics-avatar-upload")?.focus()
-                    );
-                  }}
-                >
-                  <Trash2 aria-hidden="true" />
-                </IconButton>
+              {basics.avatar_url ? (
+                <>
+                  <IconButton
+                    disabled={uploading}
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 @min-[23rem]/basics:order-last"
+                    label="移除头像"
+                    onClick={() => {
+                      onRemoveAvatar();
+                      requestAnimationFrame(() =>
+                        document.getElementById("basics-avatar-upload")?.focus()
+                      );
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </IconButton>
+                  <FieldSelect
+                    label="头像位置"
+                    className="w-full max-w-44 @min-[23rem]/basics:w-32"
+                    value={basics.avatar_alignment ?? "right"}
+                    onValueChange={(value) =>
+                      onUpdate({ avatar_alignment: value as AvatarAlignment })
+                    }
+                  >
+                    <SelectItem value="template">跟随模板</SelectItem>
+                    <SelectItem value="left">左对齐</SelectItem>
+                    <SelectItem value="right">右对齐</SelectItem>
+                    <SelectItem value="hidden">隐藏头像</SelectItem>
+                  </FieldSelect>
+                </>
+              ) : (
+                <FieldDescription id="avatar-hint" className="basis-full text-xs leading-5">
+                  JPG、PNG 或 WebP，不超过 5 MB
+                </FieldDescription>
               )}
             </div>
-            {!basics.avatar_url && (
-              <FieldDescription id="avatar-hint" className="self-start text-xs leading-5">
-                JPG、PNG 或 WebP，不超过 5 MB
-              </FieldDescription>
-            )}
-            {basics.avatar_url && (
-              <ViewGroup
-                type="single"
-                size="sm"
-                aria-label="头像位置"
-                className="col-span-2 max-w-full flex-wrap self-start @min-[23rem]/basics:col-span-1 @min-[23rem]/basics:col-start-2"
-                value={basics.avatar_alignment ?? "right"}
-                onValueChange={(value: AvatarAlignment | "") => {
-                  if (value) onUpdate({ avatar_alignment: value });
-                }}
-              >
-                <ViewOption value="template">跟随模板</ViewOption>
-                <ViewOption value="left" aria-label="左对齐" title="左对齐">
-                  <AlignLeft aria-hidden="true" className="@min-[19rem]/basics:hidden" />
-                  <span className="hidden @min-[19rem]/basics:inline">左对齐</span>
-                </ViewOption>
-                <ViewOption value="right" aria-label="右对齐" title="右对齐">
-                  <AlignRight aria-hidden="true" className="@min-[19rem]/basics:hidden" />
-                  <span className="hidden @min-[19rem]/basics:inline">右对齐</span>
-                </ViewOption>
-                <ViewOption value="hidden" aria-label="隐藏头像" title="隐藏头像">
-                  <EyeOff aria-hidden="true" className="@min-[19rem]/basics:hidden" />
-                  <span className="hidden @min-[19rem]/basics:inline">隐藏</span>
-                </ViewOption>
-              </ViewGroup>
-            )}
           </div>
         </Field>
         {optionalGroup("profile")}

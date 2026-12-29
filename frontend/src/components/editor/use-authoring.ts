@@ -1,4 +1,5 @@
 "use client";
+import { workFields } from "@/lib/contract/contract";
 import { useRef, useState } from "react";
 import {
   addToContent,
@@ -55,7 +56,9 @@ export function useAuthoring({
     pending ? { sectionId: pending.section.id, itemId: pending.item?.id } : position
   );
   const section = content.sections.find((s) => s.id === selection.sectionId);
-  const item = section?.items.find((i) => i.id === selection.itemId);
+  const selected = section?.items.find((i) => i.id === selection.itemId);
+  const item =
+    selected && section?.type === "work" ? { ...selected, ...workFields(selected) } : selected;
   const following = nextSection(doc.content, selection.sectionId);
   const stale = !!pending && !sameRevision(pending.base, doc);
   const destination = doc.content.sections.find((s) => s.id === pending?.section.id);

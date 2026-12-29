@@ -2521,6 +2521,11 @@
             "title": "Title",
             "default": ""
           },
+          "department": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Department"
+          },
           "subtitle": {
             "type": "string",
             "maxLength": 160,

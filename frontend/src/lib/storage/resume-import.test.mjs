@@ -320,3 +320,19 @@ test("a separated job line beside contacts and labelled Markdown links stay edit
     /10 万/
   );
 });
+
+test("work headings keep department, role and city separate", () => {
+  for (const [format, heading] of [
+    ["docx-markdown", "**示例科技  产品中心  设计师  杭州**\t2024-07 – 至今"],
+    ["md", "### 示例科技 | 产品中心 | 设计师 | 杭州 | 2024-07 – 至今"],
+    ["md", "### 示例科技 | 设计师 | 2024-07 – 至今 | 部门：产品中心"],
+  ]) {
+    const job = parseImportedResume("## 工作经历\n" + heading + "\n- 设计页面", format).sections[0]
+      .items[0];
+    assert.deepEqual(
+      [job.title, job.department, job.subtitle, job.location],
+      ["示例科技", "产品中心", "设计师", heading.includes("杭州") ? "杭州" : ""],
+      heading
+    );
+  }
+});

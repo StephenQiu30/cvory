@@ -1,6 +1,7 @@
 import { DraftError } from "@/lib/storage/draft-error";
 import {
   createDefaultSections,
+  workFields,
   createEmptyBasics,
   getVisibleOptionalFields,
   hasVisibleResumeContent,
@@ -328,6 +329,9 @@ function experienceItems(
   let body: string[] = [];
   function finish() {
     if (!heading && !body.some(Boolean)) return;
+    const department =
+      section.type === "work" && markdown ? /\|\s*部门：([^|]+)$/.exec(heading) : null;
+    if (department) heading = heading.slice(0, department.index).trim();
     const match = monthRange.exec(heading);
     const date = match && heading.replace(match[0], "").replace(/[|｜\s]/g, "") ? match : null;
     const columns = (date ? heading.replace(date[0], "") : heading)
@@ -339,6 +343,13 @@ function experienceItems(
     let location = "";
     // Word tab stops separate dates, double spaces separate the role and city.
     const parts = word && date && !rest.length ? first.split(/ {2,}/) : [first];
+    if (
+      section.type === "work" &&
+      parts.length >= 3 &&
+      role.test(parts[2]) &&
+      workFields({ subtitle: parts[1] + " " + parts[2] }).department
+    )
+      parts.splice(1, 2, parts[1] + " " + parts[2]);
     if (
       parts.length >= 2 &&
       parts.length <= 3 &&
@@ -372,13 +383,23 @@ function experienceItems(
     }
     const link = markdown ? /^\[([^\]]+)\]\((https?:\/\/[^\s)]{1,290})\)$/i.exec(first) : null;
     const title = link?.[1] ?? first;
+    if (
+      section.type === "work" &&
+      rest.length >= 2 &&
+      role.test(rest.at(-2)!) &&
+      shortCity.test(rest.at(-1)!) &&
+      !role.test(rest.at(-1)!)
+    )
+      location = rest.pop()!;
     const subtitle = rest.join(" | ");
     const url = link?.[2] ?? (entryUrl.test(body[0] ?? "") ? body.shift()! : "");
     for (const [index, content_html] of richTextParts(body, markdown).entries()) {
       items.push({
         id: `${id}-${items.length + 1}`,
         title: index ? "" : title,
-        subtitle: index ? "" : subtitle,
+        ...(section.type === "work" && !index
+          ? workFields({ subtitle, department: department?.[1].trim() })
+          : { subtitle: index ? "" : subtitle }),
         start_month: !index && date ? `${date[1]}-${date[2].padStart(2, "0")}` : "",
         end_month: !index && date?.[3] ? `${date[3]}-${date[4].padStart(2, "0")}` : "",
         is_current: !index && !!date && !date[3],

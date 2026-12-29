@@ -22,6 +22,7 @@
 ```
 
 **跨端协同原则**：
+- 工作经历条目用 `title`、`department`、`subtitle`、`location` 分别保存公司、部门、岗位和城市。部门可选，显式空字符串表示留空。Markdown 编辑在日期列之后用可选的 `部门：名称` 列表示部门。经典单栏将公司、部门、岗位、城市与日期放在同一标题行，空间不足时换行。
 - **REST 契约单一来源**：由 `backend/`的 NestJS 服务提供 OpenAPI JSON（`/api/openapi.json`），`frontend/` 使用 `@umijs/openapi` 自动生成请求函数与 TypeScript 类型。
 - **单一现行数据契约与零历史包袱（NFR-CV-03 / SRC-CV-10）**：不做任何向后兼容，**不保留历史数据库迁移文件**；`frontend/` 与 `backend/` 严格校验现行契约版本号（`contract_version == 1`），拒绝不受支持的格式写入。
 - **代码与设计规范**：`frontend/` 遵循 **Vercel 设计规范**（视觉、无障碍交互与 React / Next.js 工程最佳实践，配 Prettier + ESLint）；`backend/` 遵循 **NestJS 模块化分层规范** 与 **Google TypeScript Style Guide**（TypeScript 严格模式、ESLint + Prettier 与 Node 测试运行器）。

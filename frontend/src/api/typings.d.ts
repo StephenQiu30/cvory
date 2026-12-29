@@ -538,6 +538,8 @@ declare namespace API {
     id: string;
     /** Title */
     title?: string;
+    /** Department */
+    department?: string;
     /** Subtitle */
     subtitle?: string;
     /** Start Month */

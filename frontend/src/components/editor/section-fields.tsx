@@ -122,7 +122,13 @@ export function SectionFields({
     <FieldGroup className="@container/entry gap-4">
       {item && (
         <>
-          <FieldGroup className="grid grid-cols-2 gap-3 @min-[30rem]/entry:grid-cols-[1.25fr_1fr_0.75fr] [&>:first-child]:col-span-full @min-[30rem]/entry:[&>:first-child]:col-span-1">
+          <FieldGroup
+            className={
+              section.type === "work"
+                ? "grid grid-cols-1 gap-3 @min-[24rem]/entry:grid-cols-[1.4fr_1fr]"
+                : "grid grid-cols-2 gap-3 @min-[30rem]/entry:grid-cols-[1.25fr_1fr_0.75fr] [&>:first-child]:col-span-full @min-[30rem]/entry:[&>:first-child]:col-span-1"
+            }
+          >
             <LabeledInput
               id="entry-title"
               label={names[0]}
@@ -130,6 +136,15 @@ export function SectionFields({
               value={item.title}
               onChange={(e) => patch({ title: e.target.value })}
             />
+            {section.type === "work" && (
+              <LabeledInput
+                id="entry-department"
+                label="部门名称"
+                maxLength={160}
+                value={item.department ?? ""}
+                onChange={(e) => patch({ department: e.target.value })}
+              />
+            )}
             <LabeledInput
               id="entry-subtitle"
               label={names[1]}

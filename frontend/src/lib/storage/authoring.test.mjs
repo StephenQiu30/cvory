@@ -14,7 +14,7 @@ const hooks = registerHooks({
 });
 const { blankResume, emptyPaperExample } = await import("../templates/samples.ts");
 const { downloadStem, suggestedDownloadName } = await import("./download-name.ts");
-const { createEmptyResumeContent, getBasicHeader, hasVisibleResumeContent } =
+const { workFields, createEmptyResumeContent, getBasicHeader, hasVisibleResumeContent } =
   await import("../contract/contract.ts");
 const {
   addToContent,
@@ -389,4 +389,16 @@ test("preview and export leave out empty and hidden fields, including custom con
     [["email", "test@example.org"]]
   );
   assert.equal(filled.hasContent, true);
+});
+
+test("work fields respect cleared departments and keep unstructured roles intact", () => {
+  assert.deepEqual(workFields({ subtitle: "平台部 前端工程师" }), {
+    department: "平台部",
+    subtitle: "前端工程师",
+  });
+  for (const subtitle of ["Senior Product Designer", "高级 产品经理", "平台部负责人"]) {
+    assert.deepEqual(workFields({ subtitle }), { department: "", subtitle });
+  }
+  const cleared = { department: "", subtitle: "平台部 前端工程师" };
+  assert.deepEqual(workFields(cleared), cleared);
 });

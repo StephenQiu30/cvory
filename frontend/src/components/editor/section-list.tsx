@@ -1,3 +1,4 @@
+import { workFields } from "@/lib/contract/contract";
 import { useEffect, useRef, useState } from "react";
 import type { useEditorLayout } from "@/components/layout/editor-layout";
 import { SectionHeading } from "@/components/layout/headings";
@@ -157,7 +158,7 @@ function SectionItems({
         {items.map((item, index) => {
           const current = item.id === selection.itemId;
           const name =
-            (section.type === "work" && item.subtitle) ||
+            (section.type === "work" && workFields(item).subtitle) ||
             item.title ||
             item.subtitle ||
             "第 " + (index + 1) + " 条";

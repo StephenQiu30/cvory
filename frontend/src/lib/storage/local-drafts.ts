@@ -189,7 +189,12 @@ function itemHeading(item: ResumeSectionItem): string {
   const end = item.is_current ? "至今" : item.end_month;
   const dateRange = end ? `${item.start_month} - ${end}` : item.start_month;
   // Keep empty columns so an end-only date or missing role survives editing.
-  const columns = [item.title, item.subtitle, dateRange];
+  const columns = [
+    item.title,
+    item.subtitle,
+    dateRange,
+    item.department ? "部门：" + item.department : "",
+  ];
   while (columns.length > 1 && !columns[columns.length - 1]) columns.pop();
   return columns.join(" | ").trim();
 }
@@ -271,14 +276,18 @@ function parseItem(entry: MarkdownEntry, original?: ResumeSectionItem): ResumeSe
   if (original && entry.heading === itemHeading(original)) {
     return { ...original, content_html: contentHtml };
   }
-  const [title = "", subtitle = "", date = ""] = entry.heading
+  const [title = "", subtitle = "", date = "", extra] = entry.heading
     .split("|")
     .map((part) => part.trim());
+  const department = extra?.startsWith("部门：") ? extra.slice(3).trim() : undefined;
   const range = /^(\d{4}-\d{2})?(?:\s*[-–~]\s*(\d{4}-\d{2}|至今)?)?$/.exec(date);
   return {
     id: original?.id ?? generateStableId("item"),
     title,
     subtitle,
+    ...(department !== undefined || original?.department !== undefined
+      ? { department: department ?? "" }
+      : {}),
     start_month: range?.[1] ?? "",
     end_month: range?.[2] === "至今" ? "" : (range?.[2] ?? ""),
     is_current: range?.[2] === "至今" || date === "至今",
