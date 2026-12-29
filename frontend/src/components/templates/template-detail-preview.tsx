@@ -102,6 +102,7 @@ export function TemplateDetailPreview({
           <TypographyControls
             style={effectiveStyle}
             overrides={overrides}
+            onScheme={setOverrides}
             onUpdate={handleUpdate}
           />
         </FieldGroup>

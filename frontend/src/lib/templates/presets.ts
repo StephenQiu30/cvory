@@ -43,8 +43,81 @@ export const ACCENT_COLOR_PRESETS = [
   { name: "石板蓝", value: "#1e3a5f" },
   { name: "深松绿", value: "#1f4d3a" },
   { name: "暖岩棕", value: "#5c4033" },
+  { name: "湖青", value: "#00665f" },
+  { name: "枣红", value: "#84354a" },
+  { name: "藤紫", value: "#574580" },
   { name: "深靛蓝", value: "#2c3e75" },
 ] as const;
+
+// Each scheme resolves to the five existing paper settings. There is no stored scheme ID.
+export const PAPER_SCHEMES = [
+  {
+    id: "campus",
+    recommended: "modern-cv",
+    name: "清新校招",
+    hint: "突出教育与实习，保留段落留白。",
+    style: {
+      font_family: "sans",
+      font_size_pt: 11,
+      line_height: 1.5,
+      spacing: "relaxed",
+      accent_color: "#00665f",
+    },
+  },
+  {
+    id: "projects",
+    recommended: "compact-single",
+    name: "项目密集",
+    hint: "收紧行距与段距，容纳多段项目。",
+    style: {
+      font_family: "sans",
+      font_size_pt: 10,
+      line_height: 1.3,
+      spacing: "compact",
+      accent_color: "#1e3a5f",
+    },
+  },
+  {
+    id: "research",
+    recommended: "rendercv-harvard",
+    name: "学术叙述",
+    hint: "宋体搭配宽行距，适合长段研究说明。",
+    style: {
+      font_family: "serif",
+      font_size_pt: 11,
+      line_height: 1.65,
+      spacing: "standard",
+      accent_color: "#84354a",
+    },
+  },
+  {
+    id: "print",
+    recommended: "classic-single",
+    name: "黑白打印",
+    hint: "墨黑标题配大号正文，方便纸面阅读。",
+    style: {
+      font_family: "serif",
+      font_size_pt: 12,
+      line_height: 1.4,
+      spacing: "standard",
+      accent_color: "#171717",
+    },
+  },
+] as const satisfies readonly {
+  id: string;
+  name: string;
+  hint: string;
+  recommended: SupportedTemplateId;
+  style: ResumeStyleSettings;
+}[];
+
+export function matchingScheme(style: StyleOverrides) {
+  return PAPER_SCHEMES.find(({ style: preset }) =>
+    (Object.keys(preset) as (keyof ResumeStyleSettings)[]).every(
+      (key) => preset[key] === style[key]
+    )
+  );
+}
 
 // Port the upstream YAML to the shared Chinese A4 renderer. Only the fields
 // needed for layout are bundled. Local font stacks replace upstream fonts.

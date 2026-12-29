@@ -28,6 +28,7 @@ export function MobileTypography({
   onTrial,
   onReset,
   onUpdate,
+  onScheme,
 }: {
   position: PagePosition;
   doc: LocalResumeDocument;
@@ -36,6 +37,7 @@ export function MobileTypography({
   onTrial: (fit?: boolean) => void;
   onReset: () => void;
   onUpdate: UpdateStyle;
+  onScheme: (style: LocalResumeDocument["content"]["style_overrides"]) => void;
 }) {
   const hasContent = hasVisibleResumeContent(doc.content);
   const { viewport, metrics, setMetrics, navigation } = usePaperPages(hasContent, position);
@@ -49,7 +51,7 @@ export function MobileTypography({
           <Button
             variant="ghost"
             disabled={!hasStyleOverrides(overrides)}
-            className="min-h-11"
+            className="mobile-control"
             onClick={onReset}
           >
             <RotateCcw data-icon="inline-start" />
@@ -83,11 +85,11 @@ export function MobileTypography({
               )}
             </div>
 
-            <Button variant="outline" className="min-h-11" onClick={onPreview}>
+            <Button variant="outline" className="mobile-control" onClick={onPreview}>
               <Scan data-icon="inline-start" />
               放大预览
             </Button>
-            <Button variant="outline" className="min-h-11" onClick={() => onTrial()}>
+            <Button variant="outline" className="mobile-control" onClick={() => onTrial()}>
               <LayoutTemplate data-icon="inline-start" />
               试换模板
             </Button>
@@ -98,7 +100,7 @@ export function MobileTypography({
             <span className="text-muted-foreground min-w-0 text-sm wrap-anywhere">
               {metrics.nextSection ? `第 2 页 · ${metrics.nextSection}` : "内容超过一页"}
             </span>
-            <Button variant="outline" className="min-h-11" onClick={() => onTrial(true)}>
+            <Button variant="outline" className="mobile-control" onClick={() => onTrial(true)}>
               <Minimize2 data-icon="inline-start" />
               试试排成一页
             </Button>
@@ -108,6 +110,7 @@ export function MobileTypography({
       <TypographyControls
         style={resolveEffectiveStyle(doc.template_id, overrides)}
         overrides={overrides}
+        onScheme={onScheme}
         onUpdate={onUpdate}
       />
     </section>

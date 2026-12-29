@@ -113,6 +113,8 @@ function cacheDetail(owner: string, remote: API.ResumeDetailResponse): LocalResu
             (drafts.some((draft) => draft.id === remote.id)
               ? generateStableId("draft")
               : remote.id),
+          named_editions: existing?.named_editions,
+          previous_edition: existing?.previous_edition,
           remote_id: remote.id,
           owner_id: owner,
           ...resumeJsonBackupSchema.parse(remote),

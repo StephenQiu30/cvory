@@ -90,7 +90,7 @@ frontend/
 
 桌面公共顶栏使用 `NavigationMenu`。直接入口用 `NavigationMenuLink asChild` 组合 Next.js Link。模板和示例用 `DropdownMenu` 分组，`ActionMenuContent` 把 Radix 的 `Portal` 挂到对应导航项内，保证键盘与读屏定位。820 px 及以下使用顶部 `Sheet`，选择后关闭，Esc 返回触发按钮。访客点击「登录」原地打开登录注册弹窗（`AuthDialog`）。邮箱密码表单复用共享输入控件，GitHub / Google 按服务端配置展示。头像菜单分组展示账号身份、常用页面和退出操作。编辑器内的同步、分享与我的账号未登录态复用同一份登录弹窗。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方弹窗](https://ui.shadcn.com/docs/components/radix/dialog)
 
-首页、「我的简历」和「我的账号」只使用 `BasicLayout`，导航、正文与页脚共用 80rem 容器和响应式边距。登录状态不改变布局、卡片列数或动效。账号入口统一在头像菜单。账号菜单和个人区共用显示名称与首字头像。编辑资料使用 `FormDialog`，只更新当前账号的显示名称，留空时回退到邮箱前缀。登录邮箱、登录方式和角色只读。简历姓名、证件照和本机稿件独立维护，登录不自动上传。
+首页、「我的简历」和「我的账号」只使用 `BasicLayout`，顶栏背景铺满视口，导航内容、正文与页脚共用 80rem 容器和响应式边距。试写区使用原生 Card、ToggleGroup 和 ButtonGroup，纸面预览保留在卡片内。登录状态不改变布局、卡片列数或动效。账号入口统一在头像菜单。账号菜单和个人区共用显示名称与首字头像。编辑资料使用 `FormDialog`，只更新当前账号的显示名称，留空时回退到邮箱前缀。登录邮箱、登录方式和角色只读。简历姓名、证件照和本机稿件独立维护，登录不自动上传。
 
 外观由根布局的 `next-themes` 管理。浅色、深色与跟随系统保存在当前浏览器，公共顶栏和编辑器「更多」复用单选菜单。A4 纸张、正文和稿件主题色由模板控制。[Next.js 主题切换](https://ui.shadcn.com/docs/dark-mode/next)
 
@@ -99,7 +99,7 @@ frontend/
 - 基础组件统一从 `@/components/ui` 对应文件导入。在 `frontend/` 使用 shadcn CLI 安装或更新，审阅 registry 差异后按仓库 Prettier 格式化。组件内的默认颜色、字阶、边框、圆角、内边距、悬停、焦点、禁用与校验状态遵循官方 `radix-nova` 原生预设，不在 `globals.css` 中添加覆盖 `[data-slot=*]` 或自定义网格/布局类的非必要产品 UI CSS（`globals.css` 仅保留官方主题变量、`@layer base` 与 A4 纸面渲染 `.resume-paper` 规则）。业务页面优先使用官方 `variant`、`size` 与原生组件组合，`className` 仅用于位置、列宽、排列、滚动及响应式布局。
 - 同一用途的控件只维护一份。跨页面的搜索与清空、空态与错误重试、更多菜单、输入与确认弹窗、稿件保存状态和时间显示放在 `components/shared/`。标题层级统一由 `layout/headings.tsx` 控制。页面传入数据、操作和布局约束，组件负责视觉状态与键盘行为。
 - `pnpm lint` 检查产品页和业务组件是否绕开共享封装直接引入弹窗、确认框、下拉菜单容器、空态、提示、选择器触发按钮和输入框。新增展示方式时先扩展对应的共享组件。菜单项和选择项仍使用 shadcn/ui 原生组件。
-- 首页动效直接使用 [React Bits 官方注册表](https://reactbits.dev/r/registry.json) 的 TS-TW 组件，源码位于 `frontend/src/components/react-bits`（[许可](frontend/public/licenses/react-bits.txt)）。标题使用 BlurText，宽屏示例使用 CardSwap，新建按钮使用 Magnet，模板标题使用 ShinyText，封面使用 TiltedCard，分区与登录插图使用 AnimatedContent，切换版式使用 FadeContent，指针光影复用 SpotlightCard。保留本地的语义标签、服务端可见性、React 生命周期及减少动态效果适配。更新时排除 CardSwap 演示素材。
+- 首页动效直接使用 [React Bits 官方注册表](https://reactbits.dev/r/registry.json) 的 TS-TW 组件，源码位于 `frontend/src/components/react-bits`（[许可](frontend/public/licenses/react-bits.txt)）。标题使用 BlurText，宽屏示例使用 CardSwap，新建按钮使用预设 Button，模板标题使用 ShinyText，封面使用 TiltedCard，分区与登录插图使用 AnimatedContent，切换版式使用 FadeContent，指针光影复用 SpotlightCard。保留本地的语义标签、服务端可见性、React 生命周期及减少动态效果适配。更新时排除 CardSwap 演示素材。
 - 我的简历和编辑器复用 AnimatedContent、FadeContent 和 SpotlightCard。稿件封面仅在卡片视图悬停时显示光影。表单过渡使用 FadeContent 的 `replayKey` 标识章节、条目或 Markdown 模式，不用 React 的 `key` 重建输入控件。正文、光标、自动保存和实时排版变化均不触发过渡。试换模板仅淡入候选版式，校对只移动操作区。
 - 通用控件反馈与静态纸张样式在 `frontend/src/app/motion.css` 维护。动效不拦截操作，触屏无需悬停。减少动态效果和打印时保持静态。试写仅在版式切换时过渡，输入、分页和导出文件不参与动画。
 - 带加载状态的操作使用 `PendingButton`。提交时禁用按钮并标注 `aria-busy`，加载图标不参与按钮的可访问名称。失败后保留用户输入和重试入口。

@@ -42,6 +42,7 @@ interface CanvasProps {
   toggleFocus: () => void;
   adding: boolean;
   onUpdate: UpdateStyle;
+  onScheme: (style: ResumeContent["style_overrides"]) => void;
   onReset: () => void;
   onFit: () => void;
   full: boolean;
@@ -64,6 +65,7 @@ export function PaperCanvas({
   toggleFocus,
   adding,
   onUpdate,
+  onScheme,
   onReset,
   onFit,
   full,
@@ -203,6 +205,7 @@ export function PaperCanvas({
               compact
               style={resolveEffectiveStyle(templateId, content.style_overrides)}
               overrides={content.style_overrides}
+              onScheme={onScheme}
               onUpdate={onUpdate}
             />
             <IconButton

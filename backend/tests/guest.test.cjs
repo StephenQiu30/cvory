@@ -450,6 +450,70 @@ test('guest can add an experience with live preview and reopen the saved draft',
     assert.equal(await tabs.count(), 0);
   });
   await t.test(
+    'named editions and pre-import recovery survive reload without changing the draft identity',
+    async (t) => {
+      const page = await browser.newPage({
+        reducedMotion: 'reduce',
+        viewport: { width: 1440, height: 900 },
+      });
+      t.after(() => page.close());
+      const button = (name) => page.getByRole('button', { name, exact: true });
+      const current = () =>
+        page.evaluate(
+          () => JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0]
+        );
+      async function versions() {
+        await button('更多文档操作').click();
+        await page.getByRole('menuitem', { name: '本机版本' }).click();
+      }
+      await page.goto(origin);
+      await button('保存副本并继续编辑').click();
+      await button('排版方案').click();
+      await page.getByRole('menuitemradio', { name: /项目密集/ }).click();
+      const original = await current();
+      assert.equal(original.content.style_overrides.spacing, 'compact');
+      await versions();
+      await page.locator('#edition-name').fill('投递前');
+      await button('保存版本').click();
+      await page.getByText('投递前', { exact: true }).waitFor();
+      await page.keyboard.press('Escape');
+      await button('导入简历').click();
+      await page.getByRole('radio', { name: '粘贴文本 / Markdown' }).click();
+      await page
+        .locator('#resume-import-text')
+        .fill(
+          '# 余小青\nyu@example.org\n## 项目经历\n### 虚构项目\n- 负责排版'
+        );
+      await button('识别并预览').click();
+      const saveAs = page.getByRole('radio', { name: '另存新稿' });
+      await saveAs.waitFor();
+      assert.equal(await saveAs.getAttribute('aria-checked'), 'true');
+      await page.getByRole('radio', { name: '替换当前稿' }).click();
+      await button('替换当前稿内容').click();
+      const imported = await current();
+      assert.equal(imported.content.basics.full_name, '余小青');
+      assert.deepEqual(
+        imported.content.style_overrides,
+        original.content.style_overrides
+      );
+      assert.deepEqual(imported.previous_edition.content, original.content);
+      await page.reload();
+      await versions();
+      await page
+        .getByRole('listitem')
+        .filter({ hasText: '投递前' })
+        .getByRole('button', { name: '恢复' })
+        .click();
+      await button('确认恢复').click();
+      const restored = await current();
+      assert.equal(restored.id, original.id);
+      assert.deepEqual(restored.content, original.content);
+      assert.deepEqual(restored.previous_edition.content, imported.content);
+      await button('撤销').click();
+      assert.deepEqual((await current()).content, imported.content);
+    }
+  );
+  await t.test(
     'paper corrections share the form, undo and saved draft',
     async (t) => {
       const page = await browser.newPage({

@@ -44,11 +44,7 @@ import {
 } from "@/lib/templates/presets";
 import { useScreenLayout } from "./use-screen-layout";
 
-const navItem = buttonVariants({
-  variant: "ghost",
-  size: "lg",
-  className: "transition-colors aria-[current]:bg-muted",
-});
+const navItem = buttonVariants({ variant: "ghost", size: "lg" });
 const TemplateSection = createContext(false);
 
 export function NavigationState({ children }: { children: ReactNode }) {
@@ -183,9 +179,8 @@ function SectionMenu({
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="ghost"
+            variant={active ? "secondary" : "ghost"}
             size="lg"
-            className={navItem}
             aria-current={active ? "location" : undefined}
           >
             {label}

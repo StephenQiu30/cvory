@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusAlert } from "@/components/shared/feedback";
 import { IconButton } from "@/components/shared/icon-button";
 import { motion } from "@/components/motion/presets";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
@@ -50,9 +51,11 @@ type Screen = "edit" | "trial" | "proof" | "fit" | "proof-fit";
 export function ResumeEditorWorkspace({
   doc: stored,
   openShare = false,
+  onRefresh,
 }: {
   doc: LocalResumeDocument;
   openShare?: boolean;
+  onRefresh?: () => void;
 }) {
   const router = useRouter();
   const state = useEditorDocument(stored, openShare);
@@ -84,6 +87,8 @@ export function ResumeEditorWorkspace({
     }
   });
   const rail = layout === "wide" ? !collapsed : drawer;
+  const [markdownGeneration, setMarkdownGeneration] = useState(history.generation);
+  const staleMarkdown = markdownGeneration !== history.generation;
   const baseline = useRef<readonly ResumeSection[]>([]);
   const container = useRef<HTMLDivElement>(null);
   const template = getTemplatePreset(doc.template_id);
@@ -206,12 +211,16 @@ export function ResumeEditorWorkspace({
       toast.error("示例未能加载", "请检查网络后重试。");
     }
   }
+  function readMarkdown() {
+    setMarkdownGeneration(history.generation);
+    baseline.current = doc.content.sections;
+    editor.setMarkdown(resumeToMarkdown(doc));
+    editor.switchTab("edit");
+  }
   function toggleMarkdown() {
     guard(() => {
       if (markdown === null) {
-        baseline.current = doc.content.sections;
-        editor.setMarkdown(resumeToMarkdown(doc));
-        editor.switchTab("edit");
+        readMarkdown();
       } else editor.setMarkdown(null);
     });
   }
@@ -235,7 +244,7 @@ export function ResumeEditorWorkspace({
       !sameRevision(importBase, live)
     )
       return false;
-    editor.change(() => content);
+    if (!history.change((prev) => ({ ...prev, content }), false, "导入替换前")) return false;
     editor.commit({ sectionId: "basics" });
     if (mobile) editor.switchTab("edit");
     toast.success("已应用导入内容，可撤销。");
@@ -309,12 +318,26 @@ export function ResumeEditorWorkspace({
   const contentFields =
     markdown !== null ? (
       <div className="flex flex-col gap-3">
-        <p className="text-muted-foreground text-sm">用 # 写姓名，## 写章节，### 写经历标题。</p>
+        {staleMarkdown ? (
+          <>
+            <StatusAlert
+              title="稿件已在其他位置更新"
+              description="旧 Markdown 已设为只读，可先复制需要保留的文字，再载入最新稿。"
+            />
+            <Button variant="outline" onClick={readMarkdown}>
+              载入最新稿
+            </Button>
+          </>
+        ) : (
+          <p className="text-muted-foreground text-sm">用 # 写姓名，## 写章节，### 写经历标题。</p>
+        )}
         <Textarea
           aria-label="Markdown 简历内容"
           value={markdown}
+          readOnly={staleMarkdown}
           className="min-h-[60dvh]"
           onChange={(event) => {
+            if (staleMarkdown) return;
             const text = event.target.value;
             editor.setMarkdown(text);
             history.change((prev) => applyMarkdownToResume(prev, text, baseline.current));
@@ -453,6 +476,7 @@ export function ResumeEditorWorkspace({
               state={state}
               editor={editor}
               onBack={back}
+              onRefresh={onRefresh}
               onOpenSections={
                 !mobile && !rail
                   ? () => (layout === "wide" ? setCollapsed(false) : setDrawer(true))
@@ -534,6 +558,7 @@ export function ResumeEditorWorkspace({
               focusMode={focusMode}
               toggleFocus={toggleFocus}
               adding={!!pending}
+              onScheme={setStyle}
               onUpdate={updateStyle}
               onReset={resetStyle}
               onFit={() => openTrial(true)}
@@ -549,6 +574,7 @@ export function ResumeEditorWorkspace({
               example={showExample ? example : undefined}
               onPreview={preview}
               onTrial={openTrial}
+              onScheme={setStyle}
               onUpdate={updateStyle}
               onReset={resetStyle}
             />

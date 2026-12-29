@@ -38,6 +38,7 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
     owner: string;
     remoteId: string;
     message: string;
+    version?: number;
   } | null>(null);
   const error =
     failure && failure.owner === owner && failure.remoteId === remoteId ? failure.message : "";
@@ -53,23 +54,56 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
   useEffect(() => {
     if (!owner || !remoteId) return;
     const controller = new AbortController();
-    loadAccountDraft(owner, remoteId, controller.signal).catch((error: unknown) => {
-      if (controller.signal.aborted || getStoredAuthSession()?.user.id !== owner) return;
-      const missing =
-        axios.isAxiosError(error) && [403, 404, 410].includes(error.response?.status ?? 0);
-      if (missing && !getLocalDraftById(remoteId)?.pending_sync) deleteLocalDraft(remoteId);
-      setFailure({
-        owner,
-        remoteId,
-        message: missing
-          ? "简历已删除或当前账号无权访问"
-          : draftErrorMessage(error, "读取云端简历失败，请检查网络后重试"),
-      });
-    });
-    return () => controller.abort();
-  }, [owner, remoteId, attempt]);
+    let reading = false;
+    const refresh = async () => {
+      if (reading) return;
+      reading = true;
+      const version = getLocalDraftById(remoteId)?.version;
+      try {
+        await loadAccountDraft(owner, remoteId, controller.signal);
+        if (!controller.signal.aborted) setFailure(null);
+      } catch (error) {
+        if (controller.signal.aborted || getStoredAuthSession()?.user.id !== owner) return;
+        const missing =
+          axios.isAxiosError(error) && [403, 404, 410].includes(error.response?.status ?? 0);
+        if (missing && !getLocalDraftById(remoteId)?.pending_sync) deleteLocalDraft(remoteId);
+        setFailure({
+          owner,
+          remoteId,
+          version,
+          message: missing
+            ? "简历已删除或当前账号无权访问"
+            : draftErrorMessage(error, "读取云端简历失败，请检查网络后重试"),
+        });
+      } finally {
+        reading = false;
+      }
+    };
+    function onVisible() {
+      if (!document.hidden && !getLocalDraftById(id)?.pending_sync) void refresh();
+    }
+    void refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onVisible);
+    return () => {
+      controller.abort();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onVisible);
+    };
+  }, [id, owner, remoteId, attempt]);
 
-  if (draft) return <ResumeEditorWorkspace key={draft.id} doc={draft} openShare={openShare} />;
+  const retry = () => setAttempt((n) => n + 1);
+  if (draft)
+    return (
+      <ResumeEditorWorkspace
+        key={draft.id}
+        doc={draft}
+        openShare={openShare}
+        onRefresh={
+          error && failure?.version === draft.version && !draft.pending_sync ? retry : undefined
+        }
+      />
+    );
   const waiting = !hydrated || Boolean(remoteId && !error);
   return (
     <BasicLayout>
@@ -82,7 +116,7 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
             remoteId
               ? () => {
                   setFailure(null);
-                  setAttempt((n) => n + 1);
+                  retry();
                 }
               : undefined
           }

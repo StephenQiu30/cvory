@@ -8,6 +8,8 @@ import { DialogPanel } from "@/components/shared/dialogs";
 import { useToast } from "@/components/shared/notifications";
 import { TemplateSelect } from "@/components/templates/template-select";
 import { ColorSwatch } from "./color-swatch";
+import { paperSurface } from "@/components/layout/writing-surface";
+import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, Minimize2, RotateCcw, SlidersHorizontal } from "lucide-react";
@@ -33,6 +35,7 @@ import { sameRevision } from "@/lib/storage/authoring";
 import { buildSmartCompressionLadder, type PaperPageMetrics } from "@/lib/templates/smart-one-page";
 import {
   RESUME_TEMPLATE_PRESETS,
+  matchingScheme,
   getTemplatePreset,
   hasStyleOverrides,
   resolveEffectiveStyle,
@@ -132,18 +135,32 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
     if (from && to) to.scrollTo({ top: from.scrollTop, behavior: "instant" });
     setView(next);
   }
+  function adjust(next: StyleOverrides) {
+    setSettings(next);
+    setView("trial");
+    toast.dismiss();
+    setCompress(null);
+  }
+  const preset = getTemplatePreset(templateId);
+  const scheme = matchingScheme(current);
   const controls = (
     <div className="flex flex-col gap-4">
       <TypographyControls
         style={style}
         overrides={current}
-        onUpdate={(key, value) => {
-          setSettings({ ...settings, [key]: value });
-          setView("trial");
-          toast.dismiss();
-          setCompress(null);
-        }}
+        onScheme={adjust}
+        onUpdate={(key, value) => adjust({ ...settings, [key]: value })}
       />
+      {scheme && scheme.recommended !== templateId && (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={() => choose(scheme.recommended)}
+        >
+          搭配「{getTemplatePreset(scheme.recommended).name}」试排
+        </Button>
+      )}
       <Button
         size="sm"
         variant="outline"
@@ -202,27 +219,40 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
           />
         </div>
         <div className="hidden flex-col gap-4 min-[1001px]:flex">
-          <SectionHeading size="compact">选择模板</SectionHeading>
-          <ToggleGroup
-            type="single"
-            disabled={busy}
-            orientation="vertical"
-            spacing={1}
-            value={templateId}
-            aria-label="选择试排模板"
-            className="w-full"
-            onValueChange={(v) => {
-              if (v) choose(v as SupportedTemplateId);
-            }}
-          >
-            {RESUME_TEMPLATE_PRESETS.map((p) => (
-              <ToggleGroupItem key={p.id} value={p.id} className="w-full justify-start">
-                <ColorSwatch color={p.defaults.accent_color} />
-                {p.name}
-                {p.id === templateId && <Check className="ml-auto" aria-hidden />}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <Field>
+            <FieldLabel>选择模板</FieldLabel>
+            <ToggleGroup
+              type="single"
+              aria-label="选择试排模板"
+              value={templateId}
+              disabled={busy}
+              className="grid w-full grid-cols-2"
+              spacing={1}
+              onValueChange={(value) => {
+                const next = RESUME_TEMPLATE_PRESETS.find((p) => p.id === value);
+                if (next) choose(next.id);
+              }}
+            >
+              {RESUME_TEMPLATE_PRESETS.map((p) => (
+                <ToggleGroupItem
+                  key={p.id}
+                  value={p.id}
+                  className="w-full justify-start"
+                  title={p.scenario}
+                >
+                  {p.id === templateId ? (
+                    <Check data-icon="inline-start" />
+                  ) : (
+                    <ColorSwatch color={p.defaults.accent_color} />
+                  )}
+                  {p.name}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <FieldDescription>
+              {preset.tagline} · {preset.scenario}
+            </FieldDescription>
+          </Field>
           {controls}
         </div>
         <div className="flex shrink-0 items-center justify-between gap-2 min-[821px]:hidden min-[540px]:landscape:flex-col">
@@ -235,10 +265,10 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
               if (v === "original" || v === "trial") switchView(v);
             }}
           >
-            <ToggleGroupItem value="original" className="min-h-11">
+            <ToggleGroupItem value="original" className="mobile-control">
               原稿<span className="max-[380px]:sr-only">{original?.pageCount ?? "…"} 页</span>
             </ToggleGroupItem>
-            <ToggleGroupItem value="trial" className="min-h-11">
+            <ToggleGroupItem value="trial" className="mobile-control">
               试排<span className="max-[380px]:sr-only">{candidate?.pageCount ?? "…"} 页</span>
             </ToggleGroupItem>
           </ToggleGroup>
@@ -285,7 +315,11 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
                   </SectionHeading>
                   {(was || !busy) && <PaperNavigation {...(was ? originalNav : trialNav)} />}
                 </div>
-                <PaperViewport aria-label={caption + "纸面"} ref={was ? old : trial}>
+                <PaperViewport
+                  className={paperSurface}
+                  aria-label={caption + "纸面"}
+                  ref={was ? old : trial}
+                >
                   {was ? (
                     paper
                   ) : (
@@ -329,11 +363,15 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
           </>
         )}
         <div className="ml-auto flex w-full gap-2 min-[500px]:w-auto">
-          <Button variant="outline" className="min-h-11 flex-1 sm:min-w-24" onClick={onCancel}>
+          <Button
+            variant="outline"
+            className="mobile-control max-[500px]:flex-1"
+            onClick={onCancel}
+          >
             取消
           </Button>
           <PendingButton
-            className="min-h-11 flex-1 sm:min-w-32"
+            className="mobile-control max-[500px]:flex-1"
             busy={busy}
             disabled={changed || !candidate || !differs}
             icon={<Check data-icon="inline-start" />}

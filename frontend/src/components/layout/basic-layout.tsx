@@ -27,7 +27,8 @@ type LayoutProps = {
 };
 
 // The navbar, content and footer always align to the same page gutters.
-const container = "mx-auto w-full max-w-7xl";
+const container =
+  "mx-auto w-[calc(100%-2rem)] max-w-7xl sm:w-[calc(100%-3rem)] lg:w-[calc(100%-5rem)]";
 
 function BrandLink({ compact }: { compact: boolean }) {
   return (
@@ -58,14 +59,9 @@ function Navbar({ mode, toolbar, accountBusy }: Omit<LayoutProps, "children">) {
         data-slot="navbar"
         id="page-top"
         tabIndex={-1}
-        className="bg-background supports-backdrop-filter:bg-background/85 sticky top-0 z-20 backdrop-blur-xl"
+        className="bg-background sticky top-0 z-20 h-14 shrink-0 border-b min-[821px]:h-16"
       >
-        <div
-          className={cn(
-            container,
-            "flex h-14 items-center gap-3 min-[821px]:h-16 min-[821px]:gap-6"
-          )}
-        >
+        <div className={cn(container, "flex h-full items-center gap-2 min-[821px]:gap-4")}>
           <div className="mr-auto flex items-center gap-2 sm:gap-3">
             <BrandLink compact={mode !== "site"} />
             {mode === "share" && <Badge variant="secondary">只读</Badge>}
@@ -145,8 +141,6 @@ export function BasicLayout({ mode = "site", children, notice, ...props }: Layou
       data-layout={mode}
       className={cn(
         "bg-background text-foreground flex min-w-0 flex-col",
-        (mode === "site" || mode === "share") && "px-4 sm:px-6 lg:px-10",
-        mode === "share" && "mx-auto w-full max-w-[92rem]",
         mode === "editor" ? "h-full min-h-0 flex-1 overflow-hidden" : "min-h-dvh"
       )}
     >

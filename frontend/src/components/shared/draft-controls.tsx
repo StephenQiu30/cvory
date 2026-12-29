@@ -10,14 +10,14 @@ export function DraftStatus({
   draft,
   trial,
   syncing,
-  conflict,
+  showVersion,
 }: {
   draft: Draft;
   trial?: boolean;
   syncing?: boolean;
-  conflict?: boolean;
+  showVersion?: boolean;
 }) {
-  const pending = conflict || draft.pending_sync;
+  const pending = draft.pending_sync;
   const saved = !trial && !syncing && !pending;
   const label = trial
     ? "试填未保存"
@@ -41,6 +41,7 @@ export function DraftStatus({
       }
     >
       <span className="truncate">{label}</span>
+      {showVersion && saved && draft.remote_id && <span>v{draft.version}</span>}
     </Badge>
   );
 }

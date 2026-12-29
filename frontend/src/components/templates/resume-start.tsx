@@ -1,7 +1,6 @@
 "use client";
 
 import BlurText from "@/components/react-bits/BlurText";
-import Magnet from "@/components/react-bits/Magnet";
 import CardSwap, { Card } from "@/components/react-bits/CardSwap";
 import { RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
 import { TemplateSample } from "./template-sample";
@@ -39,7 +38,7 @@ function HeroTitle({ starter, children }: { starter: Example; children: React.Re
     () => false
   );
   return (
-    <div className="mb-10 flex items-center justify-between gap-6 sm:mb-16 lg:mb-20">
+    <div className="mb-6 flex items-center justify-between gap-6 sm:mb-8">
       <div>
         <IntroHeading id="studio-title" tabIndex={-1}>
           {["写下你的经历，", "实时预览简历排版。"].map((text, i) =>
@@ -49,7 +48,7 @@ function HeroTitle({ starter, children }: { starter: Example; children: React.Re
                 text={text}
                 animateBy="letters"
                 direction="bottom"
-                delay={i ? 65 : 45}
+                delay={i ? 42 : 30}
                 blur={12}
                 distance={26}
                 stepDuration={0.32}
@@ -63,13 +62,13 @@ function HeroTitle({ starter, children }: { starter: Example; children: React.Re
         </IntroHeading>
         {children}
       </div>
-      <div inert aria-hidden="true" className="hidden h-56 w-64 shrink-0 overflow-clip lg:block">
-        {motion && wide && (
+      <div inert aria-hidden="true" className="hidden h-48 w-80 shrink-0 overflow-clip lg:block">
+        {wide && motion ? (
           <CardSwap
-            width={132}
-            height={187}
-            cardDistance={50}
-            verticalDistance={14}
+            width={116}
+            height={164}
+            cardDistance={56}
+            verticalDistance={12}
             skewAmount={3}
             visibleCards={3}
             cardRadius={5}
@@ -87,7 +86,11 @@ function HeroTitle({ starter, children }: { starter: Example; children: React.Re
               </Card>
             ))}
           </CardSwap>
-        )}
+        ) : wide ? (
+          <PaperFrame className="mx-auto w-32">
+            <TemplateSample preset={RESUME_TEMPLATE_PRESETS[0]} example={starter} />
+          </PaperFrame>
+        ) : null}
       </div>
     </div>
   );
@@ -118,19 +121,16 @@ export function ResumeStart({
   }, [deferred]);
   const [open, setOpen] = useState(false);
   return (
-    <section aria-labelledby="studio-title" className="scroll-mt-16 pt-12 sm:pt-16 lg:pt-24">
+    <section aria-labelledby="studio-title" className="scroll-mt-16 pt-8 sm:pt-10">
       <HeroTitle starter={starter}>
-        {" "}
-        <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-9">
-          <Magnet padding={12} magnetStrength={16} maxOffset={3}>
-            <UseTemplateButton
-              templateId={templateId}
-              prominent
-              label="新建简历"
-              starter={starter}
-              icon={ArrowUpRight}
-            />
-          </Magnet>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <UseTemplateButton
+            templateId={templateId}
+            prominent
+            label="新建简历"
+            starter={starter}
+            icon={ArrowUpRight}
+          />
           <Button
             variant="outline"
             size="lg"
@@ -188,9 +188,7 @@ export function ResumeStart({
           </div>
         )}
       </div>
-      <div data-paper-stack="studio" className="relative isolate rounded-xl">
-        {children}
-      </div>
+      {children}
     </section>
   );
 }

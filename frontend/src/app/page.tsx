@@ -83,7 +83,7 @@ export default async function HomePage() {
 
         <div
           data-home-step=""
-          className="grid min-h-[calc(100svh-7.5rem)] content-center items-start gap-12 py-16 sm:min-h-[calc(100svh-9rem)] md:grid-cols-[2fr_3fr] md:gap-16 lg:gap-24"
+          className="grid items-start gap-8 py-10 md:grid-cols-[2fr_3fr] md:gap-12"
         >
           <section id="guides" aria-labelledby="guides-heading" className="scroll-mt-20">
             <SectionHeading size="display" id="guides-heading" tabIndex={-1}>

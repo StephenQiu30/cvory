@@ -50,7 +50,7 @@ import { paperSurface, writingColumns } from "@/components/layout/writing-surfac
 import { cn } from "@/lib/utils";
 import { TemplateSelect } from "./template-select";
 
-const pane = "min-w-0 min-[821px]:h-[60svh] min-[821px]:min-h-96 min-[821px]:max-h-[40rem]";
+const pane = "min-w-0 min-[821px]:h-[clamp(24rem,55svh,36rem)]";
 
 function Period({
   item,
@@ -207,7 +207,6 @@ export function StartPreview({
             <IconButton
               compact
               size="icon-sm"
-
               label="撤销"
               disabled={!history.canUndo}
               onClick={() => history.step(false)}
@@ -217,7 +216,6 @@ export function StartPreview({
             <IconButton
               compact
               size="icon-sm"
-
               label="重做"
               disabled={!history.canRedo}
               onClick={() => history.step(true)}
@@ -240,7 +238,7 @@ export function StartPreview({
                 <Eye />
               </IconButton>
             </PaperViewer>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="mobile-control">
               <a href="#download">
                 导出 <ArrowDown data-icon="inline-end" />
               </a>
@@ -281,7 +279,12 @@ export function StartPreview({
           className={cn(pane, "relative overflow-auto px-1 pb-2 max-[821px]:max-h-[55svh]")}
         >
           <div className="mb-3 flex min-h-8 items-center gap-1">
-            <SectionHeading key={target.sectionId} className="mr-auto" data-trial-heading="">
+            <SectionHeading
+              size="compact"
+              key={target.sectionId}
+              className="mr-auto"
+              data-trial-heading=""
+            >
               {section?.title ?? "个人信息"}
             </SectionHeading>
             {current && (
@@ -411,8 +414,9 @@ export function StartPreview({
         </div>
         <PaperViewport
           ref={paper}
+          data-studio-preview=""
           aria-label="试写稿实时预览"
-          className={cn(pane, paperSurface, "overscroll-auto p-4 max-[821px]:hidden")}
+          className={cn(pane, paperSurface, "overscroll-auto p-3 max-[821px]:hidden")}
         >
           <PaperFrame className="[&_[data-selected]]:bg-current/5">
             <FadeContent {...motion.sample} key={templateId}>

@@ -29,16 +29,19 @@ export function EditorImportDialog({
           <DialogTitle>{importer.parsed ? "核对导入内容" : "导入到当前简历"}</DialogTitle>
           <DialogDescription>
             {importer.parsed
-              ? "核对排版后，确认是否替换当前稿内容。"
+              ? "选择另存新稿或替换当前稿，核对排版后再确认。"
               : importPrivacy + " 核对前不会修改当前稿。"}
           </DialogDescription>
         </DialogHeader>
         {outdated && (
-          <ErrorAlert title="当前稿已更新" description="请关闭弹窗并重新导入，以免覆盖其他修改。" />
+          <ErrorAlert
+            title="无法替换当前稿"
+            description="请检查本机空间和最新修改，也可将导入内容另存新稿。"
+          />
         )}
         <ImportForm
           importer={importer}
-          disabled={outdated}
+          disabled={outdated && !!importer.parsed}
           replacement={{
             style: base.content.style_overrides,
             onApply: (content) => {

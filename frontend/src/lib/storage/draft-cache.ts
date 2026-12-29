@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   CVORY_CONTRACT_VERSION,
+  MAX_NAMED_EDITIONS,
   resumeJsonBackupSchema,
   type LocalResumeDocument,
 } from "@/lib/contract/contract";
@@ -12,7 +13,15 @@ const DRAFTS_CHANGED_EVENT = "cvory:drafts-changed";
 // Compare the exact source string again before replacing this shared browser key.
 let writableSource: string | null | undefined;
 
+const editionSchema = resumeJsonBackupSchema.omit({ contract_version: true }).extend({
+  id: z.string().min(1),
+  name: z.string().trim().min(1).max(40),
+  saved_at: z.iso.datetime(),
+});
+
 const localSchema = resumeJsonBackupSchema.extend({
+  named_editions: z.array(editionSchema).max(MAX_NAMED_EDITIONS).optional(),
+  previous_edition: editionSchema.optional(),
   id: z.string().min(1),
   version: z.number().int().nonnegative(),
   updated_at: z.string(),

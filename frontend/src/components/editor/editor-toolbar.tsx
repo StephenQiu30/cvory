@@ -1,6 +1,8 @@
 "use client";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { useRef } from "react";
+import { EditionDialog } from "./edition-dialog";
+import { edition } from "@/lib/storage/authoring";
+import { useRef, useState } from "react";
 
 import { motion } from "@/components/motion/presets";
 import { IconButton } from "@/components/shared/icon-button";
@@ -10,8 +12,11 @@ import {
   ChevronDown,
   CircleAlert,
   Cloud,
+  CloudAlert,
+  RefreshCw,
   FileCheck2,
   FileUp,
+  History,
   LayoutTemplate,
   PanelLeftOpen,
   Redo2,
@@ -46,6 +51,7 @@ interface Props {
   state: ReturnType<typeof useEditorDocument>;
   editor: ReturnType<typeof useAuthoring>;
   onBack: () => void;
+  onRefresh?: () => void;
   onOpenSections?: () => void;
   onTrial: () => void;
   onExport: () => void;
@@ -59,6 +65,7 @@ export function EditorToolbar({
   state,
   editor,
   onBack,
+  onRefresh,
   onOpenSections,
   onTrial,
   onExport,
@@ -71,6 +78,7 @@ export function EditorToolbar({
   const { history, doc, authSession, cloudSyncState, unsaved, saveIssue } = state;
   const { pending, guard } = editor;
   const importButton = useRef<HTMLButtonElement>(null);
+  const [versions, setVersions] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   return (
     <>
@@ -125,13 +133,40 @@ export function EditorToolbar({
                 </div>
               </PopoverContent>
             </Popover>
+          ) : !pending && onRefresh ? (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onRefresh}
+              title="未能读取最新云端版本，点击重试"
+            >
+              <RefreshCw data-icon="inline-start" />
+              本机缓存 v{doc.version}
+            </Button>
+          ) : !pending &&
+            authSession &&
+            (doc.pending_sync || cloudSyncState === "pending") &&
+            cloudSyncState !== "saving" ? (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={state.retrySync}
+              title={cloudSyncState === "conflict" ? "重新核对云端版本" : "立即重试同步"}
+            >
+              {cloudSyncState === "conflict" ? (
+                <CloudAlert data-icon="inline-start" />
+              ) : (
+                <RefreshCw data-icon="inline-start" />
+              )}
+              {cloudSyncState === "conflict" ? "版本冲突" : "待同步"}
+            </Button>
           ) : (
             <FadeContent {...motion.feedback} replayKey={pending ? "trial" : "document"}>
               <DraftStatus
                 draft={doc}
                 trial={!!pending}
                 syncing={cloudSyncState === "saving"}
-                conflict={cloudSyncState === "conflict"}
+                showVersion
               />
             </FadeContent>
           )}
@@ -158,23 +193,17 @@ export function EditorToolbar({
       <Button
         ref={importButton}
         variant="outline"
-        size="lg"
         className="hidden min-[821px]:inline-flex"
         onClick={() => onImport(importButton.current)}
       >
         <FileUp data-icon="inline-start" />
         导入简历
       </Button>
-      <Button
-        variant="outline"
-        size="lg"
-        className="hidden min-[821px]:inline-flex"
-        onClick={onTrial}
-      >
+      <Button variant="outline" className="hidden min-[821px]:inline-flex" onClick={onTrial}>
         <LayoutTemplate data-icon="inline-start" />
         试换模板
       </Button>
-      <Button size="lg" className="mobile-control" onClick={onExport}>
+      <Button className="mobile-control" onClick={onExport}>
         <FileCheck2 className="hidden min-[821px]:block" data-icon="inline-start" />
         <span className="hidden min-[821px]:inline">校对并导出</span>
         <span className="min-[821px]:hidden">导出</span>
@@ -217,6 +246,10 @@ export function EditorToolbar({
             <SquareCode />
             {editor.markdown === null ? "切换到 Markdown" : "切换到表单"}
           </DropdownMenuItem>
+          <DropdownMenuItem disabled={unsaved} onSelect={() => guard(() => setVersions(true))}>
+            <History />
+            本机版本
+          </DropdownMenuItem>
           <DraftMenuItems onDuplicate={() => guard(copy)} />
           {reset && (
             <DropdownMenuItem onSelect={() => guard(reset)}>
@@ -227,6 +260,22 @@ export function EditorToolbar({
           <ThemeMenu submenu />
         </DropdownMenuGroup>
       </MoreActions>
+      {versions && (
+        <EditionDialog
+          doc={doc}
+          onClose={() => setVersions(false)}
+          onRestore={(snapshot) => {
+            if (
+              unsaved ||
+              !history.change((prev) => ({ ...prev, ...edition(snapshot) }), false, "恢复前")
+            )
+              return false;
+            editor.commit({ sectionId: "basics" });
+            state.toast.success("已恢复版本，可撤销。");
+            return true;
+          }}
+        />
+      )}
     </>
   );
 }

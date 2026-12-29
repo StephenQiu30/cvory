@@ -124,7 +124,20 @@ export interface ResumeContent {
   readonly sections: readonly ResumeSection[];
 }
 
+export interface LocalEdition {
+  readonly id: string;
+  readonly name: string;
+  readonly saved_at: string;
+  readonly title: string;
+  readonly template_id: SupportedTemplateId;
+  readonly content: ResumeContent;
+}
+
+export const MAX_NAMED_EDITIONS = 5;
+
 export interface LocalResumeDocument {
+  readonly named_editions?: readonly LocalEdition[];
+  readonly previous_edition?: LocalEdition;
   readonly id: string;
   readonly contract_version: 1;
   readonly title: string;

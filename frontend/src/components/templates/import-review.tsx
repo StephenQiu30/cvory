@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useScreenLayout } from "@/components/layout/use-screen-layout";
 import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
@@ -12,6 +13,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { SelectItem } from "@/components/ui/select";
 import { ViewTabs, ViewTab } from "@/components/shared/view-switcher";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Textarea } from "@/components/ui/textarea";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import type { ImportCandidate } from "@/lib/storage/read-import";
@@ -40,6 +42,8 @@ export function ImportReview({
 }) {
   const mobile = useScreenLayout() === "mobile";
   const { raw, review, format, suggestedTitle, markdown } = parsed;
+  const [mode, setMode] = useState("new");
+  const replacing = replacement && mode === "replace";
   const [title, setTitle] = useState(suggestedTitle);
   const [template, setTemplate] = useState(importer.defaultTemplate);
   const [pending, setPending] = useState(review.pending);
@@ -53,24 +57,48 @@ export function ImportReview({
       const content = {
         ...assigned,
         basics: review.content.basics,
-        ...(replacement && { style_overrides: replacement.style }),
+        ...(replacing && { style_overrides: replacement.style }),
       };
       return { candidate: { content, summary: summarizeResumeContent(content) } };
     } catch (cause) {
       return { error: draftErrorMessage(cause, "无法识别，请检查原文。") };
     }
-  }, [raw, format, markdown, review, pending, destination, replacement]);
+  }, [raw, format, markdown, review, pending, destination, replacing, replacement]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!candidate || disabled) return;
-    if (replacement) replacement.onApply(candidate.content);
+    if (!candidate || (disabled && replacing)) return;
+    if (replacing) replacement.onApply(candidate.content);
     else
       importer.create(template, (title.trim() || suggestedTitle).slice(0, 120), candidate.content);
   }
 
   const details = (
     <FieldGroup className="min-w-0 gap-4 overflow-y-auto overscroll-contain p-1">
+      {replacement && (
+        <Field>
+          <FieldLabel id="import-mode">导入到</FieldLabel>
+          <ToggleGroup
+            aria-labelledby="import-mode"
+            type="single"
+            variant="outline"
+            className="w-full"
+            value={mode}
+            onValueChange={(value) => {
+              if (value) setMode(value);
+            }}
+            disabled={importer.opening}
+          >
+            <ToggleGroupItem value="new" className="mobile-control flex-1">
+              {!replacing && <Check data-icon="inline-start" />}另存新稿
+            </ToggleGroupItem>
+            <ToggleGroupItem value="replace" className="mobile-control flex-1" disabled={disabled}>
+              {replacing && <Check data-icon="inline-start" />}替换当前稿
+            </ToggleGroupItem>
+          </ToggleGroup>
+          {!replacing && <FieldDescription>{reviewDescription}</FieldDescription>}
+        </Field>
+      )}
       {parsed.notice && <FieldDescription role="status">{parsed.notice}</FieldDescription>}
       {candidate && (
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
@@ -107,10 +135,10 @@ export function ImportReview({
           </Field>
         </>
       )}
-      {replacement ? (
+      {replacing ? (
         <StatusAlert
           title="替换当前稿内容"
-          description="个人信息、头像和章节将以导入内容为准。保留稿名、模板和排版设置，应用后可以撤销。"
+          description="个人信息、头像和章节将以导入内容为准。保留稿名、模板和排版。操作前的原稿会保存在本机，替换上一次自动版本。"
         />
       ) : (
         <>
@@ -145,7 +173,7 @@ export function ImportReview({
     <PaperViewport aria-label="导入排版预览" className="bg-muted max-h-[60dvh] rounded-lg">
       <PaperFrame>
         <PaperPreview
-          templateId={template}
+          templateId={replacing ? importer.defaultTemplate : template}
           content={candidate.content}
           fullPage={!mobile}
           linkProfiles={false}
@@ -193,10 +221,10 @@ export function ImportReview({
         <PendingButton
           type="submit"
           className="mobile-control"
-          disabled={disabled || !candidate}
+          disabled={(disabled && replacing) || !candidate}
           busy={importer.opening}
         >
-          {importer.opening ? "正在打开…" : replacement ? "替换当前稿内容" : "创建并编辑"}
+          {importer.opening ? "正在打开…" : replacing ? "替换当前稿内容" : "创建并编辑"}
         </PendingButton>
       </div>
     </form>

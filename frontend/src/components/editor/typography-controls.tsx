@@ -5,9 +5,10 @@ import { FieldSelect } from "@/components/shared/form-controls";
 import { ColorSwatch, ColorOption } from "./color-swatch";
 import { SelectItem } from "@/components/ui/select";
 import { useId, useRef } from "react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Field, FieldLabel, FieldGroup, FieldDescription } from "@/components/ui/field";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -18,7 +19,7 @@ import {
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { LINE_HEIGHTS } from "@/lib/templates/smart-one-page";
-import { ACCENT_COLOR_PRESETS } from "@/lib/templates/presets";
+import { ACCENT_COLOR_PRESETS, PAPER_SCHEMES, matchingScheme } from "@/lib/templates/presets";
 import type { ResumeStyleSettings, StyleOverrides } from "@/lib/contract/contract";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ interface TypographyControlsProps {
   style: ResumeStyleSettings;
   overrides: StyleOverrides;
   onUpdate: UpdateStyle;
+  onScheme: (style: ResumeStyleSettings) => void;
   compact?: boolean;
 }
 
@@ -53,11 +55,17 @@ export function TypographyControls({
   style,
   overrides,
   onUpdate,
+  onScheme,
   compact = false,
 }: TypographyControlsProps) {
   const Group = compact ? "div" : FieldGroup;
   const id = useId();
   const picker = useRef<HTMLInputElement>(null);
+  const active = matchingScheme(overrides);
+  function chooseScheme(id: string) {
+    const scheme = PAPER_SCHEMES.find((p) => p.id === id);
+    if (scheme) onScheme(scheme.style);
+  }
   const color = style.accent_color;
   const swatchName =
     ACCENT_COLOR_PRESETS.find((s) => s.value.toLowerCase() === color.toLowerCase())?.name ?? color;
@@ -71,6 +79,63 @@ export function TypographyControls({
           : "grid grid-cols-2 gap-4"
       )}
     >
+      {compact ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="排版方案"
+              title={active?.name ?? "排版方案"}
+            >
+              <Palette data-icon="inline-start" />
+              <span className="hidden @min-[30rem]/paper-tools:inline">
+                {active?.name ?? "方案"}
+              </span>
+              <ChevronDown data-icon="inline-end" />
+            </Button>
+          </DropdownMenuTrigger>
+          <ActionMenuContent align="start" className="w-60">
+            <DropdownMenuRadioGroup value={active?.id ?? ""} onValueChange={chooseScheme}>
+              {PAPER_SCHEMES.map((p) => (
+                <DropdownMenuRadioItem key={p.id} value={p.id}>
+                  <ColorSwatch color={p.style.accent_color} />
+                  {p.name}
+                  <span className="text-muted-foreground ml-auto pl-3 text-xs">
+                    {p.style.font_family === "sans" ? "黑体" : "宋体"} · {p.style.font_size_pt} pt
+                  </span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </ActionMenuContent>
+        </DropdownMenu>
+      ) : (
+        <Field className="col-span-full">
+          <FieldLabel id={id + "scheme"}>排版方案</FieldLabel>
+          <ToggleGroup
+            type="single"
+            aria-labelledby={id + "scheme"}
+            variant="outline"
+            value={active?.id ?? ""}
+            onValueChange={chooseScheme}
+            className="grid w-full grid-cols-2"
+          >
+            {PAPER_SCHEMES.map((p) => (
+              <ToggleGroupItem key={p.id} value={p.id} className="mobile-control w-full">
+                {active?.id === p.id ? (
+                  <Check data-icon="inline-start" />
+                ) : (
+                  <ColorSwatch color={p.style.accent_color} />
+                )}
+                {p.name}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <FieldDescription role="status">
+            {active?.hint ?? "一次设置字体、字号、行距、间距和主题色。"}
+          </FieldDescription>
+        </Field>
+      )}
       {(["font_family", "font_size_pt", "line_height", "spacing"] as const).map((key) => {
         const selected = String(style[key]);
         const options = choices[key].some(([v]) => v === selected)

@@ -41,8 +41,7 @@ import {
 } from "@/components/export/resume-export-button";
 import { cn } from "@/lib/utils";
 
-const stepLayout =
-  "min-h-[calc(100svh-3.5rem)] scroll-mt-14 py-10 sm:min-h-[calc(100svh-4rem)] sm:scroll-mt-16 sm:py-16";
+const stepLayout = "scroll-mt-14 py-8 min-[821px]:scroll-mt-16 md:py-10";
 
 function useSample(example: Example, templateId: SupportedTemplateId) {
   const [edits, setEdits] = useState<Partial<Record<Example, LocalResumeDocument>>>({});
@@ -316,8 +315,7 @@ export function TemplateStudio() {
         <AnimatedContent
           {...motion.showcase}
           threshold={0.12}
-          data-paper-stack="export"
-          className="relative isolate mx-auto w-full max-w-60 rounded-md sm:max-w-72 md:max-w-full"
+          className="relative mx-auto w-full max-w-60 sm:max-w-72 md:max-w-full"
         >
           <PaperFrame className="relative aspect-[210/297]">
             <div inert>

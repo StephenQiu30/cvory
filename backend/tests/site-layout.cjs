@@ -11,7 +11,7 @@ module.exports = async function checkSiteLayout(browser, origin) {
       '/resumes',
     ]) {
       await page.goto(origin + path);
-      for (const width of [320, 390, 768, 820, 821, 1080, 1081, 1440]) {
+      for (const width of [320, 390, 768, 820, 821, 1080, 1081, 1440, 1988]) {
         const mobile = width < 821;
         await page.setViewportSize({ width, height: 844 });
         const header = page.locator('[data-slot="navbar"]');
@@ -27,7 +27,15 @@ module.exports = async function checkSiteLayout(browser, origin) {
         const layout = await page.evaluate(() => {
           const rect = (el) => [el.getBoundingClientRect().x, el.offsetWidth];
           const nav = document.querySelector('[data-slot="navbar"]');
+          const preview = document.querySelector('[data-studio-preview]');
+          const card = document.querySelector('#examples');
           return {
+            navbar: rect(nav),
+            previewOutside:
+              preview && card && preview.offsetWidth
+                ? preview.getBoundingClientRect().right >
+                  card.getBoundingClientRect().right
+                : false,
             overflow: document.documentElement.scrollWidth - innerWidth,
             columns: [
               nav.firstElementChild,
@@ -41,6 +49,8 @@ module.exports = async function checkSiteLayout(browser, origin) {
         });
         const label = path + ' @ ' + width;
         assert.equal(layout.overflow, 0, label);
+        assert.deepEqual(layout.navbar, [0, width], label);
+        assert.equal(layout.previewOutside, false, label);
         const gutter = width < 640 ? 16 : width < 1024 ? 24 : 40;
         const content = Math.min(width - 2 * gutter, 1280);
         assert.deepEqual(
