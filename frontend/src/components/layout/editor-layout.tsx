@@ -1,12 +1,14 @@
 "use client";
 import { BasicLayout } from "@/components/layout/basic-layout";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Eye, FilePenLine, ListTree, SlidersHorizontal } from "lucide-react";
 
 import { WorkspaceTab } from "@/components/shared/view-switcher";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
+import { Sidebar, SidebarProvider } from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useScreenLayout } from "./use-screen-layout";
 
@@ -43,8 +45,29 @@ export function EditorLayout({
   ...panes
 }: LayoutProps) {
   const desktop = layout !== "mobile";
-  const expanded = layout === "wide" && rail;
+  const wide = layout === "wide";
   const mobile = !desktop && !focusMode;
+  // Keep the sidebar inside the work area and reserve Ctrl/Cmd+B for the text editor.
+  const sections = (
+    <TooltipProvider delayDuration={250}>
+      <SidebarProvider
+        open={!wide || rail}
+        onOpenChange={wide ? setRail : undefined}
+        keyboardShortcut={null}
+        className={cn("min-h-0", wide ? "relative w-auto shrink-0" : "flex-1")}
+        style={{ "--sidebar-width": "clamp(13.5rem, 16vw, 15rem)" } as CSSProperties}
+      >
+        <Sidebar
+          role="complementary"
+          aria-label="简历章节"
+          collapsible={wide ? "icon" : "none"}
+          className={wide ? "absolute h-full" : "min-h-0 w-full"}
+        >
+          {panes.sections}
+        </Sidebar>
+      </SidebarProvider>
+    </TooltipProvider>
+  );
   const view = (
     <BasicLayout
       mode="editor"
@@ -77,28 +100,18 @@ export function EditorLayout({
       ) : desktop ? (
         <div className="flex min-h-0 flex-1">
           <div className="mx-auto flex min-h-0 w-full max-w-[112rem]">
-            {expanded && (
-              <aside
-                role="complementary"
-                aria-label="简历章节"
-                className="flex w-52 shrink-0 flex-col border-r px-3 py-4 xl:w-56"
-              >
-                {panes.sections}
-              </aside>
-            )}
+            {wide && sections}
             {layout === "compact" && (
-              <Sheet open={rail} onOpenChange={setRail}>
-                <SheetContent
-                  side="left"
-                  aria-describedby={undefined}
-                  className="w-72 gap-0 px-4 pb-5"
-                >
-                  <SheetHeader>
-                    <SheetTitle className="sr-only">章节导航</SheetTitle>
-                  </SheetHeader>
-                  {panes.sections}
-                </SheetContent>
-              </Sheet>
+              <SheetContent
+                side="left"
+                aria-describedby={undefined}
+                className="gap-0 p-0 data-[side=left]:sm:max-w-xs"
+              >
+                <SheetHeader className="sr-only">
+                  <SheetTitle>章节导航</SheetTitle>
+                </SheetHeader>
+                {sections}
+              </SheetContent>
             )}
             <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
               <section aria-label="简历填写区" className="flex min-h-0 min-w-0 flex-col gap-2">
@@ -116,16 +129,23 @@ export function EditorLayout({
               value={value}
               className={cn(
                 "min-h-0 min-w-0 flex-1 flex-col data-active:flex",
-                value === "sections" && "mx-auto w-full max-w-lg gap-4 px-4 pt-4 pb-3"
+                value === "sections" && "mx-auto w-full max-w-lg"
               )}
             >
-              {panes[value]}
+              {value === "sections" ? sections : panes[value]}
             </TabsContent>
           ))}
         </>
       )}
     </BasicLayout>
   );
+  if (layout === "compact") {
+    return (
+      <Sheet open={rail} onOpenChange={setRail}>
+        {view}
+      </Sheet>
+    );
+  }
   return mobile ? (
     <Tabs
       value={tab}

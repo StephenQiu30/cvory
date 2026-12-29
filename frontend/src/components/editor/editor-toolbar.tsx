@@ -29,6 +29,7 @@ import { MoreActions } from "@/components/shared/action-menu";
 import { DraftMenuItems, DraftStatus } from "@/components/shared/draft-controls";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { Button } from "@/components/ui/button";
+import { SheetTrigger } from "@/components/ui/sheet";
 import {
   Popover,
   PopoverContent,
@@ -52,7 +53,7 @@ interface Props {
   editor: ReturnType<typeof useAuthoring>;
   onBack: () => void;
   onRefresh?: () => void;
-  onOpenSections?: () => void;
+  showSectionTrigger: boolean;
   onTrial: () => void;
   onExport: () => void;
   onMarkdown: () => void;
@@ -66,7 +67,7 @@ export function EditorToolbar({
   editor,
   onBack,
   onRefresh,
-  onOpenSections,
+  showSectionTrigger,
   onTrial,
   onExport,
   onMarkdown,
@@ -85,10 +86,12 @@ export function EditorToolbar({
       <IconButton label="返回我的简历" onClick={onBack}>
         <ArrowLeft />
       </IconButton>
-      {onOpenSections && (
-        <IconButton compact label="展开章节栏" onClick={onOpenSections}>
-          <PanelLeftOpen />
-        </IconButton>
+      {showSectionTrigger && (
+        <SheetTrigger asChild>
+          <IconButton compact label="展开章节栏">
+            <PanelLeftOpen />
+          </IconButton>
+        </SheetTrigger>
       )}
       <div className="mr-1 hidden min-[1081px]:flex">
         <SiteBrand />

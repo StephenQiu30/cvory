@@ -1,14 +1,14 @@
-import { IconButton } from "@/components/shared/icon-button";
-import { motion } from "@/components/motion/presets";
-import AnimatedContent from "@/components/react-bits/AnimatedContent";
+import { useEffect, useRef, useState } from "react";
+import type { useEditorLayout } from "@/components/layout/editor-layout";
 import { SectionHeading } from "@/components/layout/headings";
+import { IconButton } from "@/components/shared/icon-button";
 import { SortableList, SortableRow } from "./sortable-list";
 import {
   LayoutTemplate,
   Plus,
   ArrowUp,
   ArrowDown,
-  PanelLeftClose,
+  ChevronsUpDown,
   UserRound,
   BriefcaseBusiness,
   GraduationCap,
@@ -23,9 +23,25 @@ import {
   Blocks,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { Item } from "@/components/ui/item";
+import {
+  SidebarHeader,
+  SidebarTrigger,
+  SidebarContent,
+  SidebarFooter,
+  SidebarSeparator,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarMenuBadge,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
 import type { Selection } from "@/lib/storage/authoring";
 import { createDefaultSections, type ResumeSection } from "@/lib/contract/contract";
 import { cn } from "@/lib/utils";
@@ -80,7 +96,7 @@ interface SectionListProps {
   sections: readonly ResumeSection[];
   selection: Selection;
   template: string;
-  onCollapse?: () => void;
+  layout: ReturnType<typeof useEditorLayout>;
   onSelect: (target: Selection) => void;
   onTrial: () => void;
   onAdd: () => void;
@@ -103,21 +119,19 @@ function StepButtons({
   return (
     <div className="flex shrink-0">
       <IconButton
-        compact
-        size="icon-sm"
+        size="icon-xs"
         label={"上移" + name}
         title="上移"
-        aria-disabled={!previous}
+        disabled={!previous}
         onClick={() => previous && move(previous)}
       >
         <ArrowUp />
       </IconButton>
       <IconButton
-        compact
-        size="icon-sm"
+        size="icon-xs"
         label={"下移" + name}
         title="下移"
-        aria-disabled={!next}
+        disabled={!next}
         onClick={() => next && move(next)}
       >
         <ArrowDown />
@@ -125,219 +139,295 @@ function StepButtons({
     </div>
   );
 }
-export function SectionList({
-  sections,
+
+function SectionItems({
+  section,
+  manage,
   selection,
-  template,
+  moveItem,
   onSelect,
-  onTrial,
-  onCollapse,
-  onAdd,
+}: Pick<SectionListProps, "selection" | "moveItem" | "onSelect"> & {
+  section: ResumeSection;
+  manage: boolean;
+}) {
+  const { items, id, title } = section;
+  const move = (from: string, to: string) => moveItem(id, from, to);
+  return (
+    <SortableList items={items} move={move}>
+      <SidebarMenuSub aria-label={title + "条目"} className="mr-0 pr-0">
+        {items.map((item, index) => {
+          const current = item.id === selection.itemId;
+          const name =
+            (section.type === "work" && item.subtitle) ||
+            item.title ||
+            item.subtitle ||
+            "第 " + (index + 1) + " 条";
+          const year = item.start_month.slice(0, 4);
+          if (!manage) {
+            return (
+              <SidebarMenuSubItem key={item.id}>
+                <SidebarMenuSubButton asChild size="sm" isActive={current}>
+                  <button
+                    type="button"
+                    className="mobile-control w-full"
+                    aria-current={current || undefined}
+                    title={name}
+                    onClick={() => onSelect({ sectionId: id, itemId: item.id })}
+                  >
+                    <span className="truncate">{name}</span>
+                    {year && <time className="ml-auto shrink-0">{year}</time>}
+                  </button>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            );
+          }
+          return (
+            <SortableRow
+              key={item.id}
+              as={SidebarMenuSubItem}
+              item={item}
+              label={"拖动" + name}
+              className="flex min-w-0 items-center"
+            >
+              {(grip) => (
+                <>
+                  {grip}
+                  <span className="min-w-0 flex-1 truncate" title={name}>
+                    {name}
+                  </span>
+                  <StepButtons
+                    name={name}
+                    previous={items[index - 1]?.id}
+                    next={items[index + 1]?.id}
+                    move={(target) => move(item.id, target)}
+                  />
+                </>
+              )}
+            </SortableRow>
+          );
+        })}
+      </SidebarMenuSub>
+    </SortableList>
+  );
+}
+
+type NavigationProps = Omit<SectionListProps, "template" | "onTrial" | "onAdd">;
+
+function SectionRow({
+  section,
+  index,
+  manage,
+  selection,
+  sections,
+  layout,
+  onSelect,
   toggle,
   move,
   moveItem,
-}: SectionListProps) {
-  const [manage, setManage] = useState(false);
-  const visible = manage ? sections : sections.filter((section) => section.visible);
+}: NavigationProps & { section: ResumeSection; index: number; manage: boolean }) {
+  const { open } = useSidebar();
+  const dragAction = layout === "wide" && open;
+  const { id, title, items } = section;
+  const active = selection.sectionId === id;
+  const hasItems = items.length > 1;
+  const showItems = active && open && section.visible && hasItems;
+  const current = active && (!showItems || !items.some((item) => item.id === selection.itemId));
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex min-h-10 items-center gap-1 px-1 pb-2">
-        <SectionHeading size="compact" className="mr-auto">
-          简历章节
-        </SectionHeading>
-        <Button
-          variant={manage ? "secondary" : "ghost"}
-          size="sm"
-          aria-pressed={manage}
-          onClick={() => setManage(!manage)}
-        >
-          {manage ? "完成" : "管理"}
-        </Button>
-        {onCollapse && (
-          <IconButton compact size="icon-sm" label="收起章节栏" onClick={onCollapse}>
-            <PanelLeftClose />
-          </IconButton>
-        )}
-      </div>
-      <nav
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 py-1"
-        aria-label="章节导航"
-      >
-        <Button
-          variant={selection.sectionId === "basics" ? "secondary" : "ghost"}
-          className="mobile-control w-full justify-start"
-          aria-current={selection.sectionId === "basics" ? "true" : undefined}
-          onClick={() => onSelect({ sectionId: "basics" })}
-        >
-          <UserRound data-icon="inline-start" />
-          基本信息
-        </Button>
-        <SortableList items={visible} move={move}>
-          <ul aria-label="章节列表" className="flex flex-col gap-1">
-            {visible.map((s, i) => {
-              const active = selection.sectionId === s.id;
-              const label = (s.visible ? "隐藏" : "显示") + s.title;
-              return (
-                <SortableRow
-                  key={s.id}
-                  as="li"
-                  item={s}
-                  disabled={!manage && !onCollapse}
-                  className="min-w-0"
-                  label={"拖动" + s.title}
-                >
-                  {(handle) => (
-                    <>
-                      {manage ? (
-                        <div className="flex min-w-0 items-center">
-                          {handle}
-                          <span
-                            className={cn(
-                              "min-w-0 flex-1 truncate text-sm",
-                              !s.visible && "text-foreground/75"
-                            )}
-                            title={s.title}
-                          >
-                            {s.title}
-                          </span>
-                          <Switch
-                            aria-label={s.title}
-                            title={label}
-                            checked={s.visible}
-                            onCheckedChange={() => toggle(s)}
-                          />
-                          <StepButtons
-                            name={s.title}
-                            previous={sections[i - 1]?.id}
-                            next={sections[i + 1]?.id}
-                            move={(target) => move(s.id, target)}
-                          />
-                        </div>
-                      ) : (
-                        <Item
-                          size="sm"
-                          className={cn(
-                            "hover:bg-muted has-focus-visible:bg-muted min-w-0 flex-nowrap p-0",
-                            !handle && "pr-3",
-                            active && "bg-muted"
-                          )}
-                        >
-                          <Button
-                            variant="ghost"
-                            className="mobile-control min-w-0 flex-1 justify-start"
-                            aria-current={active ? "true" : undefined}
-                            title={s.title}
-                            onClick={() =>
-                              onSelect({
-                                sectionId: s.id,
-                                itemId: active ? selection.itemId : undefined,
-                              })
-                            }
-                          >
-                            <SectionIcon type={s.type} dataIcon="inline-start" />
-                            <span className="truncate">{s.title}</span>
-                          </Button>
-                          {handle && (
-                            <span className="flex shrink-0 group-hover/item:opacity-100 group-has-focus-visible/item:opacity-100 group-data-sorting/sort:opacity-100 motion-safe:transition-opacity pointer-fine:opacity-0">
-                              {handle}
-                            </span>
-                          )}
-                        </Item>
-                      )}
-                      {active && s.visible && s.items.length > 1 && (
-                        <AnimatedContent {...motion.panel}>
-                          <SortableList items={s.items} move={(a, b) => moveItem(s.id, a, b)}>
-                            <ul
-                              className={cn(
-                                "my-1 flex flex-col gap-1",
-                                !manage && "ml-5 border-l pl-1"
-                              )}
-                              aria-label={s.title + "条目"}
-                            >
-                              {s.items.map((it, j) => {
-                                const current = it.id === selection.itemId;
-                                const name = it.subtitle || it.title || "第 " + (j + 1) + " 条";
-                                return (
-                                  <SortableRow
-                                    key={it.id}
-                                    as="li"
-                                    item={it}
-                                    disabled={!manage}
-                                    label={"拖动" + name}
-                                    className="flex min-w-0 items-center"
-                                  >
-                                    {(grip) => (
-                                      <>
-                                        {grip}
-                                        {manage ? (
-                                          <>
-                                            <span className="min-w-0 flex-1 truncate text-xs">
-                                              {name}
-                                            </span>
-                                            <StepButtons
-                                              name={name}
-                                              previous={s.items[j - 1]?.id}
-                                              next={s.items[j + 1]?.id}
-                                              move={(target) => moveItem(s.id, it.id, target)}
-                                            />
-                                          </>
-                                        ) : (
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="w-full min-w-0 justify-start max-[821px]:min-h-10"
-                                            aria-current={current ? "true" : undefined}
-                                            title={name}
-                                            onClick={() =>
-                                              onSelect({ sectionId: s.id, itemId: it.id })
-                                            }
-                                          >
-                                            <span
-                                              className={cn(
-                                                "truncate",
-                                                current ? "font-semibold" : "text-foreground/75"
-                                              )}
-                                            >
-                                              {name}
-                                            </span>
-                                            <span className="text-foreground/75 ml-auto text-xs">
-                                              {it.start_month.slice(0, 4)}
-                                            </span>
-                                          </Button>
-                                        )}
-                                      </>
-                                    )}
-                                  </SortableRow>
-                                );
-                              })}
-                            </ul>
-                          </SortableList>
-                        </AnimatedContent>
-                      )}
-                    </>
+    <SortableRow
+      as={SidebarMenuItem}
+      item={section}
+      handle={manage ? "button" : dragAction ? "action" : "none"}
+      label={"拖动" + title}
+    >
+      {(grip) => (
+        <>
+          {manage ? (
+            <div className="flex min-h-8 items-center">
+              {grip}
+              <span className="min-w-0 flex-1 truncate" title={title}>
+                {title}
+              </span>
+              <StepButtons
+                name={title}
+                previous={sections[index - 1]?.id}
+                next={sections[index + 1]?.id}
+                move={(target) => move(id, target)}
+              />
+              <Switch
+                className="mx-3"
+                size="sm"
+                aria-label={title}
+                title={(section.visible ? "隐藏" : "显示") + title}
+                checked={section.visible}
+                onCheckedChange={() => toggle(section)}
+              />
+            </div>
+          ) : (
+            <>
+              <SidebarMenuButton
+                className={cn("mobile-control", hasItems && "pr-8")}
+                isActive={active}
+                aria-current={current || undefined}
+                tooltip={title}
+                title={open ? title : undefined}
+                onClick={() =>
+                  onSelect({
+                    sectionId: id,
+                    itemId: active ? selection.itemId : undefined,
+                  })
+                }
+              >
+                <SectionIcon type={section.type} />
+                <span>{title}</span>
+              </SidebarMenuButton>
+              {hasItems && (
+                <SidebarMenuBadge
+                  aria-hidden
+                  className={cn(
+                    "max-[821px]:translate-y-1.5",
+                    dragAction && "group-focus-within/menu-item:hidden group-hover/menu-item:hidden"
                   )}
-                </SortableRow>
-              );
-            })}
-          </ul>
-        </SortableList>
-        <Button variant="outline" className="mobile-control mt-4" onClick={onAdd}>
-          <Plus data-icon="inline-start" />
-          添加章节
-        </Button>
-      </nav>
-      <Button
-        variant="ghost"
-        size="lg"
-        className="mx-1 h-auto min-h-11 justify-start"
-        onClick={onTrial}
+                >
+                  {items.length}
+                </SidebarMenuBadge>
+              )}
+              {grip}
+            </>
+          )}
+          {showItems && (
+            <SectionItems
+              section={section}
+              manage={manage}
+              selection={selection}
+              moveItem={moveItem}
+              onSelect={onSelect}
+            />
+          )}
+        </>
+      )}
+    </SortableRow>
+  );
+}
+
+export function SectionList({ template, onTrial, onAdd, ...navigation }: SectionListProps) {
+  const { layout, sections, selection, move, onSelect } = navigation;
+  const { open } = useSidebar();
+  const [manage, setManage] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  const visible = manage ? sections : sections.filter((section) => section.visible);
+  const triggerLabel = open ? "收起章节栏" : "展开章节栏";
+  const basics = selection.sectionId === "basics";
+
+  useEffect(() => {
+    if (manage) return;
+    nav.current?.querySelector('[aria-current="true"]')?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  }, [selection.sectionId, selection.itemId, open, manage]);
+
+  return (
+    <>
+      <SidebarHeader
+        className={cn(
+          "flex-row items-center gap-1",
+          !open && "justify-center",
+          layout === "compact" && "pr-12"
+        )}
       >
-        <LayoutTemplate data-icon="inline-start" />
-        <span className="flex min-w-0 flex-col items-start gap-0.5">
-          <span className="text-foreground/75 text-xs">当前模板</span>
-          <span className="max-w-full truncate">{template}</span>
-        </span>
-      </Button>
-    </div>
+        {open && (
+          <>
+            <SidebarGroupLabel asChild className="mr-auto">
+              <SectionHeading size="compact">简历章节</SectionHeading>
+            </SidebarGroupLabel>
+            <Button
+              variant={manage ? "secondary" : "ghost"}
+              size="sm"
+              className="mobile-control"
+              aria-pressed={manage}
+              onClick={() => setManage(!manage)}
+            >
+              {manage ? "完成" : "管理"}
+            </Button>
+          </>
+        )}
+        {layout === "wide" && (
+          <SidebarTrigger
+            size="icon"
+            aria-expanded={open}
+            aria-label={triggerLabel}
+            title={triggerLabel}
+            onClick={() => setManage(false)}
+          />
+        )}
+      </SidebarHeader>
+      <SidebarContent className="overflow-hidden">
+        <nav
+          ref={nav}
+          aria-label="章节导航"
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+            !open && "no-scrollbar"
+          )}
+        >
+          <SidebarGroup className="pt-0">
+            <SidebarGroupContent>
+              <SortableList items={visible} move={move}>
+                <SidebarMenu aria-label="章节列表" className="gap-1">
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      isActive={basics}
+                      className="mobile-control"
+                      aria-current={basics || undefined}
+                      tooltip="基本信息"
+                      onClick={() => onSelect({ sectionId: "basics" })}
+                    >
+                      <UserRound aria-hidden />
+                      <span>基本信息</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  {visible.map((section, index) => (
+                    <SectionRow
+                      key={section.id}
+                      section={section}
+                      index={index}
+                      manage={manage}
+                      {...navigation}
+                    />
+                  ))}
+                </SidebarMenu>
+              </SortableList>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton className="mobile-control" tooltip="添加章节" onClick={onAdd}>
+                  <Plus aria-hidden />
+                  <span>添加章节</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+        </nav>
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarSeparator className="mx-0" />
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className="mobile-control"
+              aria-label={"当前模板，" + template}
+              tooltip={"当前模板 · " + template}
+              onClick={onTrial}
+            >
+              <LayoutTemplate aria-hidden />
+              <span className="truncate">{template}</span>
+              {open && <ChevronsUpDown className="ml-auto" aria-hidden />}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </>
   );
 }

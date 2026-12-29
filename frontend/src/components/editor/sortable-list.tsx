@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import {
   closestCenter,
   DndContext,
@@ -20,6 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SidebarMenuAction } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
 interface ListItem {
@@ -90,18 +91,16 @@ export function SortableList({
 export function SortableRow({
   as: Tag,
   item,
-  disabled = false,
+  handle = "button",
   label,
   className,
-  domId,
   children,
 }: {
-  as: "li" | "article";
+  as: ComponentType<ComponentProps<"li">>;
   item: ListItem;
-  disabled?: boolean;
+  handle?: "button" | "action" | "none";
   label: string;
-  className: string;
-  domId?: string;
+  className?: string;
   children: (handle: ReactNode) => ReactNode;
 }) {
   const {
@@ -112,12 +111,23 @@ export function SortableRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: item.id, disabled, attributes: { roleDescription: "排序手柄" } });
+  } = useSortable({
+    id: item.id,
+    disabled: handle === "none",
+    attributes: { roleDescription: "排序手柄" },
+  });
+  const gripProps = {
+    ...attributes,
+    ...listeners,
+    ref: setActivatorNodeRef,
+    "aria-label": label,
+    title: label,
+    className: "cursor-grab touch-none active:cursor-grabbing",
+  };
   return (
     <Tag
       ref={setNodeRef}
       data-sorting={isDragging || undefined}
-      id={domId}
       className={cn(
         "group/sort data-sorting:bg-card data-sorting:rounded-lg data-sorting:shadow-sm",
         className
@@ -130,21 +140,21 @@ export function SortableRow({
       }}
     >
       {children(
-        !disabled && (
+        handle === "action" ? (
+          <SidebarMenuAction type="button" showOnHover {...gripProps}>
+            <GripVertical aria-hidden />
+          </SidebarMenuAction>
+        ) : handle === "button" ? (
           <Button
             type="button"
-            ref={setActivatorNodeRef}
-            {...attributes}
-            {...listeners}
             variant="ghost"
             size="icon-sm"
-            className="cursor-grab touch-none active:cursor-grabbing"
-            aria-label={label}
-            title={label}
+            {...gripProps}
+            className={cn(gripProps.className, "mobile-icon")}
           >
-            <GripVertical aria-hidden="true" />
+            <GripVertical aria-hidden />
           </Button>
-        )
+        ) : null
       )}
     </Tag>
   );

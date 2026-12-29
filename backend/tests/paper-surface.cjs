@@ -40,15 +40,13 @@ module.exports = async function checkPaperSurface(page, paper, mobile) {
   if (mobile) return;
 
   const nav = page.getByRole('navigation', { name: '章节导航' });
-  const row = nav.locator('[data-slot=item]').filter({
-    has: page.getByRole('button', { name: '教育经历', exact: true }),
-  });
+  const row = nav.getByRole('button', { name: '教育经历', exact: true });
   const section = paper.locator('[data-resume-section=sec-education]');
   const item = section.locator('[data-resume-item]').first();
   await page.mouse.move(2, 2);
   const idleRow = await surface(row);
   const initial = await surface(section);
-  await row.getByRole('button', { name: '教育经历', exact: true }).hover();
+  await row.hover();
   assert.notEqual((await surface(row)).fill, idleRow.fill);
   await item.hover();
   const hovered = await surface(section);

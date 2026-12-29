@@ -516,6 +516,68 @@ test('guest can add an experience with live preview and reopen the saved draft',
     }
   );
   await t.test(
+    'chapter navigation keeps the selected entry across the rail, drawer and mobile tab',
+    async (t) => {
+      const page = await browser.newPage({
+        viewport: { width: 1440, height: 900 },
+        reducedMotion: 'reduce',
+      });
+      t.after(() => page.close());
+      const button = (name) => page.getByRole('button', { name, exact: true });
+      const sidebar = page.getByRole('complementary', { name: '简历章节' });
+      const nav = sidebar.getByRole('navigation', { name: '章节导航' });
+      const work = nav.getByRole('button', { name: '工作经历', exact: true });
+      const current = nav.locator('[aria-current=true]');
+      await page.goto(origin + '/templates/timeline');
+      await button('试写示例').click();
+      await work.waitFor();
+      const header = await page
+        .locator('header[data-slot=navbar]')
+        .boundingBox();
+      const expanded = await sidebar.boundingBox();
+      assert.ok(expanded.y >= header.y + header.height);
+      await button('收起章节栏').click();
+      await button('展开章节栏').waitFor();
+      assert.ok((await sidebar.boundingBox()).width < expanded.width);
+      await work.hover();
+      await page.getByRole('tooltip', { name: '工作经历' }).waitFor();
+      await work.click();
+      assert.equal(await work.getAttribute('aria-current'), 'true');
+      await button('展开章节栏').click();
+      const entries = nav.getByRole('list', { name: '工作经历条目' });
+      const second = entries.getByRole('button').nth(1);
+      await second.click();
+      assert.equal(await second.getAttribute('aria-current'), 'true');
+      const role = page.locator('#entry-subtitle');
+      const selected = await role.inputValue();
+      assert.equal(await current.locator('span').innerText(), selected);
+      const rich = page.locator('#editor-fields [contenteditable=true]');
+      await rich.press('End');
+      await rich.press('Control+b');
+      await page.getByRole('button', { name: '加粗', pressed: true }).waitFor();
+      assert.ok(await button('收起章节栏').isVisible());
+      await page.setViewportSize({ width: 960, height: 760 });
+      const trigger = button('展开章节栏');
+      await trigger.click();
+      await page.getByRole('dialog', { name: '章节导航' }).waitFor();
+      assert.equal(await current.locator('span').innerText(), selected);
+      await page.keyboard.press('Escape');
+      await trigger.and(page.locator(':focus')).waitFor();
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.getByRole('tab', { name: '章节' }).click();
+      assert.equal(await current.locator('span').innerText(), selected);
+      assert.ok((await current.boundingBox()).height >= 44);
+      await button('管理').click();
+      assert.ok((await button('上移项目经历').boundingBox()).height >= 44);
+      assert.ok(
+        await sidebar.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      );
+      await button('完成').click();
+      await current.click();
+      assert.equal(await role.inputValue(), selected);
+    }
+  );
+  await t.test(
     'paper corrections share the form, undo and saved draft',
     async (t) => {
       const page = await browser.newPage({

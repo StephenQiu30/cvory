@@ -491,7 +491,7 @@ export function ResumeEditorWorkspace({
         <EditorLayout
           layout={layout}
           rail={rail}
-          setRail={setDrawer}
+          setRail={layout === "wide" ? (open) => setCollapsed(!open) : setDrawer}
           focusMode={focusMode}
           tab={tab}
           onTabChange={editor.switchTab}
@@ -501,11 +501,7 @@ export function ResumeEditorWorkspace({
               editor={editor}
               onBack={back}
               onRefresh={onRefresh}
-              onOpenSections={
-                !mobile && !rail
-                  ? () => (layout === "wide" ? setCollapsed(false) : setDrawer(true))
-                  : undefined
-              }
+              showSectionTrigger={layout === "compact"}
               onTrial={() => openTrial()}
               onExport={() => guard(() => navigate("proof"))}
               undo={undo}
@@ -531,7 +527,7 @@ export function ResumeEditorWorkspace({
               {...editor.list}
               template={template.name}
               onSelect={select}
-              onCollapse={layout === "wide" ? () => setCollapsed(true) : undefined}
+              layout={layout}
               onTrial={() => openTrial()}
               onAdd={() => {
                 setPanel(false);
