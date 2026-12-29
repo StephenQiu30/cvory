@@ -310,15 +310,16 @@ export function RepositoryLink() {
 export function SupportLinks() {
   const { guides, questions } = useHomeLinks();
   return (
-    <nav aria-label="制作帮助" className="flex flex-wrap items-center">
-      {[guides, questions].map(({ label, href }) => (
-        <Button asChild key={href} variant="ghost" size="sm" className="mobile-control">
-          <Link href={href} onNavigate={(event) => revealSection(selectSection(href, event))}>
-            {label}
-          </Link>
-        </Button>
+    <>
+      {[library, guides, questions].map(({ label, href }) => (
+        <Link
+          key={href}
+          href={href}
+          onNavigate={(event) => revealSection(selectSection(href, event))}
+        >
+          {label}
+        </Link>
       ))}
-      <RepositoryLink />
-    </nav>
+    </>
   );
 }

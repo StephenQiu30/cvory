@@ -9,9 +9,9 @@ import {
   NavigationState,
   MobileNavigation,
   SiteNavigation,
-  SupportLinks,
   RepositoryLink,
 } from "./site-navigation";
+import { SiteFooter } from "./site-footer";
 import { ThemeMenu } from "./theme-menu";
 
 type LayoutMode = "site" | "share" | "editor" | "print";
@@ -114,6 +114,7 @@ function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
         {footer}
       </footer>
     ) : null;
+  if (mode === "site") return <SiteFooter className={container} />;
   return (
     <footer data-slot="footer" className="bg-background">
       <div
@@ -123,7 +124,7 @@ function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
         )}
       >
         <span>简序 CVory</span>
-        {mode === "site" ? <SupportLinks /> : <RepositoryLink />}
+        <RepositoryLink />
       </div>
     </footer>
   );
