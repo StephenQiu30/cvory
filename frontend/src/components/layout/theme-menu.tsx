@@ -55,7 +55,6 @@ export function ThemePicker() {
     <ToggleGroup
       type="single"
       aria-label="外观主题"
-      variant="outline"
       value={theme ?? "system"}
       onValueChange={(v) => {
         if (v) setTheme(v);

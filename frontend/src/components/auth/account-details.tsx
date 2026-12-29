@@ -5,7 +5,7 @@ import { PageSection } from "@/components/layout/page-section";
 import { useRef, useState } from "react";
 import { isAxiosError } from "axios";
 
-import { Separator } from "@/components/ui/separator";
+import { RecentResumes } from "./recent-resumes";
 import { Pencil, UserRound } from "lucide-react";
 import { updateProfile } from "@/api/auth";
 import { LoginButton } from "./auth-dialog";
@@ -37,29 +37,27 @@ function Profile({ user }: { user: API.AuthUserResponse }) {
   const [editing, setEditing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <PageSection
-      className="mx-auto w-full max-w-3xl gap-8"
-      aria-labelledby="account-title"
-      data-nosnippet
-    >
+    <PageSection className="gap-8" aria-labelledby="account-title" data-nosnippet>
       <PageHeader id="account-title" title="我的账号" />
       {status === "failed" && (
         <ReloadAction subject="账号信息" onRetry={() => void getLoginUser()} />
       )}
-      <SettingsSection heading="个人资料">
+      <section aria-label="个人资料">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <AccountAvatar
             email={user.email}
             name={accountName(user)}
-            className="size-14 [&_[data-slot=avatar-fallback]]:text-xl"
+            className="size-16 [&_[data-slot=avatar-fallback]]:text-xl"
           />
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-            <SectionHeading className="max-w-full break-all">{accountName(user)}</SectionHeading>
+            <SectionHeading size="display" className="max-w-full break-all">
+              {accountName(user)}
+            </SectionHeading>
             <RoleBadge role={user.role} />
           </div>
           <Button
             ref={trigger}
-            variant="outline"
+            variant="secondary"
             className="mobile-control max-[420px]:w-full"
             onClick={() => setEditing(true)}
           >
@@ -67,38 +65,42 @@ function Profile({ user }: { user: API.AuthUserResponse }) {
             编辑资料
           </Button>
         </div>
-      </SettingsSection>
-      <SettingsSection heading="登录信息">
-        <dl className="grid items-center gap-x-8 gap-y-2 text-sm sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-y-4">
-          <dt className="text-muted-foreground">账号邮箱</dt>
-          <dd className="break-all">{user.email}</dd>
-          <dt className="text-muted-foreground">登录方式</dt>
-          <dd className="flex [&_svg]:size-4">
-            <ProviderLabel provider={user.provider} />
-          </dd>
-        </dl>
-      </SettingsSection>
+      </section>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)] lg:gap-16">
+        <RecentResumes owner={user.id} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <SettingsSection heading="登录信息">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 text-sm">
+              <dt className="text-muted-foreground">账号邮箱</dt>
+              <dd className="break-all">{user.email}</dd>
+              <dt className="text-muted-foreground">登录方式</dt>
+              <dd className="flex [&_svg]:size-4">
+                <ProviderLabel provider={user.provider} />
+              </dd>
+            </dl>
+          </SettingsSection>
 
-      {editing && (
-        <EditProfile
-          user={user}
-          close={() => setEditing(false)}
-          restore={() => trigger.current?.focus({ preventScroll: true })}
-        />
-      )}
+          {editing && (
+            <EditProfile
+              user={user}
+              close={() => setEditing(false)}
+              restore={() => trigger.current?.focus({ preventScroll: true })}
+            />
+          )}
 
-      <SettingsSection heading="外观主题">
-        <ThemePicker />
-      </SettingsSection>
+          <SettingsSection heading="外观主题">
+            <ThemePicker />
+          </SettingsSection>
+        </div>
+      </div>
     </PageSection>
   );
 }
 
 function SettingsSection({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
-    <section className="grid min-w-0 items-start gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-      <Separator className="sm:col-span-2" />
-      <SectionHeading size="compact">{heading}</SectionHeading>
+    <section className="grid min-w-0 gap-4">
+      <SectionHeading>{heading}</SectionHeading>
       <div className="min-w-0">{children}</div>
     </section>
   );

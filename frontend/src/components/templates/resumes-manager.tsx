@@ -5,7 +5,7 @@ import { PageSection } from "@/components/layout/page-section";
 import { motion } from "@/components/motion/presets";
 import FadeContent from "@/components/react-bits/FadeContent";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/headings";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { EmptyState, LoadingState } from "@/components/shared/feedback";
@@ -23,29 +23,20 @@ import { ResumeCard } from "./resume-card";
 import { ViewTabs, ViewTab } from "@/components/shared/view-switcher";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ItemGroup } from "@/components/ui/item";
-import { listResumesApiResumesGet } from "@/api/resumes";
-import { getStoredAuthSession, type AuthSession } from "@/lib/auth-session";
+import { type AuthSession } from "@/lib/auth-session";
 import { VersionConflictError } from "@/lib/request";
 import {
   assertAccount,
   deleteRow,
   duplicateRow,
-  listRows,
-  reconcileAccountList,
   renameRow,
   type ResumeRow,
 } from "@/lib/storage/account-drafts";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { draftStorageIssue } from "@/lib/storage/draft-cache";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { cn } from "@/lib/utils";
-import {
-  getLocalDraftsServerSnapshot,
-  getLocalDraftsSnapshot,
-  subscribeLocalDrafts,
-} from "@/lib/storage/local-drafts";
-
+import { useResumeList } from "./use-resume-list";
 export function ResumesManager() {
   const session = useSession();
   if (session === undefined)
@@ -66,14 +57,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     else document.getElementById("drafts-heading")?.focus();
   }
   const router = useRouter();
-  const localDrafts = useSyncExternalStore(
-    subscribeLocalDrafts,
-    getLocalDraftsSnapshot,
-    getLocalDraftsServerSnapshot
-  );
-  const storageIssue = useSyncExternalStore(subscribeLocalDrafts, draftStorageIssue, () => null);
   const owner = session?.user.id;
-  const [summaries, setSummaries] = useState<API.ResumeListItem[] | null>(null);
   const [creating, setCreating] = useState(false);
   useEffect(() => {
     if (
@@ -99,47 +83,14 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
   const [layout, setLayout] = useState("list");
   const [source, setSource] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [refresh, setRefresh] = useState(0);
-  const [listError, setListError] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ResumeRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ResumeRow | null>(null);
   const toast = useToast();
-  useEffect(() => {
-    if (storageIssue) toast.backgroundError("无法读取全部本机简历", storageIssue);
-  }, [storageIssue, toast]);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
 
-  useEffect(() => {
-    if (!owner) return;
-    let request: AbortController | undefined;
-    const reload = async () => {
-      request?.abort();
-      const controller = new AbortController();
-      request = controller;
-      const before = getLocalDraftsSnapshot();
-      try {
-        const { items } = await listResumesApiResumesGet({ signal: controller.signal });
-        if (controller.signal.aborted) return;
-        reconcileAccountList(owner, items, before);
-        setSummaries(items);
-        setListError(false);
-      } catch {
-        if (!controller.signal.aborted && getStoredAuthSession()?.user.id === owner)
-          setListError(true);
-      }
-    };
-    void reload();
-    window.addEventListener("focus", reload);
-    window.addEventListener("online", reload);
-    return () => {
-      request?.abort();
-      window.removeEventListener("focus", reload);
-      window.removeEventListener("online", reload);
-    };
-  }, [owner, refresh]);
-
-  const drafts = listRows(localDrafts, summaries ?? [], owner);
+  const { drafts, loading, listError, storageIssue, reloadList, removeSummary } =
+    useResumeList(owner);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const hasLocal = drafts.some((draft) => !draft.remote_id);
   const hasCloud = drafts.some((draft) => draft.remote_id);
@@ -154,7 +105,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       )
     );
   });
-  const loading = !!owner && !summaries && !listError && !drafts.length;
+
   const hasDrafts = drafts.length > 0;
   const run = async (title: string, action: () => Promise<void>) => {
     if (busyRef.current) return;
@@ -180,7 +131,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     run("未能保存名称", async () => {
       if (!renameTarget || !title) return;
       await renameRow(renameTarget, title);
-      setRefresh((n) => n + 1);
+      reloadList();
       setRenameTarget(null);
     });
 
@@ -194,10 +145,8 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
     run("未能删除简历", async () => {
       if (!deleteTarget) return;
       await deleteRow(deleteTarget);
-      setSummaries(
-        (previous) => previous?.filter((row) => row.id !== deleteTarget.remote_id) ?? null
-      );
-      setRefresh((n) => n + 1);
+      removeSummary(deleteTarget.remote_id);
+      reloadList();
       setDeleteTarget(null);
     });
 
@@ -245,15 +194,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
             </div>
           )}
         </PageHeader>
-        {listError && (
-          <ReloadAction
-            subject="云端简历"
-            onRetry={() => {
-              setListError(false);
-              setRefresh((n) => n + 1);
-            }}
-          />
-        )}
+        {listError && <ReloadAction subject="云端简历" onRetry={reloadList} />}
         {!loading && !hasDrafts && !creating && (
           <div className="flex min-h-[50dvh] items-center">
             <EmptyState

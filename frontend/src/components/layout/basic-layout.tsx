@@ -61,7 +61,7 @@ function Navbar({ mode, toolbar, accountBusy }: Omit<LayoutProps, "children">) {
         data-slot="navbar"
         id="page-top"
         tabIndex={-1}
-        className="bg-background sticky top-0 z-20 h-14 shrink-0 min-[821px]:h-16"
+        className="bg-background sticky top-0 z-20 h-(--navbar-height) shrink-0"
       >
         <div className={cn(container, "flex h-full items-center gap-2 min-[821px]:gap-4")}>
           <div className="mr-auto flex items-center gap-2 sm:gap-3">
@@ -95,6 +95,7 @@ function Content({ mode, children, contentClassName, flush }: LayoutProps) {
       className={cn(
         "min-w-0 outline-none",
         mode !== "print" && "flex min-h-0 w-full flex-1 flex-col",
+        mode === "site" && "min-h-[calc(100dvh-var(--navbar-height))] flex-auto",
         mode !== "editor" && mode !== "print" && container,
         !flush && mode !== "editor" && mode !== "print" && "gap-6 py-6 md:gap-8 md:py-8",
         mode === "share" && "items-center",
@@ -144,7 +145,9 @@ export function BasicLayout({ mode = "site", children, notice, ...props }: Layou
       data-layout={mode}
       className={cn(
         "bg-background text-foreground flex min-w-0 flex-col",
-        mode === "editor" ? "h-full min-h-0 flex-1 overflow-hidden" : "min-h-dvh"
+        mode === "editor"
+          ? "h-full min-h-0 flex-1 overflow-hidden"
+          : "min-h-dvh [--navbar-height:3.5rem] min-[821px]:[--navbar-height:4rem]"
       )}
     >
       <Button
