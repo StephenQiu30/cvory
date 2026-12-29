@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ComponentProps } from "react";
-import { FileUp, FileText, Paperclip, X } from "lucide-react";
+import { ClipboardPaste, FileUp, FileText, Paperclip, X } from "lucide-react";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { FieldInput } from "@/components/shared/form-controls";
 import { PendingButton } from "@/components/shared/pending-button";
@@ -167,7 +167,7 @@ export function ImportForm({
                     "松开以选择简历"
                   ) : (
                     <>
-                      {!file && <span className="block">也可将简历拖到这里</span>}
+                      {!file && <span className="block">拖放简历文件到这里</span>}
                       {resumeImportHint}
                     </>
                   )
@@ -181,7 +181,7 @@ export function ImportForm({
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
                     className="mobile-control"
                     disabled={locked}
                     aria-describedby={
@@ -189,6 +189,7 @@ export function ImportForm({
                     }
                     onClick={() => input.current?.click()}
                   >
+                    <FileUp data-icon="inline-start" />
                     {file ? "重新选择" : "上传简历"}
                   </Button>
                   <Button
@@ -201,6 +202,7 @@ export function ImportForm({
                       setMultiple(false);
                     }}
                   >
+                    <ClipboardPaste data-icon="inline-start" />
                     粘贴文本
                   </Button>
                 </div>
@@ -226,9 +228,12 @@ export function ImportForm({
                 onChange={(event) => setText(event.target.value)}
                 placeholder="粘贴简历正文或 Markdown"
                 ref={body}
-                className="max-h-64 min-h-40"
+                className="max-h-64 min-h-40 px-3 py-3 leading-6"
               />
-              <InputGroupAddon align="block-end" className="justify-between">
+              <InputGroupAddon
+                align="block-end"
+                className="bg-muted/50 justify-between rounded-b-lg py-2"
+              >
                 <InputGroupButton
                   size="sm"
                   className="mobile-control"

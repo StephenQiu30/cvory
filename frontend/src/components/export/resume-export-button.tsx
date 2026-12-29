@@ -49,6 +49,28 @@ const formats = [
 
 export type ExportFormat = (typeof formats)[number]["extension"];
 
+export function ReviewExportMenu({ onExport }: { onExport: (format: ExportFormat) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" className="hidden min-[821px]:inline-flex" aria-label="选择导出格式">
+          <ChevronDown />
+        </Button>
+      </DropdownMenuTrigger>
+      <ActionMenuContent>
+        <DropdownMenuGroup>
+          {formats.map((format) => (
+            <DropdownMenuItem key={format.extension} onSelect={() => onExport(format.extension)}>
+              <Download />
+              {format.name}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </ActionMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function ExportFormatPicker({
   value,
   onValueChange,
@@ -61,11 +83,11 @@ export function ExportFormatPicker({
   return (
     <>
       <ToggleGroup
-        className="w-full"
+        className="bg-muted w-full rounded-lg p-1"
+        spacing={1}
         type="single"
         aria-label="导出格式"
         disabled={disabled}
-        variant="outline"
         value={value}
         onValueChange={(next) => {
           const selected = formats.find((item) => item.extension === next);
@@ -77,21 +99,19 @@ export function ExportFormatPicker({
             key={item.extension}
             value={item.extension}
             title={item.description}
-            className="min-h-11 flex-1"
+            className="text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground min-h-11 min-w-0 flex-1 px-1 data-[state=on]:shadow-xs min-[821px]:min-h-9"
           >
             {value === item.extension && <Check aria-hidden data-icon="inline-start" />}
             {item.label}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      {value !== "pdf" && (
-        <p
-          role="status"
-          className="text-muted-foreground text-sm max-[820px]:text-center max-[820px]:text-xs"
-        >
-          {formats.find((item) => item.extension === value)?.description}
-        </p>
-      )}
+      <p
+        role="status"
+        className="text-muted-foreground text-xs leading-5 max-[820px]:text-center max-[820px]:landscape:hidden"
+      >
+        {formats.find((item) => item.extension === value)?.description}
+      </p>
     </>
   );
 }

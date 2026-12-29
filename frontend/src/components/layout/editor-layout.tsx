@@ -62,7 +62,11 @@ export function EditorLayout({
           role="complementary"
           aria-label="简历章节"
           collapsible={wide ? "icon" : "none"}
-          className={wide ? "absolute h-full" : "min-h-0 w-full"}
+          className={
+            wide
+              ? "[&_[data-slot=sidebar-inner]]:bg-background absolute h-full group-data-[side=left]:border-r-0 [&_[data-slot=sidebar-inner]]:rounded-xl"
+              : "min-h-0 w-full"
+          }
         >
           {panes.sections}
         </Sidebar>
@@ -99,8 +103,8 @@ export function EditorLayout({
       {focusMode ? (
         panes.preview
       ) : desktop ? (
-        <div className="flex min-h-0 flex-1">
-          <div className="mx-auto flex min-h-0 w-full max-w-[112rem]">
+        <div className="bg-muted/70 flex min-h-0 flex-1 p-3 xl:p-4">
+          <div className="mx-auto flex min-h-0 w-full max-w-[112rem] gap-3 xl:gap-4">
             {wide && sections}
             {layout === "compact" && (
               <SheetContent
@@ -114,8 +118,16 @@ export function EditorLayout({
                 {sections}
               </SheetContent>
             )}
-            <div className={cn(writingColumns, "min-h-0 flex-1 grid-rows-[minmax(0,1fr)]")}>
-              <section aria-label="简历填写区" className="flex min-h-0 min-w-0 flex-col gap-2">
+            <div
+              className={cn(
+                writingColumns,
+                "min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 xl:gap-4"
+              )}
+            >
+              <section
+                aria-label="简历填写区"
+                className="bg-background flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-xl"
+              >
                 {panes.edit}
               </section>
               {panes.preview}

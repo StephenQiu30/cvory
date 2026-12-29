@@ -1,4 +1,6 @@
 "use client";
+import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
+import { ReviewExportMenu, type ExportFormat } from "@/components/export/resume-export-button";
 import { EditHistory } from "./writing-controls";
 import { EditionDialog } from "./edition-dialog";
 import { edition } from "@/lib/storage/authoring";
@@ -9,12 +11,13 @@ import { IconButton } from "@/components/shared/icon-button";
 import FadeContent from "@/components/react-bits/FadeContent";
 import {
   ArrowLeft,
+  Pencil,
   ChevronDown,
   CircleAlert,
   Cloud,
   CloudAlert,
   RefreshCw,
-  FileCheck2,
+  Download,
   FileUp,
   History,
   LayoutTemplate,
@@ -42,7 +45,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { SiteBrand } from "@/components/layout/brand-mark";
+
 import { ThemeMenu } from "@/components/layout/theme-menu";
 import type { useEditorDocument } from "./use-editor-document";
 import type { useAuthoring } from "./use-authoring";
@@ -52,9 +55,10 @@ interface Props {
   editor: ReturnType<typeof useAuthoring>;
   onBack: () => void;
   onRefresh?: () => void;
+  mobile: boolean;
   showSectionTrigger: boolean;
   onTrial: () => void;
-  onExport: () => void;
+  onExport: (format?: ExportFormat) => void;
   onMarkdown: () => void;
   onImport: (trigger: HTMLElement | null) => void;
   undo: (forward: boolean) => void;
@@ -66,6 +70,7 @@ export function EditorToolbar({
   editor,
   onBack,
   onRefresh,
+  mobile,
   showSectionTrigger,
   onTrial,
   onExport,
@@ -82,9 +87,16 @@ export function EditorToolbar({
   const menuButton = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <IconButton label="返回我的简历" onClick={onBack}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mobile-icon text-muted-foreground"
+        aria-label="返回我的简历"
+        onClick={onBack}
+      >
         <ArrowLeft />
-      </IconButton>
+        <span className="hidden min-[1081px]:inline">我的简历</span>
+      </Button>
       {showSectionTrigger && (
         <SheetTrigger asChild>
           <IconButton compact label="展开章节栏">
@@ -92,9 +104,7 @@ export function EditorToolbar({
           </IconButton>
         </SheetTrigger>
       )}
-      <div className="mr-1 hidden min-[1081px]:flex">
-        <SiteBrand />
-      </div>
+
       <div className="flex min-w-0 flex-1 flex-col items-start min-[821px]:flex-row min-[821px]:items-center min-[821px]:gap-2">
         <Button
           variant="ghost"
@@ -105,7 +115,7 @@ export function EditorToolbar({
           onClick={() => guard(() => editor.openPrompt({ kind: "name", value: doc.title }))}
         >
           <span className="truncate">{doc.title}</span>
-          <ChevronDown data-icon="inline-end" />
+          <Pencil className="text-muted-foreground" data-icon="inline-end" />
         </Button>
         <div className="max-w-full min-w-0 pl-2 min-[821px]:pl-0">
           {saveIssue ? (
@@ -143,7 +153,7 @@ export function EditorToolbar({
               title="未能读取最新云端版本，点击重试"
             >
               <RefreshCw data-icon="inline-start" />
-              本机缓存 v{doc.version}
+              本机缓存
             </Button>
           ) : !pending &&
             authSession &&
@@ -164,12 +174,7 @@ export function EditorToolbar({
             </Button>
           ) : (
             <FadeContent {...motion.feedback} replayKey={pending ? "trial" : "document"}>
-              <DraftStatus
-                draft={doc}
-                trial={!!pending}
-                syncing={cloudSyncState === "saving"}
-                showVersion
-              />
+              <DraftStatus draft={doc} trial={!!pending} syncing={cloudSyncState === "saving"} />
             </FadeContent>
           )}
         </div>
@@ -181,22 +186,40 @@ export function EditorToolbar({
       />
       <Button
         ref={importButton}
-        variant="ghost"
+        aria-label="导入简历"
+        variant="outline"
         className="hidden min-[821px]:inline-flex"
         onClick={() => onImport(importButton.current)}
       >
         <FileUp data-icon="inline-start" />
-        导入简历
+        导入
       </Button>
-      <Button variant="secondary" className="hidden min-[821px]:inline-flex" onClick={onTrial}>
-        <LayoutTemplate data-icon="inline-start" />
-        试换模板
+      <Button
+        variant="outline"
+        className="hidden min-[821px]:inline-flex"
+        disabled={unsaved}
+        onClick={() => guard(state.share)}
+      >
+        <Share2 data-icon="inline-start" />
+        分享
       </Button>
-      <Button className="mobile-control" onClick={onExport}>
-        <FileCheck2 className="hidden min-[821px]:block" data-icon="inline-start" />
-        <span className="hidden min-[821px]:inline">校对并导出</span>
-        <span className="min-[821px]:hidden">导出</span>
-      </Button>
+      <ButtonGroup aria-label="导出简历">
+        <Button
+          aria-label={mobile ? "导出" : "校对并导出"}
+          title="校对并导出"
+          className="mobile-control min-[821px]:px-4"
+          onClick={() => onExport()}
+        >
+          <Download className="hidden min-[821px]:block" data-icon="inline-start" />
+          导出
+        </Button>
+        {!mobile && (
+          <>
+            <ButtonGroupSeparator />
+            <ReviewExportMenu onExport={onExport} />
+          </>
+        )}
+      </ButtonGroup>
       <MoreActions ref={menuButton} compact={false} label="更多文档操作">
         <DropdownMenuGroup>
           <DropdownMenuItem
@@ -224,7 +247,11 @@ export function EditorToolbar({
               登录同步
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem disabled={unsaved} onSelect={() => guard(state.share)}>
+          <DropdownMenuItem
+            className="min-[821px]:hidden"
+            disabled={unsaved}
+            onSelect={() => guard(state.share)}
+          >
             <Share2 />
             分享
           </DropdownMenuItem>

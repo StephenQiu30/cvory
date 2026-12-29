@@ -28,7 +28,6 @@ import {
   SidebarTrigger,
   SidebarContent,
   SidebarFooter,
-  SidebarSeparator,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -366,14 +365,17 @@ export function SectionList({ template, onTrial, onAdd, ...navigation }: Section
           ref={nav}
           aria-label="章节导航"
           className={cn(
-            "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+            "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain",
             !open && "no-scrollbar"
           )}
         >
           <SidebarGroup className="pt-0">
             <SidebarGroupContent>
               <SortableList items={visible} move={move}>
-                <SidebarMenu aria-label="章节列表" className="gap-1">
+                <SidebarMenu
+                  aria-label="章节列表"
+                  className="gap-1.5 [&_[data-slot=sidebar-menu-button]]:min-h-9 [&_[data-slot=sidebar-menu-button][data-active=true]]:font-semibold"
+                >
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       isActive={basics}
@@ -399,10 +401,14 @@ export function SectionList({ template, onTrial, onAdd, ...navigation }: Section
               </SortableList>
             </SidebarGroupContent>
           </SidebarGroup>
-          <SidebarGroup>
+          <SidebarGroup className="mt-auto pb-0">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton className="mobile-control" tooltip="添加章节" onClick={onAdd}>
+                <SidebarMenuButton
+                  className="mobile-control bg-muted hover:bg-accent h-9 justify-center font-medium"
+                  tooltip="添加章节"
+                  onClick={onAdd}
+                >
                   <Plus aria-hidden />
                   <span>添加章节</span>
                 </SidebarMenuButton>
@@ -412,7 +418,6 @@ export function SectionList({ template, onTrial, onAdd, ...navigation }: Section
         </nav>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarSeparator className="mx-0" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton

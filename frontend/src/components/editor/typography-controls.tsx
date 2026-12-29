@@ -30,6 +30,7 @@ interface TypographyControlsProps {
   style: ResumeStyleSettings;
   overrides: StyleOverrides;
   onUpdate: UpdateStyle;
+  compact?: boolean;
   onScheme: (style: ResumeStyleSettings) => void;
 }
 
@@ -53,6 +54,7 @@ export function TypographyControls({
   style,
   overrides,
   onUpdate,
+  compact = false,
   onScheme,
 }: TypographyControlsProps) {
   const id = useId();
@@ -66,29 +68,40 @@ export function TypographyControls({
   const swatchName =
     ACCENT_COLOR_PRESETS.find((s) => s.value.toLowerCase() === color.toLowerCase())?.name ?? color;
   return (
-    <FieldGroup role="group" aria-label="纸面排版" className="grid grid-cols-2 gap-4">
-      <Field className="col-span-full">
-        <FieldLabel id={id + "scheme"}>排版方案</FieldLabel>
-        <ViewGroup
-          type="single"
-          aria-labelledby={id + "scheme"}
-          value={active?.id ?? ""}
-          onValueChange={chooseScheme}
-          className="grid w-full grid-cols-2"
-        >
-          {PAPER_SCHEMES.map((p) => (
-            <ViewOption key={p.id} value={p.id} title={p.hint} className="mobile-control w-full">
-              {active?.id === p.id ? (
-                <Check data-icon="inline-start" />
-              ) : (
-                <ColorSwatch color={p.style.accent_color} />
-              )}
-              {p.name}
-            </ViewOption>
-          ))}
-        </ViewGroup>
-      </Field>
+    <FieldGroup
+      role="group"
+      aria-label={compact ? "快捷排版" : "纸面排版"}
+      className={
+        compact
+          ? "[&_[data-slot=field-label]]:text-muted-foreground flex-row items-center justify-between gap-1 text-xs [&_[data-slot=field-label]]:text-xs [&_[data-slot=field-label]]:font-normal [&_[data-slot=field-label]]:whitespace-nowrap"
+          : "grid grid-cols-2 gap-4"
+      }
+    >
+      {!compact && (
+        <Field className="col-span-full">
+          <FieldLabel id={id + "scheme"}>排版方案</FieldLabel>
+          <ViewGroup
+            type="single"
+            aria-labelledby={id + "scheme"}
+            value={active?.id ?? ""}
+            onValueChange={chooseScheme}
+            className="grid w-full grid-cols-2"
+          >
+            {PAPER_SCHEMES.map((p) => (
+              <ViewOption key={p.id} value={p.id} title={p.hint} className="mobile-control w-full">
+                {active?.id === p.id ? (
+                  <Check data-icon="inline-start" />
+                ) : (
+                  <ColorSwatch color={p.style.accent_color} />
+                )}
+                {p.name}
+              </ViewOption>
+            ))}
+          </ViewGroup>
+        </Field>
+      )}
       {(["font_family", "font_size_pt", "line_height", "spacing"] as const).map((key) => {
+        if (compact && key === "spacing") return null;
         const selected = String(style[key]);
         const options = choices[key].some(([v]) => v === selected)
           ? choices[key]
@@ -104,12 +117,17 @@ export function TypographyControls({
         }
         const caption = options.find(([v]) => v === selected)?.[1] ?? selected;
         return (
-          <Field key={key} className="min-w-0">
+          <Field
+            key={key}
+            orientation={compact ? "horizontal" : "vertical"}
+            className={compact ? "w-auto gap-1" : "min-w-0"}
+          >
             <FieldLabel htmlFor={id + key}>{name}</FieldLabel>
             <FieldSelect
               value={String(overrides[key] ?? inherit)}
               onValueChange={choose}
               id={id + key}
+              className={compact ? "h-7 w-fit gap-1 rounded-md px-1.5 text-xs" : undefined}
               displayValue={caption}
             >
               <SelectItem value={inherit}>跟随模板</SelectItem>
@@ -122,7 +140,10 @@ export function TypographyControls({
           </Field>
         );
       })}
-      <Field className="col-span-full min-w-0">
+      <Field
+        orientation={compact ? "horizontal" : "vertical"}
+        className={compact ? "w-auto gap-1" : "col-span-full min-w-0"}
+      >
         <FieldLabel htmlFor={id + "color"}>主题色</FieldLabel>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -130,13 +151,13 @@ export function TypographyControls({
               id={id + "color"}
               variant="outline"
               title="主题色"
-              className="mobile-control w-full justify-between"
+              className={compact ? "size-7 p-0" : "mobile-control w-full justify-between"}
               aria-label={`主题色，当前为${swatchName}`}
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 <ColorSwatch color={color} />
-                <span className="truncate">{swatchName}</span>
-                <ChevronDown data-icon="inline-end" />
+                {!compact && <span className="truncate">{swatchName}</span>}
+                {!compact && <ChevronDown data-icon="inline-end" />}
               </span>
             </Button>
           </DropdownMenuTrigger>

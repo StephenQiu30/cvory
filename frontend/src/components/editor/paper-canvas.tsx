@@ -1,4 +1,5 @@
 "use client";
+import { PaperActions, paperTarget, type PaperCommands, type PaperTarget } from "./paper-actions";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 
@@ -6,6 +7,7 @@ import { IconButton } from "@/components/shared/icon-button";
 import { useState, type ReactNode } from "react";
 import {
   ArrowRight,
+  LayoutTemplate,
   Maximize2,
   Minimize2,
   Minus,
@@ -65,6 +67,9 @@ interface CanvasProps {
   onToggleExample: () => void;
   selection?: PreviewSelection;
   locate: (target: Selection) => void;
+  quickStyle: ReactNode;
+  onTemplate: () => void;
+  commands: PaperCommands;
   correction: ReactNode;
   onCorrect: (target: Selection) => void;
   compact: boolean;
@@ -87,6 +92,9 @@ export function PaperCanvas({
   onToggleExample,
   selection,
   locate,
+  quickStyle,
+  onTemplate,
+  commands,
   correction,
   onCorrect,
   compact,
@@ -100,6 +108,7 @@ export function PaperCanvas({
   toggleFull,
   footer,
 }: CanvasProps) {
+  const [tools, setTools] = useState<PaperTarget>();
   const [zoom, setZoom] = useState(100);
   const hasContent = !!selection || hasVisibleResumeContent(content);
   const [correcting, setCorrecting] = useState(false);
@@ -108,6 +117,7 @@ export function PaperCanvas({
   const editing = (correcting || !!anchor) && !!correction && !focusMode && !showStyle;
   function toggleCorrection() {
     setAnchor(undefined);
+    setTools(undefined);
     setCorrecting(!editing);
   }
   function closeCorrection() {
@@ -117,6 +127,7 @@ export function PaperCanvas({
   const example = editing ? undefined : emptyExample;
   const sample = showExample ? example : undefined;
   const canCorrect = editing || (!!correction && !example && !focusMode && hasContent);
+  const adjustable = canCorrect && !editing && !showStyle && !adding && !focusMode && !sample;
   const action = hasContent && !adding && !focusMode ? nextPaperAction(content) : undefined;
   const suggestion = action && (
     <Button
@@ -191,15 +202,18 @@ export function PaperCanvas({
       role="region"
       className={cn(
         "flex min-h-0 min-w-0 flex-1 flex-col",
-        writingCanvas,
+        compact || focusMode ? writingCanvas : "bg-background overflow-hidden rounded-xl",
         compact || focusMode ? "px-3 pt-2" : "@container/sheet",
         sideTools &&
           "min-[540px]:landscape:grid min-[540px]:landscape:grid-cols-[10rem_minmax(0,1fr)] min-[540px]:landscape:grid-rows-[auto_minmax(0,1fr)]"
       )}
       aria-label="实时纸面预览"
     >
+      {standard && !showStyle && (
+        <div className="hidden shrink-0 px-4 pt-3 @min-[28rem]/sheet:block">{quickStyle}</div>
+      )}
       {standard && (
-        <div className="flex min-h-14 shrink-0 items-center justify-between gap-1 px-3 @min-[29rem]/sheet:px-6">
+        <div className="text-muted-foreground flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-1 px-2 @min-[29rem]/sheet:px-4">
           <div className="flex min-w-0 items-center gap-2">
             {example ? (
               <Badge variant="secondary" role="status">
@@ -213,6 +227,16 @@ export function PaperCanvas({
           </div>
           <div className="flex items-center gap-1">
             {zoomTools}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={onTemplate}
+              aria-label="试换模板"
+              title="试换模板"
+            >
+              <LayoutTemplate />
+              <span className="hidden @min-[32rem]/sheet:inline">模板</span>
+            </Button>
             {example && (
               <Button variant="ghost" size="sm" onClick={onToggleExample}>
                 {sample ? "查看空白稿" : "查看版式示例"}
@@ -229,7 +253,7 @@ export function PaperCanvas({
                 onClick={toggleCorrection}
               >
                 <PencilLine data-icon="inline-start" />
-                <span className="hidden @min-[30rem]/sheet:inline">
+                <span className="hidden @min-[32rem]/sheet:inline">
                   {editing ? "完成" : "纸面编辑"}
                 </span>
               </Button>
@@ -381,8 +405,48 @@ export function PaperCanvas({
       <PaperViewport
         key={sample ? "sample" : "draft"}
         ref={viewport}
+        onScroll={() => setTools(undefined)}
+        onPointerDown={(e) => {
+          if (e.target instanceof Element && !e.target.closest("[data-paper-actions]"))
+            setTools(undefined);
+        }}
+        onPointerLeave={(e) => {
+          if (
+            e.pointerType === "mouse" &&
+            !e.currentTarget.querySelector("[data-paper-actions]:focus-within")
+          )
+            setTools(undefined);
+        }}
+        onPointerOver={(e) => {
+          if (
+            !adjustable ||
+            compact ||
+            e.pointerType !== "mouse" ||
+            !(e.target instanceof Element) ||
+            e.target.closest("[data-paper-actions]")
+          )
+            return;
+          const next = paperTarget(e.target, e.currentTarget);
+          setTools((old) => (old?.element === next?.element ? old : next));
+        }}
+        onKeyDownCapture={(e) => {
+          if (!adjustable || e.key !== "F2" || !(e.target instanceof Element)) return;
+          const target = paperTarget(
+            e.shiftKey
+              ? (e.target.closest("section")?.querySelector(".paper-heading") ?? e.target)
+              : e.target,
+            e.currentTarget
+          );
+          if (!target) return;
+          e.preventDefault();
+          setTools(target);
+          requestAnimationFrame(() =>
+            viewport.current?.querySelector<HTMLElement>("[data-paper-actions] button")?.focus()
+          );
+        }}
         aria-label={sample ? "版式示例纸面" : "简历纸面"}
         className={cn(
+          "relative",
           standard && "px-4 pt-1 pb-6 @min-[29rem]/sheet:px-6",
           editing &&
             "[&_[data-field]:hover]:bg-current/10 [&_[data-resume-portrait]:hover]:opacity-75",
@@ -410,12 +474,42 @@ export function PaperCanvas({
             linkProfiles={false}
             onLocateSection={(sectionId, itemId, field, hit) => {
               const target = { sectionId, itemId: sample ? undefined : itemId, field };
+              if (
+                adjustable &&
+                compact &&
+                !hit.direct &&
+                viewport.current &&
+                sectionId !== "basics" &&
+                field !== "start_month" &&
+                field !== "end_month"
+              ) {
+                setTools(paperTarget(hit.element, viewport.current, field));
+                return;
+              }
+              setTools(undefined);
               if (!editing && !(hit.direct && canCorrect && !showStyle)) return locate(target);
               setAnchor(paperAnchor(hit, field));
               onCorrect(target);
             }}
           />
         </PaperFrame>
+        {adjustable && tools && (
+          <PaperActions
+            commands={commands}
+            target={tools}
+            close={() => setTools(undefined)}
+            edit={() => {
+              const { element, sectionId, itemId } = tools;
+              const field = tools.field
+                ? tools.hit
+                : (element.querySelector<HTMLElement>("[data-field]") ?? element);
+              const name = tools.field ?? field.dataset.field ?? "body";
+              setTools(undefined);
+              setAnchor(paperAnchor({ element: field, direct: true, lineOffset: 0 }, name));
+              onCorrect({ sectionId, itemId, field: name });
+            }}
+          />
+        )}
       </PaperViewport>
       {compact && pageTools}
       {footer}

@@ -93,7 +93,8 @@ test('guest can add an experience with live preview and reopen the saved draft',
       assert.equal(saves.at(-1).expected_version, 1);
       await p.getByRole('button', { name: '更多文档操作' }).click();
       assert.equal(await p.getByText(/同步云端|备份 JSON/).count(), 0);
-      await click('分享');
+      await p.keyboard.press('Escape');
+      await p.getByRole('button', { name: '分享', exact: true }).click();
       await p.locator('#share-enabled').click();
       await p.getByRole('img', { name: '只读分享二维码' }).waitFor();
     }
@@ -597,6 +598,18 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await page.evaluate(() => document.fonts.ready);
       const draft = () =>
         page.evaluate(() => localStorage.getItem('cvory:v1:drafts'));
+      const rows = paper.locator(
+        '[data-resume-section=sec-work] [data-resume-item]'
+      );
+      const firstId = await rows.first().getAttribute('data-resume-item');
+      await rows.first().locator('[data-field=title]').first().hover();
+      await button('下移经历').click();
+      assert.equal(await rows.nth(1).getAttribute('data-resume-item'), firstId);
+      await button('撤销').click();
+      assert.equal(
+        await rows.first().getAttribute('data-resume-item'),
+        firstId
+      );
       const before = await draft();
       const top = (await paper.boundingBox()).y;
       // The pencil provides a single local edit without changing the default click-to-locate mode.
@@ -664,6 +677,8 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await page.setViewportSize({ width: 390, height: 844 });
       await page.getByRole('tab', { name: '预览' }).click();
       assert.ok(await paper.evaluate((el) => el.scrollWidth <= el.clientWidth));
+      await paper.locator('[data-resume-section=sec-work] h3').click();
+      await button('上移章节').waitFor();
       await button('纸面编辑').click();
       await paper.locator('[data-field=full_name]').first().click();
       await edit.getByRole('textbox').fill('测试乙');

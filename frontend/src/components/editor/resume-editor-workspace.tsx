@@ -497,13 +497,19 @@ export function ResumeEditorWorkspace({
           onTabChange={editor.switchTab}
           toolbar={
             <EditorToolbar
+              mobile={mobile}
               state={state}
               editor={editor}
               onBack={back}
               onRefresh={onRefresh}
               showSectionTrigger={layout === "compact"}
               onTrial={() => openTrial()}
-              onExport={() => guard(() => navigate("proof"))}
+              onExport={(next) =>
+                guard(() => {
+                  if (next) setFormat(next);
+                  navigate("proof");
+                })
+              }
               undo={undo}
               onMarkdown={toggleMarkdown}
               onImport={openImport}
@@ -588,6 +594,16 @@ export function ResumeEditorWorkspace({
           }
           preview={
             <PaperCanvas
+              onTemplate={() => openTrial()}
+              quickStyle={
+                <TypographyControls
+                  compact
+                  style={resolveEffectiveStyle(doc.template_id, settings)}
+                  overrides={settings}
+                  onScheme={setStyle}
+                  onUpdate={updateStyle}
+                />
+              }
               position={pagePosition}
               content={editor.content}
               example={example}
@@ -597,6 +613,7 @@ export function ResumeEditorWorkspace({
               selection={editor.preview}
               locate={select}
               onCorrect={editor.selectOnPaper}
+              commands={editor}
               correction={
                 !pending &&
                 markdown === null && (

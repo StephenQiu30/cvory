@@ -234,7 +234,9 @@ export function useAuthoring({
     );
   }
   function remove(entry?: ResumeSectionItem) {
-    if (!section) return;
+    if (section) requestRemoval(section, entry);
+  }
+  function requestRemoval(section: ResumeSection, entry?: ResumeSectionItem, fromPaper = false) {
     const title = entry?.title || entry?.subtitle || section.title;
     setPrompt({
       kind: "confirm",
@@ -253,10 +255,13 @@ export function useAuthoring({
               items: s.items.filter((i) => i.id !== entry.id),
             }))
           );
-          commit({ sectionId: section.id, itemId: others[0]?.id });
+          const next = { sectionId: section.id, itemId: others[0]?.id };
+          if (fromPaper) setPosition(next);
+          else commit(next);
         } else {
           change((c) => ({ ...c, sections: c.sections.filter((s) => s.id !== section.id) }));
-          commit(startSelection);
+          if (fromPaper) setPosition(startSelection);
+          else commit(startSelection);
         }
       },
     });
@@ -282,6 +287,8 @@ export function useAuthoring({
     tab,
     switchTab,
     selectOnPaper,
+    removeFromPaper: (s: ResumeSection, entry?: ResumeSectionItem) =>
+      requestRemoval(s, entry, true),
     select,
     commit,
     guard,

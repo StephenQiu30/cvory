@@ -124,8 +124,7 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
   const save = p.waitForResponse((r) => r.request().method() === 'PUT');
   await p.locator('#basics-name').fill('林杉甲');
   assert.equal((await save).status(), 200);
-  await p.getByRole('button', { name: '更多文档操作' }).click();
-  await click('分享');
+  await p.getByRole('button', { name: '分享', exact: true }).click();
   await p.locator('#share-enabled').click();
   const url = await p.getByLabel('只读分享链接', { exact: true }).inputValue();
   const visitor = await browser.newPage({

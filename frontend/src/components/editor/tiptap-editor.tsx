@@ -49,7 +49,7 @@ const TEXT_COLOR_SWATCHES = [
 ] as const;
 
 const editorClass =
-  "min-h-40 w-full px-3 py-2.5 text-base leading-7 outline-none md:text-sm md:leading-6 [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5";
+  "min-h-44 w-full px-3 py-3 text-base leading-7 outline-none md:text-sm md:leading-6 [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5";
 
 export function TiptapEditor({ focusRequest, value, ariaLabel, onChange }: TiptapEditorProps) {
   const [linkOpen, setLinkOpen] = useState(false);
@@ -268,7 +268,7 @@ export function TiptapEditor({ focusRequest, value, ariaLabel, onChange }: Tipta
   return (
     <>
       <InputGroup className="h-auto" aria-label={ariaLabel}>
-        <InputGroupAddon align="block-start" className="bg-muted/50 rounded-t-lg px-2 py-1.5">
+        <InputGroupAddon align="block-start" className="bg-muted/60 rounded-t-lg px-2 py-1.5">
           {toolbar}
         </InputGroupAddon>
         <EditorContent editor={editor} className="w-full" />

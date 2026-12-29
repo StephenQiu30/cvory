@@ -181,6 +181,9 @@ export function BasicInfoEditor({
   const [activeMessage, setActiveMessage] = useState("");
   const visibleKeys = getVisibleOptionalFields(basics);
 
+  const quickFields = OPTIONAL_BASIC_FIELDS.filter(
+    (key) => fields[key].group === "other" && !visibleKeys.includes(key)
+  );
   const hiddenCustom = basics.custom_fields.filter((field) => !field.visible);
   function focusAfterHide(label: string) {
     setActiveMessage(`已隐藏${label}，重新添加后会保留原内容。`);
@@ -258,14 +261,18 @@ export function BasicInfoEditor({
     const shown = keys.filter((key) => visibleKeys.includes(key));
     return (
       <>
-        {shown.length > 0 && <FieldGroup className={grid}>{shown.map(renderOptional)}</FieldGroup>}
+        {shown.length > 0 && (
+          <FieldGroup className="grid min-w-0 grid-cols-1 items-end gap-3 @min-[19rem]/basics:grid-cols-2">
+            {shown.map(renderOptional)}
+          </FieldGroup>
+        )}
       </>
     );
   }
   return (
     <section id="section-basics" className="@container/basics min-w-0 scroll-mt-4">
-      <FieldGroup className="gap-6">
-        <FieldGroup className="grid min-w-0 grid-cols-1 gap-3 @min-[19rem]/basics:grid-cols-2 @min-[32rem]/basics:grid-cols-[1fr_1fr_1.2fr] [&>:last-child]:col-span-full @min-[32rem]/basics:[&>:last-child]:col-span-1">
+      <FieldGroup className="[&_[data-slot=field-label]]:text-muted-foreground gap-5 [&_[data-slot=field-label]]:font-normal md:[&_[data-slot=input]]:h-9 md:[&_[data-slot=select-trigger]]:h-9">
+        <FieldGroup className="grid min-w-0 grid-cols-1 gap-3 @min-[19rem]/basics:grid-cols-2 @min-[32rem]/basics:grid-cols-[0.85fr_1fr_1.45fr] [&>:last-child]:col-span-full @min-[32rem]/basics:[&>:last-child]:col-span-1">
           <LabeledInput
             id="basics-name"
             label="姓名"
@@ -299,6 +306,7 @@ export function BasicInfoEditor({
         </FieldGroup>
 
         <Field aria-busy={uploading}>
+          <span className="text-muted-foreground text-sm">头像</span>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
             <div className="row-span-2">
               <ResumePortrait src={basics.avatar_url} layout={portrait} variant="field" />
@@ -412,27 +420,18 @@ export function BasicInfoEditor({
             />
           </FieldGroup>
         </FieldSet>
-        <FieldSet className="min-w-0 gap-3">
-          <FieldLegend>其他信息</FieldLegend>
-          {optionalGroup("other")}
-          {basics.custom_fields
-            .filter((f) => f.visible)
-            .map((field) => (
-              <CustomField
-                key={field.id}
-                field={field}
-                onRename={(label) => updateCustom(field.id, { label })}
-                onEdit={(value) => updateCustom(field.id, { value })}
-                onHide={() => {
-                  updateCustom(field.id, { visible: false });
-                  requestAnimationFrame(() => focusAfterHide(field.label));
-                }}
-              />
-            ))}
-          <div className="flex flex-wrap items-center gap-2">
+        <FieldSet aria-label="其他信息" className="min-w-0 gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-base font-medium">其他信息</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button type="button" ref={addTrigger} className="mobile-control" variant="ghost">
+                <Button
+                  type="button"
+                  ref={addTrigger}
+                  className="mobile-control"
+                  variant="secondary"
+                  size="sm"
+                >
                   <Plus data-icon="inline-start" />
                   添加字段
                   <ChevronDown data-icon="inline-end" aria-hidden="true" />
@@ -499,6 +498,43 @@ export function BasicInfoEditor({
               </ActionMenuContent>
             </DropdownMenu>
           </div>
+          {optionalGroup("other")}
+          {basics.custom_fields
+            .filter((f) => f.visible)
+            .map((field) => (
+              <CustomField
+                key={field.id}
+                field={field}
+                onRename={(label) => updateCustom(field.id, { label })}
+                onEdit={(value) => updateCustom(field.id, { value })}
+                onHide={() => {
+                  updateCustom(field.id, { visible: false });
+                  requestAnimationFrame(() => focusAfterHide(field.label));
+                }}
+              />
+            ))}
+          {quickFields.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {quickFields.map((key) => (
+                <Button
+                  key={key}
+                  variant="outline"
+                  size="sm"
+                  className="mobile-control text-muted-foreground border-dashed"
+                  aria-label={"添加" + HEADER_FIELD_LABELS[key]}
+                  onClick={() => {
+                    restoreField(key);
+                    requestAnimationFrame(() =>
+                      document.getElementById(optionalFieldId(key))?.focus()
+                    );
+                  }}
+                >
+                  <Plus data-icon="inline-start" />
+                  {HEADER_FIELD_LABELS[key]}
+                </Button>
+              ))}
+            </div>
+          )}
         </FieldSet>
         <span className="sr-only" role="status">
           {activeMessage}

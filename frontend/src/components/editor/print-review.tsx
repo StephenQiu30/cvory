@@ -166,7 +166,7 @@ export function PrintReview({
       </div>
       <div className="flex flex-col gap-3 text-sm">
         {!issues.length && (
-          <span className="flex items-center gap-2">
+          <span className="bg-muted/50 flex items-center gap-2 rounded-lg px-3 py-2.5">
             <CircleCheck className="size-4 shrink-0" aria-hidden />
             日期与邮箱格式正常
           </span>
@@ -247,10 +247,10 @@ export function PrintReview({
             {checklist}
           </div>
         )}
-        <div className="bg-background mt-auto flex shrink-0 flex-col gap-2 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] min-[821px]:gap-4 min-[821px]:px-8 min-[821px]:pb-8 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:p-3">
+        <div className="bg-background flex shrink-0 flex-col gap-2 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] max-[820px]:mt-auto min-[821px]:gap-5 min-[821px]:px-8 min-[821px]:pb-8 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:p-3">
           <Field
             orientation="horizontal"
-            className="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] min-[540px]:max-[700px]:landscape:grid-cols-1"
+            className="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] min-[821px]:grid-cols-1 min-[540px]:max-[700px]:landscape:grid-cols-1"
           >
             <FieldLabel htmlFor="download-name" className="min-w-max whitespace-nowrap">
               文件名
@@ -283,7 +283,7 @@ export function PrintReview({
             </InputGroup>
           </Field>
           <div className="flex flex-col gap-2">
-            <h3 className="hidden text-sm font-semibold min-[821px]:block [@media(max-height:520px)]:hidden">
+            <h3 className="hidden text-sm font-medium min-[821px]:block [@media(max-height:520px)]:hidden">
               导出格式
             </h3>
             <ExportFormatPicker

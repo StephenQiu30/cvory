@@ -1,21 +1,19 @@
-import { Copy } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Copy, CloudCheck, Check } from "lucide-react";
+
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { LocalResumeDocument } from "@/lib/contract/contract";
 import { formatTimestamp } from "./timestamp";
 
-type Draft = Pick<LocalResumeDocument, "updated_at" | "remote_id" | "pending_sync" | "version">;
+type Draft = Pick<LocalResumeDocument, "updated_at" | "remote_id" | "pending_sync">;
 
 export function DraftStatus({
   draft,
   trial,
   syncing,
-  showVersion,
 }: {
   draft: Draft;
   trial?: boolean;
   syncing?: boolean;
-  showVersion?: boolean;
 }) {
   const pending = draft.pending_sync;
   const saved = !trial && !syncing && !pending;
@@ -29,20 +27,19 @@ export function DraftStatus({
           ? "已同步到云端"
           : "已保存到本机";
   return (
-    <Badge
+    <span
       role="status"
-      className="max-w-full min-w-0"
-      variant={saved ? "secondary" : "outline"}
-      title={
-        trial
-          ? "确认添加后才会保存"
-          : (draft.remote_id ? `云端版本 v${draft.version} · ` : "") +
-            formatTimestamp(draft.updated_at, true)
-      }
+      className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs"
+      title={trial ? "确认添加后才会保存" : formatTimestamp(draft.updated_at, true)}
     >
+      {saved &&
+        (draft.remote_id ? (
+          <CloudCheck className="size-3.5 shrink-0" aria-hidden />
+        ) : (
+          <Check className="size-3.5 shrink-0" aria-hidden />
+        ))}
       <span className="truncate">{label}</span>
-      {showVersion && saved && draft.remote_id && <span>v{draft.version}</span>}
-    </Badge>
+    </span>
   );
 }
 
