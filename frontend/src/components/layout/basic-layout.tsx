@@ -59,7 +59,7 @@ function Navbar({ mode, toolbar, accountBusy }: Omit<LayoutProps, "children">) {
         data-slot="navbar"
         id="page-top"
         tabIndex={-1}
-        className="bg-background sticky top-0 z-20 h-14 shrink-0 border-b min-[821px]:h-16"
+        className="bg-background sticky top-0 z-20 h-14 shrink-0 min-[821px]:h-16"
       >
         <div className={cn(container, "flex h-full items-center gap-2 min-[821px]:gap-4")}>
           <div className="mr-auto flex items-center gap-2 sm:gap-3">

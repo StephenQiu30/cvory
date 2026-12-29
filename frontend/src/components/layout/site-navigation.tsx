@@ -20,7 +20,6 @@ import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -162,54 +161,31 @@ function TemplateLinks() {
   );
 }
 
-function SectionMenu({
-  label,
-  children,
-  onCloseAutoFocus,
-}: {
-  label: string;
-  children: ReactNode;
-  onCloseAutoFocus: (event: Event) => void;
-}) {
+function TemplateMenu() {
+  const { go, onCloseAutoFocus } = useDestination();
+  const inTemplates = use(TemplateSection);
   // Keep the menu inside its navigation landmark when Radix opens the portal.
-  const active = use(TemplateSection);
   const [container, setContainer] = useState<HTMLLIElement | null>(null);
   return (
     <NavigationMenuItem ref={setContainer}>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button
-            variant={active ? "secondary" : "ghost"}
+            variant={inTemplates ? "secondary" : "ghost"}
             size="lg"
-            aria-current={active ? "location" : undefined}
+            aria-current={inTemplates ? "location" : undefined}
           >
-            {label}
+            简历模板
             <ChevronDown data-icon="inline-end" />
           </Button>
         </DropdownMenuTrigger>
         <ActionMenuContent
           container={container}
           align="start"
-          className="w-56"
+          className="w-56 ring-0"
           onCloseAutoFocus={onCloseAutoFocus}
         >
-          {children}
-        </ActionMenuContent>
-      </DropdownMenu>
-    </NavigationMenuItem>
-  );
-}
-
-export function SiteNavigation() {
-  const inResumes = usePathname() === drafts.href;
-  const { go, onCloseAutoFocus } = useDestination();
-  const inTemplates = use(TemplateSection);
-  return (
-    <NavigationMenu aria-label="主导航" className="hidden min-[821px]:flex">
-      <NavigationMenuList className="gap-1">
-        <SectionMenu label="简历模板" onCloseAutoFocus={onCloseAutoFocus}>
           <TemplateLinks />
-          <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuItem asChild>
               <Link
@@ -222,7 +198,6 @@ export function SiteNavigation() {
               </Link>
             </DropdownMenuItem>
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
           <DropdownMenuGroup>
             {examples.map(({ href, label, icon: Icon }) => (
               <DropdownMenuItem key={href} asChild>
@@ -233,7 +208,18 @@ export function SiteNavigation() {
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
-        </SectionMenu>
+        </ActionMenuContent>
+      </DropdownMenu>
+    </NavigationMenuItem>
+  );
+}
+
+export function SiteNavigation() {
+  const inResumes = usePathname() === drafts.href;
+  return (
+    <NavigationMenu aria-label="主导航" className="hidden min-[821px]:flex">
+      <NavigationMenuList className="gap-1">
+        <TemplateMenu />
         <NavigationMenuItem>
           <NavigationMenuLink asChild className={navItem} active={inResumes}>
             <Link href={drafts.href}>{drafts.label}</Link>
@@ -260,7 +246,7 @@ export function MobileNavigation() {
       </SheetTrigger>
       <SheetContent
         side="top"
-        className="max-h-dvh overflow-y-auto"
+        className="max-h-dvh overflow-y-auto data-[side=top]:border-0"
         aria-describedby={undefined}
         onCloseAutoFocus={onCloseAutoFocus}
       >
