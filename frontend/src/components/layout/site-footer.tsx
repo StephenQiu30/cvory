@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { WordmarkLight } from "@/components/shared/spotlight-card";
+import styles from "./site-footer.module.css";
 import { SiteBrand } from "./brand-mark";
 import { SupportLinks } from "./site-navigation";
 
@@ -67,29 +69,29 @@ export function SiteFooter({ className }: { className: string }) {
             <span className="text-foreground font-medium">Stephen Qiu</span> @StephenQiu30
           </a>
         </div>
-        <svg
-          aria-hidden="true"
-          className="text-foreground/20 block w-full mask-t-from-15% mask-t-to-110%"
-          viewBox="0 0 1000 132"
-        >
-          <defs>
-            <pattern id="cvory-dots" width="5" height="5" patternUnits="userSpaceOnUse">
-              <circle cx="2.5" cy="2.5" r="1.8" fill="currentColor" />
-            </pattern>
-          </defs>
-          <text
-            x="-8"
-            y="174"
-            textLength="1016"
-            lengthAdjust="spacingAndGlyphs"
-            fill="url(#cvory-dots)"
-            fontSize="232"
-            fontWeight="800"
-            letterSpacing="-9"
-          >
-            CVory
-          </text>
-        </svg>
+        <div aria-hidden="true" className={styles.wordmark}>
+          <svg width="0" height="0" className="absolute">
+            <defs>
+              <clipPath id="cvory-letters" clipPathUnits="objectBoundingBox">
+                <text
+                  transform="scale(0.001 0.00625)"
+                  x="-8"
+                  y="176"
+                  textLength="1000"
+                  lengthAdjust="spacingAndGlyphs"
+                  fontSize="232"
+                  fontWeight="800"
+                  letterSpacing="-5"
+                >
+                  CVory
+                </text>
+              </clipPath>
+            </defs>
+          </svg>
+          <div className={styles.light}>
+            <WordmarkLight />
+          </div>
+        </div>
       </div>
     </footer>
   );

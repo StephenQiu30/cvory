@@ -9,6 +9,33 @@ function subscribe(update: () => void) {
   media.addEventListener("change", update);
   return () => media.removeEventListener("change", update);
 }
+function useSpotlightEnabled() {
+  return useSyncExternalStore(
+    subscribe,
+    () => matchMedia(query).matches,
+    () => false
+  );
+}
+
+export function WordmarkLight() {
+  const enabled = useSpotlightEnabled();
+  if (!enabled) return null;
+  return (
+    <Spotlight
+      spotlightColor="var(--foreground)"
+      intensity={0.48}
+      spotlightSize={215}
+      smoothing={0.38}
+      softness={0.92}
+      borderGlow={0}
+      proximity={48}
+      flare={false}
+      className="absolute! inset-0 rounded-none! bg-transparent! p-0! shadow-none!"
+      style={{ "--spotlight-card-border": "transparent" } as React.CSSProperties}
+    />
+  );
+}
+
 export function SpotlightCard({
   children,
   cover = false,
@@ -16,11 +43,7 @@ export function SpotlightCard({
   children?: ReactNode;
   cover?: boolean;
 }) {
-  const enabled = useSyncExternalStore(
-    subscribe,
-    () => matchMedia(query).matches,
-    () => false
-  );
+  const enabled = useSpotlightEnabled();
   return (
     <div
       aria-hidden="true"
