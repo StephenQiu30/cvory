@@ -126,6 +126,7 @@ export async function extractDocx(
     let text = '';
     let insideTextTag = false;
     let nextCell = false;
+    let headingCell = false;
     let insideRun = false;
     let bold = false;
     let boldStart = -1;
@@ -178,6 +179,9 @@ export async function extractDocx(
         insideTextTag = true;
       }
       if (tag.name === 'w:tr') nextCell = false;
+      if (tag.name === 'w:tc') headingCell = false;
+      if (tag.name === 'w:pStyle' && tag.attributes['w:val'] === 'Heading1')
+        headingCell = true;
       if (tag.name === 'w:p') {
         // Keep adjacent table cells together so a job and its dates stay on one line.
         text += nextCell ? '\t' : '\n';
@@ -219,7 +223,8 @@ export async function extractDocx(
         insideRun = false;
         bold = false;
       }
-      if (tag.name === 'w:tc') nextCell = true;
+      // A side heading starts a section. Its first entry belongs on a new line.
+      if (tag.name === 'w:tc') nextCell = !headingCell;
       if (tag.name === 'w:tr') nextCell = false;
       if (tag.name === 'w:t') {
         insideTextTag = false;

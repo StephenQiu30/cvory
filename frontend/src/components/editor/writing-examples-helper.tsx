@@ -62,7 +62,6 @@ export function WritingExamplesHelper({
 
       <CollapsibleContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-muted-foreground text-xs">按方向筛选范例，一键插入或复制改写</span>
           <ToggleGroup
             type="single"
             size="sm"

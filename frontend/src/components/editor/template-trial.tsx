@@ -7,12 +7,20 @@ import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { useToast } from "@/components/shared/notifications";
 import { TemplateSelect } from "@/components/templates/template-select";
-import { ColorSwatch } from "./color-swatch";
+import { IconButton } from "@/components/shared/icon-button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { paperSurface } from "@/components/layout/writing-surface";
-import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Minimize2, RotateCcw, SlidersHorizontal } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Minimize2,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
 import { PaperNavigation, usePaperPages } from "@/components/preview/paper-navigation";
 import { PaperPreview } from "@/components/preview/paper-preview";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -142,6 +150,11 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
     setCompress(null);
   }
   const preset = getTemplatePreset(templateId);
+  function stepTemplate(direction: -1 | 1) {
+    const templates = RESUME_TEMPLATE_PRESETS;
+    const next = (templates.indexOf(preset) + direction + templates.length) % templates.length;
+    choose(templates[next].id);
+  }
   const scheme = matchingScheme(current);
   const controls = (
     <div className="flex flex-col gap-4">
@@ -210,51 +223,37 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
         aria-label="试排设置"
         className="flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pb-2 min-[1001px]:gap-5 min-[1001px]:p-5"
       >
-        <div className="min-[1001px]:hidden">
-          <TemplateSelect
-            label="选择试排模板"
-            disabled={busy}
-            value={templateId}
-            onValueChange={choose}
-          />
-        </div>
-        <div className="hidden flex-col gap-4 min-[1001px]:flex">
-          <Field>
-            <FieldLabel>选择模板</FieldLabel>
-            <ToggleGroup
-              type="single"
-              aria-label="选择试排模板"
-              value={templateId}
+        <Field>
+          <FieldLabel htmlFor="trial-template" className="sr-only">
+            选择试排模板
+          </FieldLabel>
+          <ButtonGroup aria-label="试排模板" className="w-full">
+            <IconButton
+              label="上一款模板"
+              variant="outline"
               disabled={busy}
-              className="grid w-full grid-cols-2"
-              spacing={1}
-              onValueChange={(value) => {
-                const next = RESUME_TEMPLATE_PRESETS.find((p) => p.id === value);
-                if (next) choose(next.id);
-              }}
+              onClick={() => stepTemplate(-1)}
             >
-              {RESUME_TEMPLATE_PRESETS.map((p) => (
-                <ToggleGroupItem
-                  key={p.id}
-                  value={p.id}
-                  className="w-full justify-start"
-                  title={p.scenario}
-                >
-                  {p.id === templateId ? (
-                    <Check data-icon="inline-start" />
-                  ) : (
-                    <ColorSwatch color={p.defaults.accent_color} />
-                  )}
-                  {p.name}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <FieldDescription>
-              {preset.tagline} · {preset.scenario}
-            </FieldDescription>
-          </Field>
-          {controls}
-        </div>
+              <ChevronLeft />
+            </IconButton>
+            <TemplateSelect
+              id="trial-template"
+              disabled={busy}
+              value={templateId}
+              onValueChange={choose}
+              className="min-w-0 flex-1"
+            />
+            <IconButton
+              label="下一款模板"
+              variant="outline"
+              disabled={busy}
+              onClick={() => stepTemplate(1)}
+            >
+              <ChevronRight />
+            </IconButton>
+          </ButtonGroup>
+        </Field>
+        <div className="max-[1001px]:hidden">{controls}</div>
         <div className="flex shrink-0 items-center justify-between gap-2 min-[821px]:hidden min-[540px]:landscape:flex-col">
           <ToggleGroup
             type="single"
@@ -281,7 +280,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
       </aside>
       <section className="flex min-h-0 min-w-0 flex-col" aria-label="同稿对比">
         {example && (
-          <p className="pt-2 text-center text-sm">空白简历使用示例对比版式。应用后只更改排版。</p>
+          <p className="text-muted-foreground pt-2 text-center text-sm">版式示例 · 仅应用排版</p>
         )}
         <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 min-[821px]:grid-cols-2 min-[821px]:px-5">
           {(["original", "trial"] as const).map((key) => {
@@ -290,7 +289,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
             const caption = was ? "原稿" : "试排";
             const label = getTemplatePreset(id).name;
             const paper = (
-              <PaperFrame className="mx-auto max-w-[210mm]">
+              <PaperFrame className="mx-auto max-w-[210mm] min-[821px]:max-w-[clamp(22rem,70.7cqh,210mm)]">
                 <PaperPreview
                   templateId={id}
                   key={!was && busy ? "fit" : "actual"}
@@ -316,7 +315,7 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
                   {(was || !busy) && <PaperNavigation {...(was ? originalNav : trialNav)} />}
                 </div>
                 <PaperViewport
-                  className={paperSurface}
+                  className={cn(paperSurface, "min-[821px]:[container-type:size]")}
                   aria-label={caption + "纸面"}
                   ref={was ? old : trial}
                 >

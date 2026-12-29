@@ -110,7 +110,6 @@ export function PrintReview({
   const ready = hasVisibleResumeContent(doc.content);
   const suggestion = suggestedDownloadName(doc);
   const extension = format === "png" && pages > 1 ? "zip" : format;
-  const downloadStatus = generating ? "正在生成文件，离开校对页会取消下载" : "下载不会开启公开分享";
   const toolbar = (
     <ReviewHeader title="投递前校对" doc={doc} onClose={onClose}>
       {ready && !mobile && pages > 1 && <PaperNavigation {...navigation} />}
@@ -161,14 +160,15 @@ export function PrintReview({
         )}
         <p className="text-muted-foreground mt-2 text-sm">
           A4 · {metrics?.estimated ? "预计" : ""}
-          {pages} 页 · {getTemplatePreset(doc.template_id).name}
+          {pages} 页 · {getTemplatePreset(doc.template_id).name} · {publicSectionCount(doc.content)}{" "}
+          章
         </p>
       </div>
       <div className="flex flex-col gap-3 text-sm">
         {!issues.length && (
           <span className="flex items-center gap-2">
             <CircleCheck className="size-4 shrink-0" aria-hidden />
-            未发现日期或邮箱格式问题
+            日期与邮箱格式正常
           </span>
         )}
         {issues.map((issue) => (
@@ -183,13 +183,10 @@ export function PrintReview({
             <ChevronRight data-icon="inline-end" className="ml-auto" />
           </Button>
         ))}
-        <span className="flex items-center gap-2">
-          <CircleCheck className="size-4 shrink-0" aria-hidden />
-          仅导出 {publicSectionCount(doc.content)} 个有内容的可见章节
-        </span>
         {pages > 1 && (
           <Button variant="outline" className="mobile-control justify-start" onClick={onTrial}>
-            <Minimize2 data-icon="inline-start" />共 {pages} 页，试试排成一页
+            <Minimize2 data-icon="inline-start" />
+            试试排成一页
             <ChevronRight className="ml-auto" data-icon="inline-end" />
           </Button>
         )}
@@ -304,9 +301,11 @@ export function PrintReview({
             disabled={blocked || !metrics}
             onGenerating={setGenerating}
           />
-          <p role="status" className="text-muted-foreground text-center text-xs">
-            {downloadStatus}
-          </p>
+          {generating && (
+            <p role="status" className="text-muted-foreground text-center text-xs">
+              正在生成文件，离开校对页会取消下载
+            </p>
+          )}
         </div>
       </AnimatedContent>
     </BasicLayout>

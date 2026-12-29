@@ -87,13 +87,14 @@ module.exports = async function verifyAuthoring(
       assert.deepEqual((await drafts(p))[0], after);
       if (!mobile) {
         // Choose in a different order than schema serialization.
+        await click('排版');
         for (const [property, choice] of [
           [/^间距/, '紧凑'],
           [/^字号/, '10 pt'],
           [/^字体/, '思源宋体'],
         ]) {
-          await p.getByRole('button', { name: property }).click();
-          await click(choice, 'menuitemradio');
+          await p.getByRole('combobox', { name: property }).click();
+          await click(choice, 'option');
         }
         for (let i = 0; i < 3; i++) await click('撤销');
         assert.deepEqual((await drafts(p))[0].content, after.content);

@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { SectionHeading } from "@/components/layout/headings";
 import type { ExportFormat } from "@/components/export/resume-export-button";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, ArrowLeft, RotateCcw, LayoutTemplate } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { EditorLayout, useEditorLayout } from "@/components/layout/editor-layout";
@@ -18,7 +18,11 @@ import {
   type ResumeContent,
   type ResumeSection,
 } from "@/lib/contract/contract";
-import { getTemplatePreset } from "@/lib/templates/presets";
+import {
+  getTemplatePreset,
+  hasStyleOverrides,
+  resolveEffectiveStyle,
+} from "@/lib/templates/presets";
 import { editableSample, emptyPaperExample, type Example } from "@/lib/templates/samples";
 import {
   applyMarkdownToResume,
@@ -43,7 +47,7 @@ import { StructureDialogs } from "./structure-dialogs";
 import { TemplateTrial } from "./template-trial";
 import { MobileSectionPreview } from "./mobile-section-preview";
 import { MobileTypography } from "./mobile-typography";
-import type { UpdateStyle } from "./typography-controls";
+import { TypographyControls, type UpdateStyle } from "./typography-controls";
 import { useEditorDocument } from "./use-editor-document";
 import { useAuthoring } from "./use-authoring";
 
@@ -64,7 +68,17 @@ export function ResumeEditorWorkspace({
   const { section, item, pending, selection, tab, markdown, guard, openPrompt } = editor;
   const layout = useEditorLayout();
   const mobile = layout === "mobile";
-  const [excerpt, setExcerpt] = useState(true);
+  const [excerpt, setExcerpt] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const showStyle = panel && !mobile;
+  function toggleStyle() {
+    setPanel(!showStyle);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(showStyle ? "style-trigger" : "return-to-edit")
+        ?.focus({ preventScroll: true })
+    );
+  }
   const [lowViewport, setLowViewport] = useState(false);
   const compactHeight = mobile && lowViewport;
   const [format, setFormat] = useState<ExportFormat>("pdf");
@@ -162,6 +176,7 @@ export function ResumeEditorWorkspace({
     guard(() => navigate(fit ? (screen === "proof" ? "proof-fit" : "fit") : "trial"));
   }
   function select(target: Selection) {
+    setPanel(false);
     setDrawer(false);
     editor.select(target);
   }
@@ -206,6 +221,7 @@ export function ResumeEditorWorkspace({
         return;
       }
       editor.change(() => sample);
+      setPanel(false);
       editor.commit({ sectionId: "basics" });
     } catch {
       toast.error("示例未能加载", "请检查网络后重试。");
@@ -218,6 +234,7 @@ export function ResumeEditorWorkspace({
     editor.switchTab("edit");
   }
   function toggleMarkdown() {
+    setPanel(false);
     guard(() => {
       if (markdown === null) {
         readMarkdown();
@@ -245,6 +262,7 @@ export function ResumeEditorWorkspace({
     )
       return false;
     if (!history.change((prev) => ({ ...prev, content }), false, "导入替换前")) return false;
+    setPanel(false);
     editor.commit({ sectionId: "basics" });
     if (mobile) editor.switchTab("edit");
     toast.success("已应用导入内容，可撤销。");
@@ -254,10 +272,17 @@ export function ResumeEditorWorkspace({
     if (
       e.nativeEvent.isComposing ||
       !(e.target instanceof HTMLElement) ||
-      e.target.closest('[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]')
+      (e.target.closest('[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]') &&
+        !e.target.closest("#paper-correction"))
     )
       return;
     if (e.key === "Escape") {
+      if (e.target.closest("#paper-correction")) return;
+      if (!focusMode && screen === "edit" && showStyle) {
+        e.preventDefault();
+        toggleStyle();
+        return;
+      }
       if (focusMode) {
         e.preventDefault();
         toggleFocus();
@@ -318,7 +343,7 @@ export function ResumeEditorWorkspace({
   const contentFields =
     markdown !== null ? (
       <div className="flex flex-col gap-3">
-        {staleMarkdown ? (
+        {staleMarkdown && (
           <>
             <StatusAlert
               title="稿件已在其他位置更新"
@@ -328,11 +353,10 @@ export function ResumeEditorWorkspace({
               载入最新稿
             </Button>
           </>
-        ) : (
-          <p className="text-muted-foreground text-sm">用 # 写姓名，## 写章节，### 写经历标题。</p>
         )}
         <Textarea
           aria-label="Markdown 简历内容"
+          placeholder="# 姓名&#10;&#10;## 工作经历&#10;### 公司 | 职位 | 2023-03 - 至今"
           value={markdown}
           readOnly={staleMarkdown}
           className="min-h-[60dvh]"
@@ -371,7 +395,7 @@ export function ResumeEditorWorkspace({
   const edit =
     !mobile && markdown === null ? (
       <SectionForms editor={editor} tools={tools}>
-        <div className="px-3 py-2">{fields}</div>
+        <div className="px-4 py-3">{fields}</div>
         {sectionActions}
         {additionActions}
       </SectionForms>
@@ -510,12 +534,62 @@ export function ResumeEditorWorkspace({
               onCollapse={layout === "wide" ? () => setCollapsed(true) : undefined}
               onTrial={() => openTrial()}
               onAdd={() => {
+                setPanel(false);
                 setDrawer(false);
                 editor.list.onAdd();
               }}
             />
           }
-          edit={edit}
+          edit={
+            mobile ? (
+              edit
+            ) : (
+              <>
+                <div
+                  hidden={showStyle}
+                  className={showStyle ? "hidden" : "flex min-h-0 flex-1 flex-col"}
+                >
+                  {edit}
+                </div>
+                {showStyle && (
+                  <section
+                    id="style-panel"
+                    aria-label="整稿排版"
+                    className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-6 overflow-y-auto p-5 xl:p-7"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Button id="return-to-edit" size="sm" variant="ghost" onClick={toggleStyle}>
+                        <ArrowLeft data-icon="inline-start" />
+                        继续填写
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={resetStyle}
+                        disabled={!hasStyleOverrides(settings)}
+                      >
+                        <RotateCcw data-icon="inline-start" />
+                        恢复默认排版
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <SectionHeading>整稿排版</SectionHeading>
+                      <Button variant="outline" size="sm" onClick={() => openTrial()}>
+                        <LayoutTemplate data-icon="inline-start" />
+                        {template.name} · 试换模板
+                      </Button>
+                    </div>
+                    <TypographyControls
+                      style={resolveEffectiveStyle(doc.template_id, settings)}
+                      overrides={settings}
+                      onScheme={setStyle}
+                      onUpdate={updateStyle}
+                    />
+                  </section>
+                )}
+              </>
+            )
+          }
           preview={
             <PaperCanvas
               position={pagePosition}
@@ -531,19 +605,15 @@ export function ResumeEditorWorkspace({
                 !pending &&
                 markdown === null && (
                   <>
-                    <div className="mb-2 flex items-center gap-2">
-                      <span className="text-muted-foreground min-w-0 truncate text-xs">
-                        {section?.title ?? "基本信息"} · 点击纸面切换修改内容
+                    <div className="mb-2 flex min-h-7 items-center gap-2 pr-9 max-[821px]:min-h-11 max-[821px]:pr-12">
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                        {section?.title ?? "基本信息"}
                       </span>
-                      {section && (
-                        <SectionActions
-                          section={section}
-                          item={item}
-                          commands={{
-                            ...editor.commands,
-                            select: (target) => editor.selectOnPaper({ ...target, field: "title" }),
-                          }}
-                        />
+                      {section && item && section.items.length > 1 && (
+                        <span className="text-muted-foreground text-xs tabular-nums">
+                          {section.items.findIndex((entry) => entry.id === item.id) + 1} /{" "}
+                          {section.items.length}
+                        </span>
                       )}
                     </div>
                     <PaperCorrection
@@ -558,9 +628,8 @@ export function ResumeEditorWorkspace({
               focusMode={focusMode}
               toggleFocus={toggleFocus}
               adding={!!pending}
-              onScheme={setStyle}
-              onUpdate={updateStyle}
-              onReset={resetStyle}
+              showStyle={showStyle}
+              toggleStyle={toggleStyle}
               onFit={() => openTrial(true)}
               full={full}
               toggleFull={() => setFull(!full)}

@@ -214,6 +214,88 @@ test("reopening an exported Word keeps role, city, position, degree and link out
   assert.equal(sections[1].items[0].content_html, "");
 });
 
+test("Word headings keep dates, company, role and location editable across template layouts", () => {
+  const headings = [
+    "**2024-07 – 至今**\t**示例科技  设计师**  杭州",
+    "**示例科技  设计师**  杭州\t2024-07 – 至今",
+    "**示例科技**  杭州\t2024-07 – 至今\n**设计师**",
+    "**示例科技**\t2024-07 – 至今\n**设计师**  杭州",
+    "**示例科技**\t杭州\n**设计师**\t2024-07 – 至今",
+  ];
+  for (const heading of headings) {
+    const result = reviewImportedResume(
+      [
+        "**方梨**",
+        "138 0000 0025  •  fang@example.org",
+        "[ fang.example.org](https://fang.example.org/)  |  杭州",
+        "**工作经历**",
+        heading,
+        "• 完成了 **三轮** 访谈。",
+        "**示例网络**\t宁波",
+        "**产品经理**\t2020-01 – 2024-06",
+        "**教育经历**",
+        "**示例大学  工业设计 · 本科**  杭州\t2015-09 – 2019-06",
+      ].join("\n"),
+      "docx-markdown"
+    );
+    assert.equal(result.pending, "", heading);
+    const { basics, sections } = result.content;
+    assert.equal(basics.phone, "138 0000 0025");
+    assert.equal(basics.website, "https://fang.example.org/");
+    assert.equal(basics.location, "杭州");
+    assert.deepEqual(
+      sections.flatMap((section) =>
+        section.items.map((i) => [
+          i.title,
+          i.subtitle,
+          i.location,
+          i.start_month,
+          i.end_month,
+          i.is_current,
+        ])
+      ),
+      [
+        ["示例科技", "设计师", "杭州", "2024-07", "", true],
+        ["示例网络", "产品经理", "宁波", "2020-01", "2024-06", false],
+        ["示例大学", "工业设计 · 本科", "杭州", "2015-09", "2019-06", false],
+      ],
+      heading
+    );
+    assert.match(sections[0].items[0].content_html, /<strong>三轮<\/strong>/);
+  }
+});
+
+test("Word leaves uncertain column breaks in the original text", () => {
+  const { content } = reviewImportedResume(
+    "工作经历\n**示例科技  项目甲  项目乙**\t2020-01 – 至今\n• 负责运营  方向待定",
+    "docx-markdown"
+  );
+  const job = content.sections[0].items[0];
+  assert.equal(job.title, "示例科技  项目甲  项目乙");
+  assert.equal(job.location, "");
+  assert.match(job.content_html, /负责运营  方向待定/);
+});
+
+test("internships and campus activities remain separate on graduate resumes", () => {
+  const { content } = reviewImportedResume(
+    [
+      "**实习经历**",
+      "**示例科技  产品设计实习生**  杭州\t2025-03 – 2025-06",
+      "**校园经历**",
+      "**设计协会**\t2023-09 – 2024-06",
+      "**工作坊策划**",
+      "• 组织设计评图。",
+    ].join("\n"),
+    "docx-markdown"
+  );
+  const [job, club] = content.sections;
+  assert.equal(job.type, "work");
+  assert.equal(job.items[0].subtitle, "产品设计实习生");
+  assert.equal(club.type, "campus");
+  assert.equal(club.items[0].subtitle, "工作坊策划");
+  assert.match(club.items[0].content_html, /组织设计评图/);
+});
+
 test("a separated job line beside contacts and labelled Markdown links stay editable", () => {
   const parsed = reviewImportedResume(
     [

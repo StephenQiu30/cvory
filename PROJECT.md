@@ -39,7 +39,7 @@ frontend/
 ├── src/
 │   ├── app/                   # Next.js App Router 路由层
 │   │   ├── layout.tsx         # 根布局与字体
-│   │   ├── page.tsx           # `/` 模板库（八款纸样，职场／应届示例，放大、试写、建空稿与续写）
+│   │   ├── page.tsx           # `/` 模板库（十二款纸样，职场／应届示例，放大、试写、建空稿与续写）
 │   │   ├── auth/callback/     # 第三方授权回调，仅回传一次性授权码
 │   │   ├── admin/             # 平台概览、用户、简历、日志和系统
 │   │   ├── account/           # 当前登录账号与稿件管理入口
@@ -50,7 +50,7 @@ frontend/
 │   │   │       └── page.tsx   # `/templates/:id` 模板纸样详情页（实时试色、字体与间距试排，带入配置新建草稿）
 │   │   ├── resume/
 │   │   │   └── [id]/
-│   │   │       └── page.tsx   # `/resume/:id` 章节开关、分章表单、右侧 A4 实时预览。手机分屏切换，整稿试排与投递前校对
+│   │   │       └── page.tsx   # `/resume/:id` 章节目录、当前章表单、可就地编辑的 A4 实时预览。手机分屏切换，整稿试排与投递前校对
 │   │   ├── share/
 │   │   │   └── [token]/
 │   │   │       └── page.tsx   # `/share/:token` 在线只读分享页
@@ -111,21 +111,21 @@ frontend/
 - 主站与编辑工具栏共用 `SiteBrand`。站点导航数据在 `components/layout/navigation-config.ts` 维护，账号区预留固定宽度。路由由导航组件识别，业务页不传选中态。返回模板和指南锚点使用 `BackLink`，保留原生片段导航。内容分区使用 `PageSection`，简历检索、来源筛选和视图切换由 `ResumeToolbar` 组合。
 - 图标操作复用 `IconButton` 与 shadcn Button 的尺寸、变体、焦点和禁用反馈。窄屏触控区域由 `globals.css` 的 `mobile-control` 和 `mobile-icon` 维护。紧凑工具栏使用 `compact`，避免挤压输入区。React Bits 入场和切换参数归入 `components/motion/presets.ts`，业务组件只决定触发条件。不要将正文、光标位置或保存时间作为动画重播键。
 - 仅管理员的头像下拉菜单显示「平台管理」。`/admin` 沿用 `BasicLayout`，不设单独侧栏或主导航项。`AdminSection` 在内容区统一提供概览、用户、简历、日志和系统导航。列表复用检索、分页、状态徽章和加载反馈，日志详情使用 `Dialog`，账号变更、撤销分享和平台开关使用 `AlertDialog`。服务端逐次验证会话和管理员权限。[头像菜单](https://ui.shadcn.com/docs/components/radix/dropdown-menu#avatar) · [表格示例](https://ui.shadcn.com/examples/tasks)
-- 首页 `ResumeStart` 在新建与导入下方展示可编辑的示例稿。主标题和章节标题复用 `IntroHeading` 与 `SectionHeading`，试写区用 `Card` 组合章节单选组、表单和纸面。试写复用 Tiptap、月份选择、撤销历史与 A4 预览。两种示例在当前页分别维护，试排和下载不建稿，只有「保存副本并继续编辑」将当前示例写入本机。`ResumeComposer` 复用 `InputGroup` 并接受拖放。已有文字时，`TemplateChoice` 让顶栏和模板卡都在当前页切换版式，只共享选款和是否正在输入。正文不写入链接。`TemplateStudio` 提供职场或应届示例，模板库从四款展开到八款。821 px 起四列，更窄时两列。
+- 首页 `ResumeStart` 在新建与导入下方展示可编辑的示例稿。主标题和章节标题复用 `IntroHeading` 与 `SectionHeading`，试写区用 `Card` 组合章节单选组、表单和纸面。试写复用 Tiptap、月份选择、撤销历史与 A4 预览。两种示例在当前页分别维护，试排和下载不建稿，只有「保存副本并继续编辑」将当前示例写入本机。`ResumeComposer` 复用 `InputGroup` 并接受拖放。已有文字时，`TemplateChoice` 让顶栏和模板卡都在当前页切换版式，只共享选款和是否正在输入。正文不写入链接。`TemplateStudio` 提供职场或应届示例，模板库从四款展开到十二款。821 px 起四列，更窄时两列。
 - 缩略纸样复用 `PaperFrame` 和静态 `TemplateSample`。粘贴内容用 `PaperPreview` 试排，`PaperViewer` 放大，按屏阅读与整页预览共用一份数据。空输入时，模板卡可进详情再返回原款。示例写法和试写沿用同一份内容。顶栏聚焦模板与我的简历。指南和常见问题保留正文和页脚入口，问答与结构化数据同源。[首页取舍](workspace/content/research/13-AI产品首页与简历导入.md)
 - `/templates/[id]` 中「用此模板」只带入版式，「试写示例」另建一份含虚构资料的稿件。首页与「我的简历」共用模板缩略图。首页登录成功进入 `/resumes`，编辑器登录保留当前文档，模板和指南页保持原位置。
 - 「我的简历」默认用 Item 列表展示，支持切换 Card。`ResumeCard` 共用 DropdownMenu 与实际纸样。封面、稿名进入编辑。卡片和列表可按模板、稿名搜索，按更新时间倒序排列，本机稿与云端稿并存时按保存位置筛选。分享、下载可直接操作。列表的更多菜单提供改名、复制、备份和删除。有稿时收起新建选款区，空态可直接开空白稿。支持导入与 Markdown 速写。[Radix Card](https://ui.shadcn.com/docs/components/radix/card) · [Radix Item](https://ui.shadcn.com/docs/components/radix/item)
 - 表单组合 `FieldGroup`、`Field`、`FieldSet`、`FieldLegend`、`FieldLabel`、`Input`、`Textarea`、`Select`、`Switch` 与 `FieldError`。校验状态同时标注 `Field` 的 `data-invalid` 与控件的 `aria-invalid`/`aria-describedby`。选项切换用 `ToggleGroup`，格式开关用 `Toggle`，折叠参考用 `Collapsible` + `ItemGroup`，带动作的输入框及富文本输入区组合 `InputGroup`。对话、确认、侧栏和视图切换分别用 `Dialog`（取消使用 `DialogClose` + `variant="outline"`）、`AlertDialog`、`Sheet`（底部操作使用 `SheetFooter` + `SheetClose`）、`Tabs`。状态与分隔使用 `Badge`、`Empty`（操作放在 `EmptyContent`）、`Separator`、`Skeleton`、`Spinner`。
 - 操作结果统一调用 [useToast](frontend/src/components/shared/notifications.tsx)。根布局挂载一次，使用项目已有的 [Radix Toast](https://www.radix-ui.com/primitives/docs/components/toast)、shadcn/ui Item 和 Button。主动操作与后台请求分别使用即时和礼貌播报。错误说清下一步，只展示已知业务文案。字段校验保留 `FieldError`，需要作决定时才打开确认框。重试、备份入口在通知关闭后仍可用。[通知与恢复](workspace/content/design/05-以纸面为中心的简历制作.md#操作通知与恢复)
-- 页面主要区域用留白、底色与对齐区分。编辑器的目录、填写区和排版工具栏复用 `Card`，目录行用 `Item` 组合按钮和开关。避免给字段组和纸面段落重复套框。输入框、选择器、富文本输入组、卡片和表格保留 Radix Nova 默认边框、焦点和校验状态。纸张保留白底与清楚的页间距。
-- 工作台按 CSS 视口宽度适配。1081px 起从左到右为章节开关、分章折叠表单、A4 实时预览，独立滚动。821–1080px 的章节栏通过 Sheet 打开。820px 及以下共用一组「章节、填写、预览、排版」Tabs。点击纸面按章节 ID、条目 ID、字段定位。用项目的 Popover、Select、ToggleGroup 组合月份选择器。文档仍保存 `YYYY-MM`，开启「至今」保留原结束月。已有内容即时写回，新条目与自定义章节先试填再确认。下一章跟随可见顺序，未输入的空章可跳过。键盘撤销要区分文本输入与文档操作。隐藏保留私稿，公开和成品只含可见内容。
+- 页面主要区域用留白、底色与对齐区分。编辑器的顶栏统一铺满视口，只有一道下边界。目录行复用 `Item` 与 `Button`，显隐开关放在「管理」中。中栏只显示当前章的 `FieldGroup` 或整稿排版，预览工具栏保留缩放、切换模式和排版入口。避免给字段组和纸面段落重复套框。输入框、选择器、富文本输入组、卡片和表格保留 Radix Nova 默认边框、焦点和校验状态。纸张保留白底与清楚的页间距。
+- 工作台按 CSS 视口宽度适配。1081px 起从左到右为章节目录、当前章表单、A4 实时预览，独立滚动。821–1080px 的章节栏通过 Sheet 打开。820px 及以下共用一组「章节、填写、预览、排版」Tabs。点击纸面按章节 ID、条目 ID 和字段定位表单。点章节旁的笔或开启「纸面编辑」后点字段，使用锚定在对应位置的非模态 `Popover`，与表单共用同一份内容、撤销历史和保存队列。纸面本身不插入控件，空稿示例、试填、分享和成品禁用就地编辑。用项目的 Popover、Select、ToggleGroup 组合月份选择器。文档仍保存 `YYYY-MM`，开启「至今」保留原结束月。已有内容即时写回，新条目与自定义章节先试填再确认。下一章跟随可见顺序，未输入的空章可跳过。键盘撤销要区分文本输入与文档操作。隐藏保留私稿，公开和成品只含可见内容。
 
 - 新建用 `blankResume` 生成空内容和职场或应届章节结构。空稿编辑器可用 `emptyPaperExample` 在纸外标明「版式示例」，支持切回白纸和从示例定位空字段。首项输入后预览只绘制本人内容，字段提示留在表单。`nextPaperAction` 从当前校对结果和章节顺序给出一项可选操作。示例视图与试填条目不传给备份、分享、校对和成品。只有「试写示例」复制虚构数据为独立稿。[空稿与渲染选型](workspace/content/research/12-空白简历与结构化预览.md)
 - 管理章节与经历条目复用 `SortableList`。两端支持拖拽、键盘及上移／下移，确认移动后按稳定 ID 更新当前稿的顺序，预览与 Markdown 读取同一份数据。
 - 「我的简历」按账号合并远端摘要与本机缓存。摘要中的头像遵循本稿可见设置。登录及退出后重新核对稿件归属；缺失或无权访问的稿件在编辑入口显示状态和返回操作。
-- 首页可拖入一份文件，或展开「导入简历」后选择文件或粘贴正文。`read-import.ts` 在本机读取文字 PDF、Markdown 和 TXT，Word 经简序服务提取。`useResumeImport` 在识别明确时直接建独立本机稿。部分页缺文字、归属不明、已有粘贴正文时另选文件，以及从指南或稿件区导入时，先用 `ImportReview` 核对。取消或失败不建稿。稿件菜单另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
+- 首页可拖入一份文件，或展开「导入简历」后选择文件或粘贴正文。`read-import.ts` 在本机读取文字 PDF、Markdown 和 TXT，Word 经简序服务提取。DOCX 解析保留表格中的章节标题与经历制表位，前端同时使用富文本标记和 Word 行结构区分单位、职位、日期与城市。`useResumeImport` 在识别明确时直接建独立本机稿。部分页缺文字、归属不明、已有粘贴正文时另选文件，以及从指南或稿件区导入时，先用 `ImportReview` 核对。取消或失败不建稿。稿件菜单另提供私人 JSON 导出。[支持格式与限制](workspace/content/requirement/08-在线制作与Word边界.md)
 - 编辑器通过 `PrintReview` 先校对再下载，可返回定位具体错误。稿件卡的下载菜单与有效分享页使用 `ResumeExportButton`，三处共用文件生成逻辑。文件名建议与清理集中在 `lib/storage/download-name.ts`，校对页可改本次下载名，不回写稿件或请求快照。提供 PDF、可编辑 Word 与 PNG，多页 PNG 打包为 ZIP。下载不会自动公开。
-- 字体、字号、行距、段间距和强调色可跟随模板或写入本稿的 `content.style_overrides`。整页预览、手机排版缩略图、试排与导出校对共用 `PaperPreview` 和 `PaperNavigation`。当前页只属于编辑会话，试排有独立页码，支持连续滚动。试换及一页试排先比较再应用，取消保留原值。照片、显隐和手动对齐随稿保存，默认位置和图框取自模板。手机仅在当前段落有内容时预览，支持收起。试换应用时只更改模板与样式。[八款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
+- 字体、字号、行距、段间距和强调色可跟随模板或写入本稿的 `content.style_overrides`。整页预览、手机排版缩略图、试排与导出校对共用 `PaperPreview` 和 `PaperNavigation`。当前页只属于编辑会话，试排有独立页码，支持连续滚动。试换及一页试排先比较再应用，取消保留原值。照片、显隐和手动对齐随稿保存，默认位置和图框取自模板。手机填写时可按需展开当前段落的实时预览。试换应用时只更改模板与样式。[十二款模板照片规格](workspace/content/design/01-在线简历制作设计.md#模板与个人排版)
 - 交接以[工作台设计](workspace/content/design/05-以纸面为中心的简历制作.md)、组件实现和 Chrome 双端实图为准。核对弹层回焦、键盘导航、字段错误和低矮视口。整页模式在支持 `column-wrap: wrap` 的浏览器按 A4 分片，其他浏览器标记估算。按屏阅读只改变显示。预览、分享、打印复用纸面与本地字体，页数以实际导出核验。
 
 ---
@@ -215,6 +215,6 @@ flowchart TB
 
 首页优先呈现创作入口。公开正文提供文件导入、模板比较、简历写法和找回本机稿的操作说明。`/guides/[slug]` 解释导入限制、应届项目写法与一页排版，包含例子和对应操作。首页、指南与模板详情的标题、正文、规范网址和导航链接随服务端 HTML 返回，模板预览使用虚构示例稿。
 
-SEO 与生成式搜索使用同一份公开内容。首页输出 WebSite、WebApplication 与页面问答，模板详情及指南输出面包屑。`/sitemap.xml` 仅枚举首页、八个模板和三篇指南，`/llms.txt` 从相同资料生成说明与链接。账号、管理、授权回调、稿件、快照、分享口令与内部知识库均在公共目录之外。私人页面与分享 API 发送禁止索引指令，服务端另行验证访问权限。
+SEO 与生成式搜索使用同一份公开内容。首页输出 WebSite、WebApplication 与页面问答，模板详情及指南输出面包屑。`/sitemap.xml` 仅枚举首页、十二个模板和三篇指南，`/llms.txt` 从相同资料生成说明与链接。账号、管理、授权回调、稿件、快照、分享口令与内部知识库均在公共目录之外。私人页面与分享 API 发送禁止索引指令，服务端另行验证访问权限。
 
 本地无需域名，回环地址默认禁止索引。正式服务启用 `SITE_URL` 后再验证公网收录。验收覆盖禁用 JavaScript 的访问、手机布局、未知模板 404、规范网址、分享图及私人路由的抓取指令。[前端运行配置](frontend/README.md) · [Google 搜索的 AI 功能](https://developers.google.com/search/docs/appearance/ai-features) · [禁止索引指令](https://developers.google.com/search/docs/crawling-indexing/block-indexing)

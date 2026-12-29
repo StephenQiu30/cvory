@@ -138,6 +138,7 @@ export function SectionList({
   moveItem,
 }: SectionListProps) {
   const [manage, setManage] = useState(false);
+  const visible = manage ? sections : sections.filter((section) => section.visible);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex min-h-10 items-center gap-1 px-1 pb-2">
@@ -171,9 +172,9 @@ export function SectionList({
           <UserRound data-icon="inline-start" />
           基本信息
         </Button>
-        <SortableList items={sections} move={move}>
+        <SortableList items={visible} move={move}>
           <ul aria-label="章节列表" className="flex flex-col gap-1">
-            {sections.map((s, i) => {
+            {visible.map((s, i) => {
               const active = selection.sectionId === s.id;
               const label = (s.visible ? "隐藏" : "显示") + s.title;
               return (
@@ -199,6 +200,12 @@ export function SectionList({
                           >
                             {s.title}
                           </span>
+                          <Switch
+                            aria-label={s.title}
+                            title={label}
+                            checked={s.visible}
+                            onCheckedChange={() => toggle(s)}
+                          />
                           <StepButtons
                             name={s.title}
                             previous={sections[i - 1]?.id}
@@ -219,33 +226,17 @@ export function SectionList({
                             variant="ghost"
                             className="mobile-control min-w-0 flex-1 justify-start"
                             aria-current={active ? "true" : undefined}
-                            title={s.visible ? s.title : label}
+                            title={s.title}
                             onClick={() =>
-                              s.visible
-                                ? onSelect({
-                                    sectionId: s.id,
-                                    itemId: active ? selection.itemId : undefined,
-                                  })
-                                : toggle(s)
+                              onSelect({
+                                sectionId: s.id,
+                                itemId: active ? selection.itemId : undefined,
+                              })
                             }
                           >
                             <SectionIcon type={s.type} dataIcon="inline-start" />
-                            <span
-                              className={cn(
-                                "truncate",
-                                active && "font-semibold",
-                                !s.visible && "text-muted-foreground"
-                              )}
-                            >
-                              {s.title}
-                            </span>
+                            <span className="truncate">{s.title}</span>
                           </Button>
-                          <Switch
-                            aria-label={s.title}
-                            title={label}
-                            checked={s.visible}
-                            onCheckedChange={() => toggle(s)}
-                          />
                           {handle && (
                             <span className="flex shrink-0 group-hover/item:opacity-100 group-has-focus-visible/item:opacity-100 group-data-sorting/sort:opacity-100 motion-safe:transition-opacity pointer-fine:opacity-0">
                               {handle}
@@ -330,11 +321,11 @@ export function SectionList({
             })}
           </ul>
         </SortableList>
+        <Button variant="outline" className="mobile-control mt-4" onClick={onAdd}>
+          <Plus data-icon="inline-start" />
+          添加章节
+        </Button>
       </nav>
-      <Button className="mobile-control mx-1" onClick={onAdd}>
-        <Plus data-icon="inline-start" />
-        添加章节
-      </Button>
       <Button
         variant="ghost"
         size="lg"

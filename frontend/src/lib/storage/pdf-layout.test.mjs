@@ -174,10 +174,73 @@ test("unlabelled role, city, degree and untagged vector lists stay editable", ()
   assert.equal(school.content_html, "<p>参与设计实践。</p>");
 });
 
+test("a PDF with side headings keeps the first row, contact links and role separate", () => {
+  const doc = structuredPdf(
+    pdfLines(
+      [
+        header[0],
+        run("13900000123 • lin@example.org", 52, 20),
+        run("lin.example.org", 75, 20, { width: 110, href: "https://lin.example.org/" }),
+        run("杭州", 75, 155),
+        run("个人简介", 102, 20, { bold: true }),
+        run("负责交互设计。", 102, 120),
+        run("工作经历", 134, 20, { bold: true }),
+        run("示例公司", 134, 120, { bold: true }),
+        run("2022-04 – 至今", 134, 420),
+        run("设计师", 153, 120, { bold: true }),
+        run("上海", 153, 190),
+        run("改版上线。", 177, 120),
+      ],
+      1
+    )
+  );
+  assert.equal(doc.basics.website, "https://lin.example.org/");
+  assert.equal(doc.basics.location, "杭州");
+  assert.equal(doc.sections[0].rich_text_html, "<p>负责交互设计。</p>");
+  const [job] = doc.sections[1].items;
+  assert.equal(job.title, "示例公司");
+  assert.equal(job.subtitle, "设计师");
+  assert.equal(job.location, "上海");
+  assert.equal(job.content_html, "<p>改版上线。</p>");
+});
+
+test("a PDF can align dates with the title or role, before or after the details", () => {
+  const city = run("杭州", 133, 300);
+  const date = run("2022-04 – 至今", 133, 434);
+  const company = run("示例公司", 133, 20, { bold: true });
+  const position = run("交互设计师", 133, 155);
+  for (const lines of [
+    [date, company, city, position],
+    [
+      { ...date, x: 20, bold: true },
+      { ...company, x: 170 },
+      { ...position, x: 254 },
+      { ...city, x: 360 },
+    ],
+    [company, city, date, { ...position, top: 152, x: 20 }],
+    [company, city, { ...position, top: 152, x: 20 }, { ...date, top: 152 }],
+  ]) {
+    const doc = structuredPdf(
+      pdfLines([...header, run("工 作 经历", 105, 20, { bold: true }), ...lines], 1)
+    );
+    const [job] = doc.sections[0].items;
+    assert.equal(job.title, "示例公司");
+    assert.equal(job.subtitle, "交互设计师");
+    assert.equal(job.location, "杭州");
+    assert.equal(job.start_month, "2022-04");
+    assert.equal(job.is_current, true);
+  }
+});
+
 test("incomplete identities, ambiguous headers and unparseable experience rows need review", () => {
   for (const runs of [
     work,
     [...header, run("尚未分类的个人信息", 90, 20), ...work],
+    [
+      ...header,
+      run("lin.example.org", 90, 20, { href: "https://elsewhere.example.org/" }),
+      ...work,
+    ],
     [...header, work[0], run("没有起止年月的介绍", 135, 20)],
     [...header, work[0], run("未分类文字", 115, 20), ...work.slice(1)],
     [

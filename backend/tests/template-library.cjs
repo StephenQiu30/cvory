@@ -36,7 +36,9 @@ module.exports = async function checkTemplateLibrary(t, browser, origin) {
         const index = ids.indexOf(id);
         const tile = page.locator('li#' + id);
         if (await tile.isHidden())
-          await page.getByRole('link', { name: '全部 8 款' }).click();
+          await page
+            .getByRole('link', { name: `全部 ${ids.length} 款` })
+            .click();
         const card = tile.getByRole('link', { name: /放大.*纸样/ });
         await card.scrollIntoViewIfNeeded();
         await tile.locator('img').evaluate((img) => img.decode());
@@ -84,22 +86,15 @@ module.exports = async function checkTemplateLibrary(t, browser, origin) {
           await click('试换模板');
           const active = await saved();
           assert.equal(active.template_id, ids[from]);
-          if (mobile) {
-            await page.getByRole('combobox', { name: '选择试排模板' }).click();
-            const options = page.getByRole('option');
-            assert.equal(await options.count(), ids.length);
-            await options.nth(to).click();
-          } else {
-            const radios = page
-              .getByRole('radiogroup', { name: '选择试排模板' })
-              .getByRole('radio');
-            assert.equal(await radios.count(), ids.length);
-            assert.equal(
-              await radios.nth(from).getAttribute('aria-checked'),
-              'true'
-            );
-            await radios.nth(to).click();
-          }
+          const select = page.getByRole('combobox', { name: '选择试排模板' });
+          await select.click();
+          const options = page.getByRole('option');
+          assert.equal(await options.count(), ids.length);
+          assert.equal(
+            await options.nth(from).getAttribute('data-state'),
+            'checked'
+          );
+          await options.nth(to).click();
           await page
             .getByRole('region', { name: '试排纸面' })
             .getByText('完成排版验收')

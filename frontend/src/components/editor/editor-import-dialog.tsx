@@ -26,11 +26,9 @@ export function EditorImportDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogPanel size={importer.parsed ? "paper" : "large"} onCloseAutoFocus={restoreFocus}>
         <DialogHeader>
-          <DialogTitle>{importer.parsed ? "核对导入内容" : "导入到当前简历"}</DialogTitle>
-          <DialogDescription>
-            {importer.parsed
-              ? "选择另存新稿或替换当前稿，核对排版后再确认。"
-              : importPrivacy + " 核对前不会修改当前稿。"}
+          <DialogTitle>{importer.parsed ? "核对导入内容" : "导入简历"}</DialogTitle>
+          <DialogDescription className={importer.parsed ? "sr-only" : undefined}>
+            {importer.parsed ? "默认另存新稿" : importPrivacy}
           </DialogDescription>
         </DialogHeader>
         {outdated && (

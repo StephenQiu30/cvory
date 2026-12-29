@@ -172,7 +172,7 @@ export function EditorToolbar({
           )}
         </div>
       </div>
-      <ButtonGroup aria-label="编辑历史">
+      <ButtonGroup data-editor-history="" aria-label="编辑历史">
         <IconButton
           label="撤销"
           disabled={!!pending || !history.canUndo}
@@ -192,7 +192,7 @@ export function EditorToolbar({
       </ButtonGroup>
       <Button
         ref={importButton}
-        variant="outline"
+        variant="ghost"
         className="hidden min-[821px]:inline-flex"
         onClick={() => onImport(importButton.current)}
       >

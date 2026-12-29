@@ -67,9 +67,7 @@ export function EditionDialog({
       <DialogPanel size="large">
         <DialogHeader>
           <DialogTitle>本机版本</DialogTitle>
-          <DialogDescription>
-            版本仅保留在此浏览器，随稿件或账号缓存清除。导入替换和恢复前会自动保留最近一份原稿。
-          </DialogDescription>
+          <DialogDescription>版本仅存于此浏览器，随稿件或账号缓存清除。</DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
@@ -89,7 +87,7 @@ export function EditionDialog({
                 <FieldInput
                   id="edition-name"
                   value={name}
-                  placeholder={full ? "请先删除一个命名版本" : "例如，产品经理投递版"}
+                  placeholder={full ? "请先删除一个版本" : "版本名称"}
                   disabled={stale || full}
                   maxLength={40}
                   onChange={(event) => setName(event.target.value)}
@@ -113,11 +111,7 @@ export function EditionDialog({
           />
         )}
         {!list.length ? (
-          <EmptyState
-            icon={History}
-            title="暂无版本"
-            description="在调整版式或针对新岗位改写前，先保存一份当前稿。"
-          />
+          <EmptyState icon={History} title="暂无版本" />
         ) : (
           <ItemGroup aria-label="已保存的版本">
             {list.map((item) => (

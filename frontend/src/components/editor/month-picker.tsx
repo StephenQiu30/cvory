@@ -61,7 +61,7 @@ export function MonthPicker({
             id={id}
             type="button"
             variant="outline"
-            className="mobile-control w-full min-w-0 justify-between @min-[33rem]/form:min-h-10"
+            className="mobile-control w-full min-w-0 justify-between"
             disabled={disabled}
             aria-labelledby={id + "-label " + id + "-value"}
             aria-describedby={error ? id + "-error" : undefined}

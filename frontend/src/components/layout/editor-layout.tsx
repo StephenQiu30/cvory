@@ -1,5 +1,4 @@
 "use client";
-import { EditorCard } from "@/components/layout/editor-card";
 import { BasicLayout } from "@/components/layout/basic-layout";
 
 import type { ReactNode } from "react";
@@ -9,7 +8,6 @@ import { WorkspaceTab } from "@/components/shared/view-switcher";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { writingColumns } from "./writing-surface";
 import { useScreenLayout } from "./use-screen-layout";
 
 export { useScreenLayout as useEditorLayout };
@@ -77,16 +75,16 @@ export function EditorLayout({
       {focusMode ? (
         panes.preview
       ) : desktop ? (
-        <div className="bg-muted/80 flex min-h-0 flex-1 p-3 xl:p-4">
-          <div className="mx-auto flex min-h-0 w-full max-w-[112rem] gap-3 xl:gap-4">
+        <div className="flex min-h-0 flex-1">
+          <div className="mx-auto flex min-h-0 w-full max-w-[112rem]">
             {expanded && (
-              <EditorCard
+              <aside
                 role="complementary"
                 aria-label="简历章节"
-                className="w-52 shrink-0 p-2 xl:w-56 xl:p-3"
+                className="flex w-52 shrink-0 flex-col border-r px-3 py-4 xl:w-56"
               >
                 {panes.sections}
-              </EditorCard>
+              </aside>
             )}
             {layout === "compact" && (
               <Sheet open={rail} onOpenChange={setRail}>
@@ -102,7 +100,7 @@ export function EditorLayout({
                 </SheetContent>
               </Sheet>
             )}
-            <div className={cn(writingColumns, "min-h-0 flex-1 grid-rows-[minmax(0,1fr)]")}>
+            <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
               <section aria-label="简历填写区" className="flex min-h-0 min-w-0 flex-col gap-2">
                 {panes.edit}
               </section>

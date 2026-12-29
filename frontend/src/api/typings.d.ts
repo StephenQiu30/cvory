@@ -30,7 +30,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     version: number;
     state: "private" | "shared" | "deleted";
     created_at: string;
@@ -55,7 +59,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
   };
 
   type AuthProviders = {
@@ -167,7 +175,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     /** Contract Version */
     contract_version: number;
     content: ResumeContent;
@@ -191,7 +203,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     /** Contract Version */
     contract_version: number;
     content?: ResumeContent;
@@ -252,7 +268,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     /** Contract Version */
     contract_version: number;
     content: ResumeContent;
@@ -364,7 +384,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     /** Contract Version */
     contract_version: number;
     content: ResumeContent;
@@ -407,7 +431,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     /** Contract Version */
     contract_version: number;
     /** Version */
@@ -453,7 +481,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     /** Contract Version */
     contract_version: number;
     /** Version */
@@ -547,7 +579,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     /** Contract Version */
     contract_version: number;
     /** Expected Version */
@@ -592,7 +628,11 @@ declare namespace API {
       | "modern-cv"
       | "rendercv-harvard"
       | "rendercv-ink"
-      | "rendercv-opal";
+      | "rendercv-opal"
+      | "timeline"
+      | "project-brief"
+      | "campus-letter"
+      | "index-letter";
     total: number;
   };
 

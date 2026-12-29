@@ -81,12 +81,11 @@ export function ImportForm({
       <FieldGroup>
         {onCancelInline && <FieldDescription>{importPrivacy}</FieldDescription>}
         <Field>
-          <FieldLabel>导入方式</FieldLabel>
           <ToggleGroup
             disabled={busy}
             aria-label="导入方式"
+            className="w-full"
             type="single"
-            size="sm"
             variant="outline"
             value={mode}
             onValueChange={(value) => {
@@ -96,13 +95,23 @@ export function ImportForm({
               }
             }}
           >
-            <ToggleGroupItem value="file">选择文件</ToggleGroupItem>
-            <ToggleGroupItem value="text">粘贴文本 / Markdown</ToggleGroupItem>
+            <ToggleGroupItem value="file" className="mobile-control flex-1">
+              文件
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="text"
+              className="mobile-control flex-1"
+              aria-label="粘贴文本 / Markdown"
+            >
+              粘贴文本
+            </ToggleGroupItem>
           </ToggleGroup>
         </Field>
         {mode === "file" ? (
           <Field data-invalid={!!error}>
-            <FieldLabel htmlFor="resume-import-file">简历文件</FieldLabel>
+            <FieldLabel htmlFor="resume-import-file" className="sr-only">
+              简历文件
+            </FieldLabel>
             <FieldInput
               type="file"
               id="resume-import-file"
@@ -119,13 +128,15 @@ export function ImportForm({
           </Field>
         ) : (
           <Field>
-            <FieldLabel htmlFor="resume-import-text">粘贴简历正文</FieldLabel>
+            <FieldLabel htmlFor="resume-import-text" className="sr-only">
+              粘贴简历正文
+            </FieldLabel>
             <Textarea
               id="resume-import-text"
               value={text}
               disabled={busy}
               onChange={(event) => setText(event.target.value)}
-              placeholder="粘贴简历正文或 Markdown，自动拆分为可编辑章节"
+              placeholder="粘贴简历正文或 Markdown"
               className="min-h-40"
             />
           </Field>

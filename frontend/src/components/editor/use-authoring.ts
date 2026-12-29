@@ -35,17 +35,6 @@ interface Pending extends Addition {
   untouched: boolean;
 }
 
-// Show the selected heading at the top. Near the end, include complete preceding headings.
-function revealForm(fields: HTMLElement) {
-  let first = fields.querySelector("[data-active-form]");
-  const top = fields.getBoundingClientRect().top - fields.scrollTop;
-  const limit = fields.scrollHeight - fields.clientHeight;
-  while (first && first.getBoundingClientRect().top - top > limit) {
-    first = first.previousElementSibling;
-  }
-  fields.scrollTop = first ? first.getBoundingClientRect().top - top : 0;
-}
-
 export function useAuthoring({
   doc,
   history,
@@ -54,7 +43,6 @@ export function useAuthoring({
 }: ReturnType<typeof useEditorDocument>) {
   const [position, setPosition] = useState<Selection>(startSelection);
   const [tab, setTab] = useState<EditorTab>("edit");
-  const [folded, setFolded] = useState(false);
   const [pending, setPending] = useState<Pending>();
   const [prompt, setPrompt] = useState<Prompt>();
   const [request, setRequest] = useState({ index: 0, body: false });
@@ -112,7 +100,7 @@ export function useAuthoring({
         fields?.contains(active) ||
         active?.closest('[role="dialog"], [role="listbox"], [role="menu"]');
       if (!fields || (editing && (restoring || active !== origin))) return;
-      revealForm(fields);
+      fields.scrollTop = 0;
       if (!target.field && !restoring) return;
       const input =
         target.field === "body"
@@ -123,7 +111,6 @@ export function useAuthoring({
     });
   }
   function focus(target: Selection) {
-    setFolded(false);
     setRequest((n) => ({ index: n.index + 1, body: target.field === "body" }));
     if (prompt) afterDialog.current = target;
     else scheduleFieldFocus(target);
@@ -188,14 +175,13 @@ export function useAuthoring({
     if (pending || markdown !== null) return;
     nextFocus.current = null;
     setPosition(resolveSelection(doc.content, target));
-    setFolded(false);
     requestAnimationFrame(() => {
       const fields = document.getElementById("editor-fields");
-      if (fields) revealForm(fields);
+      if (fields) fields.scrollTop = 0;
       const panel = document.getElementById("paper-correction");
       panel
         ?.querySelector<HTMLElement>(
-          "input:not([hidden]),[contenteditable=true],button[role=combobox]"
+          "input:not([hidden]),[contenteditable=true],button[role=combobox],button[id^=paper-]:enabled"
         )
         ?.focus({ preventScroll: true });
     });
@@ -236,7 +222,6 @@ export function useAuthoring({
     guard(() => {
       change((c) => updateSection(c, s.id, (old) => ({ ...old, visible: !old.visible })));
       if (s.visible && position.sectionId === s.id) setPosition(startSelection);
-      setFolded(false);
       toast.success(s.visible ? `已隐藏「${s.title}」。` : `已恢复「${s.title}」。`);
     });
   }
@@ -284,8 +269,6 @@ export function useAuthoring({
   return {
     selection,
     preview: previewSelection(content, selection, !!pending),
-    folded,
-    setFolded,
     setStyle,
     section,
     item,

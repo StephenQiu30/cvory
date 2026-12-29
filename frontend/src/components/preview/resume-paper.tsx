@@ -63,6 +63,12 @@ const sansFontFamily =
 const serifFontFamily =
   '"Noto Serif SC Variable", "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", SimSun, "STSong", Georgia, serif';
 
+export interface PaperHit {
+  element: HTMLElement;
+  direct: boolean;
+  lineOffset: number;
+}
+
 interface ResumePaperProps {
   readonly templateId: SupportedTemplateId;
   readonly content: ResumeContent;
@@ -71,7 +77,12 @@ interface ResumePaperProps {
   readonly reading?: boolean;
   readonly linkProfiles?: boolean;
   readonly selection?: PreviewSelection;
-  readonly onLocateSection?: (sectionId: string, itemId?: string, field?: string) => void;
+  readonly onLocateSection?: (
+    sectionId: string,
+    itemId: string | undefined,
+    field: string,
+    hit: PaperHit
+  ) => void;
 }
 
 export function ResumePaper({
@@ -116,6 +127,7 @@ export function ResumePaper({
       }
     : {};
   const split = entryLayout === "split";
+  const dateFirst = templateId === "timeline";
   const locationFirst = entryLayout === "location-first";
   const portraitRow = reading && !!header.avatarUrl && side !== "hidden";
   const Header = interactive ? "div" : "header";
@@ -124,12 +136,16 @@ export function ResumePaper({
     "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current print:focus-visible:outline-none";
   // Extend the highlight past list markers without changing the text measure.
   const chapterClass = interactive
-    ? "group/chapter relative -mx-1.5 rounded-sm px-1.5 hover:bg-current/5 focus-visible:bg-current/5 has-focus-visible:bg-current/5 motion-safe:transition-colors print:bg-transparent! print:transition-none"
+    ? cn(
+        "group/chapter relative rounded-sm hover:bg-current/5 focus-visible:bg-current/5 has-focus-visible:bg-current/5 motion-safe:transition-colors print:bg-transparent! print:transition-none",
+        templateId !== "index-letter" && "-mx-1.5 px-1.5"
+      )
     : undefined;
-  const editHint = interactive && (
+  const editHint = interactive && !reading && (
     <PenLine
       aria-hidden="true"
-      className="absolute top-1 left-full size-3.5 opacity-0 group-hover/chapter:opacity-100 group-focus-visible/chapter:opacity-100 group-has-focus-visible/chapter:opacity-100 motion-safe:transition-opacity print:hidden"
+      data-paper-edit=""
+      className="absolute top-0 left-full size-5 cursor-pointer p-0.5 opacity-0 group-hover/chapter:opacity-100 group-focus-visible/chapter:opacity-100 group-has-focus-visible/chapter:opacity-100 motion-safe:transition-opacity print:hidden"
     />
   );
   function editTarget(
@@ -140,14 +156,25 @@ export function ResumePaper({
     if (!interactive) return {};
     const activate = (e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => {
       const target = e.target instanceof Element ? e.target : null;
-      const field = target?.closest<HTMLElement>("[data-field]")?.dataset.field;
+      const field = target?.closest<HTMLElement>("[data-field]");
       const body = target?.closest(".resume-richtext");
-      const photo = target?.closest("[data-resume-portrait]");
+      const photo = target?.closest<HTMLElement>("[data-resume-portrait]");
       const keepItem = target?.closest(".paper-heading") && selection?.sectionId === sectionId;
+      const element =
+        field ??
+        photo ??
+        target?.closest<HTMLElement>(".resume-richtext p, .resume-richtext li, .paper-heading") ??
+        e.currentTarget.querySelector<HTMLElement>("[data-field], .resume-richtext") ??
+        e.currentTarget;
       onLocateSection?.(
         sectionId,
         keepItem ? selection.itemId : itemId,
-        field ?? (body ? "body" : photo ? "avatar_url" : defaultField)
+        field?.dataset.field ?? (body ? "body" : photo ? "avatar_url" : defaultField),
+        {
+          element,
+          direct: !!target?.closest("[data-paper-edit]"),
+          lineOffset: "clientY" in e ? e.clientY - element.getBoundingClientRect().top : 0,
+        }
       );
     };
     return {
@@ -310,13 +337,13 @@ export function ResumePaper({
               const end = item.is_current ? "至今" : item.end_month.trim();
               const dateRange =
                 start || end ? (
-                  <>
+                  <span className="paper-date">
                     {start && <span data-field="start_month">{start}</span>}
                     {start && end && " – "}
                     {end && (
                       <span data-field={item.is_current ? "is_current" : "end_month"}>{end}</span>
                     )}
-                  </>
+                  </span>
                 ) : null;
               return (
                 <div
@@ -332,6 +359,7 @@ export function ResumePaper({
                       ((inline || locationFirst || split) && item.location.trim()) ||
                       (inline && item.subtitle.trim())) && (
                       <div data-resume-item-heading className="paper-entry-heading">
+                        {dateFirst && dateRange}
                         <div className="min-w-0">
                           {item.title.trim() && (
                             <strong data-field="title">{item.title.trim()}</strong>
@@ -349,7 +377,7 @@ export function ResumePaper({
                                 {item.location.trim()}
                               </span>
                             )
-                          : dateRange && <span className="paper-date">{dateRange}</span>}
+                          : !dateFirst && dateRange}
                       </div>
                     )}
                     {split && (item.subtitle.trim() || dateRange) && (
@@ -357,7 +385,7 @@ export function ResumePaper({
                         <span data-field="subtitle" className="paper-role">
                           {item.subtitle.trim()}
                         </span>
-                        {dateRange && <span className="paper-date">{dateRange}</span>}
+                        {dateRange}
                       </div>
                     )}
                     {!split &&

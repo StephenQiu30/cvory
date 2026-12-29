@@ -48,6 +48,7 @@ const aliases: Partial<Record<ResumeSectionType, string[]>> = {
     "about me",
   ],
   awards: ["荣誉奖励", "获奖经历", "awards"],
+  campus: ["校园经历", "校内经历", "社团经历", "campus experience"],
   research: ["科研经历", "research"],
   portfolio: ["作品展示", "portfolio"],
 };
@@ -206,9 +207,11 @@ interface ImportedSection {
 export const monthRange =
   /\b((?:19|20)\d{2})[-./年](1[0-2]|0?[1-9])月?\s*(?:(?:[~～—–-]|至|to)\s*(?:((?:19|20)\d{2})[-./年](1[0-2]|0?[1-9])月?|至今|现在|present|current)|至今|present|current)(?!\d)/i;
 
-export const roleEnding = /(师|员|经理|主管|总监|主任|助理|实习生|负责人|开发|设计|运营)$/;
+export const roleEnding =
+  /(师|员|经理|主管|总监|主任|助理|实习生|负责人|开发|设计|运营|策划|社长|组长|志愿者)$/;
 
-const degree = /(?:博士|硕士|本科|学士|大专|专科|研究生)/;
+export const degree = /(?:博士|硕士|本科|学士|大专|专科|研究生)/;
+export const shortCity = /^[\p{Script=Han}]{2,8}$/u;
 export const entryUrl = /^https?:\/\/[^\s<>"]{1,292}$/i;
 
 // The exported contact header prints the intention as a separate row without labels.
@@ -228,16 +231,30 @@ export function readIntention(basics: BasicsSection, cells: string[]) {
     return;
   if (withStatus) {
     if (basics.job_status || cells[0].length > profileLimits.job_status) return;
-  } else if (
-    !roleEnding.test(target_role) ||
-    (expected_city && !/^[\p{Script=Han}]{2,8}$/u.test(expected_city))
-  )
+  } else if (!roleEnding.test(target_role) || (expected_city && !shortCity.test(expected_city)))
     return;
   return {
     target_role,
     ...(expected_city && { expected_city }),
     ...(withStatus && { job_status: cells[0] }),
   };
+}
+
+export function matchesContactUrl(label: string, url: string) {
+  return (
+    entryUrl.test(url) &&
+    url.replace(/^https?:\/\//i, "").replace(/\/$/, "") === label.replace(/\/$/, "")
+  );
+}
+
+function wordContactRow(title: string) {
+  const row = title.replace(/\s+•\s+/g, " | ");
+  const contact = /^\[\s*([^\]]+)\]\((https?:\/\/[^\s)]+)\)(?:(?:\s*\|\s*| {2,})(.+))?$/i.exec(row);
+  if (!contact) return row;
+  const [, label, url, city] = contact;
+  if (city && !shortCity.test(city)) return row;
+  if (!matchesContactUrl(label, url)) return row;
+  return city ? url + "|所在地：" + city : url;
 }
 
 function documentLines(text: string, markdown: boolean, word: boolean) {
@@ -302,9 +319,11 @@ function documentLines(text: string, markdown: boolean, word: boolean) {
 function experienceItems(
   section: ImportedSection,
   id: string,
-  markdown: boolean
+  markdown: boolean,
+  word: boolean
 ): ResumeSectionItem[] {
   const items: ResumeSectionItem[] = [];
+  const role = section.type === "education" ? degree : roleEnding;
   let heading = "";
   let body: string[] = [];
   function finish() {
@@ -315,11 +334,24 @@ function experienceItems(
       .split(/[|｜\t]/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const [first = "", ...rest] = columns;
-    const link = markdown ? /^\[([^\]]+)\]\((https?:\/\/[^\s)]{1,290})\)$/i.exec(first) : null;
-    const title = link?.[1] ?? first;
+    const [label = "", ...rest] = columns;
+    let first = label;
+    let location = "";
+    // Word tab stops separate dates, double spaces separate the role and city.
+    const parts = word && date && !rest.length ? first.split(/ {2,}/) : [first];
+    if (
+      parts.length >= 2 &&
+      parts.length <= 3 &&
+      role.test(parts[1]) &&
+      (parts.length === 2 || shortCity.test(parts[2]))
+    ) {
+      first = parts[0];
+      rest.push(parts[1]);
+      location = parts[2] ?? "";
+    }
     // Single-column documents often put the role or degree below the date row.
-    const sub = markdown ? unmark(body[0] ?? "") : body[0];
+    const sub = markdown ? unmark(body[0] ?? "") : (body[0] ?? "");
+    const details = word ? sub.split(/ {2,}/) : [sub];
     if (
       date &&
       !rest.length &&
@@ -327,11 +359,19 @@ function experienceItems(
       sub.length <= 80 &&
       !listMarker.test(sub) &&
       !/[：:，。；]/.test(sub) &&
-      (section.type === "education" ? degree.test(sub) : roleEnding.test(sub))
+      role.test(details[0]) &&
+      (details.length === 1 || (details.length === 2 && shortCity.test(details[1])))
     ) {
-      rest.push(sub);
+      rest.push(details[0]);
+      if (details.length === 2) location = details[1];
+      else if (parts.length === 2 && shortCity.test(parts[1])) {
+        first = parts[0];
+        location = parts[1];
+      }
       body.shift();
     }
+    const link = markdown ? /^\[([^\]]+)\]\((https?:\/\/[^\s)]{1,290})\)$/i.exec(first) : null;
+    const title = link?.[1] ?? first;
     const subtitle = rest.join(" | ");
     const url = link?.[2] ?? (entryUrl.test(body[0] ?? "") ? body.shift()! : "");
     for (const [index, content_html] of richTextParts(body, markdown).entries()) {
@@ -342,7 +382,7 @@ function experienceItems(
         start_month: !index && date ? `${date[1]}-${date[2].padStart(2, "0")}` : "",
         end_month: !index && date?.[3] ? `${date[3]}-${date[4].padStart(2, "0")}` : "",
         is_current: !index && !!date && !date[3],
-        location: "",
+        location: index ? "" : location,
         link: index ? "" : url,
         content_html,
       });
@@ -350,7 +390,32 @@ function experienceItems(
     heading = "";
     body = [];
   }
-  for (const line of section.lines) {
+  for (let i = 0; i < section.lines.length; i++) {
+    let line = section.lines[i];
+    // A two-row Word heading can put the city opposite the company and dates opposite the role.
+    const next = section.lines[i + 1];
+    if (
+      word &&
+      markdown &&
+      line.startsWith("**") &&
+      next?.includes("\t") &&
+      line.length + next.length <= 160
+    ) {
+      const [company, city, extra] = unmark(line).split("\t");
+      const [position, dates, tail] = unmark(next).split("\t");
+      if (
+        company &&
+        !extra &&
+        !tail &&
+        role.test(position) &&
+        dates &&
+        monthRange.exec(dates)?.[0] === dates &&
+        (!city || shortCity.test(city))
+      ) {
+        line = [company, position, city].filter(Boolean).join("  ") + "\t" + dates;
+        i++;
+      }
+    }
     if (heading && !monthRange.test(heading) && monthRange.exec(line)?.[0] === line) {
       heading += " | " + line;
       continue;
@@ -396,14 +461,15 @@ export function reviewImportedResume(
     if (/[\x00-\x08\x0b\x0e-\x1f]/.test(value))
       throw new DraftError("无法读取文字编码，请检查文件格式或粘贴正文。");
   }
-  const markdown = /^(?:\.)?(?:md|markdown)$/i.test(format);
+  const markdown = format === "docx-markdown" || /^(?:\.)?(?:md|markdown)$/i.test(format);
+  const word = format === "docx-markdown" || /^docx?$/i.test(format);
   const basics = { ...createEmptyBasics() };
   const groups: ImportedSection[] = [];
   const unassigned: string[] = [];
   let section: ImportedSection | undefined;
   let mayBeName = true;
 
-  for (const line of documentLines(text, markdown, /^docx?$/i.test(format))) {
+  for (const line of documentLines(text, markdown, word)) {
     if (line.length > 1000) {
       (section?.lines ?? unassigned).push(line);
       mayBeName = false;
@@ -425,7 +491,7 @@ export function reviewImportedResume(
     if (!section && profileHeadings.test(key)) continue;
     if (!section && line) {
       const leftovers: string[] = [];
-      const parts = title
+      const parts = (word ? wordContactRow(title) : title)
         .replace(/^[-*+•]\s+/, "")
         .replace(/\[[^\]\n]*\]\((?:mailto:|tel:)([^)\s]+)\)/gi, "$1")
         // PDF text often puts further details directly after the email in the same row.
@@ -501,7 +567,7 @@ export function reviewImportedResume(
     } else {
       sections.push({
         ...section,
-        items: experienceItems(group, id, markdown),
+        items: experienceItems(group, id, markdown, word),
         rich_text_html: "",
       });
     }

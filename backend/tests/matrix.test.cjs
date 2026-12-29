@@ -37,6 +37,8 @@ test('all templates, same short and long draft across all formats', async (t) =>
                 items: Array.from({ length: count }, (_, i) => ({
                   id: 'i' + i,
                   title: '同名经历',
+                  start_month: '2022-01',
+                  end_month: '2024-06',
                   content_html:
                     '<p>交付成果 ' +
                     (i + 1) +
@@ -48,6 +50,17 @@ test('all templates, same short and long draft across all formats', async (t) =>
             ],
           },
         };
+        // Rich-text sections and list sections use different heading wrappers.
+        const introFirst = count === 1;
+        if (introFirst) {
+          draft.content.sections.unshift({
+            id: 'summary',
+            type: 'summary',
+            title: '个人简介',
+            rich_text_html: '<p>负责设计与交付。</p>',
+            items: [],
+          });
+        }
         const pdf = await renderer.render(draft, 'pdf');
         const file = await lib.loadDocument(pdf.data);
         const pages = file.getPageCount();
@@ -56,6 +69,7 @@ test('all templates, same short and long draft across all formats', async (t) =>
         const printed = (await pdfText(pdf.data)).replace(/\s/g, '');
         assert.ok(printed.includes('林杉'));
         assert.equal(printed.match(/同名经历/g)?.length, count);
+        assert.equal(printed.match(/2022-01/g)?.length, count);
         assert.ok(printed.includes('交付成果' + count));
         const png = await renderer.render(draft, 'png');
         assert.equal(png.ext, count === 1 ? 'png' : 'zip');
@@ -87,9 +101,24 @@ test('all templates, same short and long draft across all formats', async (t) =>
         } else if (template_id === 'chinese-letter') {
           assert.match(xml, /<w:jc w:val="center"/);
           assert.match(xml, /w:firstLine="[1-9]/);
+        } else if (template_id === 'timeline') {
+          assert.match(xml, /<w:tab w:val="left"/);
+          assert.ok(xml.indexOf('2022-01') < xml.indexOf('同名经历'));
+        } else if (template_id === 'project-brief') {
+          assert.match(xml, /<w:shd [^>]*w:fill=/);
+        } else if (template_id === 'campus-letter') {
+          assert.match(xml, /<w:left [^>]*w:val="single"/);
+          assert.match(xml, /<w:bottom [^>]*w:val="double"/);
+        } else if (template_id === 'index-letter') {
+          assert.match(xml, /w:val="84354a"/i);
+          assert.match(xml, /<w:tblLayout w:type="fixed"/);
+          assert.equal(xml.match(/<w:tc>/g)?.length, introFirst ? 4 : 2);
         }
         const { text } = await extract('cv.docx', doc.data);
+        if (introFirst) assert.match(text, /个人简介\s*\n\s*负责设计与交付/);
+        assert.match(text, /工作经历\s*\n\s*(同名经历|2022-01)/);
         assert.equal(text.match(/同名经历/g)?.length, count);
+        assert.equal(text.match(/2022-01/g)?.length, count);
       });
     }
 });

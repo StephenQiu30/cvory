@@ -15,6 +15,7 @@ import {
   Table,
   TableBorders,
   TableCell,
+  TableLayoutType,
   TableRow,
   TabStopType,
   TextRun,
@@ -117,6 +118,12 @@ export async function buildDocxFromPaper(
   const doc = await paper.evaluate(readWordPaper);
   const [top = 0, right = 0, bottom = 0, left = 0] = doc.margins.map(pxToTwips);
   const contentWidth = A4_WIDTH_TWIPS - left - right;
+  const sectionWidth = pxToTwips(doc.sectionColumn?.width ?? 0);
+  const bodyWidth = contentWidth - sectionWidth;
+  const headerRule = doc.doubleHeaderRule
+    ? { style: BorderStyle.DOUBLE, size: 5, color: doc.doubleHeaderRule }
+    : null;
+  const lastHeader = doc.blocks.findLast((block) => block.header);
   const icons = new Map<string, Buffer>();
   const lists = new Map<number, WordListInfo>();
 
@@ -146,7 +153,9 @@ export async function buildDocxFromPaper(
     }
 
     let border;
-    if (block.rule) {
+    if (block === lastHeader && !doc.portrait && headerRule) {
+      border = { bottom: { ...headerRule, space: 5 } };
+    } else if (block.rule) {
       border = {
         bottom: {
           style: BorderStyle.SINGLE,
@@ -177,8 +186,11 @@ export async function buildDocxFromPaper(
           ? pxToTwips(Math.min(block.list.indent, doc.size * LIST_HANGING_EM))
           : 0,
       };
-    } else if (block.firstLine > 0) {
-      indent = { firstLine: pxToTwips(block.firstLine) };
+    } else if (block.firstLine > 0 || block.leftIndent) {
+      indent = {
+        left: block.leftIndent ? pxToTwips(block.leftIndent) : undefined,
+        firstLine: block.firstLine ? pxToTwips(block.firstLine) : undefined,
+      };
     }
 
     return new Paragraph({
@@ -186,7 +198,7 @@ export async function buildDocxFromPaper(
       alignment: block.centered ? AlignmentType.CENTER : undefined,
       shading: block.fill ? { fill: block.fill } : undefined,
       heading: block.heading ? HeadingLevel.HEADING_1 : undefined,
-      keepNext: block.title || block.heading,
+      keepNext: block.title || (block.heading && !sectionWidth),
       spacing: {
         before: pxToTwips(block.before),
         after: 0,
@@ -202,8 +214,10 @@ export async function buildDocxFromPaper(
         block.date || block.leader
           ? [
               {
-                type: TabStopType.RIGHT,
-                position: contentWidth,
+                type: block.titleOffset ? TabStopType.LEFT : TabStopType.RIGHT,
+                position: block.titleOffset
+                  ? pxToTwips(block.titleOffset)
+                  : bodyWidth,
                 leader: block.leader ? LeaderType.UNDERSCORE : LeaderType.NONE,
               },
             ]
@@ -242,7 +256,9 @@ export async function buildDocxFromPaper(
     ];
     children.push(
       new Table({
-        borders: TableBorders.NONE,
+        borders: headerRule
+          ? { ...TableBorders.NONE, bottom: headerRule }
+          : TableBorders.NONE,
         width: { size: contentWidth, type: WidthType.DXA },
         columnWidths: portrait.left
           ? [portraitColumnWidth, contentWidth - portraitColumnWidth]
@@ -257,11 +273,54 @@ export async function buildDocxFromPaper(
     );
   }
 
-  children.push(
-    ...doc.blocks
-      .filter((block) => !portrait || !block.header)
-      .map(createParagraph)
-  );
+  // Keep side headings editable. Each row can flow across pages, including
+  // long sections with lists. Column widths come from the actual A4 layout.
+  const sections: Array<{ heading: WordBlock; body: Paragraph[] }> = [];
+  for (const block of doc.blocks) {
+    if (portrait && block.header) continue;
+    if (sectionWidth && block.heading) {
+      sections.push({ heading: block, body: [] });
+    } else {
+      (sections.at(-1)?.body ?? children).push(createParagraph(block));
+    }
+  }
+  if (sections.length && doc.sectionColumn) {
+    const rule = doc.sectionColumn.rule;
+    const borders = { ...TableBorders.NONE };
+    if (rule) {
+      borders.top = borders.insideHorizontal = {
+        style: BorderStyle.SINGLE,
+        size: 5,
+        color: rule,
+      };
+    }
+    const gap = pxToTwips(doc.size * 0.7);
+    children.push(
+      new Table({
+        layout: TableLayoutType.FIXED,
+        width: { size: contentWidth, type: WidthType.DXA },
+        columnWidths: [sectionWidth, bodyWidth],
+        borders,
+        margins: { top: gap, bottom: gap, left: 0, right: 0 },
+        rows: sections.map(
+          ({ heading, body }) =>
+            new TableRow({
+              children: [
+                new TableCell({
+                  width: { size: sectionWidth, type: WidthType.DXA },
+                  margins: { right: gap },
+                  children: [createParagraph({ ...heading, before: 0 })],
+                }),
+                new TableCell({
+                  width: { size: bodyWidth, type: WidthType.DXA },
+                  children: body,
+                }),
+              ],
+            })
+        ),
+      })
+    );
+  }
 
   const headingRun = doc.blocks.find((block) => block.heading)?.runs[0];
   const docxBuffer = await Packer.toBuffer(
@@ -298,7 +357,13 @@ export async function buildDocxFromPaper(
               level: 0,
               start: list.start,
               format: list.ordered ? LevelFormat.DECIMAL : LevelFormat.BULLET,
-              text: list.ordered ? '%1.' : list.circle ? '◦' : '•',
+              text: list.ordered
+                ? '%1.'
+                : list.circle
+                  ? '◦'
+                  : list.square
+                    ? '▪'
+                    : '•',
               alignment: AlignmentType.LEFT,
             },
           ],

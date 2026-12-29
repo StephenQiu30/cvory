@@ -18,6 +18,7 @@ export interface WordListInfo {
   id: number;
   ordered: boolean;
   circle: boolean;
+  square: boolean;
   start: number;
   marker: boolean;
   indent: number;
@@ -38,6 +39,8 @@ export interface WordBlock {
   firstLine: number;
   leader?: string | null;
   date?: boolean;
+  titleOffset?: number;
+  leftIndent?: number;
   list?: WordListInfo | null;
 }
 
@@ -54,4 +57,6 @@ export interface WordPaperDocument {
   size: number;
   margins: number[];
   portrait: WordPortraitInfo | null;
+  doubleHeaderRule: string | null;
+  sectionColumn: { width: number; rule: string | null } | null;
 }

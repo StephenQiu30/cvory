@@ -109,13 +109,7 @@ export function ChoiceField({
 
 function HideField({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <IconButton
-      compact
-
-      size="icon-xs"
-      label={`隐藏${label}`}
-      onClick={onClick}
-    >
+    <IconButton size="icon-xs" label={`隐藏${label}`} onClick={onClick}>
       <EyeOff aria-hidden="true" />
     </IconButton>
   );
@@ -188,15 +182,13 @@ export function BasicInfoEditor({
   const visibleKeys = getVisibleOptionalFields(basics);
 
   const hiddenCustom = basics.custom_fields.filter((field) => !field.visible);
-  function focusAfterHide(label: string, nextFocusId?: string) {
+  function focusAfterHide(label: string) {
     setActiveMessage(`已隐藏${label}，再次添加可恢复原值。`);
-    const target = nextFocusId && document.getElementById(nextFocusId);
-    (target || addTrigger.current)?.focus({ preventScroll: true });
+    addTrigger.current?.focus({ preventScroll: true });
   }
   function restoreField(key: OptionalBasicField) {
     onUpdate({ visible_optional_fields: [...visibleKeys, key] });
     setActiveMessage(`已添加${HEADER_FIELD_LABELS[key]}`);
-    requestAnimationFrame(() => document.getElementById(optionalFieldId(key))?.focus());
   }
   function updateCustom(id: string, patch: Partial<CustomFieldItem>) {
     onUpdate({
@@ -234,9 +226,7 @@ export function BasicInfoEditor({
             label={HEADER_FIELD_LABELS[key]}
             onClick={() => {
               onUpdate({ visible_optional_fields: visibleKeys.filter((item) => item !== key) });
-              requestAnimationFrame(() =>
-                focusAfterHide(HEADER_FIELD_LABELS[key], `restore-${id}`)
-              );
+              requestAnimationFrame(() => focusAfterHide(HEADER_FIELD_LABELS[key]));
             }}
           />
         </div>
@@ -266,38 +256,15 @@ export function BasicInfoEditor({
   function optionalGroup(group: OptionalFieldSpec["group"]) {
     const keys = OPTIONAL_BASIC_FIELDS.filter((key) => fields[key].group === group);
     const shown = keys.filter((key) => visibleKeys.includes(key));
-    const hidden = keys.filter((key) => !visibleKeys.includes(key));
     return (
       <>
         {shown.length > 0 && <FieldGroup className={grid}>{shown.map(renderOptional)}</FieldGroup>}
-        {hidden.length > 0 && (
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-label={group === "profile" ? "添加个人资料" : "添加其他信息"}
-          >
-            {hidden.map((key) => (
-              <Button
-                key={key}
-                id={`restore-${optionalFieldId(key)}`}
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={`添加${HEADER_FIELD_LABELS[key]}`}
-                onClick={() => restoreField(key)}
-              >
-                <Plus data-icon="inline-start" aria-hidden="true" />
-                {HEADER_FIELD_LABELS[key]}
-              </Button>
-            ))}
-          </div>
-        )}
       </>
     );
   }
   return (
     <section id="section-basics" className="@container/basics min-w-0 scroll-mt-4">
-      <FieldGroup className="gap-4">
+      <FieldGroup className="gap-6">
         <FieldGroup className="grid min-w-0 grid-cols-1 gap-3 @min-[19rem]/basics:grid-cols-2 @min-[32rem]/basics:grid-cols-[1fr_1fr_1.2fr] [&>:last-child]:col-span-full @min-[32rem]/basics:[&>:last-child]:col-span-1">
           <LabeledInput
             id="basics-name"
@@ -464,67 +431,74 @@ export function BasicInfoEditor({
               />
             ))}
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => addCustom("自定义项", true)}
-            >
-              <Plus data-icon="inline-start" aria-hidden="true" />
-              自定义字段
-            </Button>
-            {(hiddenCustom.length > 0 || availablePresets.length > 0) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" ref={addTrigger} size="sm" variant="ghost">
-                    更多信息
-                    <ChevronDown data-icon="inline-end" aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <ActionMenuContent
-                  align="start"
-                  onCloseAutoFocus={(e) => {
-                    const id = focusAfterMenu.current;
-                    if (id) {
-                      e.preventDefault();
-                      focusAfterMenu.current = null;
-                      requestAnimationFrame(() => document.getElementById(id)?.focus());
-                    }
-                  }}
-                >
-                  {hiddenCustom.length > 0 && (
-                    <DropdownMenuGroup>
-                      <DropdownMenuLabel>恢复已隐藏字段</DropdownMenuLabel>
-                      {hiddenCustom.map((field) => (
-                        <DropdownMenuItem
-                          key={field.id}
-                          onSelect={() => {
-                            focusAfterMenu.current = `basics-custom-${field.id}`;
-                            updateCustom(field.id, { visible: true });
-                          }}
-                        >
-                          <span className="max-w-48 truncate" title={field.label}>
-                            {field.label}
-                          </span>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuGroup>
-                  )}
-                  {hiddenCustom.length > 0 && availablePresets.length > 0 && (
-                    <DropdownMenuSeparator />
-                  )}
-                  {availablePresets.length > 0 && (
-                    <DropdownMenuGroup>
-                      {availablePresets.map((label) => (
-                        <DropdownMenuItem key={label} onSelect={() => addCustom(label, false)}>
-                          {label}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuGroup>
-                  )}
-                </ActionMenuContent>
-              </DropdownMenu>
-            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" ref={addTrigger} className="mobile-control" variant="outline">
+                  <Plus data-icon="inline-start" />
+                  添加字段
+                  <ChevronDown data-icon="inline-end" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <ActionMenuContent
+                align="start"
+                onCloseAutoFocus={(e) => {
+                  const id = focusAfterMenu.current;
+                  if (id) {
+                    e.preventDefault();
+                    focusAfterMenu.current = null;
+                    requestAnimationFrame(() => document.getElementById(id)?.focus());
+                  }
+                }}
+              >
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onSelect={() => addCustom("自定义项", true)}>
+                    自定义字段
+                  </DropdownMenuItem>
+                  {OPTIONAL_BASIC_FIELDS.filter((key) => !visibleKeys.includes(key)).map((key) => (
+                    <DropdownMenuItem
+                      key={key}
+                      onSelect={() => {
+                        focusAfterMenu.current = optionalFieldId(key);
+                        restoreField(key);
+                      }}
+                    >
+                      {HEADER_FIELD_LABELS[key]}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                {hiddenCustom.length > 0 && (
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>恢复已隐藏字段</DropdownMenuLabel>
+                    {hiddenCustom.map((field) => (
+                      <DropdownMenuItem
+                        key={field.id}
+                        onSelect={() => {
+                          focusAfterMenu.current = `basics-custom-${field.id}`;
+                          updateCustom(field.id, { visible: true });
+                        }}
+                      >
+                        <span className="max-w-48 truncate" title={field.label}>
+                          {field.label}
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                )}
+                {hiddenCustom.length > 0 && availablePresets.length > 0 && (
+                  <DropdownMenuSeparator />
+                )}
+                {availablePresets.length > 0 && (
+                  <DropdownMenuGroup>
+                    {availablePresets.map((label) => (
+                      <DropdownMenuItem key={label} onSelect={() => addCustom(label, false)}>
+                        {label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                )}
+              </ActionMenuContent>
+            </DropdownMenu>
           </div>
         </FieldSet>
         <span className="sr-only" role="status">

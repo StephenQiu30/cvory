@@ -122,7 +122,7 @@ export async function readResumeFile(file: File, signal: AbortSignal): Promise<I
       ? await importResumeContentApiResumesImportPost({ file }, { signal })
       : { text: await readText(file), format: extension === "txt" ? "txt" : "md" };
   signal.throwIfAborted();
-  const sourceFormat = markdown ? "md" : format;
+  const sourceFormat = markdown ? "docx-markdown" : format;
   const review = reviewImportedResume(markdown ?? text, sourceFormat);
   const { content } = review;
   const withPhoto =

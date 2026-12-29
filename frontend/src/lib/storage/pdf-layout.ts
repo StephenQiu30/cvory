@@ -9,14 +9,17 @@ import {
 import { LINE_HEIGHTS } from "@/lib/templates/smart-one-page";
 import { blankItem } from "./authoring";
 import {
+  degree,
   entryUrl,
   escapeImportText,
+  matchesContactUrl,
   readIntention,
   monthRange,
   profileLimits,
   profilePart,
   roleEnding,
   sectionTypeFor,
+  shortCity,
 } from "./resume-import";
 
 export interface PdfRun {
@@ -40,6 +43,7 @@ export interface PdfLine {
   right: number;
   size: number;
   bold: boolean;
+  href?: string;
 }
 
 // Chromium on Linux can print every weight as a Type 3 subset named “Thin”.
@@ -68,8 +72,30 @@ export function pdfLines(
     if (last && Math.abs(last[0].top - run.top) < Math.max(2, run.size * 0.36)) last.push(run);
     else rows.push([run]);
   }
-  const lines = rows.map((row) => {
+  // A side heading can share its baseline with the first line of its section.
+  // Split only a recognized heading separated from the body by a column gap.
+  const columns = rows.flatMap((row) => {
     row.sort((a, b) => a.x - b.x);
+    if (row[0].bold) {
+      const boundary = row.findIndex(
+        (run, i) => i > 0 && run.x - row[i - 1].x - row[i - 1].width > run.size
+      );
+      if (boundary > 0) {
+        const left = row.slice(0, boundary);
+        if (
+          sectionTypeFor(
+            left
+              .map((run) => run.text)
+              .join("")
+              .trim()
+          )
+        )
+          return [left, row.slice(boundary)];
+      }
+    }
+    return [row];
+  });
+  const lines = columns.map((row) => {
     const first = row[0];
     let text = "",
       html = "",
@@ -99,8 +125,11 @@ export function pdfLines(
       bold = run.bold;
       end = run.x + run.width;
     }
+    // Letter-spaced Chinese headings may arrive as several runs.
+    const compact = text.replace(/(?<=\p{Script=Han}) +(?=\p{Script=Han})/gu, "");
     return {
-      text: text.trim(),
+      text:
+        first.bold && compact !== text && sectionTypeFor(compact) ? compact.trim() : text.trim(),
       html: html + (bold ? "</strong>" : "") + (href ? "</a>" : ""),
       block: first.block,
       x: first.x,
@@ -109,6 +138,7 @@ export function pdfLines(
       page,
       size: first.size,
       bold: first.bold,
+      ...(first.href && { href: first.href }),
     };
   });
   // Untagged PDF generators often draw each bullet. Match it to the text baseline
@@ -139,8 +169,14 @@ export function pdfLines(
 
 function readHeader(lines: PdfLine[]) {
   const basics = { ...createEmptyBasics() };
-  for (const { text } of lines) {
-    const cells = text.split(/\s*[\t|｜]\s*/).filter(Boolean);
+  for (const { text, href } of lines) {
+    const cells = text.split(/\s+[•·]\s+|\s*[\t|｜]\s*/).filter(Boolean);
+    // Keep a link only when its printed label and target agree.
+    if (href && matchesContactUrl(cells[0] ?? "", href)) {
+      cells[0] = href;
+      if (cells.length === 2 && shortCity.test(cells[1]) && !roleEnding.test(cells[1]))
+        cells[1] = "所在地：" + cells[1];
+    }
     const intention = readIntention(basics, cells);
     if (intention) {
       Object.assign(basics, intention);
@@ -228,7 +264,34 @@ function richBody(lines: PdfLine[]) {
     .join("");
 }
 
-function readEntries(lines: PdfLine[], id: string, education: boolean) {
+function readEntries(source: PdfLine[], id: string, education: boolean) {
+  const role = education ? degree : roleEnding;
+  const city = (value: string) =>
+    shortCity.test(value) && !roleEnding.test(value) && !degree.test(value);
+  // Some two-row headings align the date with the role, below the company.
+  const lines: PdfLine[] = [];
+  for (const line of source) {
+    const above = lines.at(-1);
+    const range = monthRange.exec(line.text);
+    if (range && above?.bold && !above.block && !line.block && !monthRange.test(above.text)) {
+      const [company, place, extra] = above.text.split("\t");
+      const position = line.text.replace(range[0], "").trim();
+      if (
+        !extra &&
+        (!place || city(place)) &&
+        position.length <= 80 &&
+        !/[。！？，：\t]/.test(company + position) &&
+        role.test(position)
+      ) {
+        lines[lines.length - 1] = {
+          ...above,
+          text: [company, position, place, range[0]].filter(Boolean).join("\t"),
+        };
+        continue;
+      }
+    }
+    lines.push(line);
+  }
   const entries: ResumeSectionItem[] = [];
   const starts = lines.flatMap((line, i) =>
     monthRange.test(line.text) && !line.block?.startsWith("LI") ? [i] : []
@@ -247,10 +310,19 @@ function readEntries(lines: PdfLine[], id: string, education: boolean) {
     const body = lines.slice(start + 1, starts[index + 1]);
     const sub = body[0];
     let location = "";
+    if (cells.length > 1 && role.test(cells.at(-2)!) && city(cells.at(-1)!))
+      location = cells.pop()!;
+    const roleBelow =
+      !!sub &&
+      role.test(sub.text.split("\t")[0]) &&
+      !sub.block &&
+      !/[，。；：]/.test(sub.text) &&
+      sub.text.length <= 48;
+    if (cells.length === 1 && roleBelow && city(cells[0])) location = cells.pop()!;
     if (
       sub &&
       !entryUrl.test(sub.text) &&
-      !sub.bold &&
+      (!sub.bold || roleBelow) &&
       !sub.block &&
       !cells.length &&
       (!education || /(?:博士|硕士|本科|学士|大专|专科|研究生)(?:\s|$)/.test(sub.text)) &&
@@ -258,13 +330,7 @@ function readEntries(lines: PdfLine[], id: string, education: boolean) {
       !/[，。；：]/.test(sub.text)
     ) {
       const parts = sub.text.split(/\s+/);
-      if (
-        parts.length >= 2 &&
-        /^[\p{Script=Han}]{2,6}$/u.test(parts.at(-1)!) &&
-        !/(博士|硕士|本科|学士|大专|专科|研究生)$/.test(parts.at(-1)!) &&
-        !roleEnding.test(parts.at(-1)!)
-      )
-        location = parts.pop()!;
+      if (parts.length >= 2 && !location && city(parts.at(-1)!)) location = parts.pop()!;
       cells.push(parts.join(" "));
       body.shift();
     }

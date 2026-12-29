@@ -34,14 +34,14 @@ const formats = [
   {
     extension: "docx",
     label: "Word",
-    description: "可继续编辑，分页可能随字体和阅读器变化。",
+    description: "可编辑，分页可能随字体变化。",
     name: "Word 文档",
     download: exportSnapshotDocxApiExportDocxPost,
   },
   {
     extension: "png",
     label: "PNG",
-    description: "每页一张图片，多页打包为 ZIP。",
+    description: "多页图片将打包为 ZIP。",
     name: "PNG 图片",
     download: exportSnapshotPngApiExportPngPost,
   },
@@ -73,15 +73,25 @@ export function ExportFormatPicker({
         }}
       >
         {formats.map((item) => (
-          <ToggleGroupItem key={item.extension} value={item.extension} className="min-h-11 flex-1">
+          <ToggleGroupItem
+            key={item.extension}
+            value={item.extension}
+            title={item.description}
+            className="min-h-11 flex-1"
+          >
             {value === item.extension && <Check aria-hidden data-icon="inline-start" />}
             {item.label}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <p className="text-muted-foreground text-sm max-[820px]:text-center max-[820px]:text-xs [@media(max-height:480px)]:hidden">
-        {formats.find((item) => item.extension === value)?.description}
-      </p>
+      {value !== "pdf" && (
+        <p
+          role="status"
+          className="text-muted-foreground text-sm max-[820px]:text-center max-[820px]:text-xs"
+        >
+          {formats.find((item) => item.extension === value)?.description}
+        </p>
+      )}
     </>
   );
 }

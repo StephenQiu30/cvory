@@ -76,7 +76,11 @@ export function TemplateGallery() {
       </div>
       <ul
         aria-labelledby="template-heading"
-        className={cn("mt-6", templateGrid(visiblePresets.length))}
+        className={cn(
+          "mt-6",
+          templateGrid(visiblePresets.length),
+          category !== "all" && "md:grid-cols-4"
+        )}
       >
         {visiblePresets.map((preset) => (
           <TemplateTile

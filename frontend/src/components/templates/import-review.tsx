@@ -22,7 +22,7 @@ import { TemplateSelect } from "./template-select";
 import type { ResumeImport } from "./use-resume-import";
 import type { ResumeContent, StyleOverrides } from "@/lib/contract/contract";
 
-export const reviewDescription = "核对后新建独立本机稿，不会覆盖已有简历。";
+export const reviewDescription = "将新建一份本机简历。";
 
 export function ImportReview({
   importer,
@@ -138,7 +138,7 @@ export function ImportReview({
       {replacing ? (
         <StatusAlert
           title="替换当前稿内容"
-          description="个人信息、头像和章节将以导入内容为准。保留稿名、模板和排版。操作前的原稿会保存在本机，替换上一次自动版本。"
+          description="替换资料、头像和章节，保留稿名与版式。原稿将覆盖上一次本机自动版本。"
         />
       ) : (
         <>

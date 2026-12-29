@@ -402,6 +402,128 @@
       margin-top: 0.12em;
     }
   }
+  .resume-paper[data-paper-style="timeline"] {
+    .paper-header {
+      border-top: 0.28em solid var(--ink);
+      padding-top: 0.85em;
+    }
+    .paper-heading {
+      border: 0;
+      padding: 0;
+    }
+    .paper-heading::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px solid color-mix(in srgb, var(--ink) 35%, white);
+    }
+    .paper-date {
+      margin-left: 0;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .paper-entry-heading {
+      justify-content: start;
+    }
+    &:not([data-reading]) .paper-entry-heading:has(.paper-date) {
+      display: grid;
+      grid-template-columns: 10em minmax(0, 1fr);
+    }
+    &:not([data-reading])
+      .paper-entry
+      > div:has(.paper-date)
+      > :is(.paper-description, .paper-link) {
+      margin-left: 10.8em;
+    }
+  }
+  .resume-paper[data-paper-style="project-brief"] {
+    .paper-header h2 {
+      font-size: 1.75em;
+    }
+    .paper-contact {
+      column-gap: 0.8em;
+    }
+    .paper-heading {
+      width: fit-content;
+      border: 0;
+      background: color-mix(in srgb, var(--ink) 11%, white);
+      padding: 0.16em 0.72em;
+    }
+    .paper-heading h3 {
+      font-size: 1.12em;
+    }
+    .paper-entry + .paper-entry {
+      border-top: 1px solid color-mix(in srgb, var(--ink) 20%, white);
+      padding-top: var(--entry-gap);
+    }
+    .paper-role,
+    .paper-link,
+    .paper-contact [data-profile-link] {
+      color: var(--ink);
+    }
+    .paper-description:not(:first-child) {
+      margin-top: 0.15em;
+    }
+    .resume-richtext ul {
+      list-style-type: square;
+    }
+  }
+  .resume-paper[data-paper-style="campus-letter"] {
+    .paper-header {
+      padding-bottom: 0.85em;
+      border-bottom: 3px double var(--ink);
+    }
+    .paper-header h2 {
+      font-size: 2.2em;
+      letter-spacing: 0.1em;
+    }
+    .paper-heading {
+      border: 0;
+      border-left: 0.22em solid;
+      padding: 0 0.6em;
+    }
+    .paper-heading h3 {
+      letter-spacing: 0.12em;
+    }
+    .paper-role {
+      color: var(--ink);
+    }
+    .paper-date {
+      font-size: 1em;
+    }
+    .resume-richtext {
+      text-align: justify;
+    }
+  }
+  .resume-paper[data-paper-style="index-letter"] {
+    .paper-header h2 {
+      font-size: 2.25em;
+    }
+    section {
+      border-top: 1px solid color-mix(in srgb, var(--ink) 42%, white);
+      padding-top: 0.7em;
+    }
+    .paper-heading {
+      border: 0;
+      padding: 0;
+    }
+    .paper-heading h3 {
+      font-size: 1.15em;
+      letter-spacing: 0.06em;
+    }
+    &:not([data-reading]) section {
+      padding-left: 7.5em;
+      display: flow-root;
+    }
+    &:not([data-reading]) .paper-heading {
+      float: left;
+      width: 6.5em;
+      margin-left: -7.5em;
+    }
+    .paper-role {
+      color: var(--ink);
+      font-weight: 600;
+    }
+  }
   .resume-paper[data-paper-style="chinese-letter"] {
     .paper-header {
       gap: 0.75em;

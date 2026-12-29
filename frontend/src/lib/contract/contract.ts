@@ -15,6 +15,10 @@ export const SUPPORTED_TEMPLATE_IDS = [
   "rendercv-harvard",
   "rendercv-ink",
   "rendercv-opal",
+  "timeline",
+  "project-brief",
+  "campus-letter",
+  "index-letter",
 ] as const;
 
 export type SupportedTemplateId = (typeof SUPPORTED_TEMPLATE_IDS)[number];

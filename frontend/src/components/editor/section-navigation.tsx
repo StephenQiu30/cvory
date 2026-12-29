@@ -17,7 +17,7 @@ export function SectionNavigation({
 }) {
   const { section, item, following: next } = editor;
   return (
-    <div className="flex shrink-0 gap-2 px-4 py-3">
+    <div className="flex shrink-0 justify-between gap-2 px-4 py-3 min-[821px]:mt-2">
       {section && !isRichTextOnlySection(section.type) && (
         <Button
           variant="outline"
@@ -33,7 +33,7 @@ export function SectionNavigation({
         <Button
           id="section-continue"
           variant="secondary"
-          className="mobile-control min-w-0 flex-1"
+          className="mobile-control min-w-0 max-[821px]:flex-1 min-[821px]:ml-auto"
           onClick={editor.advance}
         >
           <span className="truncate">填写{next.title}</span>
@@ -43,7 +43,7 @@ export function SectionNavigation({
         <Button
           id="section-continue"
           variant="secondary"
-          className="mobile-control min-w-0 flex-1"
+          className="mobile-control min-w-0 max-[821px]:flex-1 min-[821px]:ml-auto"
           onClick={onPreview}
         >
           <Eye data-icon="inline-start" />
@@ -65,12 +65,10 @@ export function AdditionActions({
   const pendingDateIssue = pending?.item && dateIssue(pending.item);
   return (
     <div className={"flex shrink-0 flex-col gap-2 px-4 " + (compactHeight ? "py-1" : "py-3")}>
-      {(!compactHeight || !editor.canAdd) && (
+      {(editor.stale || !editor.canAdd) && (
         <p className="text-muted-foreground text-xs" role="status">
           {editor.stale ? (
             "其他页面更新了简历。载入最新稿会保留本次试填。"
-          ) : editor.canAdd ? (
-            "确认后保存到这份简历。"
           ) : pendingDateIssue ? (
             <Button
               variant="link"
@@ -82,21 +80,21 @@ export function AdditionActions({
               <ArrowRight data-icon="inline-end" />
             </Button>
           ) : (
-            "填写名称或正文后即可添加。"
+            "请填写名称或正文"
           )}
         </p>
       )}
       <div className="flex gap-2">
-        <Button variant="outline" className="min-h-11 flex-1" onClick={editor.cancel}>
+        <Button variant="outline" className="mobile-control flex-1" onClick={editor.cancel}>
           取消
         </Button>
         {editor.stale ? (
-          <Button className="min-h-11 flex-1" onClick={editor.reviewAddition}>
+          <Button className="mobile-control flex-1" onClick={editor.reviewAddition}>
             载入最新稿
           </Button>
         ) : (
           <Button
-            className="min-h-11 flex-1"
+            className="mobile-control flex-1"
             onClick={(event) => {
               editor.add();
               if (event.detail === 0)

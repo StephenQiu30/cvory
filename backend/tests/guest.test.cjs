@@ -468,8 +468,10 @@ test('guest can add an experience with live preview and reopen the saved draft',
       }
       await page.goto(origin);
       await button('保存副本并继续编辑').click();
-      await button('排版方案').click();
-      await page.getByRole('menuitemradio', { name: /项目密集/ }).click();
+      await button('排版').click();
+      await page.getByRole('radio', { name: '项目密集' }).click();
+      await page.keyboard.press('Escape');
+      await page.locator('#style-trigger:focus').waitFor();
       const original = await current();
       assert.equal(original.content.style_overrides.spacing, 'compact');
       await versions();
@@ -528,12 +530,36 @@ test('guest can add an experience with live preview and reopen the saved draft',
       const edit = page.getByRole('region', { name: '纸面修改' });
       await page.goto(origin);
       await button('保存副本并继续编辑').click();
+      const fullName = paper.locator('[data-field=full_name]').first();
+      await fullName.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const draft = () =>
+        page.evaluate(() => localStorage.getItem('cvory:v1:drafts'));
+      const before = await draft();
+      const top = (await paper.boundingBox()).y;
+      // The pencil provides a single local edit without changing the default click-to-locate mode.
+      await paper
+        .locator('[data-resume-section=basics] [data-paper-edit]')
+        .click();
+      await edit.getByRole('textbox').and(page.locator(':focus')).waitFor();
+      assert.equal((await paper.boundingBox()).y, top);
+      await page.keyboard.press('Escape');
+      await edit.waitFor({ state: 'hidden' });
+      assert.equal(await draft(), before);
+      await fullName.click();
+      await page.locator('#basics-name:focus').waitFor();
       await button('纸面编辑').click();
-      await paper.locator('[data-field=full_name]').first().click();
+      await fullName.click();
       const name = page.locator('#basics-name');
       const original = await name.inputValue();
       await edit.getByRole('textbox').fill('测试姓名');
       assert.equal(await name.inputValue(), '测试姓名');
+      assert.equal((await paper.boundingBox()).y, top);
+      assert.ok(
+        Math.abs(
+          (await edit.boundingBox()).y - (await fullName.boundingBox()).y
+        ) < 160
+      );
       await button('撤销').click();
       assert.equal(await edit.getByRole('textbox').inputValue(), original);
       await name.fill('测试甲');
@@ -550,19 +576,43 @@ test('guest can add an experience with live preview and reopen the saved draft',
         .locator('#editor-fields [contenteditable=true]')
         .getByText('示例工作成果')
         .waitFor();
+      await page.keyboard.press('Escape');
+      await edit.waitFor({ state: 'hidden' });
+      const dates = paper.locator('[data-resume-item] .paper-date');
+      const first = await dates.first().textContent();
+      await dates.nth(1).locator('[data-field=end_month]').click();
+      await edit.locator('#paper-end_month').click();
+      const picker = page.getByRole('dialog', { name: '选择结束月份' });
+      await picker.getByRole('radio', { name: '5 月', exact: true }).click();
+      await picker.waitFor({ state: 'hidden' });
+      assert.equal(
+        await edit.locator('#paper-end_month').textContent(),
+        '2024 年 05 月'
+      );
+      assert.equal(
+        await page.locator('#entry-end_month').textContent(),
+        '2024 年 05 月'
+      );
+      assert.equal(await dates.first().textContent(), first);
+      await button('关闭纸面修改').click();
+      await edit.waitFor({ state: 'hidden' });
       await page.reload();
+      await dates.nth(1).getByText('2024-05', { exact: true }).waitFor();
       await paper.getByText('示例工作成果', { exact: true }).first().waitFor();
       await page.setViewportSize({ width: 390, height: 844 });
       await page.getByRole('tab', { name: '预览' }).click();
+      assert.ok(await paper.evaluate((el) => el.scrollWidth <= el.clientWidth));
       await button('纸面编辑').click();
       await paper.locator('[data-field=full_name]').first().click();
       await edit.getByRole('textbox').fill('测试乙');
+      const box = await edit.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 390);
       await page.getByRole('tab', { name: '填写' }).click();
       assert.equal(await name.inputValue(), '测试乙');
     }
   );
   await t.test(
-    'three filtered templates fit across a tablet and preserve focus',
+    'four filtered templates fit across a tablet and preserve focus',
     async (t) => {
       const page = await browser.newPage({
         viewport: { width: 820, height: 1024 },
@@ -587,7 +637,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
           ),
         };
       });
-      assert.deepEqual(row, { count: 3, rows: 1, gap: 0 });
+      assert.deepEqual(row, { count: 4, rows: 1, gap: 0 });
       assert.ok((await detail.boundingBox()).height >= 44);
       await detail.click();
       await page.getByRole('link', { name: '返回我的简历' }).click();
@@ -781,13 +831,13 @@ test('guest can add an experience with live preview and reopen the saved draft',
         );
         const covers = page.getByRole('link', { name: /放大.*纸样/ });
         assert.equal(await covers.count(), 4);
-        await link('全部 8 款').click();
+        await link(`全部 ${templateIds.length} 款`).click();
         await link('放大青玉简报纸样').click();
         await link('返回模板库').click();
         await link('放大青玉简报纸样').and(page.locator(':focus')).waitFor();
         assert.equal(await covers.count(), templateIds.length);
         await link('收起').click();
-        await link('全部 8 款').waitFor();
+        await link(`全部 ${templateIds.length} 款`).waitFor();
         assert.equal(await covers.count(), 4);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         assert.equal(
@@ -1003,13 +1053,25 @@ test('guest can add an experience with live preview and reopen the saved draft',
           name: '教育经历',
           exact: true,
         });
+        assert.equal(await education.count(), 0);
+        await button('管理').click();
         await education.click();
         assert.ok(!(await education.isChecked()));
-        assert.equal(await button('展开教育经历表单').count(), 0);
+        await button('完成').click();
+        assert.equal(await button('教育经历').count(), 0);
+        await button('管理').click();
         await education.click();
-        await button('展开教育经历表单').waitFor();
+        await button('完成').click();
+        await button('教育经历').waitFor();
       }
       const nameField = page.locator('#basics-name');
+      if (mobile) {
+        assert.equal(
+          await button('实时预览').getAttribute('aria-pressed'),
+          'false'
+        );
+        await button('实时预览').click();
+      }
       await nameField.fill('林杉');
       assert.equal(await nameField.inputValue(), '林杉');
       assert.equal(await sample.count(), 0);
@@ -1053,10 +1115,17 @@ test('guest can add an experience with live preview and reopen the saved draft',
         await button('下移项目经历').click();
         await button('完成').click();
       }
-      await button('添加GitHub').click();
+      const addGitHub = async () => {
+        await button('添加字段').click();
+        await page
+          .getByRole('menuitem', { name: 'GitHub', exact: true })
+          .click();
+        await page.locator('#basics-github:focus').waitFor();
+      };
+      await addGitHub();
       await page.locator('#basics-github').fill('https://example.org/profile');
       await button('隐藏GitHub').click();
-      await button('添加GitHub').click();
+      await addGitHub();
       assert.equal(
         await page.locator('#basics-github').inputValue(),
         'https://example.org/profile'
@@ -1232,11 +1301,13 @@ test('guest can add an experience with live preview and reopen the saved draft',
       const trial = page.getByRole('region', { name: '试排纸面' });
       await trial.getByText('虚构设计学院').waitFor();
       assert.equal(await trial.getByText('陈知行').count(), 0);
-      if (mobile) {
-        await select('选择试排模板').click();
-        await page.getByRole('option').first().click();
-        await button('排版').click();
-      } else await page.getByRole('radio', { name: '经典单栏' }).click();
+      await button('下一款模板').click();
+      await trial.locator('[data-paper-style="billryan-zh"]').waitFor();
+      await button('上一款模板').click();
+      assert.equal(await cache(), before);
+      await select('选择试排模板').click();
+      await page.getByRole('option').first().click();
+      if (mobile) await button('排版').click();
       await select('间距').click();
       await option('紧凑').click();
       if (mobile) await button('继续对比').click();

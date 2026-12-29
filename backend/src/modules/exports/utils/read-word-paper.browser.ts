@@ -82,6 +82,20 @@ export function readWordPaper(paper: Element): WordPaperDocument {
   };
 
   const rootStyle = getCss(article);
+  const section = article.querySelector('section');
+  // Rich-text sections wrap the heading and body in one editing target.
+  const heading = section?.querySelector('.paper-heading');
+  const sectionColumn =
+    section && heading && getCss(heading).cssFloat === 'left'
+      ? {
+          width: parseFloat(getCss(section).paddingLeft),
+          rule: toHexColor(getCss(section).borderTopColor),
+        }
+      : null;
+  const textStart =
+    article.getBoundingClientRect().left +
+    parseFloat(rootStyle.paddingLeft) +
+    (sectionColumn?.width ?? 0);
   const headerElement = article.querySelector('header');
   const portraitElement = headerElement?.querySelector(
     'img[data-resume-portrait]'
@@ -134,7 +148,7 @@ export function readWordPaper(paper: Element): WordPaperDocument {
       continue;
     }
 
-    // The item summary row places its date at the right-hand margin.
+    // Heading rows may put the date before or after the title.
     const headingRow = element.closest('[data-resume-item-heading]');
     const owner =
       headingRow ??
@@ -161,7 +175,10 @@ export function readWordPaper(paper: Element): WordPaperDocument {
       const ownerStyle = getCss(owner);
       const parent = owner.parentElement;
       const isSectionHeading =
-        owner.tagName === 'H3' && parent?.parentElement?.tagName === 'SECTION';
+        owner.tagName === 'H3' &&
+        parent !== null &&
+        (parent.parentElement?.tagName === 'SECTION' ||
+          parent.classList.contains('paper-heading'));
       const leaderRule = isSectionHeading
         ? parent.querySelector('[aria-hidden="true"]')
         : null;
@@ -177,13 +194,12 @@ export function readWordPaper(paper: Element): WordPaperDocument {
           id: listId,
           ordered: container.tagName === 'OL',
           circle: getCss(listItem).listStyleType === 'circle',
+          square: getCss(listItem).listStyleType === 'square',
           start: container instanceof HTMLOListElement ? container.start : 1,
           marker: !seenItems.has(listItem),
           indent: Math.max(
             16,
-            listItem.getBoundingClientRect().left -
-              article.getBoundingClientRect().left -
-              parseFloat(rootStyle.paddingLeft)
+            listItem.getBoundingClientRect().left - textStart
           ),
         };
         seenItems.add(listItem);
@@ -218,6 +234,9 @@ export function readWordPaper(paper: Element): WordPaperDocument {
             ? toHexColor(parentStyle.borderLeftColor)
             : null,
         firstLine: parseFloat(ownerStyle.textIndent) || 0,
+        leftIndent: owner.closest('.paper-description, .paper-link')
+          ? Math.max(0, rect.left - textStart)
+          : 0,
         title: isHeader && owner.tagName === 'H2',
         list: listInfo,
         before: Math.max(0, rect.top - (lastBottom ?? rect.top)),
@@ -258,6 +277,11 @@ export function readWordPaper(paper: Element): WordPaperDocument {
     if (headingRow?.children[1]?.contains(element) && !currentBlock.date) {
       text = `\t${text}`;
       currentBlock.date = true;
+      if (headingRow.firstElementChild?.matches('.paper-date')) {
+        currentBlock.titleOffset =
+          headingRow.children[1].getBoundingClientRect().left -
+          headingRow.getBoundingClientRect().left;
+      }
     } else if (
       currentBlock.runs.length &&
       spacedSpan &&
@@ -302,6 +326,11 @@ export function readWordPaper(paper: Element): WordPaperDocument {
   }
 
   return {
+    sectionColumn,
+    doubleHeaderRule:
+      headerElement && getCss(headerElement).borderBottomStyle === 'double'
+        ? toHexColor(getCss(headerElement).borderBottomColor)
+        : null,
     font: resolveFontName(rootStyle),
     size: parseFloat(rootStyle.fontSize),
     margins: [
