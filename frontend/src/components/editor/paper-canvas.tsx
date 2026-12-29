@@ -16,6 +16,7 @@ import {
   Type,
   X,
 } from "lucide-react";
+import { writingCanvas } from "@/components/layout/writing-surface";
 import { SectionHeading } from "@/components/layout/headings";
 import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
 import { Badge } from "@/components/ui/badge";
@@ -190,7 +191,8 @@ export function PaperCanvas({
       role="region"
       className={cn(
         "flex min-h-0 min-w-0 flex-1 flex-col",
-        compact || focusMode ? "bg-muted/45 px-3 pt-2" : "bg-muted @container/sheet border-l",
+        writingCanvas,
+        compact || focusMode ? "px-3 pt-2" : "@container/sheet",
         sideTools &&
           "min-[540px]:landscape:grid min-[540px]:landscape:grid-cols-[10rem_minmax(0,1fr)] min-[540px]:landscape:grid-rows-[auto_minmax(0,1fr)]"
       )}
@@ -237,7 +239,7 @@ export function PaperCanvas({
               aria-pressed={showStyle}
               aria-controls={showStyle ? "style-panel" : undefined}
               size="sm"
-              variant="outline"
+              variant={showStyle ? "secondary" : "ghost"}
               onClick={() => {
                 setCorrecting(false);
                 setAnchor(undefined);

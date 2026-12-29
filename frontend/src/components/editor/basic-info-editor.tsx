@@ -25,7 +25,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ViewGroup, ViewOption } from "@/components/shared/view-switcher";
 import {
   getVisibleOptionalFields,
   HEADER_FIELD_LABELS,
@@ -49,14 +49,14 @@ interface OptionalFieldSpec {
 }
 export const fields: Record<OptionalBasicField, OptionalFieldSpec> = {
   gender: { group: "profile", options: ["男", "女"], maxLength: 20 },
-  age: { placeholder: "例如 24 岁", group: "profile", maxLength: 20 },
+  age: { placeholder: "如 24 岁", group: "profile", maxLength: 20 },
   github: { placeholder: "github.com/username", group: "profile", type: "url", maxLength: 200 },
   wechat: { group: "profile", maxLength: 80 },
-  degree: { placeholder: "例如 本科", group: "other", maxLength: 40 },
+  degree: { placeholder: "如 本科", group: "other", maxLength: 40 },
   website: { placeholder: "example.com", group: "other", type: "url", maxLength: 200 },
   location: { group: "other", maxLength: 80 },
-  expected_salary: { placeholder: "例如 15–20K", group: "other", maxLength: 60 },
-  work_years: { placeholder: "例如 3 年", group: "other", maxLength: 40 },
+  expected_salary: { placeholder: "如 15–20K", group: "other", maxLength: 60 },
+  work_years: { placeholder: "如 3 年", group: "other", maxLength: 40 },
 };
 export const jobStatuses = [
   "在职",
@@ -183,7 +183,7 @@ export function BasicInfoEditor({
 
   const hiddenCustom = basics.custom_fields.filter((field) => !field.visible);
   function focusAfterHide(label: string) {
-    setActiveMessage(`已隐藏${label}，再次添加可恢复原值。`);
+    setActiveMessage(`已隐藏${label}，重新添加后会保留原内容。`);
     addTrigger.current?.focus({ preventScroll: true });
   }
   function restoreField(key: OptionalBasicField) {
@@ -322,7 +322,7 @@ export function BasicInfoEditor({
                   uploading ? "正在处理头像" : basics.avatar_url ? "更换头像" : "上传头像"
                 }
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 busy={uploading}
                 icon={<ImageUp data-icon="inline-start" aria-hidden />}
@@ -348,13 +348,12 @@ export function BasicInfoEditor({
               )}
             </div>
             {!basics.avatar_url && (
-              <FieldDescription id="avatar-hint" className="self-start">
-                JPG、PNG 或 WebP，最大 5 MB
+              <FieldDescription id="avatar-hint" className="self-start text-xs leading-5">
+                JPG、PNG 或 WebP，不超过 5 MB
               </FieldDescription>
             )}
             {basics.avatar_url && (
-              <ToggleGroup
-                variant="outline"
+              <ViewGroup
                 type="single"
                 size="sm"
                 aria-label="头像位置"
@@ -364,20 +363,20 @@ export function BasicInfoEditor({
                   if (value) onUpdate({ avatar_alignment: value });
                 }}
               >
-                <ToggleGroupItem value="template">跟随模板</ToggleGroupItem>
-                <ToggleGroupItem value="left" aria-label="左对齐" title="左对齐">
+                <ViewOption value="template">跟随模板</ViewOption>
+                <ViewOption value="left" aria-label="左对齐" title="左对齐">
                   <AlignLeft aria-hidden="true" className="@min-[19rem]/basics:hidden" />
                   <span className="hidden @min-[19rem]/basics:inline">左对齐</span>
-                </ToggleGroupItem>
-                <ToggleGroupItem value="right" aria-label="右对齐" title="右对齐">
+                </ViewOption>
+                <ViewOption value="right" aria-label="右对齐" title="右对齐">
                   <AlignRight aria-hidden="true" className="@min-[19rem]/basics:hidden" />
                   <span className="hidden @min-[19rem]/basics:inline">右对齐</span>
-                </ToggleGroupItem>
-                <ToggleGroupItem value="hidden" aria-label="隐藏头像" title="隐藏头像">
+                </ViewOption>
+                <ViewOption value="hidden" aria-label="隐藏头像" title="隐藏头像">
                   <EyeOff aria-hidden="true" className="@min-[19rem]/basics:hidden" />
                   <span className="hidden @min-[19rem]/basics:inline">隐藏</span>
-                </ToggleGroupItem>
-              </ToggleGroup>
+                </ViewOption>
+              </ViewGroup>
             )}
           </div>
         </Field>
@@ -397,7 +396,7 @@ export function BasicInfoEditor({
             </Field>
             <LabeledInput
               id="basics-role"
-              placeholder="例如 产品设计师"
+              placeholder="如 产品设计师"
               label={HEADER_FIELD_LABELS.target_role}
               maxLength={80}
               value={basics.target_role}
@@ -405,7 +404,7 @@ export function BasicInfoEditor({
             />
             <LabeledInput
               id="basics-expected-city"
-              placeholder="例如 上海、杭州"
+              placeholder="如 上海、杭州"
               label={HEADER_FIELD_LABELS.expected_city}
               maxLength={60}
               value={basics.expected_city}
@@ -433,7 +432,7 @@ export function BasicInfoEditor({
           <div className="flex flex-wrap items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button type="button" ref={addTrigger} className="mobile-control" variant="outline">
+                <Button type="button" ref={addTrigger} className="mobile-control" variant="ghost">
                   <Plus data-icon="inline-start" />
                   添加字段
                   <ChevronDown data-icon="inline-end" aria-hidden="true" />

@@ -1,19 +1,29 @@
 "use client";
 
-import { Check } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  FilePlus2,
+  FilePenLine,
+  FileText,
+  PanelsTopLeft,
+  ListChecks,
+} from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useScreenLayout } from "@/components/layout/use-screen-layout";
-import { PaperFrame, PaperViewport } from "@/components/preview/paper-frame";
-import { PaperPreview } from "@/components/preview/paper-preview";
+import { PaperReader } from "@/components/preview/paper-viewer";
+import { Scroller } from "@/components/ui/scroller";
+import { Badge } from "@/components/ui/badge";
+import { Item, ItemMedia, ItemTitle, ItemDescription, ItemContent } from "@/components/ui/item";
 import { NameInput, FieldSelect } from "@/components/shared/form-controls";
 import { PendingButton } from "@/components/shared/pending-button";
 import { Button } from "@/components/ui/button";
 import { StatusAlert } from "@/components/shared/feedback";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { SelectItem } from "@/components/ui/select";
-import { ViewTabs, ViewTab } from "@/components/shared/view-switcher";
+import { ViewTabs, ViewTab, ViewGroup, ViewOption } from "@/components/shared/view-switcher";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+
 import { Textarea } from "@/components/ui/textarea";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import type { ImportCandidate } from "@/lib/storage/read-import";
@@ -74,140 +84,173 @@ export function ImportReview({
   }
 
   const details = (
-    <FieldGroup className="min-w-0 gap-4 overflow-y-auto overscroll-contain p-1">
-      {replacement && (
-        <Field>
-          <FieldLabel id="import-mode">导入到</FieldLabel>
-          <ToggleGroup
-            aria-labelledby="import-mode"
-            type="single"
-            variant="outline"
-            className="w-full"
-            value={mode}
-            onValueChange={(value) => {
-              if (value) setMode(value);
-            }}
-            disabled={importer.opening}
-          >
-            <ToggleGroupItem value="new" className="mobile-control flex-1">
-              {!replacing && <Check data-icon="inline-start" />}另存新稿
-            </ToggleGroupItem>
-            <ToggleGroupItem value="replace" className="mobile-control flex-1" disabled={disabled}>
-              {replacing && <Check data-icon="inline-start" />}替换当前稿
-            </ToggleGroupItem>
-          </ToggleGroup>
-          {!replacing && <FieldDescription>{reviewDescription}</FieldDescription>}
-        </Field>
-      )}
-      {parsed.notice && <FieldDescription role="status">{parsed.notice}</FieldDescription>}
-      {candidate && (
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-          <strong className="truncate">{candidate.summary.fullName || "未识别姓名"}</strong>
-          <span className="text-muted-foreground">
-            {candidate.summary.sectionCount} 个章节 · {candidate.summary.itemCount} 条经历
-          </span>
-        </div>
-      )}
-      {review.pending && (
-        <>
-          <Field data-invalid={!candidate}>
-            <FieldLabel htmlFor="resume-unassigned">待归类原文</FieldLabel>
-            <Textarea
-              value={pending}
-              onChange={(event) => setPending(event.target.value)}
-              id="resume-unassigned"
-              aria-invalid={!candidate}
-              aria-describedby={!candidate ? "empty-import" : undefined}
-              className="max-h-40 min-h-20"
-            />
-            {error && <FieldError id="empty-import">{error}</FieldError>}
-          </Field>
+    <Scroller
+      size={14}
+      className="relative min-h-0 min-w-0 flex-1 overscroll-contain p-1"
+      aria-label="导入设置"
+      role="region"
+      tabIndex={0}
+    >
+      <FieldGroup className="min-w-0 gap-4">
+        {candidate && (
+          <Item variant="muted" className="flex-nowrap">
+            <ItemMedia variant="icon">
+              <FileText />
+            </ItemMedia>
+            <ItemContent className="min-w-0">
+              <ItemTitle className="max-w-full">
+                <span className="truncate">{candidate.summary.fullName || "未识别姓名"}</span>
+              </ItemTitle>
+              <ItemDescription>
+                {candidate.summary.sectionCount} 个章节 · {candidate.summary.itemCount} 条经历
+              </ItemDescription>
+            </ItemContent>
+            <Badge variant="outline">{format.toUpperCase()}</Badge>
+          </Item>
+        )}
+        {replacement && (
           <Field>
-            <FieldLabel htmlFor="resume-destination">加入到</FieldLabel>
-            <FieldSelect value={destination} onValueChange={setDestination} id="resume-destination">
-              <SelectItem value="separate">独立章节 · 补充信息</SelectItem>
-              {review.destinations.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.title}
-                </SelectItem>
-              ))}
-            </FieldSelect>
+            <FieldLabel id="import-mode">导入到</FieldLabel>
+            <ViewGroup
+              aria-labelledby="import-mode"
+              type="single"
+              className="w-full"
+              value={mode}
+              onValueChange={(value) => {
+                if (value) setMode(value);
+              }}
+              disabled={importer.opening}
+            >
+              <ViewOption value="new" className="mobile-control flex-1">
+                <FilePlus2 data-icon="inline-start" />
+                另存新稿
+              </ViewOption>
+              <ViewOption value="replace" className="mobile-control flex-1" disabled={disabled}>
+                <FilePenLine data-icon="inline-start" />
+                替换当前稿
+              </ViewOption>
+            </ViewGroup>
+            {!replacing && <FieldDescription>{reviewDescription}</FieldDescription>}
           </Field>
-        </>
-      )}
-      {replacing ? (
-        <StatusAlert
-          title="替换当前稿内容"
-          description="替换资料、头像和章节，保留稿名与版式。原稿将覆盖上一次本机自动版本。"
-        />
-      ) : (
-        <>
-          <NameInput
-            id="resume-import-title"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="例如，导入的简历"
+        )}
+        {parsed.notice && <FieldDescription role="status">{parsed.notice}</FieldDescription>}
+        {review.pending && (
+          <>
+            <Field data-invalid={!candidate}>
+              <FieldLabel htmlFor="resume-unassigned">待归类原文</FieldLabel>
+              <Textarea
+                value={pending}
+                onChange={(event) => setPending(event.target.value)}
+                id="resume-unassigned"
+                aria-invalid={!candidate}
+                aria-describedby={!candidate ? "empty-import" : undefined}
+                className="max-h-40 min-h-20"
+              />
+              {error && <FieldError id="empty-import">{error}</FieldError>}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="resume-destination">加入到</FieldLabel>
+              <FieldSelect
+                value={destination}
+                onValueChange={setDestination}
+                id="resume-destination"
+              >
+                <SelectItem value="separate">独立章节 · 补充信息</SelectItem>
+                {review.destinations.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.title}
+                  </SelectItem>
+                ))}
+              </FieldSelect>
+            </Field>
+          </>
+        )}
+        {replacing ? (
+          <StatusAlert
+            title="替换当前稿内容"
+            description="替换资料、头像和章节，保留稿名与版式。原稿将覆盖上一次本机自动版本。"
           />
-          <Field>
-            <FieldLabel htmlFor="resume-import-template">套用模板</FieldLabel>
-            <TemplateSelect
-              id="resume-import-template"
-              value={template}
-              onValueChange={setTemplate}
+        ) : (
+          <>
+            <NameInput
+              id="resume-import-title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="例如，导入的简历"
             />
-          </Field>
-        </>
-      )}
-      <details className="text-sm">
-        <summary className="cursor-pointer">核对提取原文</summary>
-        <div
-          className="max-h-40 overflow-y-auto py-2 wrap-anywhere whitespace-pre-wrap"
-          tabIndex={0}
-        >
-          {raw}
-        </div>
-      </details>
-    </FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="resume-import-template">套用模板</FieldLabel>
+              <TemplateSelect
+                id="resume-import-template"
+                value={template}
+                onValueChange={setTemplate}
+              />
+            </Field>
+          </>
+        )}
+      </FieldGroup>
+    </Scroller>
   );
-  const preview = candidate && (
-    <PaperViewport aria-label="导入排版预览" className="bg-muted max-h-[60dvh] rounded-lg">
-      <PaperFrame>
-        <PaperPreview
-          templateId={replacing ? importer.defaultTemplate : template}
-          content={candidate.content}
-          fullPage={!mobile}
-          linkProfiles={false}
-        />
-      </PaperFrame>
-    </PaperViewport>
-  );
-
-  return (
-    <form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
-      {mobile ? (
-        <Tabs defaultValue="details" className="h-[60dvh] min-h-0">
-          <ViewTabs aria-label="导入核对视图">
-            <ViewTab value="details">核对内容</ViewTab>
-            <ViewTab value="preview" disabled={!candidate}>
-              排版预览
-            </ViewTab>
-          </ViewTabs>
-          <TabsContent value="details" className="flex min-h-0 flex-col">
-            {details}
-          </TabsContent>
-          <TabsContent value="preview" className="flex min-h-0 flex-col">
-            {preview}
-          </TabsContent>
-        </Tabs>
-      ) : (
-        <div className="grid max-h-[60dvh] min-h-0 grid-cols-2 gap-5">
+  const views = (
+    <Tabs
+      key={mobile ? "mobile" : "desktop"}
+      defaultValue={mobile ? "details" : "preview"}
+      className="min-h-0 min-w-0 flex-1 overflow-hidden"
+    >
+      <ViewTabs aria-label="导入核对视图">
+        {mobile && (
+          <ViewTab value="details">
+            <ListChecks className="max-[400px]:hidden" />
+            核对内容
+          </ViewTab>
+        )}
+        <ViewTab value="preview">
+          <PanelsTopLeft className="max-[400px]:hidden" />
+          排版预览
+        </ViewTab>
+        <ViewTab value="source">
+          <FileText className="max-[400px]:hidden" />
+          提取原文
+        </ViewTab>
+      </ViewTabs>
+      {mobile && (
+        <TabsContent value="details" className="flex min-h-0 flex-col overflow-hidden">
           {details}
-          {preview}
-        </div>
+        </TabsContent>
       )}
-      <div className="flex items-center justify-end gap-2">
+      <TabsContent value="preview" className="flex min-h-0 flex-col gap-2 overflow-hidden">
+        {candidate ? (
+          <PaperReader
+            title="导入排版预览"
+            templateId={replacing ? importer.defaultTemplate : template}
+            content={candidate.content}
+          />
+        ) : (
+          <StatusAlert title="暂时无法预览" description={error} />
+        )}
+      </TabsContent>
+      <TabsContent value="source" className="flex min-h-0 flex-col overflow-hidden">
+        <Scroller
+          size={14}
+          tabIndex={0}
+          role="region"
+          aria-label="提取原文"
+          className="min-h-0 flex-1 overscroll-contain p-3"
+        >
+          <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">{raw}</p>
+        </Scroller>
+      </TabsContent>
+    </Tabs>
+  );
+  return (
+    <form onSubmit={submit} className="flex min-h-0 min-w-0 flex-col gap-4">
+      <div className="flex h-[min(68dvh,44rem)] min-h-0 min-w-0 gap-6 overflow-hidden min-[821px]:grid min-[821px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[821px]:grid-rows-[minmax(0,1fr)]">
+        {!mobile && details}
+        {views}
+      </div>
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <Button
-          variant="outline"
+          variant="ghost"
           type="button"
           className="mobile-control"
           disabled={importer.opening}
@@ -216,6 +259,7 @@ export function ImportReview({
             importer.cancel();
           }}
         >
+          <ArrowLeft data-icon="inline-start" />
           {onBack ? "重新选择" : "返回"}
         </Button>
         <PendingButton
@@ -225,6 +269,7 @@ export function ImportReview({
           busy={importer.opening}
         >
           {importer.opening ? "正在打开…" : replacing ? "替换当前稿内容" : "创建并编辑"}
+          {!importer.opening && !replacing && <ArrowRight data-icon="inline-end" />}
         </PendingButton>
       </div>
     </form>

@@ -1,5 +1,5 @@
 "use client";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { EditHistory } from "./writing-controls";
 import { EditionDialog } from "./edition-dialog";
 import { edition } from "@/lib/storage/authoring";
 import { useRef, useState } from "react";
@@ -23,7 +23,6 @@ import {
   RotateCcw,
   Share2,
   SquareCode,
-  Undo2,
 } from "lucide-react";
 import { MoreActions } from "@/components/shared/action-menu";
 import { DraftMenuItems, DraftStatus } from "@/components/shared/draft-controls";
@@ -175,24 +174,11 @@ export function EditorToolbar({
           )}
         </div>
       </div>
-      <ButtonGroup data-editor-history="" aria-label="编辑历史">
-        <IconButton
-          label="撤销"
-          disabled={!!pending || !history.canUndo}
-          onClick={() => undo(false)}
-        >
-          <Undo2 />
-        </IconButton>
-        <IconButton
-          compact
-          label="重做"
-          className="hidden min-[821px]:inline-flex"
-          disabled={!!pending || !history.canRedo}
-          onClick={() => undo(true)}
-        >
-          <Redo2 />
-        </IconButton>
-      </ButtonGroup>
+      <EditHistory
+        canUndo={!pending && history.canUndo}
+        canRedo={!pending && history.canRedo}
+        step={undo}
+      />
       <Button
         ref={importButton}
         variant="ghost"
@@ -202,7 +188,7 @@ export function EditorToolbar({
         <FileUp data-icon="inline-start" />
         导入简历
       </Button>
-      <Button variant="outline" className="hidden min-[821px]:inline-flex" onClick={onTrial}>
+      <Button variant="secondary" className="hidden min-[821px]:inline-flex" onClick={onTrial}>
         <LayoutTemplate data-icon="inline-start" />
         试换模板
       </Button>

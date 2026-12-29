@@ -211,7 +211,7 @@ export function ResumeComposer({
           if (!open) importer.cancel();
         }}
       >
-        <DialogPanel size="paper" onCloseAutoFocus={restoreFocus}>
+        <DialogPanel size="review" onCloseAutoFocus={restoreFocus}>
           <DialogHeader>
             <DialogTitle>核对导入内容</DialogTitle>
             <DialogDescription>{reviewDescription}</DialogDescription>

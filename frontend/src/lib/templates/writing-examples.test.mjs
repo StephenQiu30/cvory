@@ -18,6 +18,7 @@ test("getExamplesForSection falls back safely across custom and preset types", (
   const work = getExamplesForSection("work", "frontend");
   assert.ok(work.some((item) => item.role === "frontend"));
 
+  assert.deepEqual(getExamplesForSection("education", "backend"), []);
   const custom = getExamplesForSection("custom", "all");
   assert.ok(custom.length > 0);
 });

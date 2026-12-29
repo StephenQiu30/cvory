@@ -184,7 +184,16 @@ module.exports = async function landing(browser, origin, width) {
     await drop(p, [['notes.txt', '一段需要归类的材料。']]);
     const review = p.getByRole('dialog', { name: '核对导入内容' });
     await review.locator('#resume-unassigned').fill('核对后保留的经历');
-    if (mobile) await review.getByRole('tab', { name: '排版预览' }).click();
+    await review.getByRole('tab', { name: '提取原文' }).click();
+    await review
+      .getByRole('region', { name: '提取原文' })
+      .getByText('一段需要归类的材料。')
+      .waitFor();
+    await review.getByRole('tab', { name: '排版预览' }).click();
+    if (mobile) {
+      await review.getByRole('radio', { name: '整页预览' }).click();
+      await review.getByRole('radio', { name: '按屏阅读' }).click();
+    }
     await review
       .locator('.resume-paper')
       .getByText('核对后保留的经历', { exact: true })

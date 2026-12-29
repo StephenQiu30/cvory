@@ -42,6 +42,7 @@ import { PrintReview } from "./print-review";
 import { SectionFields, SectionActions } from "./section-fields";
 import { SectionNavigation, AdditionActions } from "./section-navigation";
 import { SectionForms } from "./section-forms";
+import { WritingHeader } from "./writing-controls";
 import { SectionList } from "./section-list";
 import { StructureDialogs } from "./structure-dialogs";
 import { TemplateTrial } from "./template-trial";
@@ -404,26 +405,25 @@ export function ResumeEditorWorkspace({
         aria-label={mobile ? "简历填写区" : undefined}
         className="mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col max-[821px]:max-w-xl"
       >
-        <div
-          className={
-            "flex shrink-0 items-center gap-1 px-4 " + (compactHeight ? "min-h-10" : "min-h-14")
-          }
-        >
-          <SectionHeading className="min-w-0 truncate">
-            {markdown !== null ? "Markdown" : (section?.title ?? "基本信息")}
-          </SectionHeading>
-          {mobile && !compactHeight && markdown === null && (
-            <IconButton
-              size="icon-lg"
-              label="实时预览"
-              aria-pressed={excerpt}
-              title={excerpt ? "收起实时预览" : "展开实时预览"}
-              onClick={() => setExcerpt(!excerpt)}
-            >
-              {excerpt ? <Eye /> : <EyeOff />}
-            </IconButton>
-          )}
-          {tools}
+        <div className="px-4">
+          <WritingHeader
+            section={section}
+            compact={compactHeight}
+            title={markdown !== null ? "Markdown" : undefined}
+          >
+            {mobile && !compactHeight && markdown === null && (
+              <IconButton
+                size="icon-lg"
+                label="实时预览"
+                aria-pressed={excerpt}
+                title={excerpt ? "收起实时预览" : "展开实时预览"}
+                onClick={() => setExcerpt(!excerpt)}
+              >
+                {excerpt ? <Eye /> : <EyeOff />}
+              </IconButton>
+            )}
+            {tools}
+          </WritingHeader>
         </div>
         {mobile && !compactHeight && excerpt && editor.preview && markdown === null && (
           <AnimatedContent {...motion.panel} className="shrink-0">

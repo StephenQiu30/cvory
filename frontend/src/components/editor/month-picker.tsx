@@ -77,7 +77,7 @@ export function MonthPicker({
             <span id={id + "-value"} className="truncate tabular-nums">
               {display || <span className="text-muted-foreground">选择月份</span>}
             </span>
-            <CalendarDays data-icon="inline-end" />
+            <CalendarDays data-icon="inline-end" className="@max-[18rem]/entry:hidden" />
           </Button>
         </PopoverTrigger>
         <PopoverContent

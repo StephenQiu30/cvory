@@ -90,7 +90,7 @@ frontend/
 
 桌面公共顶栏使用 `NavigationMenu`。直接入口用 `NavigationMenuLink asChild` 组合 Next.js Link。模板和示例用 `DropdownMenu` 分组，`ActionMenuContent` 把 Radix 的 `Portal` 挂到对应导航项内，保证键盘与读屏定位。820 px 及以下使用顶部 `Sheet`，选择后关闭，Esc 返回触发按钮。访客点击「登录」原地打开登录注册弹窗（`AuthDialog`）。邮箱密码表单复用共享输入控件，GitHub / Google 按服务端配置展示。头像菜单分组展示账号身份、常用页面和退出操作。编辑器内的同步、分享与我的账号未登录态复用同一份登录弹窗。[导航组件](https://ui.shadcn.com/docs/components/radix/navigation-menu) · [官方弹窗](https://ui.shadcn.com/docs/components/radix/dialog)
 
-首页、「我的简历」和「我的账号」只使用 `BasicLayout`，顶栏背景铺满视口，导航内容、正文与页脚共用 80rem 容器和响应式边距。站点页脚由 `SiteFooter` 维护制作帮助、开源社区、友情链接和作者署名。友情链接仅列出作者公开的 GitHub 项目，使用静态清单，分享页和编辑器保留各自的底栏。试写区使用原生 Card、ToggleGroup 和 ButtonGroup，纸面预览保留在卡片内。登录状态不改变布局、卡片列数或动效。账号入口统一在头像菜单。账号菜单和个人区共用显示名称与首字头像。编辑资料使用 `FormDialog`，只更新当前账号的显示名称，留空时回退到邮箱前缀。登录邮箱、登录方式和角色只读。简历姓名、证件照和本机稿件独立维护，登录不自动上传。
+首页、「我的简历」和「我的账号」只使用 `BasicLayout`，顶栏背景铺满视口，导航内容、正文与页脚共用 80rem 容器和响应式边距。站点页脚由 `SiteFooter` 维护制作帮助、开源社区、友情链接和作者署名。友情链接仅列出作者公开的 GitHub 项目，使用静态清单，分享页和编辑器保留各自的底栏。试写区使用原生 Card、ToggleGroup 和 ButtonGroup，纸面预览保留在卡片内。首页示例与正式编辑器共享 WritingHeader、SectionActions、EditHistory、BasicInfoEditor、SectionFields 和 PaperNavigation。示例只在内存中编辑，保存副本时再带入当前内容与头像。登录状态不改变布局、卡片列数或动效。账号入口统一在头像菜单。账号菜单和个人区共用显示名称与首字头像。编辑资料使用 `FormDialog`，只更新当前账号的显示名称，留空时回退到邮箱前缀。登录邮箱、登录方式和角色只读。简历姓名、证件照和本机稿件独立维护，登录不自动上传。
 
 外观由根布局的 `next-themes` 管理。浅色、深色与跟随系统保存在当前浏览器，公共顶栏和编辑器「更多」复用单选菜单。A4 纸张、正文和稿件主题色由模板控制。[Next.js 主题切换](https://ui.shadcn.com/docs/dark-mode/next)
 

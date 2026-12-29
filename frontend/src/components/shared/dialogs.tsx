@@ -29,6 +29,8 @@ const panelSizes = {
   default: "sm:max-w-md",
   large: "sm:max-w-lg",
   wide: "sm:max-w-3xl",
+  review:
+    "flex flex-col overflow-hidden sm:max-w-[min(94vw,64rem)] max-sm:max-h-[96dvh] max-sm:max-w-[calc(100%-1rem)]",
   paper: "flex flex-col overflow-hidden sm:max-w-[min(94vw,54rem)]",
 };
 

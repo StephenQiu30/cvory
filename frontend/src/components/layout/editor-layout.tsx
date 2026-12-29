@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { Sidebar, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { writingColumns } from "./writing-surface";
 import { cn } from "@/lib/utils";
 import { useScreenLayout } from "./use-screen-layout";
 
@@ -113,7 +114,7 @@ export function EditorLayout({
                 {sections}
               </SheetContent>
             )}
-            <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
+            <div className={cn(writingColumns, "min-h-0 flex-1 grid-rows-[minmax(0,1fr)]")}>
               <section aria-label="简历填写区" className="flex min-h-0 min-w-0 flex-col gap-2">
                 {panes.edit}
               </section>

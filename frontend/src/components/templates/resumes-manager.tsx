@@ -248,7 +248,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                   <TabsContent value="markdown">
                     <MarkdownQuickCreate disabled={busy} />
                   </TabsContent>
-                  <TabsContent value="import" className="max-w-3xl">
+                  <TabsContent value="import" className="max-w-5xl">
                     <ResumeImportDialog
                       disabled={busy}
                       onCancelInline={() => setCreateTab("templates")}

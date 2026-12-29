@@ -20,7 +20,7 @@ export function SectionNavigation({
     <div className="flex shrink-0 justify-between gap-2 px-4 py-3 min-[821px]:mt-2">
       {section && !isRichTextOnlySection(section.type) && (
         <Button
-          variant="outline"
+          variant="secondary"
           className="mobile-control min-w-0"
           aria-label={(item ? "再加一段" : "添加") + section.title}
           onClick={() => editor.begin(section)}
@@ -32,7 +32,7 @@ export function SectionNavigation({
       {next ? (
         <Button
           id="section-continue"
-          variant="secondary"
+          variant="ghost"
           className="mobile-control min-w-0 max-[821px]:flex-1 min-[821px]:ml-auto"
           onClick={editor.advance}
         >
@@ -42,7 +42,7 @@ export function SectionNavigation({
       ) : (
         <Button
           id="section-continue"
-          variant="secondary"
+          variant="ghost"
           className="mobile-control min-w-0 max-[821px]:flex-1 min-[821px]:ml-auto"
           onClick={onPreview}
         >

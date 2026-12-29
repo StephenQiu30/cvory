@@ -7,7 +7,7 @@ import { SelectItem } from "@/components/ui/select";
 import { useId, useRef } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ViewGroup, ViewOption } from "@/components/shared/view-switcher";
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
 import {
   DropdownMenu,
@@ -69,30 +69,24 @@ export function TypographyControls({
     <FieldGroup role="group" aria-label="纸面排版" className="grid grid-cols-2 gap-4">
       <Field className="col-span-full">
         <FieldLabel id={id + "scheme"}>排版方案</FieldLabel>
-        <ToggleGroup
+        <ViewGroup
           type="single"
           aria-labelledby={id + "scheme"}
-          variant="outline"
           value={active?.id ?? ""}
           onValueChange={chooseScheme}
           className="grid w-full grid-cols-2"
         >
           {PAPER_SCHEMES.map((p) => (
-            <ToggleGroupItem
-              key={p.id}
-              value={p.id}
-              title={p.hint}
-              className="mobile-control w-full"
-            >
+            <ViewOption key={p.id} value={p.id} title={p.hint} className="mobile-control w-full">
               {active?.id === p.id ? (
                 <Check data-icon="inline-start" />
               ) : (
                 <ColorSwatch color={p.style.accent_color} />
               )}
               {p.name}
-            </ToggleGroupItem>
+            </ViewOption>
           ))}
-        </ToggleGroup>
+        </ViewGroup>
       </Field>
       {(["font_family", "font_size_pt", "line_height", "spacing"] as const).map((key) => {
         const selected = String(style[key]);

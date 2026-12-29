@@ -24,7 +24,7 @@ export function EditorImportDialog({
   const [outdated, setOutdated] = useState(false);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogPanel size={importer.parsed ? "paper" : "large"} onCloseAutoFocus={restoreFocus}>
+      <DialogPanel size={importer.parsed ? "review" : "large"} onCloseAutoFocus={restoreFocus}>
         <DialogHeader>
           <DialogTitle>{importer.parsed ? "核对导入内容" : "导入简历"}</DialogTitle>
           <DialogDescription className={importer.parsed ? "sr-only" : undefined}>

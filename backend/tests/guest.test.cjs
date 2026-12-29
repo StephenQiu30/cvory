@@ -795,9 +795,9 @@ test('guest can add an experience with live preview and reopen the saved draft',
           .waitFor();
         const chapters = page.getByRole('radiogroup', { name: '试写章节' });
         const work = chapters.getByRole('radio', { name: '工作经历' });
-        const basics = chapters.getByRole('radio', { name: '个人信息' });
-        await work.focus();
-        await page.keyboard.press(width > 1080 ? 'ArrowDown' : 'ArrowRight');
+        const basics = chapters.getByRole('radio', { name: '基本信息' });
+        await chapters.getByRole('radio', { name: '个人简介' }).focus();
+        await page.keyboard.press(width > 1080 ? 'ArrowUp' : 'ArrowLeft');
         await basics.and(page.locator(':focus')).waitFor();
         await page.keyboard.press('Space');
         await page
@@ -818,6 +818,13 @@ test('guest can add an experience with live preview and reopen the saved draft',
           'all formatting controls fit in a single row'
         );
         const original = await company.inputValue();
+        const role = page.locator('#examples #entry-subtitle');
+        const firstRole = await role.inputValue();
+        await button('下一条').click();
+        assert.notEqual(await role.inputValue(), firstRole);
+        await button('上一条').click();
+        assert.equal(await role.inputValue(), firstRole);
+        await page.locator('#examples #entry-location').fill('虚构城市');
         await company.fill(value);
         await button('撤销').click();
         assert.equal(await company.inputValue(), original);
@@ -853,6 +860,11 @@ test('guest can add an experience with live preview and reopen the saved draft',
           JSON.parse(localStorage.getItem('cvory:v1:drafts'))
         );
         assert.equal(draft.template_id, 'compact-single');
+        assert.equal(
+          draft.content.sections.find((s) => s.type === 'work').items[0]
+            .location,
+          '虚构城市'
+        );
         assert.equal(
           draft.content.sections.find((s) => s.type === 'work').items[0].title,
           value

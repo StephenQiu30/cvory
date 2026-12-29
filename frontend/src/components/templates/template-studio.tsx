@@ -70,15 +70,23 @@ function useSample(example: Example, templateId: SupportedTemplateId) {
     ...edits[example],
     template_id: templateId,
   };
+  const useSamplePhoto = doc.content.basics.avatar_url === samples[example].basics.avatar_url;
   const snapshot = {
     ...doc,
     title: (doc.content.basics.full_name || "简历") + " · 示例稿",
-    content: { ...doc.content, basics: { ...doc.content.basics, avatar_url: photo || "" } },
+    content: {
+      ...doc.content,
+      basics: {
+        ...doc.content.basics,
+        avatar_url: useSamplePhoto ? photo || "" : doc.content.basics.avatar_url,
+      },
+    },
   };
   return {
     doc,
     snapshot,
-    photo,
+    photoReady: !useSamplePhoto || !!photo,
+    photoFailed: useSamplePhoto && photo === "",
     retry: () => {
       setPhoto(null);
       retry((i) => i + 1);
@@ -93,7 +101,8 @@ export function TemplateStudio() {
   if (!choice) throw new Error("TemplateStudio requires HomeTemplateChoice");
   const { params, templateId, setTemplateId, setWriting, tryTemplate } = choice;
   const example = params.get("example") === "graduate" ? "graduate" : "career";
-  const { doc, snapshot, save, photo, retry } = useSample(example, templateId);
+  const { doc, snapshot, save, photoReady, photoFailed, retry } = useSample(example, templateId);
+  const [uploading, setUploading] = useState(false);
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const sample = writingSamples[example];
   const expanded = params.get("templates") === "all";
@@ -147,14 +156,21 @@ export function TemplateStudio() {
         onTemplateChange={setTemplateId}
         onWritingChange={setWriting}
       >
-        <StartPreview key={example} doc={doc} save={save} onTemplateChange={setTemplateId}>
-          {photo === "" ? (
+        <StartPreview
+          uploading={uploading}
+          setUploading={setUploading}
+          key={example}
+          doc={doc}
+          save={save}
+          onTemplateChange={setTemplateId}
+        >
+          {photoFailed ? (
             <Button className="mr-auto" variant="ghost" onClick={retry}>
               重新载入示例照
             </Button>
           ) : (
             <UseTemplateButton
-              busy={photo === null}
+              busy={!photoReady || uploading}
               templateId={templateId}
               example={example}
               sampleContent={snapshot.content}
@@ -162,7 +178,7 @@ export function TemplateStudio() {
               label="保存副本并继续编辑"
             />
           )}
-          <Button variant="ghost" asChild>
+          <Button variant="ghost" asChild className="max-[399px]:hidden">
             <a href="#templates">
               挑选模板 <ArrowDown data-icon="inline-end" />
             </a>
@@ -291,12 +307,16 @@ export function TemplateStudio() {
               <ExportFormatPicker value={format} onValueChange={setFormat} />
             </Field>
           </FieldGroup>
-          {photo === "" && (
+          {photoFailed && (
             <Button variant="outline" onClick={retry}>
               示例照加载失败，点击重试
             </Button>
           )}
-          <ResumeExportButton disabled={!photo} snapshot={snapshot} format={format} />
+          <ResumeExportButton
+            disabled={!photoReady || uploading}
+            snapshot={snapshot}
+            format={format}
+          />
           <div className="flex flex-wrap items-center justify-between">
             <Button asChild variant="ghost" className="mobile-control">
               <a href="#examples">

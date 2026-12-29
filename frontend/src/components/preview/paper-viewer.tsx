@@ -16,7 +16,7 @@ interface ViewerProps {
   content: ResumeContent;
 }
 
-function Viewer({ title, templateId, content }: ViewerProps) {
+export function PaperReader({ title, templateId, content }: ViewerProps) {
   const mobile = useScreenLayout() === "mobile";
   const [mode, setMode] = useState("read");
   const full = !mobile || mode === "paper";
@@ -24,9 +24,6 @@ function Viewer({ title, templateId, content }: ViewerProps) {
 
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {mobile && (
           <ToggleGroup
@@ -47,7 +44,7 @@ function Viewer({ title, templateId, content }: ViewerProps) {
         )}
         {full && <PaperNavigation {...navigation} />}
       </div>
-      <PaperViewport ref={viewport} key={mode} aria-label={title}>
+      <PaperViewport className="bg-muted rounded-lg" ref={viewport} key={mode} aria-label={title}>
         <PaperFrame className="mx-auto w-full max-w-[210mm]">
           <PaperPreview
             templateId={templateId}
@@ -67,7 +64,10 @@ export function PaperViewer({ children, ...props }: ViewerProps & { children: Re
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogPanel size="paper" aria-describedby={undefined}>
-        <Viewer {...props} />
+        <DialogHeader>
+          <DialogTitle>{props.title}</DialogTitle>
+        </DialogHeader>
+        <PaperReader {...props} />
       </DialogPanel>
     </Dialog>
   );

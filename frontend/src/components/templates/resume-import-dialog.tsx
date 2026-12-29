@@ -293,7 +293,7 @@ export function ResumeImportDialog({
           导入简历
         </Button>
       </DialogTrigger>
-      <DialogPanel size={importer.parsed ? "paper" : "large"}>
+      <DialogPanel size={importer.parsed ? "review" : "large"}>
         <DialogHeader>
           <DialogTitle>{importer.parsed ? "核对导入内容" : "导入简历"}</DialogTitle>
           <DialogDescription>

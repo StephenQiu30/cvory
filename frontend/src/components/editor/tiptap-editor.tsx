@@ -1,8 +1,6 @@
 "use client";
 import { ButtonGroup } from "@/components/ui/button-group";
 
-import { cn } from "@/lib/utils";
-import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
@@ -23,7 +21,7 @@ import {
 } from "lucide-react";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import { FormDialog } from "@/components/shared/dialogs";
-import { LoadingState } from "@/components/shared/feedback";
+import { Scroller } from "@/components/ui/scroller";
 import { LabeledInput } from "@/components/shared/form-controls";
 import { ResumeRichText } from "@/components/preview/resume-rich-text";
 import { ColorOption } from "./color-swatch";
@@ -37,10 +35,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 interface TiptapEditorProps {
-  readonly toolbarHost?: HTMLElement | null;
   readonly focusRequest?: number;
   readonly value: string;
-  readonly placeholder?: string;
   readonly ariaLabel: string;
   readonly onChange: (html: string) => void;
 }
@@ -52,18 +48,10 @@ const TEXT_COLOR_SWATCHES = [
   ["#991b1b", "暗红"],
 ] as const;
 
-const editorStyle =
-  "w-full px-2.5 py-2 text-base outline-none md:text-sm [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5";
+const editorClass =
+  "min-h-40 w-full px-3 py-2.5 text-base leading-7 outline-none md:text-sm md:leading-6 [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0.5 [&_ul]:list-disc [&_ul]:pl-5";
 
-export function TiptapEditor({
-  toolbarHost,
-  focusRequest,
-  value,
-  placeholder,
-  ariaLabel,
-  onChange,
-}: TiptapEditorProps) {
-  const editorClass = cn(editorStyle, toolbarHost === undefined ? "min-h-40" : "min-h-24");
+export function TiptapEditor({ focusRequest, value, ariaLabel, onChange }: TiptapEditorProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState("");
   const isComposingRef = useRef(false);
@@ -158,14 +146,11 @@ export function TiptapEditor({
     if (editor && focusRequest) editor.commands.focus("end", { scrollIntoView: false });
   }, [editor, focusRequest]);
   if (!editor) {
-    // The landing page already has sample content on the server. Match the editable line breaks.
-    if (toolbarHost !== undefined)
-      return (
-        <InputGroup className="h-auto" aria-busy="true" aria-label={ariaLabel}>
-          <ResumeRichText html={value} links={false} className={editorClass} />
-        </InputGroup>
-      );
-    return <LoadingState label={placeholder ?? "正在加载富文本编辑器"} />;
+    return (
+      <InputGroup className="h-auto" aria-busy="true" aria-label={ariaLabel}>
+        <ResumeRichText html={value} links={false} className={editorClass} />
+      </InputGroup>
+    );
   }
 
   const applyLink = () => {
@@ -218,13 +203,13 @@ export function TiptapEditor({
     },
   ];
   const toolbar = (
-    <div
+    <Scroller
+      orientation="horizontal"
+      size={10}
+      hideScrollbar
       aria-label={`${ariaLabel}格式工具栏`}
       role="group"
-      className={cn(
-        "flex items-center",
-        toolbarHost === undefined ? "flex-wrap gap-1" : "justify-center sm:gap-1"
-      )}
+      className="flex min-w-0 items-center overflow-x-auto overscroll-x-contain sm:gap-1 [&>*]:shrink-0"
     >
       {marks.map(({ label, mark, Icon, run }) => (
         <Toggle
@@ -278,18 +263,14 @@ export function TiptapEditor({
           </ActionMenuContent>
         </DropdownMenu>
       </ButtonGroup>
-    </div>
+    </Scroller>
   );
   return (
     <>
       <InputGroup className="h-auto" aria-label={ariaLabel}>
-        {toolbarHost === undefined ? (
-          <InputGroupAddon align="block-start" className="border-b py-1.5">
-            {toolbar}
-          </InputGroupAddon>
-        ) : (
-          toolbarHost && createPortal(toolbar, toolbarHost)
-        )}
+        <InputGroupAddon align="block-start" className="bg-muted/50 rounded-t-lg px-2 py-1.5">
+          {toolbar}
+        </InputGroupAddon>
         <EditorContent editor={editor} className="w-full" />
       </InputGroup>
       {linkOpen && (

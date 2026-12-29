@@ -1,21 +1,12 @@
 "use client";
 
-import { IconButton } from "@/components/shared/icon-button";
+import { EntryPager } from "./writing-controls";
 import { useState } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronLeft,
-  ChevronRight,
-  EyeOff,
-  Link2,
-  PenLine,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, EyeOff, Link2, PenLine, Trash2 } from "lucide-react";
 import { MoreActions } from "@/components/shared/action-menu";
 import { LabeledInput } from "@/components/shared/form-controls";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldGroup, FieldTitle } from "@/components/ui/field";
+import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import {
   DropdownMenuGroup,
@@ -36,8 +27,8 @@ import { WritingExamplesHelper } from "./writing-examples-helper";
 type Commands = {
   select: (target: Selection) => void;
   move: (itemId: string, targetId: string) => void;
-  rename: () => void;
-  hide: () => void;
+  rename?: () => void;
+  hide?: () => void;
   remove: (item?: ResumeSectionItem) => void;
 };
 export function SectionActions({
@@ -52,24 +43,13 @@ export function SectionActions({
   const at = section.items.findIndex((i) => i.id === item?.id);
   const previous = section.items[at - 1],
     next = section.items[at + 1];
-  function navigate(to: ResumeSectionItem) {
-    commands.select({ sectionId: section.id, itemId: to.id });
-  }
   return (
     <div className="ml-auto flex shrink-0 items-center gap-1">
-      {item && section.items.length > 1 && (
-        <>
-          <IconButton disabled={!previous} label="上一条" onClick={() => navigate(previous)}>
-            <ChevronLeft />
-          </IconButton>
-          <span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-            {at + 1} / {section.items.length}
-          </span>
-          <IconButton disabled={!next} label="下一条" onClick={() => navigate(next)}>
-            <ChevronRight />
-          </IconButton>
-        </>
-      )}
+      <EntryPager
+        section={section}
+        itemId={item?.id}
+        onSelect={(itemId) => commands.select({ sectionId: section.id, itemId })}
+      />
       <MoreActions label="章节操作">
         {item && (
           <>
@@ -90,25 +70,27 @@ export function SectionActions({
                 删除这条经历
               </DropdownMenuItem>
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
+            {commands.rename && <DropdownMenuSeparator />}
           </>
         )}
-        <DropdownMenuGroup>
-          <DropdownMenuItem onSelect={commands.rename}>
-            <PenLine />
-            重命名章节
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={commands.hide}>
-            <EyeOff />
-            隐藏章节
-          </DropdownMenuItem>
-          {section.type === "custom" && (
-            <DropdownMenuItem variant="destructive" onSelect={() => commands.remove()}>
-              <Trash2 />
-              删除章节
+        {commands.rename && commands.hide && (
+          <DropdownMenuGroup>
+            <DropdownMenuItem onSelect={commands.rename}>
+              <PenLine />
+              重命名章节
             </DropdownMenuItem>
-          )}
-        </DropdownMenuGroup>
+            <DropdownMenuItem onSelect={commands.hide}>
+              <EyeOff />
+              隐藏章节
+            </DropdownMenuItem>
+            {section.type === "custom" && (
+              <DropdownMenuItem variant="destructive" onSelect={() => commands.remove()}>
+                <Trash2 />
+                删除章节
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
+        )}
       </MoreActions>
     </div>
   );
@@ -194,7 +176,7 @@ export function SectionFields({
               <Button
                 variant="ghost"
                 size="sm"
-                className="mobile-control col-start-1 row-start-2 justify-self-start"
+                className="mobile-control text-muted-foreground col-start-1 row-start-2 -ml-2 justify-self-start"
                 onClick={() => {
                   setLinkOpen(true);
                   requestAnimationFrame(() => document.getElementById("entry-link")?.focus());
@@ -211,7 +193,7 @@ export function SectionFields({
                 id="entry-link"
                 inputMode="url"
                 maxLength={300}
-                placeholder="https://…"
+                placeholder="https://example.com"
                 autoCapitalize="none"
                 spellCheck={false}
                 value={item.link}
@@ -226,16 +208,17 @@ export function SectionFields({
       )}
       {(item || rich) && (
         <Field className="min-w-0">
-          <FieldTitle>{description}</FieldTitle>
+          <WritingExamplesHelper
+            key={section.id}
+            title={description}
+            sectionType={section.type}
+            onInsertHtml={(snippet) => editBody(appendExampleHtml(body, snippet))}
+          />
           <TiptapEditor
             focusRequest={focusBody}
             ariaLabel={description}
             value={body}
             onChange={editBody}
-          />
-          <WritingExamplesHelper
-            sectionType={section.type}
-            onInsertHtml={(snippet) => editBody(appendExampleHtml(body, snippet))}
           />
         </Field>
       )}
