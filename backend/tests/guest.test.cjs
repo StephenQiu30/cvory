@@ -1419,7 +1419,6 @@ test('guest can add an experience with live preview and reopen the saved draft',
       assert.equal(await page.getByLabel('项目名称').inputValue(), '虚构项目');
       await button('确认添加').click();
       await button('填写实习经历').waitFor();
-      await storedDrafts(page);
       await page.reload();
       if (mobile) await preview();
       await page

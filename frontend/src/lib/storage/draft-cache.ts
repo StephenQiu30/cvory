@@ -114,16 +114,20 @@ export function subscribeDraftCache(callback: () => void): () => void {
 
 let holdingWriteLock = false;
 
+export function inDraftWrite() {
+  return holdingWriteLock;
+}
+
 // All tabs share one collection. Hold this lock only during synchronous local work.
 export async function withDraftWrite<T>(change: () => T): Promise<T> {
   const locks = typeof window !== "undefined" && window.navigator?.locks;
-  if (!locks) return change();
-  return locks.request("cvory:drafts:write", () => {
+  function run() {
     holdingWriteLock = true;
     try {
       return change();
     } finally {
       holdingWriteLock = false;
     }
-  });
+  }
+  return !locks ? run() : locks.request("cvory:drafts:write", run);
 }

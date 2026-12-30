@@ -1,5 +1,6 @@
 "use client";
 
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useState } from "react";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorAlert } from "@/components/shared/feedback";
@@ -42,8 +43,8 @@ export function EditorImportDialog({
           disabled={outdated && !!importer.parsed}
           replacement={{
             style: base.content.style_overrides,
-            onApply: (content) => {
-              if (onApply(content)) onClose();
+            onApply: async (content) => {
+              if (await withDraftWrite(() => onApply(content))) onClose();
               else setOutdated(true);
             },
           }}

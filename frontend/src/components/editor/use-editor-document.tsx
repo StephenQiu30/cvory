@@ -1,5 +1,5 @@
 "use client";
-import { withDraftWrite } from "@/lib/storage/draft-cache";
+import { inDraftWrite, withDraftWrite } from "@/lib/storage/draft-cache";
 import { useSession } from "@/lib/client-state";
 
 import { draftErrorMessage } from "@/lib/storage/draft-error";
@@ -144,9 +144,16 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     // Keep input responsive while another tab owns the collection. Each queued change
     // must follow the edition the user actually saw, including preceding keystrokes.
     let base = buffer?.reason ? buffer.base : doc;
+    const confirming = inDraftWrite();
+    if (confirming && buffer) return false;
     const attempt = ++writing.current;
-    setBuffer({ base, current: changed, reason: buffer?.reason ?? "" });
+    let saved = false;
+    if (!confirming) setBuffer({ base, current: changed, reason: buffer?.reason ?? "" });
     function failed(reason: string) {
+      if (confirming) {
+        toast.error("修改未保存", reason);
+        return;
+      }
       rejected.current = { base, current: changed };
       if (attempt !== writing.current) return;
       if (checkpoint) {
@@ -157,7 +164,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       setBuffer({ base, current: changed, reason });
       if (retry) saveToast.error("仍未保存，请保留此页", reason);
     }
-    void withDraftWrite(() => {
+    function persist() {
       // When several keystrokes queue behind a failed write, retry against the
       // last durable draft, never against an intermediate unsaved keystroke.
       if (rejected.current?.current === base) base = rejected.current.base;
@@ -185,6 +192,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         failed(draftStorageIssue() ?? "请检查存储权限和剩余空间。");
         return;
       }
+      saved = true;
       rejected.current = null;
       if (attempt !== writing.current) return;
       if (buffer?.reason) toast.success("修改已保存到本机");
@@ -194,7 +202,12 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         saveTimerRef.current = setTimeout(() => void syncPending(authSession.user.id), 800);
       }
-    }).catch(() => failed("无法访问本机存储，请保留此页并重试。"));
+    }
+    if (confirming) {
+      persist();
+      return saved;
+    }
+    void withDraftWrite(persist).catch(() => failed("无法访问本机存储，请保留此页并重试。"));
     return true;
   }
   const history = useEditionHistory(doc, write);

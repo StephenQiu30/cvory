@@ -79,7 +79,7 @@ export function useAuthoring({
     );
   }
   function change(fn: (content: ResumeContent) => ResumeContent, typing = false) {
-    history.change((current) => ({ ...current, content: fn(current.content) }), typing);
+    return history.change((current) => ({ ...current, content: fn(current.content) }), typing);
   }
   function setStyle(style_overrides: StyleOverrides) {
     // Formatting belongs to the saved document, even when a new entry is being tried.
@@ -212,7 +212,7 @@ export function useAuthoring({
   }
   function add() {
     if (!pending || !canAdd(pending) || stale) return;
-    change((c) => addToContent(c, pending));
+    if (!change((c) => addToContent(c, pending))) return;
     setPending(undefined);
     commit(selection);
     toast.success("已添加到「" + pending.section.title + "」。");

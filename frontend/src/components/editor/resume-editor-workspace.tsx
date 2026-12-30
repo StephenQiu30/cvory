@@ -459,17 +459,26 @@ export function ResumeEditorWorkspace({
           doc={doc}
           fit={screen !== "trial"}
           onCancel={() => navigate(returnScreen)}
-          onApply={(template_id, style_overrides) => {
-            history.change(
-              (prev) => ({ ...prev, template_id, content: { ...prev.content, style_overrides } }),
-              false
-            );
-            if (screen === "trial") {
-              if (mobile) editor.switchTab("preview");
-              toast.success(`已应用「${getTemplatePreset(template_id).name}」。`);
-            }
-            navigate(returnScreen);
-          }}
+          onApply={(template_id, style_overrides) =>
+            withDraftWrite(() => {
+              if (
+                !history.change(
+                  (prev) => ({
+                    ...prev,
+                    template_id,
+                    content: { ...prev.content, style_overrides },
+                  }),
+                  false
+                )
+              )
+                return;
+              if (screen === "trial") {
+                if (mobile) editor.switchTab("preview");
+                toast.success(`已应用「${getTemplatePreset(template_id).name}」。`);
+              }
+              navigate(returnScreen);
+            })
+          }
         />
       ) : screen === "proof" ? (
         <PrintReview

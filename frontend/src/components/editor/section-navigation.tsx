@@ -1,5 +1,6 @@
 "use client";
 
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { ArrowRight, Eye, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isRichTextOnlySection } from "@/lib/contract/contract";
@@ -95,8 +96,8 @@ export function AdditionActions({
         ) : (
           <Button
             className="mobile-control flex-1"
-            onClick={(event) => {
-              editor.add();
+            onClick={async (event) => {
+              await withDraftWrite(() => editor.add());
               if (event.detail === 0)
                 requestAnimationFrame(() =>
                   document.getElementById("section-continue")?.focus({ preventScroll: true })

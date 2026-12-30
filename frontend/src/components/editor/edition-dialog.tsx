@@ -56,7 +56,7 @@ export function EditionDialog({
     }
     if (confirm.kind === "delete")
       setError(await withDraftWrite(() => updateEditions(base, { remove: confirm.item.id })));
-    else if (onRestore(confirm.item)) onClose();
+    else if (await withDraftWrite(() => onRestore(confirm.item))) onClose();
     else setError("未恢复，请检查稿件是否已更新或本机空间是否足够。");
   }
   return (
