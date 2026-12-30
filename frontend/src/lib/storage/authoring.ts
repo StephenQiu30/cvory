@@ -233,9 +233,12 @@ export type Edition = Pick<LocalResumeDocument, "title" | "template_id" | "conte
 export function edition({ title, template_id, content }: Edition): Edition {
   return { title, template_id, content };
 }
+const absent = (value: unknown) => value === null || value === undefined;
+
 // Schema parsing and JSONB can reorder object keys. Only the order of arrays is meaningful.
 function sameFields(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
+  // The API fills omitted nullable overrides with null on the first detail read.
+  if (a === b || (absent(a) && absent(b))) return true;
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
   if (Array.isArray(a))
     return (
@@ -246,7 +249,7 @@ function sameFields(a: unknown, b: unknown): boolean {
     right = b as Record<string, unknown>;
   return (
     Object.keys(left).every((key) => sameFields(left[key], right[key])) &&
-    Object.keys(right).every((key) => Object.hasOwn(left, key) || right[key] === undefined)
+    Object.keys(right).every((key) => Object.hasOwn(left, key) || absent(right[key]))
   );
 }
 

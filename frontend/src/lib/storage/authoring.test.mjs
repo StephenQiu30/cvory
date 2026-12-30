@@ -417,3 +417,24 @@ test("work fields respect cleared departments and keep unstructured roles intact
   const cleared = { department: "", subtitle: "平台部 前端工程师" };
   assert.deepEqual(workFields(cleared), cleared);
 });
+
+test("claim refresh accepts missing and null overrides in either direction without hiding edits", () => {
+  const draft = { title: "应聘", template_id: "classic-single", content: sample() };
+  draft.content.style_overrides = {};
+  const remote = structuredClone(draft);
+  remote.content.style_overrides = {
+    spacing: null,
+    font_family: null,
+    line_height: null,
+    accent_color: null,
+    font_size_pt: null,
+  };
+  assert.equal(sameEdition(draft, remote), true);
+  assert.equal(sameEdition(remote, draft), true);
+  remote.content.style_overrides.spacing = "compact";
+  assert.equal(sameEdition(draft, remote), false);
+  remote.content.style_overrides = {};
+  delete draft.content.sections[0].items[0].department;
+  remote.content.sections[0].items[0].department = "";
+  assert.equal(sameEdition(draft, remote), false);
+});
