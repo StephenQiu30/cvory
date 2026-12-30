@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { FaGithub } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { KeyRound, Shield, UserRound } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 
 export const loginProviders = [
@@ -27,7 +27,7 @@ export function AccountIdentity({ user }: { user: API.AuthUserResponse }) {
   const name = accountName(user);
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <AccountAvatar email={user.email} name={name} size="lg" />
+      <AccountAvatar src={user.avatar_url} email={user.email} name={name} size="lg" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span title={name} className="text-foreground truncate text-sm font-semibold">
           {name}
@@ -41,11 +41,16 @@ export function AccountIdentity({ user }: { user: API.AuthUserResponse }) {
 
 export function AccountAvatar({
   email,
+  src,
   name,
   ...props
-}: { email: string; name?: string } & Pick<ComponentProps<typeof Avatar>, "size" | "className">) {
+}: { email: string; src?: string; name?: string } & Pick<
+  ComponentProps<typeof Avatar>,
+  "size" | "className"
+>) {
   return (
     <Avatar aria-hidden="true" {...props}>
+      {src && <AvatarImage src={src} alt="" />}
       <AvatarFallback>{Array.from(name || email)[0]?.toUpperCase()}</AvatarFallback>
     </Avatar>
   );

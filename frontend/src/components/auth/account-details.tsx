@@ -6,7 +6,9 @@ import { useRef, useState } from "react";
 import { isAxiosError } from "axios";
 
 import { RecentResumes } from "./recent-resumes";
-import { Pencil, UserRound } from "lucide-react";
+import { uploadAvatarApiUploadsAvatarPost } from "@/api/uploads";
+import { prepareDraftAvatar } from "@/lib/storage/avatar";
+import { ImageUp, Pencil, UserRound } from "lucide-react";
 import { updateProfile } from "@/api/auth";
 import { LoginButton } from "./auth-dialog";
 import { AccountAvatar, accountName, ProviderLabel, RoleBadge } from "./account-identity";
@@ -45,6 +47,7 @@ function Profile({ user }: { user: API.AuthUserResponse }) {
       <section aria-label="个人资料">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <AccountAvatar
+            src={user.avatar_url}
             email={user.email}
             name={accountName(user)}
             className="size-16 [&_[data-slot=avatar-fallback]]:text-xl"
@@ -116,16 +119,45 @@ function EditProfile({
   restore: () => void;
 }) {
   const [value, setValue] = useState(user.display_name ?? "");
+  const input = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<{ file: File; preview: string } | null>();
+  const [reading, setReading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const src = photo === undefined ? user.avatar_url : photo?.preview;
+  async function choose(file: File) {
+    setReading(true);
+    setPhotoError("");
+    setError("");
+    try {
+      setPhoto({ file, preview: await prepareDraftAvatar(file) });
+    } catch {
+      setPhotoError("请选择不超过 5 MB 的有效 JPG、PNG 或 WebP 图片。");
+    } finally {
+      setReading(false);
+    }
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const toast = useToast();
   const name = value.trim();
   async function save() {
-    if (busy || getStoredAuthSession()?.user.id !== user.id) return;
+    if (busy || reading || getStoredAuthSession()?.user.id !== user.id) return;
     setBusy(true);
+    setPhotoError("");
     setError("");
     try {
-      const profile = await updateProfile({ display_name: name });
+      let avatarKey = photo === null ? "" : undefined;
+      if (photo) {
+        try {
+          const uploaded = await uploadAvatarApiUploadsAvatarPost({ file: photo.file });
+          avatarKey = uploaded.key;
+        } catch {
+          setPhotoError("头像上传失败，请检查图片或稍后重试。");
+          return;
+        }
+        if (getStoredAuthSession()?.user.id !== user.id) return;
+      }
+      const profile = await updateProfile({ display_name: name, avatar_key: avatarKey });
       if (profile.id !== user.id || getStoredAuthSession()?.user.id !== user.id) return;
       syncIdentity(profile);
       close();
@@ -143,9 +175,9 @@ function EditProfile({
   return (
     <FormDialog
       title="编辑资料"
-      description="显示名称仅用于账号，不会修改简历中的姓名。"
+      description="头像和显示名称仅用于账号，不影响简历中的照片和姓名。"
       busy={busy}
-      disabled={name === (user.display_name ?? "")}
+      disabled={reading || (photo === undefined && name === (user.display_name ?? ""))}
       onDismiss={close}
       onSubmit={() => void save()}
       submitLabel="保存修改"
@@ -154,29 +186,80 @@ function EditProfile({
         restore();
       }}
     >
-      <Field data-invalid={!!error}>
-        <FieldLabel htmlFor="profile-name">显示名称</FieldLabel>
+      <Field data-invalid={!!photoError} aria-busy={reading}>
+        <FieldLabel htmlFor="profile-avatar">账号头像</FieldLabel>
         <div className="flex items-center gap-3">
-          <AccountAvatar email={user.email} name={name} size="lg" />
-          <FieldInput
-            id="profile-name"
-            autoFocus
-            autoComplete="nickname"
-            disabled={busy}
-            placeholder={user.email.split("@")[0]}
-            maxLength={32}
-            value={value}
+          <AccountAvatar
+            src={src}
+            email={user.email}
+            name={name}
+            className="size-14 [&_[data-slot=avatar-fallback]]:text-lg"
+          />
+          <input
+            hidden
+            type="file"
+            ref={input}
+            accept="image/jpeg,image/png,image/webp"
             onChange={(e) => {
-              setValue(e.target.value);
-              setError("");
-            }}
-            aria-invalid={!!error}
-            aria-describedby={error ? "profile-error" : "profile-help"}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && e.nativeEvent.isComposing) e.preventDefault();
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = "";
+              if (file) void choose(file);
             }}
           />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              <Button
+                id="profile-avatar"
+                type="button"
+                variant="outline"
+                className="mobile-control"
+                disabled={busy || reading}
+                onClick={() => input.current?.click()}
+              >
+                <ImageUp data-icon="inline-start" />
+                {reading ? "处理中…" : src ? "更换头像" : "上传头像"}
+              </Button>
+              {src && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label="移除头像"
+                  className="mobile-control text-muted-foreground hover:text-destructive"
+                  disabled={busy || reading}
+                  onClick={() => {
+                    setPhoto(user.avatar_url ? null : undefined);
+                    setPhotoError("");
+                  }}
+                >
+                  移除
+                </Button>
+              )}
+            </div>
+            <FieldDescription className="text-xs">JPG、PNG 或 WebP，最大 5 MB</FieldDescription>
+          </div>
         </div>
+        {photoError && <FieldError role="alert">{photoError}</FieldError>}
+      </Field>
+      <Field data-invalid={!!error}>
+        <FieldLabel htmlFor="profile-name">显示名称</FieldLabel>
+        <FieldInput
+          id="profile-name"
+          autoFocus
+          autoComplete="nickname"
+          disabled={busy}
+          placeholder={user.email.split("@")[0]}
+          maxLength={32}
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError("");
+          }}
+          aria-invalid={!!error}
+          aria-describedby={error ? "profile-error" : "profile-help"}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.nativeEvent.isComposing) e.preventDefault();
+          }}
+        />
         <FieldDescription id="profile-help">最多 32 个字符，留空恢复默认名称。</FieldDescription>
         {error && (
           <FieldError id="profile-error" role="alert">

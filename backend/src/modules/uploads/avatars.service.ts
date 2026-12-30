@@ -1,6 +1,7 @@
 import {
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -55,6 +56,28 @@ export class AvatarsService implements OnModuleDestroy {
     });
   }
 
+  publicUrl(key: string): string {
+    return `${this.publicBaseUrl}/${key}`;
+  }
+
+  async verifyAvatar(userId: string, key: string): Promise<void> {
+    if (
+      !AVATAR_OBJECT_KEY_PATTERN.test(key) ||
+      !key.startsWith(`avatars/${userId}/`)
+    )
+      throwHttpError(422, '请选择本人上传的头像');
+    try {
+      await this.client.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
+        { abortSignal: AbortSignal.timeout(5000) }
+      );
+    } catch (error) {
+      if (error instanceof Error && error.name === 'NotFound')
+        throwHttpError(422, '头像不存在，请重新上传');
+      throwHttpError(503, '头像存储暂不可用');
+    }
+  }
+
   async upload(
     userId: string,
     data: Buffer
@@ -102,7 +125,7 @@ export class AvatarsService implements OnModuleDestroy {
 
     return {
       key,
-      url: `${this.publicBaseUrl}/${key}`,
+      url: this.publicUrl(key),
       content_type: 'image/webp',
       size_bytes: encoded.length,
     };

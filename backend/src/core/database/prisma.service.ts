@@ -40,6 +40,7 @@ export class PrismaService
           id: true,
           identity: true,
           display_name: true,
+          avatar_key: true,
           password_hash: true,
           role: true,
           disabled: true,

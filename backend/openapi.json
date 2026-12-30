@@ -2225,6 +2225,10 @@
               "password"
             ]
           },
+          "avatar_url": {
+            "type": "string",
+            "description": "账号头像地址"
+          },
           "display_name": {
             "type": "string",
             "maxLength": 32,
@@ -4140,6 +4144,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "avatar_key": {
+            "type": "string",
+            "description": "本人上传的头像对象键，省略保持原值，空字符串移除"
+          },
           "display_name": {
             "type": "string",
             "maxLength": 32,

@@ -44,6 +44,7 @@ model Resume {
 
 model User {
   identity        String?        @unique @db.VarChar(255)
+  avatar_key      String?        @db.VarChar(128)
   display_name    String?        @db.VarChar(32)
   password_hash   String?        @db.VarChar(255)
   role            Role           @default(user)

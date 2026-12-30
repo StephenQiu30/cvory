@@ -402,6 +402,26 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
     file(image, 'sample.png'),
     token
   );
+  const patchAvatar = (avatar_key, status = 200) =>
+    request(
+      '/auth/me',
+      'PATCH',
+      { display_name: '', avatar_key },
+      token,
+      status
+    );
+  await patchAvatar('avatars/other/' + 'a'.repeat(32) + '.webp', 422);
+  assert.equal((await patchAvatar(avatar.key)).avatar_url, avatar.url);
+  assert.equal(
+    (await request('/auth/me', 'PATCH', { display_name: '林舟' }, token))
+      .avatar_url,
+    avatar.url
+  );
+  assert.equal(
+    (await request('/auth/me', 'GET', undefined, token)).avatar_url,
+    avatar.url
+  );
+  assert.equal((await patchAvatar('')).avatar_url, undefined);
   const webp = await app.get(AvatarsService).resolveForPrint(avatar.url);
   assert.equal(
     (await sharp(Buffer.from(webp.split(',')[1], 'base64')).metadata()).width,

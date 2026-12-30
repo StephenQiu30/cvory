@@ -34,6 +34,7 @@ export function syncIdentity(user: API.AuthUserResponse) {
   const previous = current.user;
   if (
     previous.display_name !== user.display_name ||
+    previous.avatar_url !== user.avatar_url ||
     previous.email !== user.email ||
     previous.role !== user.role ||
     previous.provider !== user.provider

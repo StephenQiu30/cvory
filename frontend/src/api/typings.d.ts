@@ -163,6 +163,8 @@ declare namespace API {
     email: string;
     role: "user" | "admin";
     provider: "github" | "google" | "password";
+    /** 账号头像地址 */
+    avatar_url?: string;
     /** 账号显示名称，留空恢复默认名称 */
     display_name?: string;
   };
@@ -851,6 +853,8 @@ declare namespace API {
   };
 
   type UpdateProfile = {
+    /** 本人上传的头像对象键，省略保持原值，空字符串移除 */
+    avatar_key?: string;
     /** 账号显示名称，留空恢复默认名称 */
     display_name: string;
   };

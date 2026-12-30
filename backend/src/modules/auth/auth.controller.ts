@@ -90,7 +90,7 @@ export class AuthController {
     @CurrentUser() claims: AuthClaims,
     @ContractBody('UpdateProfile') body: ApiSchemas['UpdateProfile']
   ): Promise<ApiSchemas['AuthUserResponse']> {
-    return this.authService.updateProfile(claims, body.display_name);
+    return this.authService.updateProfile(claims, body);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -102,6 +102,7 @@ export class AuthController {
       id: claims.sub,
       email: claims.email,
       display_name: claims.display_name,
+      avatar_url: claims.avatar_url,
       role: claims.role,
       provider: claims.provider,
     };

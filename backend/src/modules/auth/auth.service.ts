@@ -1,3 +1,4 @@
+import { AvatarsService } from '../uploads/avatars.service';
 import { Injectable } from '@nestjs/common';
 import { OAuthService } from './oauth.service';
 import { PasswordService } from './password.service';
@@ -59,7 +60,8 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly oauth: OAuthService,
-    private readonly password: PasswordService
+    private readonly password: PasswordService,
+    private readonly avatars: AvatarsService
   ) {}
 
   async registerPassword(
@@ -178,14 +180,19 @@ export class AuthService {
       role: user.role,
       email: user.email,
       display_name: user.display_name ?? undefined,
+      avatar_url: user.avatar_key
+        ? this.avatars.publicUrl(user.avatar_key)
+        : undefined,
     };
   }
 
   async updateProfile(
     claims: AuthClaims,
-    input: string
+    input: ApiSchemas['UpdateProfile']
   ): Promise<ApiSchemas['AuthUserResponse']> {
-    const name = input.trim();
+    const name = input.display_name.trim();
+    if (input.avatar_key)
+      await this.avatars.verifyAvatar(claims.sub, input.avatar_key);
     if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(name))
       throwHttpError(422, '显示名称不能包含控制字符或换行');
     const user = await this.prisma.user.update({
@@ -194,7 +201,12 @@ export class AuthService {
         disabled: false,
         session_version: claims.version,
       },
-      data: { display_name: name || null },
+      data: {
+        display_name: name || null,
+        ...(input.avatar_key !== undefined
+          ? { avatar_key: input.avatar_key || null }
+          : {}),
+      },
     });
     return this.profile(user);
   }
@@ -211,6 +223,9 @@ export class AuthService {
       role: user.role,
       provider,
       display_name: user.display_name ?? undefined,
+      avatar_url: user.avatar_key
+        ? this.avatars.publicUrl(user.avatar_key)
+        : undefined,
     };
   }
 

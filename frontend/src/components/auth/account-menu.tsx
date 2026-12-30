@@ -93,7 +93,7 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
           disabled={disabled || pending}
           aria-busy={pending}
         >
-          <AccountAvatar email={user.email} name={accountName(user)} />
+          <AccountAvatar src={user.avatar_url} email={user.email} name={accountName(user)} />
         </IconButton>
       </DropdownMenuTrigger>
       <ActionMenuContent align="end" sideOffset={8} className="w-68 max-w-[calc(100vw-2rem)]">

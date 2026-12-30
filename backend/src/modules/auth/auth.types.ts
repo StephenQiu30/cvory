@@ -9,6 +9,7 @@ export interface AuthClaims {
   version: number;
   email: string;
   display_name?: string;
+  avatar_url?: string;
   jti: string;
   exp: number;
   type: TokenType;
