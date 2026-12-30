@@ -1,5 +1,6 @@
 "use client";
 
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useToast } from "@/components/shared/notifications";
@@ -31,10 +32,10 @@ export function useResumeImport(defaultTemplate: SupportedTemplateId) {
     toast.dismiss();
   }
 
-  function create(template: SupportedTemplateId, title: string, content: ResumeContent) {
+  async function create(template: SupportedTemplateId, title: string, content: ResumeContent) {
     if (opening) return;
     try {
-      const draft = createLocalDraft(template, title, content);
+      const draft = await withDraftWrite(() => createLocalDraft(template, title, content));
       navigate(() => router.push("/resume/" + draft.id));
     } catch (error) {
       toast.error("无法创建本机草稿", draftErrorMessage(error, "请检查存储权限和剩余空间。"));
@@ -54,7 +55,7 @@ export function useResumeImport(defaultTemplate: SupportedTemplateId) {
           : await readResumeFile(source, controller.signal);
       if (controller.signal.aborted) return;
       if (quick && canOpenDirectly(candidate)) {
-        create(defaultTemplate, candidate.suggestedTitle, candidate.review.content);
+        await create(defaultTemplate, candidate.suggestedTitle, candidate.review.content);
       } else {
         setParsed(candidate);
       }

@@ -1,3 +1,4 @@
+import { withDraftWrite } from "./storage/draft-cache";
 import axios, { type AxiosRequestConfig } from "axios";
 
 import { getStoredAuthSession, setStoredAuthSession, type AuthSession } from "./auth-session";
@@ -82,7 +83,9 @@ function refreshAuthSession(current: AuthSession): Promise<AuthSession | null> {
         error.response?.status === 401 &&
         getStoredAuthSession()?.refresh_token === token
       )
-        setStoredAuthSession(null, true);
+        await withDraftWrite(() => {
+          if (getStoredAuthSession()?.refresh_token === token) setStoredAuthSession(null, true);
+        });
       return null;
     }
   };

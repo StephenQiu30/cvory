@@ -1,3 +1,4 @@
+const storedDrafts = require('./stored-drafts.cjs');
 const assert = require('node:assert/strict');
 const pickMonth = require('./month-picker.cjs');
 const { readFile } = require('node:fs/promises');
@@ -68,10 +69,7 @@ module.exports = async function checkTemplateLibrary(t, browser, origin) {
         await page
           .locator('#editor-fields [contenteditable=true]')
           .fill('完成排版验收');
-        const saved = () =>
-          page.evaluate(
-            () => JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0]
-          );
+        const saved = async () => JSON.parse(await storedDrafts(page))[0];
         assert.equal(
           (await saved()).content.sections.find((s) => s.type === 'work').items
             .length,

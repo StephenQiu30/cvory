@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const pickMonth = require('./month-picker.cjs');
 
-const drafts = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('cvory:v1:drafts')));
+const storedDrafts = require('./stored-drafts.cjs');
+const drafts = async (page) => JSON.parse(await storedDrafts(page));
 const byName = (page, name, role = 'button') =>
   page.getByRole(role, { name, exact: true });
 

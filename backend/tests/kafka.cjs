@@ -13,6 +13,28 @@ test('Kafka delivers anonymous render outcomes to the hourly counters', async (t
   const app = await createApp();
   t.after(() => app.close());
   await app.init();
+  await verifyDelivery(app);
+  const peer = await createApp();
+  try {
+    await peer.init();
+    const deadline = Date.now() + 60000;
+    while (true) {
+      try {
+        peer.get(RenderStats).checkConsumer();
+        break;
+      } catch (error) {
+        if (Date.now() >= deadline) throw error;
+        await delay(250);
+      }
+    }
+    await verifyDelivery(peer);
+  } finally {
+    await peer.close();
+  }
+  await verifyDelivery(app);
+});
+
+async function verifyDelivery(app) {
   const stats = app.get(RenderStats);
   const metrics = app.get(RenderMetrics);
   const before = await stats.current();
@@ -31,7 +53,7 @@ test('Kafka delivers anonymous render outcomes to the hourly counters', async (t
     await delay(250);
   }
   assert.fail('Missing broker or hourly counters');
-});
+}
 
 test('unreachable broker does not block a PDF', async (t) => {
   assert.equal(process.env.APP_ENV, 'test');

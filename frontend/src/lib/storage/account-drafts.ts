@@ -1,3 +1,4 @@
+import { withDraftWrite } from "./draft-cache";
 import { DraftError } from "@/lib/storage/draft-error";
 import {
   deleteResumeApiResumesResumeIdDelete,
@@ -139,7 +140,10 @@ export async function loadAccountDraft(owner: string, remoteId: string, signal?:
   assertAccount(owner);
   const response = await getResumeDetailApiResumesResumeIdGet({ resume_id: remoteId }, { signal });
   signal?.throwIfAborted();
-  return cacheDetail(owner, response);
+  return withDraftWrite(() => {
+    signal?.throwIfAborted();
+    return cacheDetail(owner, response);
+  });
 }
 
 export async function readRow(row: ResumeRow) {
@@ -170,7 +174,7 @@ function verifyTarget(row: ResumeRow) {
 export async function renameRow(row: ResumeRow, title: string) {
   const original = verifyTarget(row);
   if (!row.remote_id) {
-    if (original) renameLocalDraft(original, title);
+    if (original) await withDraftWrite(() => renameLocalDraft(original, title));
     return;
   }
   const doc = await readRow(row);
@@ -182,15 +186,17 @@ export async function renameRow(row: ResumeRow, title: string) {
   )
     throw new DraftError("稿件已变化，请重新核对后再操作。");
   if (
-    !saveLocalDraft(
-      {
-        ...doc,
-        title,
-        updated_at: new Date().toISOString(),
-        pending_sync: generateStableId("edit"),
-      },
-      doc
-    )
+    !(await withDraftWrite(() =>
+      saveLocalDraft(
+        {
+          ...doc,
+          title,
+          updated_at: new Date().toISOString(),
+          pending_sync: generateStableId("edit"),
+        },
+        doc
+      )
+    ))
   )
     throw new DraftError("稿件已变化或保存失败，请刷新后重试。");
   await flushPendingDraft(doc.id);
@@ -209,7 +215,7 @@ export async function duplicateRow(row: ResumeRow) {
     assertAccount(row.owner_id);
     return copy.id;
   }
-  const copy = duplicateLocalDraft(row.id);
+  const copy = await withDraftWrite(() => duplicateLocalDraft(row.id));
   if (!copy) throw new DraftError("简历已移除。");
   return copy.id;
 }
@@ -225,5 +231,5 @@ export async function deleteRow(row: ResumeRow) {
     });
     assertAccount(row.owner_id);
   }
-  if (original) deleteLocalDraft(original);
+  if (original) await withDraftWrite(() => deleteLocalDraft(original));
 }

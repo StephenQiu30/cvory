@@ -1,5 +1,6 @@
 "use client";
 
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { PenLine, type LucideIcon } from "lucide-react";
 import { useToast } from "@/components/shared/notifications";
@@ -55,10 +56,12 @@ export function UseTemplateButton({
         styleOverrides && hasStyleOverrides(styleOverrides)
           ? { ...baseContent, style_overrides: styleOverrides }
           : baseContent;
-      const draft = createLocalDraft(
-        templateId,
-        example ? content.basics.full_name + " · 示例稿" : "未命名简历",
-        content
+      const draft = await withDraftWrite(() =>
+        createLocalDraft(
+          templateId,
+          example ? content.basics.full_name + " · 示例稿" : "未命名简历",
+          content
+        )
       );
       if (example) {
         try {

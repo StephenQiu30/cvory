@@ -4,6 +4,7 @@ import {
   type ApiSchemas,
   generateId,
   type ResumeSnapshot,
+  validateResumeContent,
   throwHttpError,
 } from '../../common';
 import { PrismaService, requireFeature } from '../../core';
@@ -79,17 +80,36 @@ export class ResumesService {
   async listByOwner(userId: string): Promise<ResumeListResult> {
     const rows = await this.prisma.resume.findMany({
       where: { user_id: userId, deleted_at: null },
-      orderBy: { updated_at: 'desc' },
+      orderBy: [{ updated_at: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        title: true,
+        template_id: true,
+        contract_version: true,
+        version: true,
+        share_enabled: true,
+        share_token: true,
+        created_at: true,
+        updated_at: true,
+        content: true,
+      },
     });
     return {
-      items: rows.map((row) => {
-        const { content, ...summary } = toResumeDetail(row);
-        const basics = content.basics;
-        const avatarUrl =
-          basics?.avatar_alignment === 'hidden'
-            ? ''
-            : (basics?.avatar_url ?? '');
-        return { ...summary, avatar_url: avatarUrl };
+      items: rows.map(({ content, ...summary }) => {
+        // Prisma returns the JSON column as a whole. Never clone or walk sections for a cover.
+        const raw =
+          content && typeof content === 'object' && !Array.isArray(content)
+            ? content.basics
+            : undefined;
+        const { basics } = validateResumeContent({ basics: raw, sections: [] });
+        return {
+          ...summary,
+          share_token: summary.share_enabled ? summary.share_token : null,
+          avatar_url:
+            basics?.avatar_alignment === 'hidden'
+              ? ''
+              : (basics?.avatar_url ?? ''),
+        };
       }),
     };
   }

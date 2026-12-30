@@ -1,5 +1,6 @@
 // Run manually against disposable services after pnpm build.
 const assert = require('node:assert/strict');
+const { readFileSync, existsSync } = require('node:fs');
 const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 const { createApp } = require('../dist/main');
@@ -11,6 +12,7 @@ test('saving during a saturated render queue', async (t) => {
   assert.equal(process.env.APP_ENV, 'test');
   assert.match(new URL(process.env.DATABASE_URL).pathname, /_test$/);
   assert.equal(Number(process.env.PDF_MAX_CONCURRENCY || 2), 2);
+  const cgroupPeak = '/sys/fs/cgroup/memory.peak';
   const app = await createApp();
   t.after(() => app.close());
   await app.listen(0, '127.0.0.1');
@@ -99,6 +101,9 @@ test('saving during a saturated render queue', async (t) => {
     JSON.stringify({
       peak,
       elapsed_ms: performance.now() - start,
+      cgroup_peak_bytes: existsSync(cgroupPeak)
+        ? Number(readFileSync(cgroupPeak, 'utf8'))
+        : null,
       node_peak_rss_kib: process.resourceUsage().maxRSS,
     })
   );

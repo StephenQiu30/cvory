@@ -1,5 +1,6 @@
 "use client";
 
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { useToast } from "@/components/shared/notifications";
 import { useMemo, useState, useTransition } from "react";
@@ -39,7 +40,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
     }
   }, [markdown]);
 
-  function handleCreate(event: React.FormEvent) {
+  async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
     if (!preview.content || opening || disabled) return;
     toast.dismiss();
@@ -47,7 +48,9 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
       const resolvedTitle =
         title.trim() ||
         (preview.summary?.fullName ? `${preview.summary.fullName}的简历` : "Markdown 简历");
-      const draft = createLocalDraft(templateId, resolvedTitle.slice(0, 120), preview.content);
+      const draft = await withDraftWrite(() =>
+        createLocalDraft(templateId, resolvedTitle.slice(0, 120), preview.content)
+      );
       startNavigation(() => router.push(`/resume/${draft.id}`));
     } catch (cause) {
       toast.error("无法创建本机草稿", draftErrorMessage(cause, "请检查浏览器存储权限后重试。"));

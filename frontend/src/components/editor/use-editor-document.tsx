@@ -1,4 +1,5 @@
 "use client";
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useSession } from "@/lib/client-state";
 
 import { draftErrorMessage } from "@/lib/storage/draft-error";
@@ -137,42 +138,63 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     };
   }, [authSession, docId, syncPending]);
 
+  const writing = useRef(0);
+  const rejected = useRef<{ base: LocalResumeDocument; current: LocalResumeDocument } | null>(null);
   function write(changed: LocalResumeDocument, checkpoint?: string, retry = false) {
-    const live = readDraft();
-    const base = buffer?.base ?? stored;
-    function retain(current: LocalResumeDocument, reason: string) {
-      setBuffer({ base, current, reason });
-      if (retry) saveToast.error("仍未保存，请保留此页", reason);
-      return true;
-    }
-    if (!live || !sameEdition(base, live) || live.owner_id !== base.owner_id) {
-      if (checkpoint) return false;
-      return retain(changed, "其他页面已修改这份简历。请先复制本页修改的内容，再重新打开。");
-    }
-    const next = {
-      ...live,
-      ...(checkpoint && { previous_edition: snapshotEdition(live, checkpoint) }),
-      content: changed.content,
-      template_id: changed.template_id,
-      title: changed.title,
-      updated_at: new Date().toISOString(),
-      owner_id: live.owner_id ?? authSession?.user.id,
-      pending_sync: live.remote_id || authSession ? generateStableId("edit") : undefined,
-    };
-    if (!saveLocalDraft(next, live)) {
+    // Keep input responsive while another tab owns the collection. Each queued change
+    // must follow the edition the user actually saw, including preceding keystrokes.
+    let base = buffer?.reason ? buffer.base : doc;
+    const attempt = ++writing.current;
+    setBuffer({ base, current: changed, reason: buffer?.reason ?? "" });
+    function failed(reason: string) {
+      rejected.current = { base, current: changed };
+      if (attempt !== writing.current) return;
       if (checkpoint) {
-        toast.error("未能保留操作前的备份", "原稿未变更，请检查本机空间或删除不再需要的备份。");
-        return false;
+        setBuffer(null);
+        toast.error("未能保留操作前的备份", reason);
+        return;
       }
-      return retain(next, draftStorageIssue() ?? "请检查存储权限和剩余空间。");
+      setBuffer({ base, current: changed, reason });
+      if (retry) saveToast.error("仍未保存，请保留此页", reason);
     }
-    if (buffer) toast.success("修改已保存到本机");
-    setBuffer(null);
-    if (authSession && !conflictState) {
-      setCloudSyncState("saving");
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => void syncPending(authSession.user.id), 800);
-    }
+    void withDraftWrite(() => {
+      // When several keystrokes queue behind a failed write, retry against the
+      // last durable draft, never against an intermediate unsaved keystroke.
+      if (rejected.current?.current === base) base = rejected.current.base;
+      const live = readDraft();
+      if (
+        !live ||
+        !sameEdition(base, live) ||
+        (live.owner_id !== base.owner_id &&
+          !(base.owner_id === undefined && live.owner_id === authSession?.user.id))
+      ) {
+        failed("其他页面已修改这份简历。请先复制本页修改的内容，再重新打开。");
+        return;
+      }
+      const next = {
+        ...live,
+        ...(checkpoint && { previous_edition: snapshotEdition(live, checkpoint) }),
+        content: changed.content,
+        template_id: changed.template_id,
+        title: changed.title,
+        updated_at: new Date().toISOString(),
+        owner_id: live.owner_id ?? authSession?.user.id,
+        pending_sync: live.remote_id || authSession ? generateStableId("edit") : undefined,
+      };
+      if (!saveLocalDraft(next, live)) {
+        failed(draftStorageIssue() ?? "请检查存储权限和剩余空间。");
+        return;
+      }
+      rejected.current = null;
+      if (attempt !== writing.current) return;
+      if (buffer?.reason) toast.success("修改已保存到本机");
+      setBuffer(null);
+      if (authSession && !conflictState) {
+        setCloudSyncState("saving");
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = setTimeout(() => void syncPending(authSession.user.id), 800);
+      }
+    }).catch(() => failed("无法访问本机存储，请保留此页并重试。"));
     return true;
   }
   const history = useEditionHistory(doc, write);
@@ -192,13 +214,15 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         latest.remote_id !== doc.remote_id
       )
         throw new Error("本机稿已变化");
-      const saved = saveLocalDraft(
-        {
-          ...latest,
-          version: conflictState.currentVersion,
-          pending_sync: generateStableId("edit"),
-        },
-        latest
+      const saved = await withDraftWrite(() =>
+        saveLocalDraft(
+          {
+            ...latest,
+            version: conflictState.currentVersion,
+            pending_sync: generateStableId("edit"),
+          },
+          latest
+        )
       );
       if (!saved) throw new Error("本机保存失败");
       await flushPendingDraft(docId);
@@ -248,17 +272,19 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         toast.info("本机稿有新修改", "已保留最新编辑，请重新核对云端稿。");
         return;
       }
-      const saved = saveLocalDraft(
-        {
-          ...local,
-          pending_sync: undefined,
-          ...resumeJsonBackupSchema.parse(latest),
-          version: latest.version,
-          share_enabled: latest.share_enabled,
-          share_token: latest.share_token ?? null,
-          updated_at: latest.updated_at,
-        },
-        local
+      const saved = await withDraftWrite(() =>
+        saveLocalDraft(
+          {
+            ...local,
+            pending_sync: undefined,
+            ...resumeJsonBackupSchema.parse(latest),
+            version: latest.version,
+            share_enabled: latest.share_enabled,
+            share_token: latest.share_token ?? null,
+            updated_at: latest.updated_at,
+          },
+          local
+        )
       );
       if (!saved) throw new Error("本机保存失败");
       setConflictState(null);
@@ -272,7 +298,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     }
   };
 
-  const handleSaveConflictAsNewCopy = () => {
+  const handleSaveConflictAsNewCopy = async () => {
     const copyId = generateStableId("draft");
     const copyDoc: LocalResumeDocument = {
       ...doc,
@@ -288,7 +314,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       version: 1,
       updated_at: new Date().toISOString(),
     };
-    if (!saveLocalDraft(copyDoc, undefined)) {
+    if (!(await withDraftWrite(() => saveLocalDraft(copyDoc, undefined)))) {
       toast.error("未能保存副本", "请检查本机剩余空间。");
       return;
     }
@@ -370,10 +396,12 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     const latest = readDraft();
     if (
       !latest ||
-      !saveLocalDraft(
-        { ...latest, share_enabled: res.share_enabled, share_token: res.share_token },
-        latest
-      )
+      !(await withDraftWrite(() =>
+        saveLocalDraft(
+          { ...latest, share_enabled: res.share_enabled, share_token: res.share_token },
+          latest
+        )
+      ))
     ) {
       throw new Error("无法保存本机分享状态。");
     }

@@ -1,3 +1,4 @@
+import { withDraftWrite } from "./draft-cache";
 import { resumeJsonBackupSchema } from "@/lib/contract/contract";
 import { saveResumeApiResumesResumeIdPut } from "@/api/resumes";
 import { getLocalDraftsSnapshot, saveLocalDraft } from "./local-drafts";
@@ -22,22 +23,27 @@ export function flushPendingDraft(id: string): Promise<void> {
           content: resumeJsonBackupSchema.shape.content.parse(draft.content),
         }
       );
-      const latest = read(id);
-      if (!latest || latest.remote_id !== draft.remote_id || latest.version !== draft.version)
-        return;
-      const acknowledged = latest.pending_sync === draft.pending_sync;
-      if (
-        !saveLocalDraft(
-          {
-            ...latest,
-            version: saved.version,
-            pending_sync: acknowledged ? undefined : latest.pending_sync,
-            updated_at: acknowledged ? saved.updated_at : latest.updated_at,
-          },
-          latest
+      const sent = draft;
+      const applied = await withDraftWrite(() => {
+        const latest = read(id);
+        if (!latest || latest.remote_id !== sent.remote_id || latest.version !== sent.version)
+          return;
+        const acknowledged = latest.pending_sync === sent.pending_sync;
+        if (
+          !saveLocalDraft(
+            {
+              ...latest,
+              version: saved.version,
+              pending_sync: acknowledged ? undefined : latest.pending_sync,
+              updated_at: acknowledged ? saved.updated_at : latest.updated_at,
+            },
+            latest
+          )
         )
-      )
-        throw new Error("本机保存失败");
+          throw new Error("本机保存失败");
+        return true;
+      });
+      if (!applied) return;
       draft = read(id);
     }
   }

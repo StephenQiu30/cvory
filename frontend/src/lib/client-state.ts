@@ -1,5 +1,6 @@
 "use client";
 
+import { withDraftWrite } from "./storage/draft-cache";
 import { create } from "zustand";
 import { getMeApiAuthMeGet } from "@/api/auth";
 import {
@@ -48,11 +49,13 @@ export function getLoginUser() {
   if (pending?.session === session) return pending.request;
   useAccount.setState({ verification: "checking" });
   const request = getMeApiAuthMeGet()
-    .then((user) => {
+    .then(async (user) => {
       // A logout, profile edit or token rotation supersedes this snapshot.
       if (getStoredAuthSession() !== session) return;
       if (user.id !== session.user.id) {
-        setStoredAuthSession(null, true);
+        await withDraftWrite(() => {
+          if (getStoredAuthSession() === session) setStoredAuthSession(null, true);
+        });
         return;
       }
       syncIdentity(user);

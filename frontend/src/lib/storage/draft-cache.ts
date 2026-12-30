@@ -81,6 +81,7 @@ export function mutateDrafts(
   change: (drafts: readonly LocalResumeDocument[]) => readonly LocalResumeDocument[] | null
 ): boolean {
   if (typeof window === "undefined") return false;
+  if (window.navigator?.locks && !holdingWriteLock) return false;
   const source = snapshot();
   if (source.error || source.raw === undefined) return false;
   const drafts = change(source.drafts);
@@ -109,4 +110,20 @@ export function subscribeDraftCache(callback: () => void): () => void {
     window.removeEventListener("storage", onChange);
     window.removeEventListener(DRAFTS_CHANGED_EVENT, onChange);
   };
+}
+
+let holdingWriteLock = false;
+
+// All tabs share one collection. Hold this lock only during synchronous local work.
+export async function withDraftWrite<T>(change: () => T): Promise<T> {
+  const locks = typeof window !== "undefined" && window.navigator?.locks;
+  if (!locks) return change();
+  return locks.request("cvory:drafts:write", () => {
+    holdingWriteLock = true;
+    try {
+      return change();
+    } finally {
+      holdingWriteLock = false;
+    }
+  });
 }

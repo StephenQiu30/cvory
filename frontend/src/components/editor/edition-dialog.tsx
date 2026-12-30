@@ -1,5 +1,6 @@
 "use client";
 
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useState } from "react";
 import { History, Trash2, BookmarkPlus } from "lucide-react";
 import { PaperViewer } from "@/components/preview/paper-viewer";
@@ -46,14 +47,15 @@ export function EditionDialog({
   const list = doc.previous_edition ? [doc.previous_edition, ...named] : named;
   const stale = !sameRevision(doc, base);
   const full = named.length >= MAX_NAMED_EDITIONS;
-  function apply() {
+  async function apply() {
     if (!confirm) return;
     setConfirm(null);
     if (stale || !list.some((item) => item.id === confirm.item.id)) {
       setError("备份已变化，请重新核对。");
       return;
     }
-    if (confirm.kind === "delete") setError(updateEditions(base, { remove: confirm.item.id }));
+    if (confirm.kind === "delete")
+      setError(await withDraftWrite(() => updateEditions(base, { remove: confirm.item.id })));
     else if (onRestore(confirm.item)) onClose();
     else setError("未恢复，请检查稿件是否已更新或本机空间是否足够。");
   }
@@ -70,10 +72,10 @@ export function EditionDialog({
           <DialogDescription>备份仅存于此浏览器，随稿件或账号缓存清除。</DialogDescription>
         </DialogHeader>
         <form
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
             if (stale || full || !name.trim()) return;
-            const issue = updateEditions(base, { name });
+            const issue = await withDraftWrite(() => updateEditions(base, { name }));
             setError(issue);
             if (!issue) setName("");
           }}

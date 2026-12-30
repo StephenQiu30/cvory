@@ -1,4 +1,5 @@
 "use client";
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useSession } from "@/lib/client-state";
 
 import { draftErrorMessage } from "@/lib/storage/draft-error";
@@ -74,7 +75,7 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
           getLocalDraftById(remoteId) === cached
         ) {
           try {
-            deleteLocalDraft(cached);
+            await withDraftWrite(() => deleteLocalDraft(cached));
           } catch (cleanupError) {
             setFailure({
               owner,

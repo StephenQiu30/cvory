@@ -104,6 +104,7 @@ module.exports = async function checkNotifications(browser, origin, width) {
     });
     await button('保存名称').click();
     await title.waitFor({ state: 'detached' });
+    await require('./stored-drafts.cjs')(page);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => {
       const write = Storage.prototype.setItem;

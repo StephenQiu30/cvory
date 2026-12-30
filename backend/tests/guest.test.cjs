@@ -4,6 +4,8 @@ const pickMonth = require('./month-picker.cjs');
 const checkPaperSurface = require('./paper-surface.cjs');
 const { chromium } = require('playwright');
 
+const storedDrafts = require('./stored-drafts.cjs');
+
 const templateIds =
   require('../openapi.json').components.schemas.ExportSnapshotRequest.properties
     .template_id.enum;
@@ -514,6 +516,43 @@ test('guest can add an experience with live preview and reopen the saved draft',
       const input = editor.locator('#basics-name');
       await input.fill('虚构姓名');
       await list.goto(origin + '/resumes');
+      const readName = () =>
+        list.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0].content
+              .basics.full_name
+        );
+      await list.evaluate(
+        () =>
+          new Promise((ready) => {
+            void navigator.locks.request(
+              'cvory:drafts:write',
+              () =>
+                new Promise((release) => {
+                  window.releaseDraftWrite = release;
+                  ready();
+                })
+            );
+          })
+      );
+      try {
+        await editor.bringToFront();
+        await input.fill('锁内甲');
+        await input.fill('锁内乙');
+        await list.waitForFunction(async () =>
+          (await navigator.locks.query()).pending.some(
+            (lock) => lock.name === 'cvory:drafts:write'
+          )
+        );
+        assert.equal(await readName(), '虚构姓名');
+      } finally {
+        await list.evaluate(() => window.releaseDraftWrite());
+      }
+      await list.waitForFunction(
+        () =>
+          JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0].content.basics
+            .full_name === '锁内乙'
+      );
       const more = list.getByRole('button', { name: /的更多操作$/ }).first();
       for (const [action, confirm, name] of [
         ['重命名', '保存名称', '另页甲'],
@@ -548,9 +587,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       t.after(() => page.close());
       const button = (name) => page.getByRole('button', { name, exact: true });
       const current = () =>
-        page.evaluate(
-          () => JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0]
-        );
+        storedDrafts(page).then((raw) => JSON.parse(raw)[0]);
       async function versions() {
         await button('更多文档操作').click();
         await page.getByRole('menuitem', { name: '本机备份' }).click();
@@ -684,8 +721,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       const fullName = paper.locator('[data-field=full_name]').first();
       await fullName.waitFor();
       await page.evaluate(() => document.fonts.ready);
-      const draft = () =>
-        page.evaluate(() => localStorage.getItem('cvory:v1:drafts'));
+      const draft = () => storedDrafts(page);
       const rows = paper.locator(
         '[data-resume-section=sec-work] [data-resume-item]'
       );
@@ -807,10 +843,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await detail.click();
       await page.getByRole('link', { name: '返回我的简历' }).click();
       await detail.and(page.locator(':focus')).waitFor();
-      assert.equal(
-        await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
-        null
-      );
+      assert.equal(await storedDrafts(page), null);
     }
   );
 
@@ -953,10 +986,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
           .locator('#download [data-paper-style="compact-single"]')
           .getByText(value, { exact: true })
           .waitFor();
-        assert.equal(
-          await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
-          null
-        );
+        assert.equal(await storedDrafts(page), null);
         await button('保存副本并继续编辑').click();
         await page.waitForURL('**/resume/*');
         const [draft] = await page.evaluate(() =>
@@ -1106,10 +1136,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
         await page.waitForFunction(
           () => document.activeElement?.closest('li')?.id === 'compact-single'
         );
-        assert.equal(
-          await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
-          null
-        );
+        assert.equal(await storedDrafts(page), null);
 
         const chosen = page.getByRole('combobox', { name: '示例版式' });
         assert.match(await chosen.innerText(), /紧凑单栏/);
@@ -1147,10 +1174,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await page
         .locator('li#' + id + ' img[src="/templates/graduate-' + id + '.webp"]')
         .waitFor();
-      assert.equal(
-        await page.evaluate(() => localStorage.getItem('cvory:v1:drafts')),
-        null
-      );
+      assert.equal(await storedDrafts(page), null);
       if (mobile) {
         await page.getByRole('link', { name: '放大中文书简纸样' }).click();
         await page
@@ -1169,9 +1193,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       if (mobile) await preview();
       const paper = page.locator('article.resume-paper');
       const savedDraft = () =>
-        page.evaluate(
-          () => JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0]
-        );
+        storedDrafts(page).then((raw) => JSON.parse(raw)[0]);
       const original = await savedDraft();
       assert.equal(original.content.basics.full_name, '');
       assert.equal(original.content.basics.avatar_url, '');
@@ -1397,6 +1419,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       assert.equal(await page.getByLabel('项目名称').inputValue(), '虚构项目');
       await button('确认添加').click();
       await button('填写实习经历').waitFor();
+      await storedDrafts(page);
       await page.reload();
       if (mobile) await preview();
       await page
@@ -1424,8 +1447,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
         await tab('排版').tap();
         await button('恢复默认排版').click();
       }
-      const cache = () =>
-        page.evaluate(() => localStorage.getItem('cvory:v1:drafts'));
+      const cache = () => storedDrafts(page);
       const before = await cache();
       const draft = JSON.parse(before)[0];
       assert.equal(draft.content.basics.full_name, '林杉');

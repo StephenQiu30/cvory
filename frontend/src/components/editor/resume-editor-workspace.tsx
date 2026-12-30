@@ -1,5 +1,6 @@
 "use client";
 
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { StatusAlert } from "@/components/shared/feedback";
 import { IconButton } from "@/components/shared/icon-button";
 import { motion } from "@/components/motion/presets";
@@ -201,12 +202,10 @@ export function ResumeEditorWorkspace({
       else router.push("/resumes");
     });
   }
-  function copy() {
+  async function copy() {
     try {
-      const next = createLocalDraft(
-        doc.template_id,
-        copyDraftTitle(doc.title),
-        structuredClone(doc.content)
+      const next = await withDraftWrite(() =>
+        createLocalDraft(doc.template_id, copyDraftTitle(doc.title), structuredClone(doc.content))
       );
       router.push("/resume/" + next.id);
     } catch {

@@ -1,3 +1,4 @@
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useToast } from "@/components/shared/notifications";
 import { listRows, reconcileAccountList } from "@/lib/storage/account-drafts";
@@ -35,7 +36,10 @@ export function useResumeList(owner?: string) {
       try {
         const { items } = await listResumesApiResumesGet({ signal: controller.signal });
         if (controller.signal.aborted) return;
-        reconcileAccountList(owner, items, before);
+        await withDraftWrite(() => {
+          if (!controller.signal.aborted) reconcileAccountList(owner, items, before);
+        });
+        if (controller.signal.aborted) return;
         setSummaries(items);
         setListError(false);
       } catch {

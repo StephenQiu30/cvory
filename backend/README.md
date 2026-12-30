@@ -63,7 +63,7 @@ MinIO 复用已有桶，默认 `cvory-avatars`。后端用 `S3_ENDPOINT_URL`、`
 
 每次通过导出开关检查后，渲染结束时异步发送 JSON。只包含格式 `format`、渲染状态码 `status`、含等待的总耗时 `duration_ms`、接收任务前占用的名额 `running` 和等待数 `queued`。不含身份、正文、文件名和分享信息。指标允许丢失或重复，不能用作业务回执。最多保留 32 个在途发送，失败后暂停发送约 30 秒。地址为空时使用默认地址。
 
-在上述一次性测试环境中执行 `pnpm build` 后运行 `node --test tests/render-load.cjs`。数据库名须以 `_test` 结尾，渲染并发保持 2。测试会创建虚构用户及 50 份长稿，使用独立库并在验证后随环境回收。比较空闲与繁忙时的保存 P95、队列恢复及列表读取耗时。Node 峰值内存不包含 Chromium。在同一隔离环境中设置 `KAFKA_BROKERS` 指向本机测试代理，运行 `node --test tests/kafka.cjs`，验证消息聚合和代理不可达时的 PDF 下载。
+在上述一次性测试环境中执行 `pnpm build` 后运行 `node --test tests/render-load.cjs`。数据库名须以 `_test` 结尾，渲染并发保持 2。测试会创建虚构用户及 50 份长稿，使用独立库并在验证后随环境回收。比较空闲与繁忙时的保存 P95、队列恢复及列表读取耗时。Node 峰值内存不包含 Chromium。在同一隔离环境中设置 `KAFKA_BROKERS` 指向本机测试代理，运行 `node --test tests/kafka.cjs`，验证单实例聚合、第二个实例加入与退出后的消费和代理不可达时的 PDF 下载。隔离容器暴露 cgroup 的 `memory.peak` 时，压测会额外输出整个控制组的峰值字节数。请使用新建的独立容器，避免混入此前任务的用量。
 
 完整测试写入虚构数据后，在独立回环库 `cvory_test` 运行 `bash tests/recovery.sh`。本地使用 PostgreSQL 命令行工具，CI 通过 `PG_TEST_CONTAINER` 使用测试容器。脚本恢复到临时库，对比账号标识、稿件、分享和认领关系，仅在临时库制造结构差异，退出时移除临时库。
 

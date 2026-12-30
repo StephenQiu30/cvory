@@ -1,4 +1,5 @@
 "use client";
+import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useSession } from "@/lib/client-state";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,7 +55,9 @@ export function AccountMenu({ disabled = false }: { disabled?: boolean }) {
       assertAccount(owner);
       const current = getStoredAuthSession()!;
       await logoutApiAuthLogoutPost({ refresh_token: current.refresh_token });
-      if (getStoredAuthSession()?.user.id === owner) setStoredAuthSession(null, true);
+      await withDraftWrite(() => {
+        if (getStoredAuthSession()?.user.id === owner) setStoredAuthSession(null, true);
+      });
     } catch (cause) {
       if (getStoredAuthSession()?.user.id === owner)
         toast.error(
