@@ -22,6 +22,7 @@ import { PendingButton } from "@/components/shared/pending-button";
 import { snapshotEdition } from "@/lib/storage/local-editions";
 import { sameEdition } from "@/lib/storage/authoring";
 import {
+  resumeLimitMessage,
   resumeJsonBackupSchema,
   type LocalResumeDocument,
   type BasicsSection,
@@ -112,7 +113,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         } else
           syncToast.backgroundError(
             "已存到本机，云端同步未完成",
-            "点击「待同步」重试，恢复联网后也会自动重试。"
+            resumeLimitMessage(error) ?? "点击「待同步」重试，恢复联网后也会自动重试。"
           );
       }
     },

@@ -59,10 +59,12 @@ MinIO 复用已有桶，默认 `cvory-avatars`。后端用 `S3_ENDPOINT_URL`、`
 
 ## Kafka 与导出验证
 
-渲染指标默认启用，复用宿主机 Kafka。本机运行默认连接 `127.0.0.1:9092`，Compose 默认连接 `host.docker.internal:19093`。仅在地址不同时覆盖 `KAFKA_BROKERS`，多地址用逗号分隔。首次发送时允许 Kafka 自动创建 `cvory.render.metrics`。禁止自动建主题的集群需提前创建并授权写入。当前生产者使用明文连接，未配置 TLS 或 SASL，不要连接公网或要求认证的集群。消费者由监控侧部署。
+渲染指标默认启用，复用宿主机 Kafka。本机运行默认连接 `127.0.0.1:9092`，Compose 默认连接 `host.docker.internal:19093`。仅在地址不同时覆盖 `KAFKA_BROKERS`，多地址用逗号分隔。首次订阅或发送时允许 Kafka 自动创建 `cvory.render.metrics`。禁止自动建主题的集群需提前创建并授权读写主题与消费组。客户端使用明文连接，未配置 TLS 或 SASL，不要连接公网或要求认证的集群。后端默认运行消费组 `cvory-render-stats`。Redis 按 UTC 整点累计当前小时成功与失败数，写入后保留两小时。后台的 Kafka 检查依据消费组加入与心跳，不能证明每条消息均已送达。
 
 每次通过导出开关检查后，渲染结束时异步发送 JSON。只包含格式 `format`、渲染状态码 `status`、含等待的总耗时 `duration_ms`、接收任务前占用的名额 `running` 和等待数 `queued`。不含身份、正文、文件名和分享信息。指标允许丢失或重复，不能用作业务回执。最多保留 32 个在途发送，失败后暂停发送约 30 秒。地址为空时使用默认地址。
 
-在上述一次性测试环境中执行 `pnpm build` 后运行 `node --test tests/render-load.cjs`。数据库名须以 `_test` 结尾，渲染并发保持 2。测试会创建虚构用户及 50 份长稿，使用独立库并在验证后随环境回收。比较空闲与繁忙时的保存 P95、队列恢复及列表读取耗时。Node 峰值内存不包含 Chromium。联验时将地址指向隔离 Kafka，在测试主题上消费并核对字段，再将地址改为不可达的本机端口复测导出。
+在上述一次性测试环境中执行 `pnpm build` 后运行 `node --test tests/render-load.cjs`。数据库名须以 `_test` 结尾，渲染并发保持 2。测试会创建虚构用户及 50 份长稿，使用独立库并在验证后随环境回收。比较空闲与繁忙时的保存 P95、队列恢复及列表读取耗时。Node 峰值内存不包含 Chromium。在同一隔离环境中设置 `KAFKA_BROKERS` 指向本机测试代理，运行 `node --test tests/kafka.cjs`，验证消息聚合和代理不可达时的 PDF 下载。
+
+完整测试写入虚构数据后，在独立回环库 `cvory_test` 运行 `bash tests/recovery.sh`。本地使用 PostgreSQL 命令行工具，CI 通过 `PG_TEST_CONTAINER` 使用测试容器。脚本恢复到临时库，对比账号标识、稿件、分享和认领关系，仅在临时库制造结构差异，退出时移除临时库。
 
 [KafkaJS](https://github.com/tulios/kafkajs) 采用 MIT 许可。[本地补丁](patches/kafkajs.patch)让空队列跳过定时器调度，由 pnpm 安装时应用。升级依赖时执行 `node --test tests/render-metrics.test.cjs`，确认上游已修复后移除补丁。

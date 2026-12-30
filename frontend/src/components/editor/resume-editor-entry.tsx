@@ -58,7 +58,8 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
     const refresh = async () => {
       if (reading) return;
       reading = true;
-      const version = getLocalDraftById(remoteId)?.version;
+      const cached = getLocalDraftById(remoteId);
+      const version = cached?.version;
       try {
         await loadAccountDraft(owner, remoteId, controller.signal);
         if (!controller.signal.aborted) setFailure(null);
@@ -66,7 +67,24 @@ function DraftEntry({ id, owner, openShare }: { id: string; owner?: string; open
         if (controller.signal.aborted || getStoredAuthSession()?.user.id !== owner) return;
         const missing =
           axios.isAxiosError(error) && [403, 404, 410].includes(error.response?.status ?? 0);
-        if (missing && !getLocalDraftById(remoteId)?.pending_sync) deleteLocalDraft(remoteId);
+        if (
+          missing &&
+          cached?.remote_id === remoteId &&
+          !cached.pending_sync &&
+          getLocalDraftById(remoteId) === cached
+        ) {
+          try {
+            deleteLocalDraft(cached);
+          } catch (cleanupError) {
+            setFailure({
+              owner,
+              remoteId,
+              version,
+              message: draftErrorMessage(cleanupError, "无法更新本机缓存。"),
+            });
+            return;
+          }
+        }
         setFailure({
           owner,
           remoteId,

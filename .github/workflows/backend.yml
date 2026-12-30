@@ -16,12 +16,27 @@ jobs:
           POSTGRES_PASSWORD: cvory_test
           POSTGRES_DB: cvory_test
         ports: ["5432:5432"]
+      kafka:
+        image: apache/kafka:4.1.1
+        ports: ["9092:9092"]
+        env:
+          KAFKA_NODE_ID: "1"
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:9092
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
       redis:
         image: redis:7
         ports: ["6379:6379"]
     env:
       APP_ENV: test
       DATABASE_URL: postgresql://postgres:cvory_test@127.0.0.1:5432/cvory_test
+      KAFKA_BROKERS: 127.0.0.1:9092
       REDIS_URL: redis://127.0.0.1:6379/0
       S3_ENDPOINT_URL: http://127.0.0.1:9000
       S3_ACCESS_KEY_ID: cvory_test
@@ -60,6 +75,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm openapi:gen
           git diff --exit-code -- src/api
+          test -z "$(git ls-files --others --exclude-standard -- src/api)"
           pnpm types:check
           pnpm test
           pnpm build
@@ -70,3 +86,8 @@ jobs:
           HOSTNAME=127.0.0.1 PORT=3000 node ../frontend/.next/standalone/server.js &
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$FRONTEND_INTERNAL_URL/print/render" > /dev/null
           pnpm test
+          node --test tests/kafka.cjs
+      - name: Restore disposable PostgreSQL backup and verify drift detection
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash tests/recovery.sh

@@ -3,7 +3,11 @@
 import { useToast } from "@/components/shared/notifications";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { resumeJsonBackupSchema, type LocalResumeDocument } from "@/lib/contract/contract";
+import {
+  resumeLimitMessage,
+  resumeJsonBackupSchema,
+  type LocalResumeDocument,
+} from "@/lib/contract/contract";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Download } from "lucide-react";
 import {
@@ -198,7 +202,7 @@ export function ResumeExportButton({
       toast.success(`已生成 ${label}`, "请在浏览器的下载列表中查看。");
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      const message = await getExportErrorMessage(error);
+      const message = resumeLimitMessage(error) ?? (await getExportErrorMessage(error));
       if (!controller.signal.aborted) toast.error("导出未完成", message);
     } finally {
       if (controller.signal.aborted && current.current)

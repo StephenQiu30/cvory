@@ -397,6 +397,17 @@
               "type": "string",
               "title": "Resume Id"
             }
+          },
+          {
+            "name": "expected_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "打开删除确认框时的并发条件"
           }
         ],
         "responses": {
@@ -419,6 +430,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "确认期间稿件已更新，请重新核对"
           }
         }
       }
@@ -3401,7 +3415,9 @@
               "storage",
               "print",
               "github",
-              "google"
+              "google",
+              "kafka",
+              "chromium"
             ]
           },
           "status": {
@@ -3454,6 +3470,28 @@
           },
           "queued": {
             "type": "integer"
+          },
+          "render_success": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "当前 UTC 小时收到的渲染指标，缺失时为空"
+          },
+          "render_failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "当前 UTC 小时收到的渲染指标，缺失时为空"
           }
         },
         "required": [
@@ -3461,7 +3499,9 @@
           "settings",
           "checked_at",
           "running",
-          "queued"
+          "queued",
+          "render_success",
+          "render_failed"
         ]
       },
       "PasswordCredentials": {

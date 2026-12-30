@@ -59,6 +59,11 @@ export class RenderService implements OnModuleDestroy {
     return { running, queued: total - running };
   }
 
+  async checkBrowser(): Promise<void> {
+    const browser = await this.launchBrowser();
+    if (!browser.isConnected()) throw new Error('Browser unavailable');
+  }
+
   async checkPrintPage(): Promise<void> {
     const response = await fetch(this.printPageUrl, {
       method: 'HEAD',

@@ -502,6 +502,43 @@ test('guest can add an experience with live preview and reopen the saved draft',
     assert.equal(await tabs.count(), 0);
   });
   await t.test(
+    'a stale dialog cannot rename or delete a draft edited in another tab',
+    async (t) => {
+      const context = await browser.newContext();
+      t.after(() => context.close());
+      const list = await context.newPage();
+      const editor = await context.newPage();
+      for (const page of [list, editor]) page.setDefaultTimeout(7000);
+      await editor.goto(origin);
+      await editor.getByRole('button', { name: '保存副本并继续编辑' }).click();
+      const input = editor.locator('#basics-name');
+      await input.fill('虚构姓名');
+      await list.goto(origin + '/resumes');
+      const more = list.getByRole('button', { name: /的更多操作$/ }).first();
+      for (const [action, confirm, name] of [
+        ['重命名', '保存名称', '另页甲'],
+        ['删除草稿', '确认删除', '另页乙'],
+      ]) {
+        await more.click();
+        await list.getByRole('menuitem', { name: action }).click();
+        if (action === '重命名')
+          await list
+            .getByRole('textbox', { name: '简历名称' })
+            .fill('过期修改');
+        await editor.bringToFront();
+        await input.fill(name);
+        await list.bringToFront();
+        await list.getByRole('button', { name: confirm, exact: true }).click();
+        await list.getByRole('dialog').waitFor({ state: 'hidden' });
+        const [stored] = await list.evaluate(() =>
+          JSON.parse(localStorage.getItem('cvory:v1:drafts'))
+        );
+        assert.equal(stored.content.basics.full_name, name);
+        assert.notEqual(stored.title, '过期修改');
+      }
+    }
+  );
+  await t.test(
     'named editions and pre-import recovery survive reload without changing the draft identity',
     async (t) => {
       const page = await browser.newPage({

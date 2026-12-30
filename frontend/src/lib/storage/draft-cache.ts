@@ -2,24 +2,20 @@ import { z } from "zod";
 import {
   CVORY_CONTRACT_VERSION,
   MAX_NAMED_EDITIONS,
-  resumeJsonBackupSchema,
+  storedResumeSchema,
   type LocalResumeDocument,
 } from "@/lib/contract/contract";
 
 export const STORAGE_KEY = `cvory:v${CVORY_CONTRACT_VERSION}:drafts`;
 const DRAFTS_CHANGED_EVENT = "cvory:drafts-changed";
 
-// A failed read must never turn into a successful write of an empty cache.
-// Compare the exact source string again before replacing this shared browser key.
-let writableSource: string | null | undefined;
-
-const editionSchema = resumeJsonBackupSchema.omit({ contract_version: true }).extend({
+const editionSchema = storedResumeSchema.omit({ contract_version: true }).extend({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(40),
   saved_at: z.iso.datetime(),
 });
 
-const localSchema = resumeJsonBackupSchema.extend({
+const localSchema = storedResumeSchema.extend({
   named_editions: z.array(editionSchema).max(MAX_NAMED_EDITIONS).optional(),
   previous_edition: editionSchema.optional(),
   id: z.string().min(1),
@@ -77,24 +73,24 @@ export function draftStorageIssue() {
 }
 
 export function readAllDrafts(): LocalResumeDocument[] {
-  writableSource = undefined;
-  if (typeof window === "undefined") return [];
-  const source = snapshot();
-  if (!source.error) writableSource = source.raw;
-  return source.drafts.slice();
+  return typeof window === "undefined" ? [] : snapshot().drafts.slice();
 }
 
-export function writeAllDrafts(drafts: readonly LocalResumeDocument[]): boolean {
-  if (typeof window === "undefined") {
-    return false;
-  }
+// Mutations are synchronous. The source belongs to this operation, never to a prior read.
+export function mutateDrafts(
+  change: (drafts: readonly LocalResumeDocument[]) => readonly LocalResumeDocument[] | null
+): boolean {
+  if (typeof window === "undefined") return false;
+  const source = snapshot();
+  if (source.error || source.raw === undefined) return false;
+  const drafts = change(source.drafts);
+  if (!drafts) return false;
+  if (drafts === source.drafts) return true;
   try {
-    if (writableSource === undefined || window.localStorage.getItem(STORAGE_KEY) !== writableSource)
-      return false;
     const sorted = [...drafts].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     const serialized = JSON.stringify(sorted.map((doc) => originals.get(doc) ?? doc));
+    if (window.localStorage.getItem(STORAGE_KEY) !== source.raw) return false;
     window.localStorage.setItem(STORAGE_KEY, serialized);
-    writableSource = serialized;
     window.dispatchEvent(new Event(DRAFTS_CHANGED_EVENT));
     return true;
   } catch {

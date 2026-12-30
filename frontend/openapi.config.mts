@@ -1,3 +1,4 @@
+import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { generateService } from "@umijs/openapi";
 
@@ -23,3 +24,25 @@ await generateService({
     },
   },
 });
+
+// Derive validation limits from the same document as the HTTP client.
+const spec = /^https?:/.test(schemaPath)
+  ? await (await fetch(schemaPath)).json()
+  : JSON.parse(await readFile(schemaPath, "utf8"));
+const limits = Object.fromEntries(
+  ["BasicsSection", "CustomFieldItem", "ResumeSection", "ResumeSectionItem"].map((name) => {
+    const fields = spec.components.schemas[name].properties;
+    return [
+      name,
+      Object.fromEntries(
+        Object.keys(fields)
+          .filter((key) => Number.isInteger(fields[key].maxLength))
+          .map((key) => [key, fields[key].maxLength])
+      ),
+    ];
+  })
+);
+await writeFile(
+  resolve(import.meta.dirname, "src/api/field-limits.mjs"),
+  "// Generated from OpenAPI.\nexport const limits = " + JSON.stringify(limits) + ";\n"
+);

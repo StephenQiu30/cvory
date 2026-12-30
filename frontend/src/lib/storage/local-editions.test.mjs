@@ -110,7 +110,7 @@ test("named editions are bounded and private, never evict a manual checkpoint or
   assert.equal(read().previous_edition, undefined);
   assert.equal(updateEditions(read(), { remove: full.named_editions[0].id }), null);
   assert.equal(read().named_editions.length, MAX_NAMED_EDITIONS - 1);
-  deleteLocalDraft(base.id);
+  deleteLocalDraft(read());
   assert.equal(read(), null);
   assert.ok(updateEditions(base, { name: "已删除" }));
 });
@@ -130,9 +130,10 @@ test("stale writes cannot replace another page's edit or revive a deleted draft"
   const base = read();
   assert.ok(saveLocalDraft({ ...base, title: "另一页" }, base));
   assert.equal(saveLocalDraft({ ...base, title: "旧页" }, base), false);
+  assert.throws(() => deleteLocalDraft(base), /已保留/);
   assert.equal(read().title, "另一页");
   const current = read();
-  deleteLocalDraft(current.id);
+  deleteLocalDraft(current);
   assert.equal(saveLocalDraft(current, current), false);
   assert.equal(read(), null);
 });
@@ -143,4 +144,34 @@ test("editing another draft does not invalidate the original draft", (t) => {
   duplicateLocalDraft(base.id);
   assert.ok(saveLocalDraft({ ...base, title: "本页" }, base));
   assert.equal(JSON.parse(window.localStorage.getItem(STORAGE_KEY)).length, 2);
+});
+
+test("oversized fields remain readable but cannot be sent", (t) => {
+  storage(t);
+  const { content } = fixture;
+  for (const [key, max] of [
+    ["full_name", 80],
+    ["phone", 40],
+    ["email", 120],
+  ]) {
+    const value = "𠮷".repeat(max);
+    const input = { ...content, basics: { ...content.basics, [key]: value } };
+    assert.ok(resumeJsonBackupSchema.shape.content.safeParse(input).success);
+    input.basics[key] += "a";
+    assert.equal(resumeJsonBackupSchema.shape.content.safeParse(input).success, false);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([{ ...fixture, content: input }]));
+    assert.equal(getLocalDraftById(fixture.id).content.basics[key], value + "a");
+  }
+});
+
+test("department uses Unicode code points and accepts a cleared field", () => {
+  const item = { id: "role", department: "" };
+  const content = {
+    ...fixture.content,
+    sections: [{ id: "s", title: "工作", type: "work", items: [item] }],
+  };
+  for (const size of [0, 160, 161]) {
+    item.department = "𠮷".repeat(size);
+    assert.equal(resumeJsonBackupSchema.shape.content.safeParse(content).success, size <= 160);
+  }
 });

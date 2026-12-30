@@ -67,7 +67,9 @@ export async function deleteResumeApiResumesResumeIdDelete(
   const { resume_id: param0, ...queryParams } = params;
   return request<API.DeleteResumeResponse>(`/api/resumes/${param0}`, {
     method: "DELETE",
-    params: { ...queryParams },
+    params: {
+      ...queryParams,
+    },
     ...(options || {}),
   });
 }

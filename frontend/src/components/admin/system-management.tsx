@@ -28,6 +28,8 @@ const services = {
   postgres: { name: "PostgreSQL", icon: Database },
   redis: { name: "Redis", icon: Server },
   storage: { name: "对象存储", icon: HardDrive },
+  kafka: { name: "Kafka 消费", icon: Server },
+  chromium: { name: "Chromium", icon: Printer },
   print: { name: "打印页面", icon: Printer },
 };
 const features = {
@@ -164,6 +166,8 @@ export function SystemManagement() {
               {[
                 ["处理中", data.running],
                 ["排队中", data.queued],
+                ["本小时渲染成功", data.render_success ?? "暂无数据"],
+                ["本小时渲染失败", data.render_failed ?? "暂无数据"],
               ].map(([label, value]) => (
                 <div key={label} className="flex flex-col gap-1">
                   <dt className="text-muted-foreground text-sm">{label}</dt>

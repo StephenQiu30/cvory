@@ -89,6 +89,7 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
         method +
           ' /api' +
           path
+            .split('?')[0]
             .replace(/^\/resumes\/[a-f0-9]{32}/, '/resumes/{resume_id}')
             .replace(/^\/share\/.+/, '/share/{share_token}')
       );
@@ -472,7 +473,25 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
       }
     }
   }
-  await request(path, 'DELETE', null, token);
+  for (const query of [
+    '',
+    '?expected_version=0',
+    '?expected_version=1.5',
+    '?expected_version=2147483648',
+  ])
+    await request(path + query, 'DELETE', null, token, 422);
+  await request(path + '?expected_version=1', 'DELETE', null, token, 409);
+  assert.equal(
+    (await request(path, 'GET', null, token)).version,
+    saved.version
+  );
+  await request(second);
+  await request(
+    path + '?expected_version=' + saved.version,
+    'DELETE',
+    null,
+    token
+  );
   await request(second, 'GET', null, null, 404);
   await request(path, 'GET', null, token, 410);
   await request(

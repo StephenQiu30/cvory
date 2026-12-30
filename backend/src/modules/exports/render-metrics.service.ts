@@ -1,9 +1,7 @@
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
-import { Kafka, logLevel, type Producer } from 'kafkajs';
-import { readEnv } from '../../config';
-import type { ExportFormat } from './exports.constants';
-
-const TOPIC = 'cvory.render.metrics';
+import type { Producer } from 'kafkajs';
+import { createKafka } from '../../core';
+import { RENDER_TOPIC, type ExportFormat } from './exports.constants';
 
 // Best-effort telemetry only. Never enqueue drafts or block downloads on Kafka.
 @Injectable()
@@ -15,19 +13,9 @@ export class RenderMetrics implements OnModuleDestroy {
   private retryAfter = 0;
 
   constructor() {
-    const brokers = readEnv('KAFKA_BROKERS', '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (!brokers.length) brokers.push('127.0.0.1:9092');
-    this.producer = new Kafka({
-      clientId: 'cvory-render',
-      brokers,
-      logLevel: logLevel.NOTHING,
-      connectionTimeout: 1000,
-      requestTimeout: 3000,
-      retry: { retries: 1 },
-    }).producer({ allowAutoTopicCreation: true });
+    this.producer = createKafka('cvory-render').producer({
+      allowAutoTopicCreation: true,
+    });
   }
 
   record(
@@ -50,7 +38,7 @@ export class RenderMetrics implements OnModuleDestroy {
       throw error;
     });
     const task = this.connecting
-      .then(() => producer.send({ topic: TOPIC, messages: [{ value }] }))
+      .then(() => producer.send({ topic: RENDER_TOPIC, messages: [{ value }] }))
       .then(() => undefined)
       .catch(() => {
         if (Date.now() >= this.retryAfter)

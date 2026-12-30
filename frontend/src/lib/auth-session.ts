@@ -1,4 +1,4 @@
-import { readAllDrafts, writeAllDrafts } from "./storage/draft-cache";
+import { mutateDrafts } from "./storage/draft-cache";
 
 const AUTH_STORAGE_KEY = "cvory:v1:auth";
 
@@ -45,14 +45,19 @@ export function setStoredAuthSession(session: AuthSession | null, preservePendin
   if (typeof window === "undefined") return;
   const previous = getStoredAuthSession();
   if (previous && previous.user.id !== session?.user.id) {
-    const drafts = readAllDrafts();
-    const retained = drafts.filter(
-      (draft) =>
-        !draft.remote_id ||
-        draft.owner_id !== previous.user.id ||
-        ((preservePending || session) && draft.pending_sync && draft.owner_id === previous.user.id)
-    );
-    if (drafts.length !== retained.length && !writeAllDrafts(retained)) {
+    if (
+      !mutateDrafts((drafts) => {
+        const retained = drafts.filter(
+          (draft) =>
+            !draft.remote_id ||
+            draft.owner_id !== previous.user.id ||
+            ((preservePending || session) &&
+              draft.pending_sync &&
+              draft.owner_id === previous.user.id)
+        );
+        return drafts.length === retained.length ? drafts : retained;
+      })
+    ) {
       throw new Error("无法清除账号缓存，请重试。");
     }
   }

@@ -10,7 +10,7 @@ import {
   visibleAvatarUrl,
   type LocalResumeDocument,
 } from "@/lib/contract/contract";
-import { readAllDrafts, writeAllDrafts } from "./draft-cache";
+import { readAllDrafts, mutateDrafts } from "./draft-cache";
 import {
   copyDraftTitle,
   deleteLocalDraft,
@@ -19,6 +19,7 @@ import {
   getLocalDraftById,
   renameLocalDraft,
   saveLocalDraft,
+  sameStoredDraft,
 } from "./local-drafts";
 import { flushPendingDraft } from "./sync-draft";
 
@@ -32,7 +33,7 @@ export type ResumeRow = Pick<
   | "remote_id"
   | "pending_sync"
   | "owner_id"
-> & { avatar: string; content?: LocalResumeDocument["content"] };
+> & { base?: LocalResumeDocument; avatar: string; content?: LocalResumeDocument["content"] };
 
 export function listRows(
   drafts: readonly LocalResumeDocument[],
@@ -43,6 +44,7 @@ export function listRows(
   for (const draft of drafts) {
     rows.set(draft.remote_id ?? draft.id, {
       ...draft,
+      base: draft,
       avatar: visibleAvatarUrl(draft.content.basics),
     });
   }
@@ -51,6 +53,7 @@ export function listRows(
     if (existing?.pending_sync || (existing && existing.version > remote.version)) continue;
     rows.set(remote.id, {
       ...remote,
+      base: existing?.base,
       id: existing?.id ?? remote.id,
       remote_id: remote.id,
       owner_id: owner,
@@ -79,23 +82,20 @@ export function reconcileAccountList(
 ) {
   assertAccount(owner);
   const ids = new Set(summaries.map((s) => s.id));
-  const drafts = readAllDrafts();
-  const reconciled = drafts.filter(
-    (draft) =>
-      !draft.remote_id ||
-      draft.owner_id !== owner ||
-      ids.has(draft.remote_id) ||
-      draft.pending_sync ||
-      !known.some(
-        (before) =>
-          before.id === draft.id &&
-          before.version === draft.version &&
-          before.updated_at === draft.updated_at
-      )
-  );
-  if (reconciled.length !== drafts.length) {
-    if (!writeAllDrafts(reconciled)) throw new DraftError("本机缓存更新失败。");
-  }
+  if (
+    !mutateDrafts((drafts) => {
+      const reconciled = drafts.filter(
+        (draft) =>
+          !draft.remote_id ||
+          draft.owner_id !== owner ||
+          ids.has(draft.remote_id) ||
+          draft.pending_sync ||
+          !known.some((before) => sameStoredDraft(before, draft))
+      );
+      return reconciled.length === drafts.length ? drafts : reconciled;
+    })
+  )
+    throw new DraftError("本机缓存更新失败。");
 }
 
 function cacheDetail(owner: string, remote: API.ResumeDetailResponse): LocalResumeDocument {
@@ -154,12 +154,33 @@ export async function readRow(row: ResumeRow) {
   return draft;
 }
 
+// Rows carry the immutable snapshot shown when the confirmation opened.
+function verifyTarget(row: ResumeRow) {
+  if (row.owner_id) assertAccount(row.owner_id);
+  const live = getLocalDraftById(row.remote_id ?? row.id) ?? undefined;
+  if (
+    !sameStoredDraft(live, row.base) ||
+    (!row.remote_id && !live) ||
+    (live &&
+      (live.remote_id !== row.remote_id || live.owner_id !== row.owner_id || live.id !== row.id))
+  )
+    throw new DraftError("稿件已变化，请重新核对后再操作。");
+  return live;
+}
 export async function renameRow(row: ResumeRow, title: string) {
+  const original = verifyTarget(row);
   if (!row.remote_id) {
-    if (!renameLocalDraft(row.id, title)) throw new DraftError("简历已移除。");
+    if (original) renameLocalDraft(original, title);
     return;
   }
   const doc = await readRow(row);
+  if (
+    doc.version !== row.version ||
+    doc.title !== row.title ||
+    doc.pending_sync !== row.pending_sync ||
+    (original?.version === row.version && !sameStoredDraft(doc, original))
+  )
+    throw new DraftError("稿件已变化，请重新核对后再操作。");
   if (
     !saveLocalDraft(
       {
@@ -194,10 +215,15 @@ export async function duplicateRow(row: ResumeRow) {
 }
 
 export async function deleteRow(row: ResumeRow) {
+  const original = verifyTarget(row);
+  if (original?.pending_sync) throw new DraftError("请先打开简历完成同步，再确认删除。");
   if (row.remote_id && row.owner_id) {
     assertAccount(row.owner_id);
-    await deleteResumeApiResumesResumeIdDelete({ resume_id: row.remote_id });
+    await deleteResumeApiResumesResumeIdDelete({
+      resume_id: row.remote_id,
+      expected_version: row.version,
+    });
     assertAccount(row.owner_id);
   }
-  deleteLocalDraft(row.id);
+  if (original) deleteLocalDraft(original);
 }

@@ -16,7 +16,7 @@ import { getStoredAuthSession, subscribeAuthSession } from "@/lib/auth-session";
 import {
   draftStorageIssue,
   readAllDrafts,
-  writeAllDrafts,
+  mutateDrafts,
   STORAGE_KEY,
   subscribeDraftCache,
 } from "./draft-cache";
@@ -87,8 +87,7 @@ export function createLocalDraft(
     content,
     updated_at: now,
   };
-  const existing = readAllDrafts();
-  if (!writeAllDrafts([created, ...existing]))
+  if (!saveLocalDraft(created, undefined))
     throw new DraftError(draftStorageIssue() ?? "请检查存储权限和剩余空间。");
   return created;
 }
@@ -103,18 +102,21 @@ export function saveLocalDraft(
   )
     return false;
   // An absent base is insert-only. Compare this draft, not other tabs’ unrelated edits.
-  const drafts = readAllDrafts();
-  const current = drafts.find((item) => item.id === doc.id);
-  if (current !== base && JSON.stringify(current) !== JSON.stringify(base)) return false;
-  const existing = drafts.filter((item) => item.id !== doc.id);
-  return writeAllDrafts([doc, ...existing]);
+  return mutateDrafts((drafts) => {
+    const current = drafts.find((item) => item.id === doc.id);
+    if (!sameStoredDraft(current, base)) return null;
+    return [doc, ...drafts.filter((item) => item.id !== doc.id)];
+  });
 }
 
-export function renameLocalDraft(id: string, title: string): LocalResumeDocument | null {
-  const target = getLocalDraftById(id);
-  if (!target) {
-    return null;
-  }
+export function sameStoredDraft(
+  a: LocalResumeDocument | undefined,
+  b: LocalResumeDocument | undefined
+) {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
+export function renameLocalDraft(target: LocalResumeDocument, title: string): LocalResumeDocument {
   const updated: LocalResumeDocument = {
     ...target,
     title: title.trim() || target.title,
@@ -140,11 +142,19 @@ export function duplicateLocalDraft(sourceId: string): LocalResumeDocument | nul
   );
 }
 
-export function deleteLocalDraft(id: string): void {
-  const target = getLocalDraftById(id);
-  if (!target) return;
-  if (!writeAllDrafts(readAllDrafts().filter((item) => item.id !== target.id)))
-    throw new DraftError("请检查存储权限后重试。");
+export function deleteLocalDraft(target: LocalResumeDocument): void {
+  if (target.owner_id && target.owner_id !== getStoredAuthSession()?.user.id)
+    throw new DraftError("登录账号已变更。");
+  if (
+    !mutateDrafts((drafts) => {
+      const current = drafts.find((item) => item.id === target.id);
+      if (!current) return drafts;
+      if (!sameStoredDraft(current, target))
+        throw new DraftError("稿件已变化，已保留本机修改，请重新核对。");
+      return drafts.filter((item) => item.id !== target.id);
+    })
+  )
+    throw new DraftError("无法更新本机稿件，请检查存储权限。");
 }
 
 /**

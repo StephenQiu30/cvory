@@ -12,3 +12,4 @@ export interface RenderedArtifact {
   ext: ExportFileExtension;
   data: Buffer;
 }
+export const RENDER_TOPIC = 'cvory.render.metrics';

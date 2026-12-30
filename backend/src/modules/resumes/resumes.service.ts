@@ -125,6 +125,13 @@ export class ResumesService {
     if (saved) {
       return toResumeDetail(saved);
     }
+    return this.rejectConflict(userId, resumeId);
+  }
+
+  private async rejectConflict(
+    userId: string,
+    resumeId: string
+  ): Promise<never> {
     const row = await this.findOwnedOrThrow(userId, resumeId);
     throwHttpError(409, {
       code: 'VERSION_CONFLICT',
@@ -242,11 +249,17 @@ export class ResumesService {
 
   async softDelete(
     userId: string,
-    resumeId: string
+    resumeId: string,
+    expected: number
   ): Promise<DeleteResumeResult> {
     const deletedAt = new Date();
     const { count } = await this.prisma.resume.updateMany({
-      where: { id: resumeId, user_id: userId, deleted_at: null },
+      where: {
+        id: resumeId,
+        user_id: userId,
+        deleted_at: null,
+        version: expected,
+      },
       data: {
         deleted_at: deletedAt,
         share_enabled: false,
@@ -254,7 +267,7 @@ export class ResumesService {
       },
     });
     if (!count) {
-      await this.findOwnedOrThrow(userId, resumeId);
+      return this.rejectConflict(userId, resumeId);
     }
     return { id: resumeId, deleted_at: deletedAt };
   }

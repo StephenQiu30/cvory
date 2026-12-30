@@ -36,7 +36,7 @@ const {
   selectionFieldId,
   startSelection,
 } = await import("./authoring.ts");
-const { draftStorageIssue, readAllDrafts, writeAllDrafts, STORAGE_KEY } =
+const { draftStorageIssue, readAllDrafts, mutateDrafts, STORAGE_KEY } =
   await import("./draft-cache.ts");
 hooks.deregister();
 
@@ -190,10 +190,19 @@ test("cache never overwrites unreadable records, duplicate IDs or a later tab's 
     delete globalThis.window;
   });
   assert.deepEqual(readAllDrafts(), []);
-  assert.equal(writeAllDrafts([valid]), true);
-  const read = readAllDrafts();
-  raw = JSON.stringify([{ ...valid, title: "另页修改" }]);
-  assert.equal(writeAllDrafts(read), false);
+  assert.equal(
+    mutateDrafts(() => [valid]),
+    true
+  );
+  assert.equal(
+    mutateDrafts((rows) => {
+      raw = JSON.stringify([{ ...valid, title: "另页修改" }]);
+      readAllDrafts();
+      return rows.slice();
+    }),
+    false
+  );
+  assert.equal(JSON.parse(raw)[0].title, "另页修改");
   const old = {
     ...valid,
     id: "other",
@@ -205,7 +214,7 @@ test("cache never overwrites unreadable records, duplicate IDs or a later tab's 
   assert.equal(draftStorageIssue(), null);
   assert.deepEqual(records.find((r) => r.id === "other").content.basics.custom_fields, []);
   assert.equal(
-    writeAllDrafts(records.map((r) => (r.id === valid.id ? { ...r, title: "修改" } : r))),
+    mutateDrafts((rows) => rows.map((r) => (r.id === valid.id ? { ...r, title: "修改" } : r))),
     true
   );
   assert.deepEqual(
@@ -223,7 +232,10 @@ test("cache never overwrites unreadable records, duplicate IDs or a later tab's 
       [valid.id]
     );
     assert.match(draftStorageIssue(), /暂停写入/);
-    assert.equal(writeAllDrafts([valid]), false);
+    assert.equal(
+      mutateDrafts(() => [valid]),
+      false
+    );
     assert.equal(raw, mixed);
   }
   for (const bad of [
@@ -234,7 +246,10 @@ test("cache never overwrites unreadable records, duplicate IDs or a later tab's 
   ]) {
     raw = bad;
     readAllDrafts();
-    assert.equal(writeAllDrafts([valid]), false);
+    assert.equal(
+      mutateDrafts(() => [valid]),
+      false
+    );
     assert.equal(raw, bad);
   }
 });

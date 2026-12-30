@@ -2,7 +2,7 @@ import { Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { type ApiSchemas, ContractBody, throwHttpError } from '../../common';
 import { platformFeatures, PrismaService, RedisService } from '../../core';
 import { CurrentUser, JwtAuthGuard, type AuthClaims } from '../auth';
-import { RenderService } from '../exports';
+import { RenderService, RenderStats } from '../exports';
 import { AvatarsService } from '../uploads';
 import { AdminGuard, lockAdmin } from './access';
 type Setting = ApiSchemas['PlatformSetting'];
@@ -10,7 +10,7 @@ type Check = ApiSchemas['ServiceCheck'];
 
 async function probe(
   service: Check['service'],
-  check: () => Promise<unknown>
+  check: () => unknown
 ): Promise<Check> {
   const start = performance.now();
   try {
@@ -46,18 +46,25 @@ export class SystemController {
     private readonly db: PrismaService,
     private readonly redis: RedisService,
     private readonly avatars: AvatarsService,
+    private readonly stats: RenderStats,
     private readonly render: RenderService
   ) {}
 
   @Get('system')
   async system(): Promise<ApiSchemas['SystemStatus']> {
-    const [stored, postgres, redis, storage, print] = await Promise.all([
-      this.db.platformSetting.findMany(),
-      probe('postgres', () => this.db.checkPlatformSchema()),
-      probe('redis', () => this.redis.ping()),
-      probe('storage', () => this.avatars.checkStorage()),
-      probe('print', () => this.render.checkPrintPage()),
-    ]);
+    const [stored, postgres, redis, storage, print, kafka, chromium, counts] =
+      await Promise.all([
+        this.db.platformSetting.findMany(),
+        probe('postgres', () => this.db.checkPlatformSchema()),
+        probe('redis', () => this.redis.ping()),
+        probe('storage', () => this.avatars.checkStorage()),
+        probe('print', () => this.render.checkPrintPage()),
+        probe('kafka', () => {
+          this.stats.checkConsumer();
+        }),
+        probe('chromium', () => this.render.checkBrowser()),
+        this.stats.current(),
+      ]);
     const keys = Object.keys(platformFeatures) as Array<Setting['key']>;
     return {
       checks: [
@@ -65,6 +72,8 @@ export class SystemController {
         redis,
         storage,
         print,
+        kafka,
+        chromium,
         oauth('github'),
         oauth('google'),
       ],
@@ -78,6 +87,7 @@ export class SystemController {
       }),
       checked_at: new Date().toISOString(),
       ...this.render.queue,
+      ...counts,
     };
   }
 

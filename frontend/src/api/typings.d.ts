@@ -226,6 +226,8 @@ declare namespace API {
 
   type deleteResumeApiResumesResumeIdDeleteParams = {
     resume_id: string;
+    /** 打开删除确认框时的并发条件 */
+    expected_version: number;
   };
 
   type DeleteResumeResponse = {
@@ -594,7 +596,8 @@ declare namespace API {
   };
 
   type ServiceCheck = {
-    service: "postgres" | "redis" | "storage" | "print" | "github" | "google";
+    service:
+      "postgres" | "redis" | "storage" | "print" | "github" | "google" | "kafka" | "chromium";
     status: "up" | "down" | "configured" | "missing";
     latency_ms: number | null;
   };
@@ -618,6 +621,10 @@ declare namespace API {
     checked_at: string;
     running: number;
     queued: number;
+    /** 当前 UTC 小时收到的渲染指标，缺失时为空 */
+    render_success: number | null;
+    /** 当前 UTC 小时收到的渲染指标，缺失时为空 */
+    render_failed: number | null;
   };
 
   type TemplateCount = {

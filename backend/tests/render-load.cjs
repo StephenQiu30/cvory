@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const { createApp } = require('../dist/main');
 const { RenderService } = require('../dist/modules/exports');
 const { ResumesService } = require('../dist/modules/resumes');
-const { PrismaService } = require('../dist/core');
+const { AuthService } = require('../dist/modules/auth');
 
 test('saving during a saturated render queue', async (t) => {
   assert.equal(process.env.APP_ENV, 'test');
@@ -13,18 +13,21 @@ test('saving during a saturated render queue', async (t) => {
   assert.equal(Number(process.env.PDF_MAX_CONCURRENCY || 2), 2);
   const app = await createApp();
   t.after(() => app.close());
-  const db = app.get(PrismaService);
+  await app.listen(0, '127.0.0.1');
+  const base = (await app.getUrl()) + '/api';
   const render = app.get(RenderService);
   const resumes = app.get(ResumesService);
-  const id = randomUUID();
-  await db.user.create({
-    data: {
-      id,
-      email: id + '@example.org',
-      identity: 'github:' + id,
-      created_at: new Date(),
-    },
-  });
+  const session = await app
+    .get(AuthService)
+    .registerPassword(
+      { email: randomUUID() + '@example.org', password: randomUUID() },
+      '127.0.0.1'
+    );
+  const id = session.user.id;
+  const headers = {
+    'content-type': 'application/json',
+    authorization: 'Bearer ' + session.access_token,
+  };
   const draft = {
     title: '虚构稿',
     contract_version: 1,
@@ -47,17 +50,32 @@ test('saving during a saturated render queue', async (t) => {
     },
   };
   let saved = await resumes.create(id, draft);
+  const url = base + '/resumes/' + saved.id;
+  const download = async () => {
+    const response = await fetch(base + '/export/pdf', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(draft),
+    });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (response.status === 200)
+      assert.equal(bytes.subarray(0, 4).toString(), '%PDF');
+    return response.status;
+  };
   const saves = async (label) => {
     const times = [];
     for (let i = 0; i < 20; i++) {
       const start = performance.now();
-      saved = await resumes.save(id, saved.id, {
-        ...draft,
-        expected_version: saved.version,
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ ...draft, expected_version: saved.version }),
       });
+      assert.equal(response.status, 200);
+      saved = await response.json();
       times.push(performance.now() - start);
     }
-    const actual = await resumes.getDetail(id, saved.id);
+    const actual = await (await fetch(url, { headers })).json();
     assert.equal(actual.version, saved.version);
     assert.deepEqual(actual.content, saved.content);
     t.diagnostic(
@@ -70,11 +88,7 @@ test('saving during a saturated render queue', async (t) => {
   };
   await saves('baseline');
   const start = performance.now();
-  const batch = Promise.allSettled(
-    Array.from({ length: 11 }, () =>
-      render.render(draft, 'pdf').then((file) => file.data.length)
-    )
-  );
+  const batch = Promise.all(Array.from({ length: 11 }, download));
   const { setTimeout: delay } = require('node:timers/promises');
   while (render.queue.queued < 8 && performance.now() - start < 3000)
     await delay(5);
@@ -89,16 +103,10 @@ test('saving during a saturated render queue', async (t) => {
     })
   );
   assert.deepEqual(peak, { running: 2, queued: 8 });
-  assert.equal(
-    results.filter((r) => r.status === 'fulfilled' && r.value > 0).length,
-    10
-  );
-  assert.equal(
-    results.find((r) => r.status === 'rejected').reason.getStatus(),
-    503
-  );
+  assert.equal(results.filter((status) => status === 200).length, 10);
+  assert.equal(results.filter((status) => status === 503).length, 1);
   assert.deepEqual(render.queue, { running: 0, queued: 0 });
-  assert.ok((await render.render(draft, 'pdf')).data.length);
+  assert.equal(await download(), 200);
   for (const count of [1, 50]) {
     if (count > 1)
       for (let i = 1; i < count; i++) await resumes.create(id, draft);
@@ -114,7 +122,7 @@ test('saving during a saturated render queue', async (t) => {
       JSON.stringify({
         count,
         body_bytes: count * Buffer.byteLength(JSON.stringify(draft.content)),
-        median_ms: times.sort((a, b) => a - b)[4],
+        median_ms: (times.sort((a, b) => a - b)[4] + times[5]) / 2,
       })
     );
   }

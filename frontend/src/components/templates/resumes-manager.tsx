@@ -116,10 +116,15 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       if (owner) assertAccount(owner);
       await action();
     } catch (error) {
+      if (renameTarget || deleteTarget) {
+        setRenameTarget(null);
+        setDeleteTarget(null);
+        reloadList();
+      }
       toast.error(
         title,
         error instanceof VersionConflictError
-          ? "另一台设备已更新这份简历，请进入编辑器处理同步冲突。"
+          ? "另一台设备已更新这份简历，请核对最新内容再操作。"
           : draftErrorMessage(error, "请检查网络后重试。")
       );
     } finally {

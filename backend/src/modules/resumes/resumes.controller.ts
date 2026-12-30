@@ -7,11 +7,13 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
   type ApiSchemas,
   ContractBody,
+  throwHttpError,
   validateResumeContent,
 } from '../../common';
 import { type AuthClaims, CurrentUser, JwtAuthGuard } from '../auth';
@@ -74,9 +76,16 @@ export class ResumesController {
   @Delete(':id')
   remove(
     @CurrentUser() user: AuthClaims,
-    @Param('id') resumeId: string
+    @Param('id') resumeId: string,
+    @Query('expected_version') expected: unknown
   ): Promise<DeleteResumeResult> {
-    return this.resumesService.softDelete(user.sub, resumeId);
+    if (
+      typeof expected !== 'string' ||
+      !/^[1-9]\d{0,9}$/.test(expected) ||
+      Number(expected) > 2147483647
+    )
+      throwHttpError(422, '请刷新列表后重新确认删除');
+    return this.resumesService.softDelete(user.sub, resumeId, Number(expected));
   }
 
   @Post(':id/duplicate')

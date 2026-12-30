@@ -102,11 +102,25 @@ module.exports = async function checkPlatform({
   await query(resumes, { ...allResumes, page: 0 }, 422);
   await query(logs, { ...allLogs, category: 'unknown' }, 422);
   const system = await query('system');
-  assert.equal(system.checks.length, 6);
+  assert.deepEqual(system.checks.map((row) => row.service).sort(), [
+    'chromium',
+    'github',
+    'google',
+    'kafka',
+    'postgres',
+    'print',
+    'redis',
+    'storage',
+  ]);
   assert.ok(
-    system.checks.every(
-      (row) => row.status === 'up' || row.status === 'configured'
+    ['up', 'down'].includes(
+      system.checks.find((r) => r.service === 'kafka').status
     )
+  );
+  assert.ok(
+    system.checks
+      .filter((row) => row.service !== 'kafka')
+      .every((row) => row.status === 'up' || row.status === 'configured')
   );
   assert.doesNotMatch(
     JSON.stringify(system),
