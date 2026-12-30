@@ -119,7 +119,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
       toast.error(
         title,
         error instanceof VersionConflictError
-          ? "另一台设备已更新这份简历，请进入编辑器处理版本冲突。"
+          ? "另一台设备已更新这份简历，请进入编辑器处理同步冲突。"
           : draftErrorMessage(error, "请检查网络后重试。")
       );
     } finally {

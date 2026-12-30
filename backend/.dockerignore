@@ -8,3 +8,4 @@ src/generated/
 !prisma.config.ts
 !openapi.json
 !tsconfig.json
+!patches/

@@ -150,7 +150,7 @@ export function EditorToolbar({
               variant="outline"
               size="xs"
               onClick={onRefresh}
-              title="未能读取最新云端版本，点击重试"
+              title="未能读取最新云端稿，点击重试"
             >
               <RefreshCw data-icon="inline-start" />
               本机缓存
@@ -163,14 +163,14 @@ export function EditorToolbar({
               variant="outline"
               size="xs"
               onClick={state.retrySync}
-              title={cloudSyncState === "conflict" ? "重新核对云端版本" : "立即重试同步"}
+              title={cloudSyncState === "conflict" ? "重新核对云端稿" : "立即重试同步"}
             >
               {cloudSyncState === "conflict" ? (
                 <CloudAlert data-icon="inline-start" />
               ) : (
                 <RefreshCw data-icon="inline-start" />
               )}
-              {cloudSyncState === "conflict" ? "版本冲突" : "待同步"}
+              {cloudSyncState === "conflict" ? "同步冲突" : "待同步"}
             </Button>
           ) : (
             <FadeContent {...motion.feedback} replayKey={pending ? "trial" : "document"}>
@@ -264,7 +264,7 @@ export function EditorToolbar({
           </DropdownMenuItem>
           <DropdownMenuItem disabled={unsaved} onSelect={() => guard(() => setVersions(true))}>
             <History />
-            本机版本
+            本机备份
           </DropdownMenuItem>
           <DraftMenuItems onDuplicate={() => guard(copy)} />
           {reset && (
@@ -287,7 +287,7 @@ export function EditorToolbar({
             )
               return false;
             editor.commit({ sectionId: "basics" });
-            state.toast.success("已恢复版本，可撤销。");
+            state.toast.success("已恢复备份，可撤销。");
             return true;
           }}
         />

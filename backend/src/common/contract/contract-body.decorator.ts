@@ -25,7 +25,7 @@ export class ContractValidationPipe<
     ) {
       throwHttpError(400, {
         code: 'CONTRACT_UNSUPPORTED',
-        message: '当前仅支持契约版本 1',
+        message: '简历格式不受支持，请检查文件内容',
       });
     }
     if ('content' in parsed) {

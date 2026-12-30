@@ -22,7 +22,10 @@ export function ensureRemoteDraft(docId: string, owner: string) {
     if (snapshot.remote_id) return snapshot.remote_id;
     if (
       !snapshot.owner_id &&
-      !saveLocalDraft({ ...snapshot, owner_id: owner, pending_sync: generateStableId("edit") })
+      !saveLocalDraft(
+        { ...snapshot, owner_id: owner, pending_sync: generateStableId("edit") },
+        snapshot
+      )
     )
       throw new Error("本机保存失败");
     const claimed = await claimGuestDraftApiResumesClaimPost({
@@ -53,7 +56,7 @@ export function ensureRemoteDraft(docId: string, owner: string) {
       share_token: claimed.resume.share_token,
       updated_at: acknowledged ? claimed.resume.updated_at : latest.updated_at,
     };
-    if (!saveLocalDraft(updated)) throw new Error("无法保存认领状态。");
+    if (!saveLocalDraft(updated, latest)) throw new Error("无法保存认领状态。");
 
     if (updated.pending_sync) await flushPendingDraft(docId);
     return claimed.resume.id;

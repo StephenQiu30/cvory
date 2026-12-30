@@ -5,3 +5,5 @@ allowBuilds:
   sharp: true
   esbuild: true
   '@scarf/scarf': false
+patchedDependencies:
+  kafkajs: patches/kafkajs.patch

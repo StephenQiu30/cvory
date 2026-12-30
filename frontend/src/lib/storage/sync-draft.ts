@@ -27,18 +27,25 @@ export function flushPendingDraft(id: string): Promise<void> {
         return;
       const acknowledged = latest.pending_sync === draft.pending_sync;
       if (
-        !saveLocalDraft({
-          ...latest,
-          version: saved.version,
-          pending_sync: acknowledged ? undefined : latest.pending_sync,
-          updated_at: acknowledged ? saved.updated_at : latest.updated_at,
-        })
+        !saveLocalDraft(
+          {
+            ...latest,
+            version: saved.version,
+            pending_sync: acknowledged ? undefined : latest.pending_sync,
+            updated_at: acknowledged ? saved.updated_at : latest.updated_at,
+          },
+          latest
+        )
       )
         throw new Error("本机保存失败");
       draft = read(id);
     }
   }
-  const task = flush().finally(() => inFlight.delete(id));
+  // Serialize cloud writes across same-origin tabs. Re-read after acquiring the lock.
+  const locks = globalThis.navigator?.locks;
+  const task = Promise.resolve(locks ? locks.request("cvory:sync:" + id, flush) : flush()).finally(
+    () => inFlight.delete(id)
+  );
   inFlight.set(id, task);
   return task;
 }

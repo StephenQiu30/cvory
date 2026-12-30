@@ -34,6 +34,7 @@ services:
       S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY:-}"
       S3_PUBLIC_BASE_URL: "${S3_PUBLIC_BASE_URL:-http://127.0.0.1:9000/cvory-avatars}"
       PDF_MAX_CONCURRENCY: "${PDF_MAX_CONCURRENCY:-2}"
+      KAFKA_BROKERS: "${KAFKA_BROKERS:-host.docker.internal:19093}"
     ports:
       - "127.0.0.1:${BACKEND_PORT:-4400}:3001"
     healthcheck:

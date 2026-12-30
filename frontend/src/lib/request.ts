@@ -152,7 +152,7 @@ httpClient.interceptors.response.use(
       )?.detail;
       return Promise.reject(
         new VersionConflictError(
-          detail?.message ?? "该简历已在另一台设备更新，请先拉取最新版本",
+          detail?.message ?? "该简历已在另一台设备更新，请先读取云端稿",
           detail?.current_version ?? 1,
           detail?.updated_at ?? new Date().toISOString()
         )

@@ -62,7 +62,7 @@ export const WRITING_EXAMPLES: readonly WritingExampleItem[] = [
     role: "general",
     roleLabel: "通用",
     summary: "解决多人编辑冲突",
-    html: "<ul><li>为避免多人编辑时互相覆盖，在保存前校验文档版本，并提供实时预览。项目交付周期缩短了 <strong>50%</strong>。</li></ul>",
+    html: "<ul><li>为避免多人编辑时互相覆盖，在保存前检查文档是否已被修改，并提供实时预览。项目交付周期缩短了 <strong>50%</strong>。</li></ul>",
   },
   {
     id: "proj-fe-component",

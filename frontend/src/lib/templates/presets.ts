@@ -400,7 +400,7 @@ export const STARTER_RESUME_MARKDOWN = `# 林叙白
 
 ## 工作经历
 ### 云序科技有限公司 | 全栈开发工程师 | 2023-03 - 至今
-- 主导在线文档平台架构升级，基于 **FastAPI + PostgreSQL JSONB** 与版本号乐观锁实现自动保存与多端续写。
+- 主导在线文档平台架构升级，基于 **FastAPI + PostgreSQL JSONB** 与乐观锁实现自动保存与多端续写。
 - <strong>导出服务：</strong>用 Playwright 复用编辑器的排版组件，统一中文字体、图片加载与分页检测，覆盖 30 组长短文档回归样例。
 
 ## 项目经历

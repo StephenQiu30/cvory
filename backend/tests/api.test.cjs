@@ -36,6 +36,7 @@ const sample = {
           {
             id: 'item',
             title: '工程师',
+            department: '',
             content_html:
               '<ol start="4"><li><strong>交付</strong></li></ol><p><a href="https://example.org/cv">作品</a></p>',
           },
@@ -301,6 +302,8 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
       token
     );
   const results = await Promise.all([claim(), claim(), claim()]);
+  for (const { resume } of results)
+    assert.equal(resume.content.sections[1].items[0].department, '');
   assert.equal(new Set(results.map((r) => r.resume.id)).size, 1);
   assert.equal(results.filter((r) => !r.already_claimed).length, 1);
   assert.equal((await request('/resumes', 'GET', null, token)).items.length, 2);
@@ -326,6 +329,7 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
   assert.equal(conflict.current_version, 2);
   assert.equal(conflict.code, 'VERSION_CONFLICT');
   const saved = await request(path, 'GET', null, token);
+  assert.equal(saved.content.sections[1].items[0].department, '');
   assert.deepEqual(saved, await writes.find((r) => r.status === 200).json());
   assert.equal(
     (await request(path + '/duplicate', 'POST', {}, token, 201)).version,

@@ -168,7 +168,7 @@ export function ImportReview({
         {replacing ? (
           <StatusAlert
             title="替换当前稿内容"
-            description="替换资料、头像和章节，保留稿名与版式。原稿将覆盖上一次本机自动版本。"
+            description="替换资料、头像和章节，保留稿名与版式。原稿将覆盖上一次本机自动备份。"
           />
         ) : (
           <>

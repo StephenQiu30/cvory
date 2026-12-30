@@ -140,7 +140,7 @@ module.exports = async function verifyAuthoring(
       const local = (await drafts(b)).find((d) => d.title.includes('冲突副本'));
       assert.equal(local.content.basics.full_name, '林杉丙');
       assert.ok(!local.remote_id && !local.owner_id && !local.share_token);
-      await byName(b, '使用云端版本').click();
+      await byName(b, '使用云端稿').click();
       await byName(b, '确认替换本机稿').click();
       await b.waitForFunction(
         () => document.querySelector('#basics-name')?.value === '林杉乙'

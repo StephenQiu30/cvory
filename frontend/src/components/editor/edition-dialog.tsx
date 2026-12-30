@@ -50,7 +50,7 @@ export function EditionDialog({
     if (!confirm) return;
     setConfirm(null);
     if (stale || !list.some((item) => item.id === confirm.item.id)) {
-      setError("版本已变化，请重新核对。");
+      setError("备份已变化，请重新核对。");
       return;
     }
     if (confirm.kind === "delete") setError(updateEditions(base, { remove: confirm.item.id }));
@@ -66,8 +66,8 @@ export function EditionDialog({
     >
       <DialogPanel size="large">
         <DialogHeader>
-          <DialogTitle>本机版本</DialogTitle>
-          <DialogDescription>版本仅存于此浏览器，随稿件或账号缓存清除。</DialogDescription>
+          <DialogTitle>本机备份</DialogTitle>
+          <DialogDescription>备份仅存于此浏览器，随稿件或账号缓存清除。</DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
@@ -81,13 +81,13 @@ export function EditionDialog({
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="edition-name">
-                命名版本 · {named.length} / {MAX_NAMED_EDITIONS}
+                命名备份 · {named.length} / {MAX_NAMED_EDITIONS}
               </FieldLabel>
               <div className="flex gap-2">
                 <FieldInput
                   id="edition-name"
                   value={name}
-                  placeholder={full ? "请先删除一个版本" : "版本名称"}
+                  placeholder={full ? "请先删除一个备份" : "备份名称"}
                   disabled={stale || full}
                   maxLength={40}
                   onChange={(event) => setName(event.target.value)}
@@ -98,7 +98,7 @@ export function EditionDialog({
                   disabled={stale || full || !name.trim()}
                 >
                   <BookmarkPlus data-icon="inline-start" />
-                  保存版本
+                  保存备份
                 </Button>
               </div>
             </Field>
@@ -106,14 +106,14 @@ export function EditionDialog({
         </form>
         {(stale || error) && (
           <ErrorAlert
-            title="无法更新版本"
-            description={stale ? "当前稿已更新，请重新打开本机版本。" : error}
+            title="无法更新备份"
+            description={stale ? "当前稿已更新，请重新打开本机备份。" : error}
           />
         )}
         {!list.length ? (
-          <EmptyState icon={History} title="暂无版本" />
+          <EmptyState icon={History} title="暂无备份" />
         ) : (
-          <ItemGroup aria-label="已保存的版本">
+          <ItemGroup aria-label="已保存的备份">
             {list.map((item) => (
               <Item role="listitem" key={item.id} variant="outline" size="sm">
                 <ItemContent className="min-w-0 basis-44">
@@ -153,7 +153,7 @@ export function EditionDialog({
                     variant="ghost"
                     size="icon-sm"
                     className="mobile-control"
-                    aria-label={"删除版本 " + item.name}
+                    aria-label={"删除备份 " + item.name}
                     disabled={stale}
                     onClick={() => setConfirm({ kind: "delete", item })}
                   >
@@ -166,13 +166,13 @@ export function EditionDialog({
         )}
         {confirm && (
           <ConfirmDialog
-            title={confirm.kind === "delete" ? "删除这个版本？" : "恢复这个版本？"}
+            title={confirm.kind === "delete" ? "删除这个备份？" : "恢复这个备份？"}
             description={
               confirm.kind === "delete"
                 ? "删除「" + confirm.item.name + "」后无法找回，当前稿保持不变。"
                 : "将用「" +
                   confirm.item.name +
-                  "」恢复稿名、正文和排版。当前稿将替换上一次自动版本。" +
+                  "」恢复稿名、正文和排版。当前稿将替换上一次自动备份。" +
                   (doc.remote_id ? "恢复后将同步到云端。" : "")
             }
             destructive={confirm.kind === "delete"}

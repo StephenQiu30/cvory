@@ -158,9 +158,9 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       owner_id: live.owner_id ?? authSession?.user.id,
       pending_sync: live.remote_id || authSession ? generateStableId("edit") : undefined,
     };
-    if (!saveLocalDraft(next)) {
+    if (!saveLocalDraft(next, live)) {
       if (checkpoint) {
-        toast.error("未能保留操作前的版本", "原稿未变更，请检查本机空间或删除不再需要的版本。");
+        toast.error("未能保留操作前的备份", "原稿未变更，请检查本机空间或删除不再需要的备份。");
         return false;
       }
       return retain(next, draftStorageIssue() ?? "请检查存储权限和剩余空间。");
@@ -190,12 +190,15 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         !latest.pending_sync ||
         latest.remote_id !== doc.remote_id
       )
-        throw new Error("本机版本已变化");
-      const saved = saveLocalDraft({
-        ...latest,
-        version: conflictState.currentVersion,
-        pending_sync: generateStableId("edit"),
-      });
+        throw new Error("本机稿已变化");
+      const saved = saveLocalDraft(
+        {
+          ...latest,
+          version: conflictState.currentVersion,
+          pending_sync: generateStableId("edit"),
+        },
+        latest
+      );
       if (!saved) throw new Error("本机保存失败");
       await flushPendingDraft(docId);
       setConflictState(null);
@@ -229,7 +232,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         !sameEdition(requested, doc) ||
         requested.remote_id !== doc.remote_id
       )
-        throw new Error("本机版本已变化");
+        throw new Error("本机稿已变化");
       assertAccount(requested.owner_id);
       const latest = await getResumeDetailApiResumesResumeIdGet({ resume_id: doc.remote_id });
       assertAccount(requested.owner_id);
@@ -241,24 +244,27 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
         local.pending_sync !== requested.pending_sync ||
         local.updated_at !== requested.updated_at
       ) {
-        toast.info("本机稿有新修改", "已保留最新编辑，请重新核对云端版本。");
+        toast.info("本机稿有新修改", "已保留最新编辑，请重新核对云端稿。");
         return;
       }
-      const saved = saveLocalDraft({
-        ...local,
-        pending_sync: undefined,
-        ...resumeJsonBackupSchema.parse(latest),
-        version: latest.version,
-        share_enabled: latest.share_enabled,
-        share_token: latest.share_token ?? null,
-        updated_at: latest.updated_at,
-      });
+      const saved = saveLocalDraft(
+        {
+          ...local,
+          pending_sync: undefined,
+          ...resumeJsonBackupSchema.parse(latest),
+          version: latest.version,
+          share_enabled: latest.share_enabled,
+          share_token: latest.share_token ?? null,
+          updated_at: latest.updated_at,
+        },
+        local
+      );
       if (!saved) throw new Error("本机保存失败");
       setConflictState(null);
       setCloudSyncState("synced");
-      toast.success("已使用云端版本");
+      toast.success("已使用云端稿");
     } catch {
-      toast.error("无法获取云端版本", "请检查网络后重试。");
+      toast.error("无法获取云端稿", "请检查网络后重试。");
     } finally {
       setResolution(null);
       setIsResolvingConflict(false);
@@ -281,7 +287,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
       version: 1,
       updated_at: new Date().toISOString(),
     };
-    if (!saveLocalDraft(copyDoc)) {
+    if (!saveLocalDraft(copyDoc, undefined)) {
       toast.error("未能保存副本", "请检查本机剩余空间。");
       return;
     }
@@ -363,7 +369,10 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
     const latest = readDraft();
     if (
       !latest ||
-      !saveLocalDraft({ ...latest, share_enabled: res.share_enabled, share_token: res.share_token })
+      !saveLocalDraft(
+        { ...latest, share_enabled: res.share_enabled, share_token: res.share_token },
+        latest
+      )
     ) {
       throw new Error("无法保存本机分享状态。");
     }
@@ -424,16 +433,16 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
                 ? "确认覆盖云端？"
                 : resolution === "cloud"
                   ? "确认替换本机稿？"
-                  : "版本冲突"}
+                  : "同步冲突"}
             </DialogTitle>
             <DialogDescription>
               本机修改于 <Timestamp value={doc.updated_at} showSeconds />
               ，云端修改于{" "}
               {conflictState && <Timestamp value={conflictState.updatedAt} showSeconds />}。
               {resolution === "local"
-                ? "云端版本会被本机稿替换，另一台设备的修改将丢失。"
+                ? "云端稿会被本机稿替换，另一台设备的修改将丢失。"
                 : resolution === "cloud"
-                  ? "本机尚未同步的修改将被云端版本替换。"
+                  ? "本机尚未同步的修改将被云端稿替换。"
                   : "可以先将本机内容另存为独立副本，保留两份修改。"}
             </DialogDescription>
           </DialogHeader>
@@ -471,7 +480,7 @@ export function useEditorDocument(stored: LocalResumeDocument, openShare: boolea
                   另存副本
                 </Button>
                 <Button type="button" variant="outline" onClick={() => setResolution("cloud")}>
-                  使用云端版本
+                  使用云端稿
                 </Button>
                 <Button type="button" variant="outline" onClick={() => setResolution("local")}>
                   覆盖云端

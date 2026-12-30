@@ -1,3 +1,4 @@
+import { RenderMetrics } from './render-metrics.service';
 import {
   HttpException,
   Injectable,
@@ -33,28 +34,29 @@ const A4_VIEWPORT_HEIGHT = 1123;
 @Injectable()
 export class RenderService implements OnModuleDestroy {
   private browserPromise?: Promise<Browser>;
-  private readonly concurrencyLimit = pLimit(
-    parsePositiveIntEnv(
-      'PDF_MAX_CONCURRENCY',
-      DEFAULT_PDF_MAX_CONCURRENCY,
-      MAX_PDF_CONCURRENCY
-    )
+  private readonly concurrency = parsePositiveIntEnv(
+    'PDF_MAX_CONCURRENCY',
+    DEFAULT_PDF_MAX_CONCURRENCY,
+    MAX_PDF_CONCURRENCY
   );
+  private readonly concurrencyLimit = pLimit(this.concurrency);
   private readonly printPageUrl = new URL(
     '/print/render',
     readEnv('FRONTEND_INTERNAL_URL', DEFAULT_FRONTEND_INTERNAL_URL)
   );
 
   constructor(
+    private readonly metrics: RenderMetrics,
     private readonly avatarsService: AvatarsService,
     private readonly prisma: PrismaService
   ) {}
 
   get queue(): { running: number; queued: number } {
-    return {
-      running: this.concurrencyLimit.activeCount,
-      queued: this.concurrencyLimit.pendingCount,
-    };
+    // p-limit starts jobs on a microtask. Reserve free slots before counting waiters.
+    const total =
+      this.concurrencyLimit.activeCount + this.concurrencyLimit.pendingCount;
+    const running = Math.min(total, this.concurrency);
+    return { running, queued: total - running };
   }
 
   async checkPrintPage(): Promise<void> {
@@ -77,10 +79,27 @@ export class RenderService implements OnModuleDestroy {
     snapshot: ResumeSnapshot,
     format: ExportFormat
   ): Promise<RenderedArtifact> {
+    const started = performance.now();
     await requireFeature(this.prisma, 'exports');
-    if (this.concurrencyLimit.pendingCount >= MAX_PENDING_RENDER_JOBS) {
-      throwHttpError(503, '导出繁忙，请稍后再试');
+    const queue = this.queue;
+    let status = 200;
+    try {
+      if (queue.queued >= MAX_PENDING_RENDER_JOBS) {
+        throwHttpError(503, '导出繁忙，请稍后再试');
+      }
+      return await this.renderFile(snapshot, format);
+    } catch (error) {
+      status = error instanceof HttpException ? error.getStatus() : 500;
+      throw error;
+    } finally {
+      this.metrics.record(format, status, performance.now() - started, queue);
     }
+  }
+
+  private async renderFile(
+    snapshot: ResumeSnapshot,
+    format: ExportFormat
+  ): Promise<RenderedArtifact> {
     return this.concurrencyLimit(async () => {
       const payload = filterVisibleSnapshot(snapshot);
       const basics = payload.content.basics;

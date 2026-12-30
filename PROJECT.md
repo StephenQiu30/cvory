@@ -182,6 +182,7 @@ Docker Compose **仅编排业务容器**，**PostgreSQL、Redis 与 MinIO 直接
 | PostgreSQL | **复用宿主机已有服务** | `5432` | 存储用户、简历元数据、JSONB 文档内容、乐观锁版本号、认领回执、分享 Token、平台日志与功能开关 |
 | Redis | **复用宿主机已有服务** | `6379` | 存储授权状态、IP 限频与 JWT 登出黑名单 |
 | MinIO（S3 API） | **复用宿主机已有服务** | 本机 API 默认 9000 | 存储经过 sharp 压缩校验的用户简历头像 |
+| Kafka | **复用宿主机已有服务** | 本机 9092，容器连接 19093 | 异步接收渲染指标 |
 | GitHub、Google | 外部授权服务 | HTTPS | 授权码交换与已验证主邮箱 |
 
 ```mermaid
@@ -197,6 +198,7 @@ flowchart TB
   subgraph HostInfra["复用已有基础服务（host.docker.internal / 外部云）"]
     PG[("PostgreSQL :5432 (JSONB)")]
     RD[("Redis :6379")]
+    MQ[("Kafka :19093")]
     S3[("MinIO（S3 API）")]
   end
 
@@ -207,6 +209,7 @@ flowchart TB
   BE -->|Playwright 打开 /print/render 生成 A4 PDF| FE
   BE <--> PG
   BE <--> RD
+  BE -->|渲染指标| MQ
   BE -->|AWS SDK 上传头像| S3
   BE -->|授权码交换| OAuth
 ```
@@ -219,3 +222,9 @@ flowchart TB
 SEO 与生成式搜索使用同一份公开内容。首页输出 WebSite、WebApplication 与页面问答，模板详情及指南输出面包屑。`/sitemap.xml` 仅枚举首页、十二个模板和三篇指南，`/llms.txt` 从相同资料生成说明与链接。账号、管理、授权回调、稿件、快照、分享口令与内部知识库均在公共目录之外。私人页面与分享 API 发送禁止索引指令，服务端另行验证访问权限。
 
 本地无需域名，回环地址默认禁止索引。正式服务启用 `SITE_URL` 后再验证公网收录。验收覆盖禁用 JavaScript 的访问、手机布局、未知模板 404、规范网址、分享图及私人路由的抓取指令。[前端运行配置](frontend/README.md) · [Google 搜索的 AI 功能](https://developers.google.com/search/docs/appearance/ai-features) · [禁止索引指令](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
+
+## 异步消息与保存边界
+
+异步消息使用 Kafka。当前仅渲染指标采用异步上报，下载仍在当前 HTTP 请求中返回文件，简历同步以数据库写入回执为准。配置、消息字段与故障处理见[后端运行说明](backend/README.md#kafka-与导出验证)。
+
+本机更新须提供读取时的目标稿件，创建时仅允许插入新 ID。跨页面云端同步在支持 Web Locks 的环境中按本机稿件 ID 串行执行，获取锁后重新读取稿件。其他环境沿用页内串行和服务端并发检查。localStorage 的读写仍然没有跨页事务保证。

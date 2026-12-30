@@ -123,7 +123,7 @@ function cacheDetail(owner: string, remote: API.ResumeDetailResponse): LocalResu
           share_enabled: remote.share_enabled,
           share_token: remote.share_token,
         };
-  if (!saveLocalDraft(doc)) throw new DraftError("本机空间不足，无法缓存账号稿。");
+  if (!saveLocalDraft(doc, existing)) throw new DraftError("本机空间不足，无法缓存账号稿。");
   return doc;
 }
 
@@ -161,14 +161,17 @@ export async function renameRow(row: ResumeRow, title: string) {
   }
   const doc = await readRow(row);
   if (
-    !saveLocalDraft({
-      ...doc,
-      title,
-      updated_at: new Date().toISOString(),
-      pending_sync: generateStableId("edit"),
-    })
+    !saveLocalDraft(
+      {
+        ...doc,
+        title,
+        updated_at: new Date().toISOString(),
+        pending_sync: generateStableId("edit"),
+      },
+      doc
+    )
   )
-    throw new DraftError("请检查存储权限和剩余空间。");
+    throw new DraftError("稿件已变化或保存失败，请刷新后重试。");
   await flushPendingDraft(doc.id);
 }
 

@@ -128,7 +128,7 @@ export class ResumesService {
     const row = await this.findOwnedOrThrow(userId, resumeId);
     throwHttpError(409, {
       code: 'VERSION_CONFLICT',
-      message: '该简历已在另一台设备更新，请先拉取最新版本',
+      message: '该简历已在另一台设备更新，请先读取云端稿',
       current_version: row.version,
       updated_at: row.updated_at,
     });

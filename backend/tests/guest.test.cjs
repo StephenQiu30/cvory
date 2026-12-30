@@ -15,14 +15,15 @@ test('guest can add an experience with live preview and reopen the saved draft',
   await t.test(
     'automatic claim preserves in-flight edits and enables read-only QR sharing',
     async (t) => {
-      const p = await browser.newPage(),
+      const context = await browser.newContext();
+      const p = await context.newPage(),
         user = {
           id: 'fixture',
           role: 'user',
           email: 'demo@example.com',
           provider: 'github',
         };
-      t.after(() => p.close());
+      t.after(() => context.close());
       p.setDefaultTimeout(6000);
       await p.addInitScript(
         (user) =>
@@ -36,6 +37,11 @@ test('guest can add an experience with live preview and reopen the saved draft',
           ),
         user
       );
+      let releaseSave;
+      const firstSave = new Promise((resolve) => {
+        releaseSave = resolve;
+      });
+      t.after(() => releaseSave());
       let claims = 0,
         saves = [],
         release;
@@ -67,6 +73,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
         if (q.method() === 'PUT') {
           const data = q.postDataJSON();
           saves.push(data);
+          if (saves.length === 1) await firstSave;
           return send({
             version: data.expected_version + 1,
             updated_at: new Date().toISOString(),
@@ -86,11 +93,55 @@ test('guest can add an experience with live preview and reopen the saved draft',
       await input.fill('林杉');
       await request;
       await input.fill('林杉乙');
+      const sibling = await p.context().newPage();
+
+      await sibling.route(origin + '/lock-test', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<html></html>' })
+      );
+      await sibling.goto(origin + '/lock-test');
+      const lockName = await p.evaluate(
+        () =>
+          'cvory:sync:' +
+          JSON.parse(localStorage.getItem('cvory:v1:drafts'))[0].id
+      );
+      await sibling.evaluate(
+        (name) =>
+          new Promise((ready) => {
+            navigator.locks.request(
+              name,
+              () =>
+                new Promise((done) => {
+                  window.releaseLock = done;
+                  ready();
+                })
+            );
+          }),
+        lockName
+      );
       release();
+      await sibling.waitForFunction(
+        async (name) =>
+          (await navigator.locks.query()).pending.some(
+            (lock) => lock.name === name
+          ),
+        lockName,
+        { timeout: 5000 }
+      );
+      assert.equal(saves.length, 0);
+      const writing = p.waitForRequest((req) => req.method() === 'PUT');
+      await sibling.evaluate(() => window.releaseLock());
+      await writing;
+      await input.fill('林杉丙');
+      releaseSave();
       await p.getByText('已同步到云端').first().waitFor();
       assert.equal(claims, 1);
-      assert.equal(saves.at(-1).content.basics.full_name, '林杉乙');
-      assert.equal(saves.at(-1).expected_version, 1);
+      assert.deepEqual(
+        saves.map((s) => [s.content.basics.full_name, s.expected_version]),
+        [
+          ['林杉乙', 1],
+          ['林杉丙', 2],
+        ]
+      );
       await p.getByRole('button', { name: '更多文档操作' }).click();
       assert.equal(await p.getByText(/同步云端|备份 JSON/).count(), 0);
       await p.keyboard.press('Escape');
@@ -465,7 +516,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
         );
       async function versions() {
         await button('更多文档操作').click();
-        await page.getByRole('menuitem', { name: '本机版本' }).click();
+        await page.getByRole('menuitem', { name: '本机备份' }).click();
       }
       await page.goto(origin);
       await button('保存副本并继续编辑').click();
@@ -477,7 +528,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       assert.equal(original.content.style_overrides.spacing, 'compact');
       await versions();
       await page.locator('#edition-name').fill('投递前');
-      await button('保存版本').click();
+      await button('保存备份').click();
       await page.getByText('投递前', { exact: true }).waitFor();
       await page.keyboard.press('Escape');
       await button('导入简历').click();
@@ -554,7 +605,7 @@ test('guest can add an experience with live preview and reopen the saved draft',
       assert.equal(await current.locator('span').innerText(), selected);
       const rich = page.locator('#editor-fields [contenteditable=true]');
       await rich.press('End');
-      await rich.press('Control+b');
+      await rich.press('ControlOrMeta+b');
       await page.getByRole('button', { name: '加粗', pressed: true }).waitFor();
       assert.ok(await button('收起章节栏').isVisible());
       await page.setViewportSize({ width: 960, height: 760 });

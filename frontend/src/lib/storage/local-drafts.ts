@@ -93,13 +93,20 @@ export function createLocalDraft(
   return created;
 }
 
-export function saveLocalDraft(doc: LocalResumeDocument): boolean {
+export function saveLocalDraft(
+  doc: LocalResumeDocument,
+  base: LocalResumeDocument | undefined
+): boolean {
   if (
     (doc.remote_id || doc.owner_id) &&
     (!doc.owner_id || doc.owner_id !== getStoredAuthSession()?.user.id)
   )
     return false;
-  const existing = readAllDrafts().filter((item) => item.id !== doc.id);
+  // An absent base is insert-only. Compare this draft, not other tabs’ unrelated edits.
+  const drafts = readAllDrafts();
+  const current = drafts.find((item) => item.id === doc.id);
+  if (current !== base && JSON.stringify(current) !== JSON.stringify(base)) return false;
+  const existing = drafts.filter((item) => item.id !== doc.id);
   return writeAllDrafts([doc, ...existing]);
 }
 
@@ -113,7 +120,7 @@ export function renameLocalDraft(id: string, title: string): LocalResumeDocument
     title: title.trim() || target.title,
     updated_at: new Date().toISOString(),
   };
-  if (!saveLocalDraft(updated)) throw new DraftError("请检查存储权限和剩余空间。");
+  if (!saveLocalDraft(updated, target)) throw new DraftError("请检查存储权限和剩余空间。");
   return updated;
 }
 

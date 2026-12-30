@@ -1,3 +1,4 @@
+import { RenderMetrics } from './render-metrics.service';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth';
 import { ResumesModule } from '../resumes';
@@ -8,7 +9,7 @@ import { RenderService } from './render.service';
 @Module({
   imports: [AuthModule, ResumesModule, UploadsModule],
   controllers: [ExportsController],
-  providers: [RenderService],
+  providers: [RenderService, RenderMetrics],
   exports: [RenderService],
 })
 export class ExportsModule {}

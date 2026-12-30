@@ -97,7 +97,7 @@ test("named editions are bounded and private, never evict a manual checkpoint or
     "template_id",
     "title",
   ]);
-  assert.equal(saveLocalDraft({ ...full, title: "新稿", previous_edition: auto }), true);
+  assert.equal(saveLocalDraft({ ...full, title: "新稿", previous_edition: auto }, full), true);
   assert.ok(updateEditions(base, { name: "过时" }));
   assert.deepEqual(edition(read().previous_edition), edition(base));
   assert.equal(read().named_editions.length, MAX_NAMED_EDITIONS);
@@ -123,4 +123,24 @@ test("a full browser cache cannot report a successful version save", (t) => {
   };
   assert.ok(updateEditions(base, { name: "不应保存" }));
   assert.deepEqual(read(), base);
+});
+
+test("stale writes cannot replace another page's edit or revive a deleted draft", (t) => {
+  const read = storage(t);
+  const base = read();
+  assert.ok(saveLocalDraft({ ...base, title: "另一页" }, base));
+  assert.equal(saveLocalDraft({ ...base, title: "旧页" }, base), false);
+  assert.equal(read().title, "另一页");
+  const current = read();
+  deleteLocalDraft(current.id);
+  assert.equal(saveLocalDraft(current, current), false);
+  assert.equal(read(), null);
+});
+
+test("editing another draft does not invalidate the original draft", (t) => {
+  const read = storage(t);
+  const base = read();
+  duplicateLocalDraft(base.id);
+  assert.ok(saveLocalDraft({ ...base, title: "本页" }, base));
+  assert.equal(JSON.parse(window.localStorage.getItem(STORAGE_KEY)).length, 2);
 });

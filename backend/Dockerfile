@@ -13,6 +13,7 @@ RUN sed -i "s|http://deb.debian.org|http://${APT_MIRROR}|g" /etc/apt/sources.lis
   && npm install -g "pnpm@${PNPM_VERSION}" --registry="${NPM_REGISTRY}"
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches/ ./patches/
 
 FROM base AS dependencies
 RUN --mount=type=cache,id=cvory-pnpm-store,target=/pnpm/store \
