@@ -27,7 +27,7 @@ RUN pnpm build
 
 FROM dependencies AS production-deps
 RUN --mount=type=cache,id=cvory-pnpm-store,target=/pnpm/store \
-  pnpm prune --prod --ignore-scripts --yes
+  pnpm prune --prod --ignore-scripts --yes --store-dir=/pnpm/store --registry="${NPM_REGISTRY}"
 
 FROM base AS fonts
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk \

@@ -4,7 +4,8 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { KafkaMessage } from 'kafkajs';
+import { setTimeout as delay } from 'node:timers/promises';
+import { KafkaJSProtocolError, type KafkaMessage } from 'kafkajs';
 import { RedisService, createKafka } from '../../core';
 import { RENDER_TOPIC } from './exports.constants';
 
@@ -79,14 +80,34 @@ export class RenderStats implements OnModuleInit, OnModuleDestroy {
     this.starting = this.start();
   }
 
+  private async subscribe(): Promise<void> {
+    // Auto-creation can precede metadata propagation on a fresh broker.
+    const delays = [100, 300, 900];
+    for (let attempt = 0; ; attempt++) {
+      if (this.stopped) return;
+      try {
+        await this.consumer.subscribe({
+          topic: RENDER_TOPIC,
+          fromBeginning: true,
+        });
+        return;
+      } catch (error) {
+        if (
+          attempt >= delays.length ||
+          !(error instanceof KafkaJSProtocolError) ||
+          error.type !== 'UNKNOWN_TOPIC_OR_PARTITION'
+        )
+          throw error;
+        await delay(delays[attempt]);
+      }
+    }
+  }
+
   private async start(): Promise<void> {
     try {
       await this.consumer.connect();
+      await this.subscribe();
       if (this.stopped) return;
-      await this.consumer.subscribe({
-        topic: RENDER_TOPIC,
-        fromBeginning: true,
-      });
       await this.consumer.run({
         eachMessage: async ({ message }) => this.consume(message),
       });

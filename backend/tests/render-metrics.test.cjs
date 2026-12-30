@@ -57,3 +57,33 @@ test('Kafka schedules a retry only while requests are pending', (t) => {
   assert.equal(timer.mock.callCount(), 1);
   assert.ok(timer.mock.calls[0].arguments[1] > 0);
 });
+
+test('cold topic metadata is retried before entering the outage backoff', async (t) => {
+  const { KafkaJSProtocolError } = require('kafkajs');
+  const {
+    RenderStats,
+  } = require('../dist/modules/exports/render-stats.service');
+  let attempts = 0;
+  const run = t.mock.fn(async () => {});
+  t.mock.method(Kafka.prototype, 'consumer', () => ({
+    events: {},
+    on() {},
+    async connect() {},
+    async disconnect() {},
+    async subscribe() {
+      if (++attempts === 1)
+        throw new KafkaJSProtocolError({
+          type: 'UNKNOWN_TOPIC_OR_PARTITION',
+          message: 'Topic metadata pending',
+          retriable: true,
+        });
+    },
+    run,
+  }));
+  const stats = new RenderStats({});
+  t.after(() => stats.onModuleDestroy());
+  stats.onModuleInit();
+  await stats.starting;
+  assert.equal(attempts, 2);
+  assert.equal(run.mock.callCount(), 1);
+});
