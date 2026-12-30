@@ -66,6 +66,81 @@ declare namespace API {
       | "index-letter";
   };
 
+  type AgentActiveRun = {
+    run_id: string;
+    capability:
+      | "direction"
+      | "evidence"
+      | "match"
+      | "rewrite"
+      | "greeting"
+      | "followup"
+      | "interview"
+      | "offer";
+    expires_at: string;
+    resume_id?: string;
+    expected_version?: number;
+    target?: string;
+  };
+
+  type AgentCandidate = {
+    summary: string;
+    suggestion: string;
+    question: string;
+  };
+
+  type AgentConsent = {
+    consent_id: string;
+    expires_at: string;
+    input: AgentInput;
+    policy: AgentPolicy;
+  };
+
+  type AgentInput = {
+    capability:
+      | "direction"
+      | "evidence"
+      | "match"
+      | "rewrite"
+      | "greeting"
+      | "followup"
+      | "interview"
+      | "offer";
+    source: string;
+    context: string;
+    resume_id?: string;
+    expected_version?: number;
+    target?: string;
+  };
+
+  type AgentPolicy = {
+    revision: string;
+    recipient: string;
+    model: string;
+    max_cost_micros: number;
+    retention_seconds: number;
+    max_input_bytes: number;
+  };
+
+  type AgentRun = {
+    run_id: string;
+    status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "execution_unknown";
+    last_seq: number;
+    expires_at: string;
+    error_code?: string;
+    candidate?: AgentCandidate;
+  };
+
+  type AgentRunList = {
+    items: AgentActiveRun[];
+  };
+
+  type AgentSubmit = {
+    consent_id: string;
+    confirmed: true;
+    input: AgentInput;
+  };
+
   type AuthProviders = {
     github: boolean;
     google: boolean;
@@ -161,6 +236,93 @@ declare namespace API {
     custom_fields?: CustomFieldItem[];
   };
 
+  type CareerCopy = {
+    resume_id: string;
+    expected_version: number;
+    title: string;
+  };
+
+  type CareerCreate = {
+    record_id: string;
+    retain: true;
+    retention_days: number;
+    packet: CareerPacket;
+    status: "prepared" | "reported" | "pending";
+    next_action: string;
+    responsible: string;
+    due: string;
+    paused: boolean;
+  };
+
+  type CareerDocument = {
+    resume_id: string;
+    title: string;
+    version: number;
+    is_copy: boolean;
+    segments: CareerSegment[];
+  };
+
+  type careerDocumentParams = {
+    resume_id: string;
+  };
+
+  type CareerEdit = {
+    expected_version: number;
+    target: string;
+    original: string;
+    replacement: string;
+  };
+
+  type CareerPacket = {
+    company: string;
+    team: string;
+    role: string;
+    channel: string;
+    recipient: string;
+    jd: string;
+    message: string;
+    excerpt: string;
+    resume_id: string;
+    expected_version: number;
+  };
+
+  type CareerRecord = {
+    record_id: string;
+    packet: CareerPacket;
+    version: number;
+    created_at: string;
+    expires_at: string;
+    has_attachment: boolean;
+    status: "prepared" | "reported" | "pending";
+    next_action: string;
+    responsible: string;
+    due: string;
+    paused: boolean;
+    /** 仅来自受信渠道的同一机会回执。 */
+    channel_confirmed: boolean;
+  };
+
+  type CareerRecords = {
+    retention_days: number;
+    items: CareerRecord[];
+  };
+
+  type CareerSegment = {
+    target: string;
+    label: string;
+    text: string;
+  };
+
+  type CareerUpdate = {
+    expected_version: number;
+    remove_attachment: boolean;
+    status: "prepared" | "reported" | "pending";
+    next_action: string;
+    responsible: string;
+    due: string;
+    paused: boolean;
+  };
+
   type ClaimResumeRequest = {
     /** Client Draft Id */
     client_draft_id: string;
@@ -224,6 +386,11 @@ declare namespace API {
     visible?: boolean;
   };
 
+  type deleteCareerRecordParams = {
+    record_id: string;
+    expected_version: number;
+  };
+
   type deleteResumeApiResumesResumeIdDeleteParams = {
     resume_id: string;
     /** 打开删除确认框时的并发条件 */
@@ -244,6 +411,10 @@ declare namespace API {
   type DuplicateResumeRequest = {
     /** Title */
     title?: string | null;
+  };
+
+  type editCareerCopyParams = {
+    resume_id: string;
   };
 
   type exportSavedResumeDocxApiResumesResumeIdExportDocxPostParams = {
@@ -396,6 +567,14 @@ declare namespace API {
     content: ResumeContent;
     /** Updated At */
     updated_at: string;
+  };
+
+  type readAgentRunParams = {
+    run_id: string;
+  };
+
+  type readCareerAttachmentParams = {
+    record_id: string;
   };
 
   type ReadinessResponse = {
@@ -558,6 +737,10 @@ declare namespace API {
     content_html?: string;
   };
 
+  type revokeAgentRunParams = {
+    run_id: string;
+  };
+
   type RevokeResult = {
     revoked: boolean;
   };
@@ -661,6 +844,10 @@ declare namespace API {
     share_enabled: boolean;
     /** Share Token */
     share_token?: string | null;
+  };
+
+  type updateCareerRecordParams = {
+    record_id: string;
   };
 
   type UpdateProfile = {

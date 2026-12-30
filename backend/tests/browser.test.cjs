@@ -222,4 +222,35 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
       await require('./template-library.cjs')(t, browser, origin);
     }
   );
+  await t.test(
+    'manual career path, version conflicts and history without a model',
+    async () => {
+      const previous = process.env.CAREER_RETENTION_DAYS;
+      process.env.CAREER_RETENTION_DAYS = '30';
+      try {
+        const base = (await app.getUrl()) + '/api';
+        const response = await fetch(base + '/auth/password/register', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            email: randomUUID() + '@example.org',
+            password: 'fixture-' + randomUUID(),
+          }),
+        });
+        assert.ok(response.ok);
+        const session = await response.json();
+        for (const width of [1280, 390])
+          await require('./career-browser.cjs')({
+            browser,
+            origin,
+            base,
+            session,
+            width,
+          });
+      } finally {
+        if (previous === undefined) delete process.env.CAREER_RETENTION_DAYS;
+        else process.env.CAREER_RETENTION_DAYS = previous;
+      }
+    }
+  );
 });

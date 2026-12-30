@@ -17,12 +17,20 @@ import { createLocalDraft } from "@/lib/storage/local-drafts";
 import { parseImportedResume, summarizeResumeContent } from "@/lib/storage/resume-import";
 import { STARTER_RESUME_MARKDOWN } from "@/lib/templates/presets";
 
-export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: boolean }) {
+export function MarkdownQuickCreate({
+  disabled = false,
+  initialMarkdown,
+  initialTitle = "Markdown 简历",
+}: {
+  readonly initialMarkdown?: string;
+  readonly initialTitle?: string;
+  readonly disabled?: boolean;
+}) {
   const router = useRouter();
   const [opening, startNavigation] = useTransition();
   const [templateId, setTemplateId] = useState<SupportedTemplateId>("classic-single");
-  const [title, setTitle] = useState("Markdown 简历");
-  const [markdown, setMarkdown] = useState("");
+  const [title, setTitle] = useState(initialTitle);
+  const [markdown, setMarkdown] = useState(initialMarkdown ?? "");
   const toast = useToast();
 
   const preview = useMemo(() => {
@@ -83,29 +91,32 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
         <Field data-invalid={Boolean(preview.error)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <FieldLabel htmlFor="md-quick-source">Markdown 内容</FieldLabel>
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                disabled={disabled || opening}
-                onClick={() => setMarkdown(STARTER_RESUME_MARKDOWN)}
-              >
-                <RotateCcw data-icon="inline-start" aria-hidden="true" />
-                填入示例
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                disabled={disabled || opening || !markdown}
-                onClick={() => setMarkdown("")}
-              >
-                清空
-              </Button>
-            </div>
+            {initialMarkdown === undefined && (
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={disabled || opening}
+                  onClick={() => setMarkdown(STARTER_RESUME_MARKDOWN)}
+                >
+                  <RotateCcw data-icon="inline-start" aria-hidden="true" />
+                  填入示例
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={disabled || opening || !markdown}
+                  onClick={() => setMarkdown("")}
+                >
+                  清空
+                </Button>
+              </div>
+            )}
           </div>
           <Textarea
+            readOnly={initialMarkdown !== undefined}
             id="md-quick-source"
             value={markdown}
             disabled={disabled || opening}
@@ -115,7 +126,7 @@ export function MarkdownQuickCreate({ disabled = false }: { readonly disabled?: 
             placeholder="# 姓名&#10;手机号 | 邮箱 | 意向岗位&#10;&#10;## 工作经历&#10;### 公司 | 职位 | 2023-03 - 至今&#10;- 用数据量化成果"
             className="field-sizing-fixed h-72 font-mono text-sm"
           />
-          <FieldDescription id="md-quick-hint" className="sr-only">
+          <FieldDescription id="md-quick-hint" className="sr-only w-px! max-w-px!">
             使用 <code className="text-xs"># 姓名</code>、<code className="text-xs">## 模块</code>、
             <code className="text-xs">### 标题 | 角色 | 起止时间</code>{" "}
             组织结构，创建后仍可随时切回表单可视化编辑。

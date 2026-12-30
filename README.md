@@ -4,6 +4,12 @@
 
 [进入项目知识库](workspace/content/index.mdx) · [阅读已确认需求](workspace/content/requirement/01-极简简历制作需求.md)
 
+## 求职准备
+
+从「我的简历」进入 `/career`，按岗位核对经历、准备独立副本与联系消息、跟进机会、练习面试和比较录用条件。手动路径无需模型。启用可选的 Pi 服务后，每次辅助都需本人确认，最终申请由本人发送。
+
+[使用说明](frontend/README.md#求职准备) · [本地 Ollama 与服务配置](agent/README.md) · [实施与验证记录](workspace/content/plan/04-求职全旅程辅助实施计划.md)
+
 ## 参与贡献
 
 欢迎通过 Issue 反馈使用问题，通过 Pull Request 贡献代码与文档。

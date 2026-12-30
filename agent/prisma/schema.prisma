@@ -29,6 +29,10 @@ model Run {
   policyVersion   String       @map("policy_version")
   idempotencyKey  String       @map("idempotency_key")
   requestDigest   String       @map("request_digest")
+  errorCode       String?      @map("error_code")
+  period          String
+  reserved        BigInt
+  expiresAt       DateTime     @map("expires_at") @db.Timestamptz(6)
   status          RunStatus    @default(queued)
   attempt         Int          @default(0)
   leaseUntil      DateTime?    @map("lease_until")
@@ -43,6 +47,7 @@ model Run {
   @@unique([subject, idempotencyKey])
   @@index([status, createdAt, id])
   @@index([status, leaseUntil])
+  @@index([expiresAt])
   @@map("runs")
 }
 
@@ -94,7 +99,15 @@ model Budget {
   limit    BigInt
   reserved BigInt @default(0)
   used     BigInt @default(0)
+  attempts Int    @default(0)
 
   @@id([subject, period])
   @@map("budgets")
+}
+
+model WorkerState {
+  revision String   @id
+  lastSeen DateTime @map("last_seen") @db.Timestamptz(6)
+
+  @@map("worker_state")
 }

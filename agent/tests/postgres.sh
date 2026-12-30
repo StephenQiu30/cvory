@@ -19,6 +19,9 @@ initdb -U agent -D "$temp/data" -A trust --no-locale -E UTF8 > /dev/null
 pg_ctl -D "$temp/data" -l "$temp/pg.log" -o "-h 127.0.0.1 -p $port -k $temp" -w start
 createdb -h 127.0.0.1 -U agent -p "$port" agent_test
 pnpm exec prisma db push
+export AGENT_ENABLED=false
+node --test tests/queue.postgres.mjs
+node --test tests/worker.postgres.mjs
 node dist/main.js > "$temp/api.log" 2>&1 &
 api=$!
 node dist/worker.js > "$temp/worker.log" 2>&1 &

@@ -60,6 +60,20 @@ jobs:
       - run: pnpm lint
       - run: pnpm types:check
       - run: pnpm exec prisma validate && pnpm exec prisma db push && pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - name: Check Pi sessions and independent Agent queue
+        working-directory: agent
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm format:check
+          pnpm lint
+          pnpm types:check
+          pnpm test
+          if ! command -v pg_config >/dev/null || [ ! -x "$(pg_config --bindir)/initdb" ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql
+          fi
+          export PATH="$(pg_config --bindir):$PATH"
+          bash tests/postgres.sh
       - name: Prepare isolated storage
         run: |
           GOBIN="$RUNNER_TEMP" go install github.com/minio/minio@v0.0.0-20251015172955-9e49d5e7a648

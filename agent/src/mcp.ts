@@ -1,3 +1,4 @@
+import { comparison, checkRequirements } from './modules/resume/index.js';
 import { NestFactory } from '@nestjs/core';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -87,6 +88,16 @@ server.registerTool(
     annotations,
   },
   (input) => result(service.prepare(input))
+);
+server.registerTool(
+  'compare_requirements',
+  {
+    description:
+      '逐条核对岗位要求和简历原句。direct 为直接证据，related 为相邻经验，conflict 为明确冲突，缺依据用 unknown 和 null。匹配判断须本人确认。',
+    inputSchema: comparison,
+    annotations,
+  },
+  (input) => result(checkRequirements(input))
 );
 server.server.onclose = () => {
   void app.close();

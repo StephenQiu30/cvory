@@ -5,7 +5,7 @@ import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { useToast } from "@/components/shared/notifications";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Copy, Download, FileText, Pencil, Share2, Trash2 } from "lucide-react";
+import { BriefcaseBusiness, Copy, Download, FileText, Pencil, Share2, Trash2 } from "lucide-react";
 import { PaperCover } from "@/components/preview/paper-frame";
 import { MoreActions } from "@/components/shared/action-menu";
 import { DraftMenuItems, DraftStatus } from "@/components/shared/draft-controls";
@@ -103,6 +103,14 @@ export function ResumeCard({
           重命名
         </DropdownMenuItem>
         <DraftMenuItems onDuplicate={onDuplicate} />
+        {remoteId && !draft.pending_sync && (
+          <DropdownMenuItem asChild>
+            <Link href={"/career?resume=" + remoteId}>
+              <BriefcaseBusiness />
+              求职准备
+            </Link>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>

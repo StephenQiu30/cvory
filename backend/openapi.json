@@ -1573,6 +1573,601 @@
           }
         }
       }
+    },
+    "/api/agent/consents": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "核对辅助用途、选段和费用，暂不调用模型",
+        "operationId": "previewAgent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentConsent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/runs": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "确认一次辅助请求",
+        "operationId": "submitAgent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSubmit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "找回本人未过期的辅助任务",
+        "operationId": "listAgentRuns",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "读取授权内的辅助结果",
+        "operationId": "readAgentRun",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "撤回授权并清理临时材料",
+        "operationId": "revokeAgentRun",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/documents/{resume_id}": {
+      "get": {
+        "tags": [
+          "career"
+        ],
+        "summary": "查看可选择的已保存简历文本",
+        "operationId": "careerDocument",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36,
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/copies": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "summary": "按已核对的版本创建独立岗位副本",
+        "operationId": "createCareerCopy",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareerCopy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/copies/{resume_id}": {
+      "patch": {
+        "tags": [
+          "career"
+        ],
+        "summary": "仅替换副本中的指定文本片段",
+        "operationId": "editCareerCopy",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 36,
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareerEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/records": {
+      "get": {
+        "tags": [
+          "career"
+        ],
+        "summary": "查看本人的机会记录与允许的保留期",
+        "operationId": "listCareerRecords",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerRecords"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "summary": "主动留存本次材料与约定",
+        "operationId": "saveCareerRecord",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareerCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/records/{record_id}/attachment": {
+      "get": {
+        "tags": [
+          "career"
+        ],
+        "summary": "取回留存当时的简历快照",
+        "operationId": "readCareerAttachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportSnapshotRequest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/records/{record_id}": {
+      "patch": {
+        "tags": [
+          "career"
+        ],
+        "summary": "补记跟进、暂停或移除快照",
+        "operationId": "updateCareerRecord",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareerUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "career"
+        ],
+        "summary": "按版本删除本次材料和快照",
+        "operationId": "deleteCareerRecord",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "expected_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3554,6 +4149,696 @@
         "required": [
           "display_name"
         ]
+      },
+      "AgentInput": {
+        "type": "object",
+        "title": "AgentInput",
+        "properties": {
+          "capability": {
+            "type": "string",
+            "enum": [
+              "direction",
+              "evidence",
+              "match",
+              "rewrite",
+              "greeting",
+              "followup",
+              "interview",
+              "offer"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "resume_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64
+          }
+        },
+        "required": [
+          "capability",
+          "source",
+          "context"
+        ],
+        "additionalProperties": false
+      },
+      "AgentPolicy": {
+        "type": "object",
+        "title": "AgentPolicy",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "max_cost_micros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "retention_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 900
+          },
+          "max_input_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 131072
+          }
+        },
+        "required": [
+          "revision",
+          "recipient",
+          "model",
+          "max_cost_micros",
+          "retention_seconds",
+          "max_input_bytes"
+        ],
+        "additionalProperties": false
+      },
+      "AgentConsent": {
+        "type": "object",
+        "title": "AgentConsent",
+        "properties": {
+          "consent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "input": {
+            "$ref": "#/components/schemas/AgentInput"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/AgentPolicy"
+          }
+        },
+        "required": [
+          "consent_id",
+          "expires_at",
+          "input",
+          "policy"
+        ],
+        "additionalProperties": false
+      },
+      "AgentSubmit": {
+        "type": "object",
+        "title": "AgentSubmit",
+        "properties": {
+          "consent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "input": {
+            "$ref": "#/components/schemas/AgentInput"
+          }
+        },
+        "required": [
+          "consent_id",
+          "confirmed",
+          "input"
+        ],
+        "additionalProperties": false
+      },
+      "AgentCandidate": {
+        "type": "object",
+        "title": "AgentCandidate",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 1
+          },
+          "suggestion": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 1
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "summary",
+          "suggestion",
+          "question"
+        ],
+        "additionalProperties": false
+      },
+      "AgentRun": {
+        "type": "object",
+        "title": "AgentRun",
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "execution_unknown"
+            ]
+          },
+          "last_seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentCandidate"
+              }
+            ]
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "last_seq",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "AgentActiveRun": {
+        "type": "object",
+        "title": "AgentActiveRun",
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capability": {
+            "type": "string",
+            "enum": [
+              "direction",
+              "evidence",
+              "match",
+              "rewrite",
+              "greeting",
+              "followup",
+              "interview",
+              "offer"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resume_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64
+          }
+        },
+        "required": [
+          "run_id",
+          "capability",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "AgentRunList": {
+        "type": "object",
+        "title": "AgentRunList",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentActiveRun"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "CareerSegment": {
+        "type": "object",
+        "title": "CareerSegment",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 0
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "target",
+          "label",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "CareerDocument": {
+        "type": "object",
+        "title": "CareerDocument",
+        "properties": {
+          "resume_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "is_copy": {
+            "type": "boolean"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareerSegment"
+            }
+          }
+        },
+        "required": [
+          "resume_id",
+          "title",
+          "version",
+          "is_copy",
+          "segments"
+        ],
+        "additionalProperties": false
+      },
+      "CareerCopy": {
+        "type": "object",
+        "title": "CareerCopy",
+        "properties": {
+          "resume_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "resume_id",
+          "expected_version",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "CareerEdit": {
+        "type": "object",
+        "title": "CareerEdit",
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64
+          },
+          "original": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          },
+          "replacement": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expected_version",
+          "target",
+          "original",
+          "replacement"
+        ],
+        "additionalProperties": false
+      },
+      "CareerPacket": {
+        "type": "object",
+        "title": "CareerPacket",
+        "properties": {
+          "company": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "team": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0
+          },
+          "jd": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "excerpt": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "resume_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 0
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "company",
+          "team",
+          "role",
+          "channel",
+          "recipient",
+          "jd",
+          "message",
+          "excerpt",
+          "resume_id",
+          "expected_version"
+        ],
+        "additionalProperties": false
+      },
+      "CareerCreate": {
+        "type": "object",
+        "title": "CareerCreate",
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "retain": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "packet": {
+            "$ref": "#/components/schemas/CareerPacket"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "prepared",
+              "reported",
+              "pending"
+            ]
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "responsible": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "due": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "record_id",
+          "retain",
+          "retention_days",
+          "packet",
+          "status",
+          "next_action",
+          "responsible",
+          "due",
+          "paused"
+        ],
+        "additionalProperties": false
+      },
+      "CareerUpdate": {
+        "type": "object",
+        "title": "CareerUpdate",
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "remove_attachment": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "prepared",
+              "reported",
+              "pending"
+            ]
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "responsible": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "due": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expected_version",
+          "remove_attachment",
+          "status",
+          "next_action",
+          "responsible",
+          "due",
+          "paused"
+        ],
+        "additionalProperties": false
+      },
+      "CareerRecord": {
+        "type": "object",
+        "title": "CareerRecord",
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "packet": {
+            "$ref": "#/components/schemas/CareerPacket"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "has_attachment": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "prepared",
+              "reported",
+              "pending"
+            ]
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "responsible": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "due": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "channel_confirmed": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "仅来自受信渠道的同一机会回执。"
+          }
+        },
+        "required": [
+          "record_id",
+          "packet",
+          "version",
+          "created_at",
+          "expires_at",
+          "has_attachment",
+          "status",
+          "next_action",
+          "responsible",
+          "due",
+          "paused",
+          "channel_confirmed"
+        ],
+        "additionalProperties": false
+      },
+      "CareerRecords": {
+        "type": "object",
+        "title": "CareerRecords",
+        "properties": {
+          "retention_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareerRecord"
+            }
+          }
+        },
+        "required": [
+          "retention_days",
+          "items"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

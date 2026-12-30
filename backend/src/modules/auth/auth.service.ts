@@ -229,6 +229,14 @@ export class AuthService {
     refreshToken?: string | null
   ): Promise<ApiSchemas['LogoutResponse']> {
     await this.revokeClaims(claims);
+    await this.prisma.agentGrant.updateMany({
+      where: {
+        user_id: claims.sub,
+        revoked_at: null,
+        expires_at: { gt: new Date() },
+      },
+      data: { revoked_at: new Date() },
+    });
     if (refreshToken) {
       let refreshClaims: AuthClaims;
       try {

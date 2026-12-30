@@ -90,6 +90,15 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
           ' /api' +
           path
             .split('?')[0]
+            .replace(/^\/agent\/runs\/[a-f0-9-]+/, '/agent/runs/{run_id}')
+            .replace(
+              /^\/career\/(copies|documents)\/[a-f0-9-]+/,
+              '/career/$1/{resume_id}'
+            )
+            .replace(
+              /^\/career\/records\/[a-f0-9-]+/,
+              '/career/records/{record_id}'
+            )
             .replace(/^\/resumes\/[a-f0-9]{32}/, '/resumes/{resume_id}')
             .replace(/^\/share\/.+/, '/share/{share_token}')
       );
@@ -192,6 +201,15 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
     targetCode = randomUUID();
   const admin = await login(adminCode, 'google');
   const target = await login(targetCode);
+  await require('./career.cjs')({
+    request,
+    app,
+    owner: registered.access_token,
+    other: target.access_token,
+    base,
+    sample,
+    db,
+  });
   await login(targetCode, 'google', 400);
   const query = { search: target.user.email, page: 1 };
   const users = '/admin/users/query',

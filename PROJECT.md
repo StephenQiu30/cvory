@@ -175,13 +175,15 @@ backend/
 
 ## 4. 当前服务架构设计
 
-Docker Compose **仅编排业务容器**，**PostgreSQL、Redis 与 MinIO 直接复用已有服务**。三份服务镜像统一基于 `node:24-bookworm-slim`、`pnpm@12.4.2`（BuildKit 共享 store 缓存，支持通过 `.env` 的 `NPM_REGISTRY` 参数加速依赖拉取）与非 root `node` 用户运行，统一使用 `docker compose up -d --build --remove-orphans --wait` 部署与重启：
+Docker Compose **仅编排业务容器**，**PostgreSQL、Redis 与 MinIO 直接复用已有服务**。业务服务镜像统一基于 `node:24-bookworm-slim`、`pnpm@12.4.2`（BuildKit 共享 store 缓存，支持通过 `.env` 的 `NPM_REGISTRY` 参数加速依赖拉取）与非 root `node` 用户运行，统一使用 `docker compose up -d --build --remove-orphans --wait` 部署与重启：
 
 | 服务名 | 运行方式 | 宿主机端口 | 职责 |
 | --- | --- | --- | --- |
 | `cvory-frontend` | Docker Compose（`./frontend/Dockerfile`） | `4399` | Next.js 产品应用、实时预览、只读分享页与 `/print/:id` 纯净打印页 |
 | `cvory-backend` | Docker Compose（`./backend/Dockerfile`） | `4400` | NestJS REST API（`/api/*`）、OpenAPI（`/api/openapi.json`）与 Playwright PDF 导出服务 |
 | `cvory-workspace` | Docker Compose（`./workspace/Dockerfile`） | `4401` | 独立 Fumadocs 项目知识库 |
+| `cvory-agent` | 可选的 agent profile | 仅内网 3002 | Fastify 接收有签名的任务，管理策略、幂等、状态与撤回 |
+| `cvory-agent-worker` | 与 Agent API 共用镜像 | 无 HTTP 端口 | 领取任务，向主后端核验授权，由 Pi 执行本次请求 |
 | PostgreSQL | **复用宿主机已有服务** | `5432` | 存储用户、简历元数据、JSONB 文档内容、乐观锁版本号、认领回执、分享 Token、平台日志与功能开关 |
 | Redis | **复用宿主机已有服务** | `6379` | 存储授权状态、IP 限频与 JWT 登出黑名单 |
 | MinIO（S3 API） | **复用宿主机已有服务** | 本机 API 默认 9000 | 存储经过 sharp 压缩校验的用户简历头像 |
@@ -196,6 +198,8 @@ flowchart TB
     FE["cvory-frontend · Next.js :3000（宿主机 :4399）"]
     BE["cvory-backend · NestJS + Playwright :3001（宿主机 :4400）"]
     WS["cvory-workspace · 知识库 :3000（宿主机 :4401）"]
+    AA["cvory-agent · Fastify :3002"]
+    AW["cvory-agent-worker · Pi"]
   end
 
   subgraph HostInfra["复用已有基础服务（host.docker.internal / 外部云）"]
@@ -203,6 +207,8 @@ flowchart TB
     RD[("Redis :6379")]
     MQ[("Kafka :19093")]
     S3[("MinIO（S3 API）")]
+    APG[("独立 Agent 数据库")]
+    Model["显式配置的模型端点"]
   end
 
   OAuth["GitHub / Google"]
@@ -215,8 +221,17 @@ flowchart TB
   BE -->|渲染指标| MQ
   BE -->|AWS SDK 上传头像| S3
   BE -->|授权码交换| OAuth
+  BE -->|经用户确认的请求| AA
+  AA <--> APG
+  AW <--> APG
+  AW -->|核验授权| BE
+  AW --> Model
 ```
 
+
+### 求职准备与辅助
+
+网页只访问主后端的 `/api/career` 和 `/api/agent`。主库管理版本、账号授权和可选的历史材料。Agent 库独立管理任务、临时密文、事件、用量和 Worker 心跳。每次推理由 Pi 独立管理会话。服务层不实现推理循环、提示词路由或工具调度。模型不得直接改稿或投递。首版导入与导出不依赖模型。配置和验证见[Agent 服务说明](agent/README.md)。
 
 ## SaaS 首页与搜索可见性
 

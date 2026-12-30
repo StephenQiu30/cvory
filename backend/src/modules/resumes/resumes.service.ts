@@ -273,18 +273,27 @@ export class ResumesService {
     expected: number
   ): Promise<DeleteResumeResult> {
     const deletedAt = new Date();
-    const { count } = await this.prisma.resume.updateMany({
-      where: {
-        id: resumeId,
-        user_id: userId,
-        deleted_at: null,
-        version: expected,
-      },
-      data: {
-        deleted_at: deletedAt,
-        share_enabled: false,
-        updated_at: deletedAt,
-      },
+    const { count } = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.resume.updateMany({
+        where: {
+          id: resumeId,
+          user_id: userId,
+          deleted_at: null,
+          version: expected,
+        },
+        data: {
+          deleted_at: deletedAt,
+          share_enabled: false,
+          updated_at: deletedAt,
+        },
+      });
+      if (result.count) {
+        await tx.agentGrant.updateMany({
+          where: { user_id: userId, resume_id: resumeId, revoked_at: null },
+          data: { revoked_at: deletedAt },
+        });
+      }
+      return result;
     });
     if (!count) {
       return this.rejectConflict(userId, resumeId);

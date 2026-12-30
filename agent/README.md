@@ -1,16 +1,21 @@
 # 简序 Agent 服务
 
-Node.js 24、pnpm 12、NestJS 11、Fastify 5、Prisma 7、PostgreSQL 和 Pi。遵循 [项目规范](../PROJECT.md) 与 [架构设计](../workspace/content/design/07-Agent服务技术选型与架构设计.md)。
+Node.js 24、pnpm 12、NestJS 11、Fastify 5、Prisma 7、PostgreSQL 和 Pi。遵循[项目规范](../PROJECT.md)与[架构设计](../workspace/content/design/07-Agent服务技术选型与架构设计.md)。网页入口为[求职准备](../frontend/README.md#求职准备)，账号、稿件、授权与机会记录由[主后端](../backend/README.md#求职准备与服务边界)管理。
 
-## 初始化范围
+## 运行边界
 
-API 只提供 `GET /health/live` 和 `GET /health/ready`。就绪检查对五张表做只读查询，数据库不可用时返回 503。Worker 使用独立 Nest 应用上下文，启动检查后每 30 秒检查数据库并记录心跳。两个入口均响应终止信号并释放连接。
-
-模型会话与工具调度采用 Pi 原生机制。当前仅保留本地 MCP 原型用于探索能力边界，尚未定义项目 Skill，也没有接入真实投递。执行 pnpm build 后可用 pnpm career 启动 Pi，项目配置见 .pi/mcp.json。使用真实资料前须核对项目可信范围和模型数据处理方式。API 和 Worker 不会自动启动 Pi。
+- API 的 `GET /health/live` 检查进程，`GET /health/ready` 对六张表做只读检查。内部接口仅接收主后端签发的短期凭证。模型策略还要求同一版本的 Worker 最近 30 秒内有心跳。
+- Worker 使用独立的 Nest 应用上下文，负责领取任务和核对授权。Pi 的 `createAgentSession`、`ModelRuntime`、`SessionManager.inMemory` 管理每次推理。会话不加载用户目录、项目文件、历史、工具或 Skill。通过 Pi 原生扩展指定结构化结果，关闭自动重试。
+- 方向、经历核对、岗位匹配、STAR 改写、开场白、面试问答、跟进、录用比较分别采用独立指令。STAR 只接收所选原句。候选只包含说明、建议和追问，不能写稿或发送申请。规则可以拦截部分虚构数字和业绩，语义仍需本人核实。
+- 同一授权对应一个任务。发送意图写入后结果不明时冻结预留并标记 `execution_unknown`，不会自动重发。任务最长运行 120 秒。授权自预览起 15 分钟失效。成功后清除输入，撤回或失败时删除临时正文，到期由 Worker 清理。事件和用量不存正文。
 
 ## 本地运行
 
-在 agent 目录使用独立的 PostgreSQL 空库和专用账号。参考 .env.example 创建本地 .env，设置 AGENT_DATABASE_URL。服务不会回退使用 backend 的 DATABASE_URL。仅对新建开发库执行 db push，启动进程不会修改表结构。
+1. 准备一个空的 PostgreSQL 开发库和独立账号。将 [.env.example](.env.example) 复制为本地 `.env` 并配置 `AGENT_DATABASE_URL`。该服务不会读取主库的 `DATABASE_URL`。已有库先备份并使用 `prisma migrate diff` 核对结构，启动进程不会改表。
+2. Ollama 运行在本机时使用 `http://127.0.0.1:11434/v1`。先看 `ollama list`，缺少时才运行 `ollama pull qwen3:1.7b`。本地量化模型约 1.4 GB，无需模型密钥。示例上下文为 4096，给指令与输出分别留出 1024，超长材料需要先缩短。
+3. 用 `openssl rand -hex 32` **分别生成两次**。将一份设为主后端与 Agent 共用的 `AGENT_INTERNAL_SECRET`，另一份仅设为 Agent API 与 Worker 共用的 `AGENT_PAYLOAD_KEY`。不要复用登录密钥。配置 `AGENT_ENABLED=true`，确认主后端端口和两端的服务地址相符。
+4. 本机 Ollama 的输入、输出和当日预算均填 0，默认每个账号每天最多 30 次，按 UTC 日期统计。外部地址需 HTTPS、价格、预算和 Worker 专用密钥。价格以每千 token 的微美元计，日限额以微美元计。修改地址或价格后须重新预览。
+5. 在 `agent/` 执行下列命令。仅对新建空库执行初始化。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -19,18 +24,20 @@ pnpm build
 pnpm start
 ```
 
-另一终端在相同目录执行 `pnpm worker`。API 默认监听 3002，使用 `curl -fsS http://127.0.0.1:3002/health/ready` 检查。
+另一终端在相同目录执行 `pnpm worker`。API 默认监听 3002。按主后端与前端说明启动服务后，在浏览器进入 `/career`。未开启模型时，手动准备、原有编辑与导出仍可使用。
 
 ## Compose
 
-在仓库根目录的 shell 或根 .env 设置容器可达的 AGENT_DATABASE_URL。连接宿主机数据库时使用 host.docker.internal。先按上文初始化同一开发库，再执行以下命令。两个进程共享镜像，API 仅在容器网络内监听 3002。
+根目录 [.env.example](../.env.example) 展示共享配置。容器访问宿主机使用 `host.docker.internal`，主后端通过 `http://cvory-agent:3002` 访问 API。两个 Agent 进程共享镜像，Worker 无监听端口，API 不映射宿主机端口。先初始化对应开发库，再按需构建和启动。
 
 ```sh
+docker compose --profile agent config -q
 docker compose --profile agent build cvory-agent
-docker compose --profile agent up -d --no-build cvory-agent cvory-agent-worker
+docker compose --profile agent up -d --build cvory-backend cvory-frontend cvory-agent cvory-agent-worker
 docker compose --profile agent logs cvory-agent-worker
-docker compose --profile agent stop cvory-agent-worker cvory-agent
 ```
+
+停止新请求时将 `AGENT_ENABLED` 设为 `false` 并更新 API 和 Worker。保留原有数据库及密钥，让查询、撤回和清理继续工作。在途记录核对完毕后可停用这两个容器。
 
 ## 检查
 
@@ -42,4 +49,8 @@ pnpm test
 bash tests/postgres.sh
 ```
 
-pnpm test 先生成 Prisma 客户端并编译。最后一项需要本地 PostgreSQL 命令行工具、Bash 和 curl，以普通用户启动临时回环数据库，验证真实进程启动、停库响应和退出，然后清理临时实例。所有检查均无需模型密钥。
+单测使用真实 Pi SDK 与本地流式响应替身。最后一项需要 PostgreSQL 命令行工具、Bash 和 curl，以普通用户启动独立回环库，验证并发预留、杀进程、撤权、迟到回执和停库。以上测试不调用真实模型。真实本地 Ollama 另跑[主后端联验](../backend/README.md#求职准备与服务边界)。
+
+## 可选的本地 MCP
+
+构建后可用 `pnpm career` 启动 Pi CLI，项目配置见 [.pi/mcp.json](.pi/mcp.json)。`compare_requirements` 检查岗位原句、履历引文和重复项，缺少依据时传 `unknown` 与 `null`。CLI 有独立的模型设置和信任范围，不会随网页启动。此次没有固定 Skill 清单或接入招聘渠道。

@@ -1,5 +1,18 @@
 name: cvory
 
+x-agent-config: &agent-config
+  AGENT_ENABLED: "${AGENT_ENABLED:-false}"
+  AGENT_DATABASE_URL: "${AGENT_DATABASE_URL:-}"
+  AGENT_INTERNAL_SECRET: "${AGENT_INTERNAL_SECRET:-}"
+  AGENT_PAYLOAD_KEY: "${AGENT_PAYLOAD_KEY:-}"
+  AGENT_MODEL: "${AGENT_MODEL:-qwen3:1.7b}"
+  AGENT_MODEL_BASE_URL: "${AGENT_MODEL_BASE_URL:-http://host.docker.internal:11434/v1}"
+  AGENT_CONTEXT_WINDOW: "${AGENT_CONTEXT_WINDOW:-4096}"
+  AGENT_INPUT_MICROS_PER_K: "${AGENT_INPUT_MICROS_PER_K:-}"
+  AGENT_OUTPUT_MICROS_PER_K: "${AGENT_OUTPUT_MICROS_PER_K:-}"
+  AGENT_DAILY_LIMIT_MICROS: "${AGENT_DAILY_LIMIT_MICROS:-}"
+  AGENT_DAILY_RUNS: "${AGENT_DAILY_RUNS:-30}"
+
 services:
   cvory-backend:
     container_name: cvory-backend
@@ -15,6 +28,9 @@ services:
     environment:
       APP_ENV: "${APP_ENV:-production}"
       BACKEND_PORT: "3001"
+      AGENT_SERVICE_URL: "http://cvory-agent:3002"
+      AGENT_INTERNAL_SECRET: "${AGENT_INTERNAL_SECRET:-}"
+      CAREER_RETENTION_DAYS: "${CAREER_RETENTION_DAYS:-0}"
       FRONTEND_ORIGIN: "${FRONTEND_ORIGIN:-http://127.0.0.1:${FRONTEND_PORT:-4399}}"
       FRONTEND_INTERNAL_URL: "${FRONTEND_INTERNAL_URL:-http://cvory-frontend:3000}"
       DATABASE_URL: "${DATABASE_URL:-postgresql://cvory:cvory_dev_password@host.docker.internal:5432/cvory}"
@@ -90,8 +106,7 @@ services:
     image: cvory-agent:local
     build: ./agent
     init: true
-    environment:
-      AGENT_DATABASE_URL: "${AGENT_DATABASE_URL:-}"
+    environment: *agent-config
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
@@ -110,6 +125,8 @@ services:
     init: true
     command: ["node", "dist/worker.js"]
     environment:
-      AGENT_DATABASE_URL: "${AGENT_DATABASE_URL:-}"
+      <<: *agent-config
+      AGENT_BACKEND_URL: "http://cvory-backend:3001"
+      AGENT_MODEL_API_KEY: "${AGENT_MODEL_API_KEY:-}"
     extra_hosts:
       - "host.docker.internal:host-gateway"

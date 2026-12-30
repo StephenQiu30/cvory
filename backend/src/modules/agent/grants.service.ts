@@ -1,0 +1,294 @@
+import {
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common';
+import {
+  type ApiSchemas,
+  parseContractInput,
+  throwHttpError,
+} from '../../common';
+import { PrismaService } from '../../core';
+import type { AgentGrant } from '../../generated/prisma/client';
+import type { AuthClaims } from '../auth';
+import { DocumentsService } from '../career';
+import { AgentClient, commitment, subject, verifyWorker } from './agent.client';
+
+function redact(value: string): string {
+  return value
+    .trim()
+    .replace(/[\w.+-]+@[\w.-]+\.[\w-]+/gi, '[邮箱]')
+    .replace(/(?:\+?86[- ]?)?1[3-9](?:[- ]?\d){9}(?!\d)/g, '[电话]')
+    .replace(/\d{17}[\dxX]/g, '[证件号码]')
+    .replace(/https?:\/\/[^\s，。；]+/gi, '[链接]');
+}
+
+/** The browser never decides the account, stored excerpt, price, expiry or model endpoint. */
+@Injectable()
+export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(GrantsService.name);
+  private timer?: NodeJS.Timeout;
+  private cleaning = false;
+  constructor(
+    private readonly db: PrismaService,
+    private readonly documents: DocumentsService,
+    private readonly client: AgentClient
+  ) {}
+
+  private async normalize(
+    userId: string,
+    body: ApiSchemas['AgentInput']
+  ): Promise<ApiSchemas['AgentInput']> {
+    const {
+      resume_id: id,
+      expected_version: version,
+      target,
+      capability,
+    } = body;
+    const source = redact(body.source);
+    // Keep job requirements out of the rewrite consent, queue and model prompt.
+    const context = capability === 'rewrite' ? '' : redact(body.context);
+    if (
+      (!source && !context) ||
+      (['rewrite', 'evidence'].includes(capability) && !source) ||
+      (['match', 'greeting', 'offer', 'followup'].includes(capability) &&
+        !context) ||
+      source.length > 4000 ||
+      context.length > 4000
+    ) {
+      throwHttpError(422, '请核对所选经历和背景资料');
+    }
+    if (id !== undefined || version !== undefined || target !== undefined) {
+      if (!id || !version || !target) {
+        throwHttpError(422, '缺少稿件、版本或选段');
+      }
+      const original = await this.documents.source(userId, id, version, target);
+      if (redact(original) !== source) {
+        throwHttpError(409, '选段与已保存原文不一致，请重新预览');
+      }
+      return {
+        capability,
+        source,
+        context,
+        resume_id: id,
+        expected_version: version,
+        target,
+      };
+    }
+    return { capability, source, context };
+  }
+
+  async preview(
+    user: AuthClaims,
+    body: ApiSchemas['AgentInput']
+  ): Promise<ApiSchemas['AgentConsent']> {
+    const input = await this.normalize(user.sub, body);
+    const policy = await this.client.policy(user.sub);
+    const { source, context } = input;
+    if (
+      Buffer.byteLength(JSON.stringify({ source, context })) + 64 >
+      policy.max_input_bytes
+    ) {
+      throwHttpError(422, '所选材料超过模型上下文，请精简后再预览');
+    }
+    const grant = await this.db.agentGrant.create({
+      data: {
+        user_id: user.sub,
+        session_version: user.version,
+        capability: input.capability,
+        resume_id: input.resume_id,
+        expected_version: input.expected_version ?? 0,
+        target: input.target ?? '',
+        digest: commitment(input),
+        policy_revision: policy.revision,
+        expires_at: new Date(Date.now() + policy.retention_seconds * 1000),
+      },
+    });
+    return {
+      consent_id: grant.id,
+      expires_at: grant.expires_at.toISOString(),
+      input,
+      policy,
+    };
+  }
+
+  private async active(
+    id: string,
+    userId?: string,
+    confirmed = true
+  ): Promise<AgentGrant> {
+    const grant = await this.db.agentGrant.findFirst({
+      where: { id, user_id: userId },
+      include: {
+        users: {
+          select: { disabled: true, session_version: true, identity: true },
+        },
+      },
+    });
+    if (!grant) {
+      throwHttpError(404, '辅助任务不存在');
+    }
+    if (
+      grant.revoked_at ||
+      grant.expires_at <= new Date() ||
+      !grant.users.identity ||
+      grant.users.disabled ||
+      grant.users.session_version !== grant.session_version ||
+      (confirmed && !grant.confirmed_at)
+    ) {
+      throwHttpError(410, '本次授权已失效');
+    }
+    if (
+      grant.resume_id &&
+      !(await this.db.resume.count({
+        where: {
+          id: grant.resume_id,
+          user_id: grant.user_id,
+          version: grant.expected_version,
+          deleted_at: null,
+        },
+      }))
+    ) {
+      throwHttpError(409, '原稿已变化，请重新比较');
+    }
+    return grant;
+  }
+
+  async submit(
+    user: AuthClaims,
+    body: ApiSchemas['AgentSubmit']
+  ): Promise<ApiSchemas['AgentRun']> {
+    const grant = await this.active(body.consent_id, user.sub, false);
+    const input = await this.normalize(user.sub, body.input);
+    if (
+      commitment(input) !== grant.digest ||
+      grant.session_version !== user.version
+    ) {
+      throwHttpError(409, '授权内容已变化，请重新核对');
+    }
+    const { count } = await this.db.agentGrant.updateMany({
+      where: {
+        id: grant.id,
+        user_id: user.sub,
+        revoked_at: null,
+        expires_at: { gt: new Date() },
+      },
+      data: { confirmed_at: grant.confirmed_at ?? new Date() },
+    });
+    if (!count) {
+      throwHttpError(410, '授权已撤回或过期');
+    }
+    const result = await this.client.submit(grant, input);
+    try {
+      await this.active(grant.id, user.sub);
+      return result;
+    } catch (error) {
+      await this.revoke(user.sub, grant.id);
+      throw error;
+    }
+  }
+
+  async authorize(header?: string): Promise<void> {
+    const token = verifyWorker(header);
+    const grant = await this.active(token.runId);
+    if (subject(grant.user_id) !== token.subject) {
+      throwHttpError(403, '服务授权不匹配');
+    }
+  }
+
+  async read(userId: string, id: string): Promise<ApiSchemas['AgentRun']> {
+    const grant = await this.active(id, userId);
+    const result = await this.client.read(grant);
+    await this.active(id, userId);
+    return result;
+  }
+
+  async list(user: AuthClaims): Promise<ApiSchemas['AgentRunList']> {
+    const rows = await this.db.agentGrant.findMany({
+      where: {
+        user_id: user.sub,
+        session_version: user.version,
+        confirmed_at: { not: null },
+        revoked_at: null,
+        expires_at: { gt: new Date() },
+      },
+      orderBy: { confirmed_at: 'desc' },
+    });
+    return {
+      items: rows.map((row) =>
+        parseContractInput('AgentActiveRun', {
+          run_id: row.id,
+          capability: row.capability,
+          expires_at: row.expires_at.toISOString(),
+          ...(row.resume_id
+            ? {
+                resume_id: row.resume_id,
+                expected_version: row.expected_version,
+                target: row.target,
+              }
+            : {}),
+        })
+      ),
+    };
+  }
+
+  private async clear(grant: AgentGrant): Promise<void> {
+    if (grant.confirmed_at) {
+      await this.client.revoke(grant);
+    }
+    await this.db.agentGrant.updateMany({
+      where: { id: grant.id },
+      data: { cleared_at: new Date() },
+    });
+  }
+
+  async revoke(userId: string, id: string): Promise<void> {
+    const rows = await this.db.agentGrant.updateManyAndReturn({
+      where: { id, user_id: userId },
+      data: { revoked_at: new Date(), cleared_at: null },
+    });
+    const grant = rows.at(0);
+    if (!grant) {
+      throwHttpError(404, '辅助任务不存在');
+    }
+    // Local read and execution gates close first. Retry remote cleanup independently of the browser.
+    await this.clear(grant).catch(() => {
+      this.logger.warn('Temporary payload cleanup pending');
+    });
+  }
+
+  async cleanup(): Promise<void> {
+    if (this.cleaning) {
+      return;
+    }
+    this.cleaning = true;
+    try {
+      const now = new Date();
+      await this.db.careerRecord.deleteMany({
+        where: { expires_at: { lte: now } },
+      });
+      await this.db.agentGrant.deleteMany({
+        where: { expires_at: { lte: now } },
+      });
+      const pending = await this.db.agentGrant.findMany({
+        where: { revoked_at: { not: null }, cleared_at: null },
+        take: 15,
+      });
+      await Promise.allSettled(pending.map((grant) => this.clear(grant)));
+    } finally {
+      this.cleaning = false;
+    }
+  }
+  onApplicationBootstrap(): void {
+    this.timer = setInterval(() => {
+      void this.cleanup().catch(() => {
+        this.logger.error('Temporary data cleanup failed');
+      });
+    }, 15000);
+    this.timer.unref();
+  }
+  onModuleDestroy(): void {
+    clearInterval(this.timer);
+  }
+}

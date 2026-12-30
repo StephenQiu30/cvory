@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useSession } from "@/lib/client-state";
 
 import { PageSection } from "@/components/layout/page-section";
@@ -184,6 +185,11 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           title="我的简历"
           count={hasDrafts ? `${drafts.length} 份` : undefined}
         >
+          {!creating && (
+            <Button variant="outline" asChild>
+              <Link href="/career">求职准备</Link>
+            </Button>
+          )}
           {hasDrafts && !creating && (
             <div className="flex items-center gap-2">
               <Button
@@ -348,7 +354,7 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
                 「{deleteTarget.title}」
               </span>
               {deleteTarget.remote_id
-                ? "该稿将从账号及同步设备移除，已有分享链接也会失效。"
+                ? "该稿将从账号及同步设备移除，分享链接和关联辅助授权会失效。独立岗位副本、已留存的机会附件和外部文件仍会保留。可在求职准备的「跟进」中移除历史附件。"
                 : "删除后该草稿将从当前设备移除，且无法恢复。"}
             </>
           }

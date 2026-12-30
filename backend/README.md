@@ -15,7 +15,7 @@ Linux 需要 antiword、中文字体及 Chromium 系统库，macOS 读取 DOC �
 - 已有数据库执行 `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`，退出码 0 表示与 Prisma 模型一致。差异需先核对，应用启动不会改表。
 - 新建的空数据库确认连接目标后执行一次 `pnpm exec prisma db push`，再执行 `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`。仅对空库使用初始化命令。
 - `pnpm dev` 编译并监听修改，或执行 `pnpm build` 后运行 `pnpm start`。默认监听 3001，Compose 映射到 4400。前端默认地址为 `http://127.0.0.1:3000`。前端另选端口时同步设置 `FRONTEND_ORIGIN` 和 `FRONTEND_INTERNAL_URL`。当 `FRONTEND_ORIGIN` 指定 `localhost` 或 `127.0.0.1` 时，仅允许同协议、同端口的这两个回环地址互用。其他域名按原配置匹配。
-- `/api/health` 检查进程，`/api/health/ready` 检查账号身份字段、平台日志、功能开关和 Redis。第三方授权、MinIO 和 Chromium 需另行联验。
+- `/api/health` 检查进程，`/api/health/ready` 检查账号身份字段、平台日志、功能开关、求职相关表列和 Redis。第三方授权、MinIO 和 Chromium 需另行联验。
 
 ## 登录与平台管理
 
@@ -53,6 +53,17 @@ MinIO 复用已有桶，默认 `cvory-avatars`。后端用 `S3_ENDPOINT_URL`、`
 
 `openapi.json` 是单一 HTTP 契约。构建时生成 TypeScript 类型和 Prisma Client，运行时通过 Ajv 校验请求。Swagger UI 位于 `/api/docs`，ReDoc 位于 `/api/redoc`。前端在 `frontend/` 执行 `pnpm openapi:gen` 从仓库契约生成客户端。联调时可通过 `OPENAPI_SCHEMA_URL` 指定接口文档地址。
 
+## 求职准备与服务边界
+
+`/api/career` 和 `/api/agent` 使用现有账号认证和 [OpenAPI](openapi.json)。主库新增 `resumes.career_origin_id`、`agent_grants` 和 `career_records`。即使暂时关闭辅助，也要先按上文同步数据库结构。Agent 有独立的数据库与密钥。
+
+- `GET /api/career/documents/{resume_id}` 仅返回本人可见正文的选段。创建副本及编辑分别使用 `POST /api/career/copies` 和 `PATCH /api/career/copies/{resume_id}`。主后端检查本人、稿件版本、位置、原句，沿用既有保存逻辑。
+- `/api/career/records` 用于机会记录。默认 `CAREER_RETENTION_DAYS=0` 禁止新增留存。配置为 1 至 365 天时仍要按次确认。已保存附件按当时版本过滤不可见内容，取回、移除和删除均检查归属。删除原稿不会连带移除独立副本或已确认留存的快照。浏览器只能提交自述状态，渠道确认只接受已验证适配器的内部调用，当前无真实渠道。
+- `POST /api/agent/consents` 重新提取原文并预览脱敏后的资料、接收方、价格和到期时间。确认后 `POST /api/agent/runs` 返回 202，授权 ID 同时用于幂等。通过 `GET /api/agent/runs` 和单项 GET 找回，单项 DELETE 撤回。服务端先封闭读取和执行权限，再向 Agent 发起清理。后台每 15 秒重试并清除过期授权与机会记录。
+- 配置 `AGENT_SERVICE_URL` 及与 Agent 一致的 `AGENT_INTERNAL_SECRET`。Worker 通过 `POST /api/internal/agent/authorization` 核验当前授权。内部端点只使用短期服务凭证。模型密钥和临时正文密钥均不进入主后端或浏览器。详见[Agent 运行说明](../agent/README.md)。
+
+使用一次性回环测试库、Redis、MinIO 和前端构建执行 `pnpm test`。常规回归包含双账号授权、模拟回执、双端编辑和关闭模型的浏览器路径。另设真实本地模型联验，须先启动该隔离环境的前端、主后端、Agent API、Worker 和 Ollama。使用虚构账号并设置 `APP_ENV=test`、`BACKEND_PORT`、`FRONTEND_INTERNAL_URL` 及 `CAREER_RETENTION_DAYS=30`。前端构建时的 `NEXT_PUBLIC_API_BASE_URL` 应指向相同主后端。在 backend 目录执行 `node --test tests/career.live.cjs`。该用例先核对免费本机 `qwen3:1.7b` 策略，再确认调用。设置 `CAREER_CAPTURE_DIR` 可将虚构样例截图写到已有本机目录。
+
 ## 验证
 
 `pnpm format:check`、`pnpm lint`、`pnpm types:check` 和 `pnpm build && node --test tests/files.test.cjs` 覆盖格式、编码规范、类型、文件转换和可见性。完整 `pnpm test` 还需要 `APP_ENV=test`、独立 PostgreSQL、Redis、可写 MinIO 测试桶和已经运行的前端打印页。显式指定上述地址、桶与测试凭据。浏览器测试要求前端由 `http://127.0.0.1:<端口>` 提供，构建时的 `NEXT_PUBLIC_API_BASE_URL` 需指向测试进程监听的 `http://127.0.0.1:<BACKEND_PORT>/api`，后端测试端口默认 3001。测试替换第三方授权服务，在隔离实例写入虚构账号、简历和头像，不得指向业务库。可参考[后端 CI](../.github/workflows/backend.yml)。
@@ -65,6 +76,6 @@ MinIO 复用已有桶，默认 `cvory-avatars`。后端用 `S3_ENDPOINT_URL`、`
 
 在上述一次性测试环境中执行 `pnpm build` 后运行 `node --test tests/render-load.cjs`。数据库名须以 `_test` 结尾，渲染并发保持 2。测试会创建虚构用户及 50 份长稿，使用独立库并在验证后随环境回收。比较空闲与繁忙时的保存 P95、队列恢复及列表读取耗时。Node 峰值内存不包含 Chromium。在同一隔离环境中设置 `KAFKA_BROKERS` 指向本机测试代理，运行 `node --test tests/kafka.cjs`，验证单实例聚合、第二个实例加入与退出后的消费和代理不可达时的 PDF 下载。隔离容器暴露 cgroup 的 `memory.peak` 时，压测会额外输出整个控制组的峰值字节数。请使用新建的独立容器，避免混入此前任务的用量。
 
-完整测试写入虚构数据后，在独立回环库 `cvory_test` 运行 `bash tests/recovery.sh`。本地使用 PostgreSQL 命令行工具，CI 通过 `PG_TEST_CONTAINER` 使用测试容器。脚本恢复到临时库，对比账号标识、稿件、分享和认领关系，仅在临时库制造结构差异，退出时移除临时库。
+完整测试写入虚构数据后，在独立回环库 `cvory_test` 运行 `bash tests/recovery.sh`。本地使用 PostgreSQL 命令行工具，CI 通过 `PG_TEST_CONTAINER` 使用测试容器。脚本恢复到临时库，对比账号标识、稿件、分享、认领、授权和机会记录，仅在临时库制造结构差异，退出时移除临时库。
 
 [KafkaJS](https://github.com/tulios/kafkajs) 采用 MIT 许可。[本地补丁](patches/kafkajs.patch)让空队列跳过定时器调度，由 pnpm 安装时应用。升级依赖时执行 `node --test tests/render-metrics.test.cjs`，确认上游已修复后移除补丁。

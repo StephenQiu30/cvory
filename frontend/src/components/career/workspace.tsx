@@ -1,0 +1,215 @@
+"use client";
+import { useState } from "react";
+import { PageSection } from "@/components/layout/page-section";
+import { PageHeader } from "@/components/layout/headings";
+import { ViewTab, ViewTabs } from "@/components/shared/view-switcher";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/shared/dialogs";
+import { useSession } from "@/lib/client-state";
+import { TemporaryRuns } from "./assistance";
+import { useMaterials } from "./use-materials";
+import { emptyJob, Preparation, requirements, type Assessment, type Job } from "./preparation";
+import { ContactPanel, emptyContact, type Contact } from "./contact";
+import { History, useOpportunities } from "./opportunities";
+import {
+  Direction,
+  emptyOffer,
+  emptyPractice,
+  emptyPreferences,
+  Offers,
+  PracticePanel,
+} from "./journey";
+
+const stages = ["方向", "经历与岗位", "投递准备", "跟进", "面试", "录用比较"];
+export function CareerWorkspace({ initialId }: { initialId: string }) {
+  const session = useSession();
+  const [epoch, setEpoch] = useState(0);
+  const owner = session?.user.id;
+  return (
+    <Journey
+      key={(owner ?? "guest") + epoch}
+      owner={owner}
+      reset={() => setEpoch((n) => n + 1)}
+      initialId={epoch ? "" : initialId}
+    />
+  );
+}
+
+function Journey({
+  owner,
+  initialId,
+  reset,
+}: {
+  owner?: string;
+  initialId: string;
+  reset: () => void;
+}) {
+  const [stage, setStage] = useState(stages[1]);
+  const [clear, setClear] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [job, setJob] = useState(emptyJob);
+  const [index, setIndex] = useState(0);
+  const [assessments, setAssessments] = useState<Record<number, Assessment>>({});
+  const [contact, setContact] = useState<{ scope: string; value: Contact }>();
+  const [preferences, setPreferences] = useState(emptyPreferences);
+  const [practice, setPractice] = useState(emptyPractice);
+  const [offers, setOffers] = useState([emptyOffer, emptyOffer]);
+  const m = useMaterials(owner, initialId, enabled);
+  const store = useOpportunities(owner, enabled);
+  const agentOwner = enabled ? owner : undefined;
+  const need = requirements(job.jd)[index] ?? "";
+  const scope = JSON.stringify([
+    job,
+    index,
+    m.document?.resume_id,
+    m.document?.version,
+    m.target,
+    m.fact,
+    m.allowed,
+    m.publicationRevision,
+  ]);
+  const valid = Object.fromEntries(
+    Object.entries(assessments).filter(
+      ([, value]) =>
+        value.document === m.document?.resume_id &&
+        !m.privateText.has(value.quote) &&
+        (!value.quote ||
+          m.segments.some(
+            (row) =>
+              row.target === value.target &&
+              row.text === value.quote &&
+              (!(row.target === m.target) || m.allowed)
+          ))
+    )
+  );
+  const selected = valid[index];
+  const canCite =
+    m.allowed &&
+    selected?.status === "direct" &&
+    selected.quote === m.fact &&
+    selected.target === m.target;
+  const draft = contact?.scope === scope ? contact.value : { ...emptyContact, ask: !canCite };
+  function changeJob(next: Job) {
+    setJob(next);
+    setIndex(0);
+    setAssessments({});
+    setContact(undefined);
+  }
+  function nextJob() {
+    changeJob(emptyJob);
+    m.choose("");
+    void m.open("");
+    setPractice(emptyPractice);
+    setStage(stages[1]);
+  }
+  function chooseStage(next: string) {
+    setPaused(false);
+    setStage(next);
+  }
+  return (
+    <PageSection data-nosnippet className="mx-auto w-full max-w-5xl">
+      <PageHeader title="求职准备">
+        <div className="flex flex-wrap items-center gap-3">
+          {owner && (
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={enabled} onCheckedChange={setEnabled} />
+              显示辅助
+            </label>
+          )}
+          <Button className="mobile-control" variant="ghost" onClick={() => setClear(true)}>
+            清空本页
+          </Button>
+        </div>
+      </PageHeader>
+      <p className="text-muted-foreground text-sm">
+        {owner ? "每次调用模型前都需核对选段并确认。" : "可以直接手动准备，登录后可选用辅助。"}
+        未保存内容在离开或刷新后清空。
+      </p>
+      <Tabs value={stage} onValueChange={chooseStage} className="min-w-0 gap-6">
+        <ViewTabs
+          aria-label="求职阶段"
+          className="grid grid-cols-3 group-data-horizontal/tabs:h-auto sm:flex"
+        >
+          {stages.map((name) => (
+            <ViewTab key={name} value={name} disabled={m.busy || store.busy}>
+              {name}
+            </ViewTab>
+          ))}
+        </ViewTabs>
+        {paused ? (
+          <div className="grid justify-items-start gap-3">
+            <p className="text-sm">已暂缓。已有稿件保持不变，未发送申请。</p>
+            <Button variant="outline" onClick={() => setPaused(false)}>
+              继续准备
+            </Button>
+          </div>
+        ) : (
+          <>
+            <TabsContent className="grid min-w-0 gap-5" value={stages[0]}>
+              <Direction
+                owner={agentOwner}
+                value={preferences}
+                onChange={setPreferences}
+                next={() => chooseStage(stages[1])}
+                pause={() => setPaused(true)}
+              />
+            </TabsContent>
+            <TabsContent className="grid min-w-0 gap-6" value={stages[1]}>
+              <Preparation
+                m={m}
+                job={job}
+                setJob={changeJob}
+                selected={index}
+                setSelected={setIndex}
+                assessments={valid}
+                assess={(value) => setAssessments({ ...valid, [index]: value })}
+                next={() => chooseStage(stages[2])}
+                skip={() => setPaused(true)}
+              />
+            </TabsContent>
+            <TabsContent className="grid min-w-0 gap-5" value={stages[2]}>
+              <ContactPanel
+                m={m}
+                value={draft}
+                onChange={(value) => setContact({ scope, value })}
+                job={job}
+                need={need}
+                store={store}
+                back={() => chooseStage(stages[1])}
+                onSaved={() => chooseStage(stages[3])}
+              />
+            </TabsContent>
+            <TabsContent className="grid min-w-0 gap-5" value={stages[3]}>
+              <History store={store} nextJob={nextJob} />
+            </TabsContent>
+            <TabsContent className="grid min-w-0 gap-5" value={stages[4]}>
+              <PracticePanel m={m} value={practice} onChange={setPractice} />
+            </TabsContent>
+            <TabsContent className="grid min-w-0 gap-5" value={stages[5]}>
+              <Offers
+                store={store}
+                offers={offers}
+                onChange={setOffers}
+                limit={preferences.limit}
+              />
+            </TabsContent>
+          </>
+        )}
+      </Tabs>
+      {owner && <TemporaryRuns owner={owner} />}
+      {clear && (
+        <ConfirmDialog
+          title="清空本页临时资料？"
+          description="本页的岗位、练习和临时记录会被清空。已保存的独立副本和机会不受影响，临时任务可在下方单独撤回。"
+          confirmLabel="清空本页"
+          destructive
+          onConfirm={reset}
+          onDismiss={() => setClear(false)}
+        />
+      )}
+    </PageSection>
+  );
+}

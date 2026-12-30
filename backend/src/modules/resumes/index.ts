@@ -2,6 +2,7 @@ export {
   type ResumeDetailRecord,
   type ResumeSummaryRecord,
   toResumeSnapshot,
+  toNewResumeDraftData,
 } from './resume.mapper';
 export { ResumesModule } from './resumes.module';
 export {

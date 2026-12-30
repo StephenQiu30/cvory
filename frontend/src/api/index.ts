@@ -9,6 +9,8 @@ import * as share from "./share";
 import * as uploads from "./uploads";
 import * as openApiExport from "./openApiExport";
 import * as admin from "./admin";
+import * as agent from "./agent";
+import * as career from "./career";
 export default {
   health,
   auth,
@@ -17,4 +19,6 @@ export default {
   uploads,
   openApiExport,
   admin,
+  agent,
+  career,
 };

@@ -28,6 +28,8 @@ compare_data() {
 SELECT row_to_json(r) FROM resumes r ORDER BY id;
 SELECT row_to_json(c) FROM resume_claims c ORDER BY id;
 SELECT id, email, identity FROM users ORDER BY id;
+SELECT row_to_json(g) FROM agent_grants g ORDER BY id;
+SELECT row_to_json(c) FROM career_records c ORDER BY id;
 SQL
 }
 compare_data cvory_test > "$tmp/source"
