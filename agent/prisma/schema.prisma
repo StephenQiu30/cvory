@@ -1,0 +1,100 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RunStatus {
+  queued
+  running
+  succeeded
+  failed
+  cancelled
+  execution_unknown
+}
+
+model Run {
+  id              String       @id @default(uuid()) @db.Uuid
+  subject         String
+  resumeId        String       @map("resume_id")
+  expectedVersion Int          @map("expected_version")
+  target          String
+  consentId       String       @map("consent_id")
+  capability      String
+  policyVersion   String       @map("policy_version")
+  idempotencyKey  String       @map("idempotency_key")
+  requestDigest   String       @map("request_digest")
+  status          RunStatus    @default(queued)
+  attempt         Int          @default(0)
+  leaseUntil      DateTime?    @map("lease_until")
+  cancelAt        DateTime?    @map("cancel_at")
+  lastSeq         Int          @default(0) @map("last_seq")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  events          RunEvent[]
+  payload         Payload?
+  invocations     Invocation[]
+
+  @@unique([subject, idempotencyKey])
+  @@index([status, createdAt, id])
+  @@index([status, leaseUntil])
+  @@map("runs")
+}
+
+model RunEvent {
+  runId     String    @map("run_id") @db.Uuid
+  run       Run       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  seq       Int
+  status    RunStatus
+  errorCode String?   @map("error_code")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@id([runId, seq])
+  @@map("run_events")
+}
+
+model Payload {
+  runId            String   @id @map("run_id") @db.Uuid
+  run              Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  inputCiphertext  Bytes?   @map("input_ciphertext")
+  resultCiphertext Bytes?   @map("result_ciphertext")
+  keyVersion       String   @map("key_version")
+  expiresAt        DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("payloads")
+}
+
+model Invocation {
+  runId             String   @map("run_id") @db.Uuid
+  run               Run      @relation(fields: [runId], references: [id], onDelete: Restrict)
+  seq               Int
+  model             String
+  providerRequestId String?  @map("provider_request_id")
+  inputTokens       Int?     @map("input_tokens")
+  outputTokens      Int?     @map("output_tokens")
+  priceVersion      String   @map("price_version")
+  reserved          BigInt
+  charged           BigInt?
+  settlement        String
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@id([runId, seq])
+  @@map("invocations")
+}
+
+model Budget {
+  subject  String
+  period   String
+  limit    BigInt
+  reserved BigInt @default(0)
+  used     BigInt @default(0)
+
+  @@id([subject, period])
+  @@map("budgets")
+}

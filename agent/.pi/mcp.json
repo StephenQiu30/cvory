@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "cvory": {
+      "command": "node",
+      "args": ["dist/mcp.js"],
+      "exposure": "direct",
+      "description": "简序本地工具。制作 Markdown、核对候选内容、组装投递草稿。无发送权限。"
+    }
+  }
+}

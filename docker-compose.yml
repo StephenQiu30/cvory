@@ -84,3 +84,32 @@ services:
       timeout: 3s
       retries: 3
       start_period: 15s
+
+  cvory-agent:
+    profiles: ["agent"]
+    image: cvory-agent:local
+    build: ./agent
+    init: true
+    environment:
+      AGENT_DATABASE_URL: "${AGENT_DATABASE_URL:-}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health/ready').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  cvory-agent-worker:
+    profiles: ["agent"]
+    image: cvory-agent:local
+    pull_policy: never
+    depends_on:
+      cvory-agent:
+        condition: service_healthy
+    init: true
+    command: ["node", "dist/worker.js"]
+    environment:
+      AGENT_DATABASE_URL: "${AGENT_DATABASE_URL:-}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

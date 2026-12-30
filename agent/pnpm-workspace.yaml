@@ -1,0 +1,6 @@
+allowBuilds:
+  '@nestjs/core': false
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  protobufjs: false

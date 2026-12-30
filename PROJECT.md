@@ -12,6 +12,7 @@
 /
 ├── frontend/            # 产品前端（Next.js + shadcn/ui Radix + Tailwind CSS + Axios + @umijs/openapi + Tiptap）
 ├── backend/             # 产品后端（NestJS + Prisma + Redis + MinIO + Playwright）
+├── agent/               # 可选 Agent 服务（NestJS + Fastify + Prisma + Pi）
 ├── workspace/           # 项目知识库（Fumadocs，独立构建与运行）
 ├── docker-compose.yml   # 编排简序前端、后端与知识库
 ├── CONTRIBUTING.md      # 协作流程、提交规范与验证命令
@@ -20,6 +21,8 @@
 ├── BACKLOG.md           # 产品工作项实施状态
 └── README.md            # 仓库入口说明
 ```
+
+[Agent 服务运行与验证](agent/README.md) · [Agent 架构设计](workspace/content/design/07-Agent服务技术选型与架构设计.md)。Agent 沿用后端 NestJS 模块化与 Google TypeScript 规范，独立管理数据库和依赖。Compose 默认关闭 agent profile。
 
 **跨端协同原则**：
 - 工作经历条目用 `title`、`department`、`subtitle`、`location` 分别保存公司、部门、岗位和城市。部门可选，显式空字符串表示留空。Markdown 编辑在日期列之后用可选的 `部门：名称` 列表示部门。经典单栏将公司、部门、岗位、城市与日期放在同一标题行，空间不足时换行。
