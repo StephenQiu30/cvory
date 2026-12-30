@@ -114,15 +114,18 @@ test(
       if (process.env.FRONTEND_INTERNAL_URL) {
         const browser = await require('playwright').chromium.launch();
         try {
-          for (const width of [1280, 390])
-            await require('./career-browser.cjs')({
+          for (const width of [1280, 390]) {
+            const options = {
               browser,
               origin: process.env.FRONTEND_INTERNAL_URL,
               base,
               session,
               width,
               model: true,
-            });
+            };
+            await require('./career-browser.cjs')(options);
+            await require('./assistant-browser.cjs')(options);
+          }
         } finally {
           await browser.close();
         }

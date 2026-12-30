@@ -35,6 +35,7 @@ import {
 import { sameRevision, type Selection } from "@/lib/storage/authoring";
 import { BasicInfoEditor } from "./basic-info-editor";
 import { EditorToolbar } from "./editor-toolbar";
+import { EditorAssistant } from "./editor-assistant";
 import { EditorImportDialog } from "./editor-import-dialog";
 import { usePagePosition } from "@/components/preview/paper-navigation";
 import { PaperCorrection } from "./paper-correction";
@@ -52,6 +53,17 @@ import { MobileTypography } from "./mobile-typography";
 import { TypographyControls, type UpdateStyle } from "./typography-controls";
 import { useEditorDocument } from "./use-editor-document";
 import { useAuthoring } from "./use-authoring";
+
+// A new choice (including reopening the assistant) wins over delayed focus.
+function focusAfterTransition(id: string) {
+  const origin = document.activeElement;
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== origin) return;
+    const target = document.getElementById(id) ?? document.getElementById("main-content");
+    target?.focus({ preventScroll: true });
+  });
+}
 
 type Screen = "edit" | "trial" | "proof" | "fit" | "proof-fit";
 export function ResumeEditorWorkspace({
@@ -75,11 +87,7 @@ export function ResumeEditorWorkspace({
   const showStyle = panel && !mobile;
   function toggleStyle() {
     setPanel(!showStyle);
-    requestAnimationFrame(() =>
-      document
-        .getElementById(showStyle ? "style-trigger" : "return-to-edit")
-        ?.focus({ preventScroll: true })
-    );
+    focusAfterTransition(showStyle ? "style-trigger" : "return-to-edit");
   }
   const [lowViewport, setLowViewport] = useState(false);
   const compactHeight = mobile && lowViewport;
@@ -146,11 +154,7 @@ export function ResumeEditorWorkspace({
 
   function toggleFocus() {
     setFocusMode(!focusMode);
-    requestAnimationFrame(() => {
-      const target =
-        document.getElementById("paper-focus-mode") ?? document.getElementById("main-content");
-      target?.focus({ preventScroll: true });
-    });
+    focusAfterTransition("paper-focus-mode");
   }
   useEffect(() => {
     if (!focusMode) return;
@@ -158,9 +162,7 @@ export function ResumeEditorWorkspace({
     function leave(event: globalThis.KeyboardEvent) {
       if (event.key !== "Escape" || event.isComposing || event.target !== document.body) return;
       setFocusMode(false);
-      requestAnimationFrame(() =>
-        document.getElementById("paper-focus-mode")?.focus({ preventScroll: true })
-      );
+      focusAfterTransition("paper-focus-mode");
     }
     window.addEventListener("keydown", leave);
     return () => window.removeEventListener("keydown", leave);
@@ -170,9 +172,7 @@ export function ResumeEditorWorkspace({
     setDrawer(false);
     setFocusMode(false);
     setScreen(screen);
-    requestAnimationFrame(() =>
-      document.getElementById("main-content")?.focus({ preventScroll: true })
-    );
+    focusAfterTransition("main-content");
   }
   function openTrial(fit = false) {
     guard(() => navigate(fit ? (screen === "proof" ? "proof-fit" : "fit") : "trial"));
@@ -272,6 +272,7 @@ export function ResumeEditorWorkspace({
     if (
       e.nativeEvent.isComposing ||
       !(e.target instanceof HTMLElement) ||
+      e.target.closest("[data-assistant]") ||
       (e.target.closest('[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]') &&
         !e.target.closest("#paper-correction"))
     )
@@ -669,6 +670,54 @@ export function ResumeEditorWorkspace({
               onReset={resetStyle}
             />
           }
+        />
+      )}
+      {screen === "edit" && (
+        <EditorAssistant
+          mobile={mobile}
+          editor={editor}
+          state={state}
+          view={
+            focusMode || (mobile && tab === "preview")
+              ? "预览中"
+              : showStyle || (mobile && tab === "style")
+                ? "排版中"
+                : "正在填写"
+          }
+          locate={(target) => {
+            setFocusMode(false);
+            select(target);
+          }}
+          show={(action) => {
+            switch (action) {
+              case "edit":
+                setFocusMode(false);
+                setPanel(false);
+                editor.setMarkdown(null);
+                editor.switchTab("edit");
+                break;
+              case "preview":
+                if (!focusMode) preview();
+                break;
+              case "style":
+                setFocusMode(false);
+                if (mobile) editor.switchTab("style");
+                else if (!showStyle) toggleStyle();
+                break;
+              case "proof":
+                guard(() => navigate("proof"));
+                break;
+              case "trial":
+              case "fit":
+                openTrial(action === "fit");
+                break;
+              case "add":
+                setFocusMode(false);
+                setPanel(false);
+                editor.list.onAdd();
+                break;
+            }
+          }}
         />
       )}
       {state.dialogs}

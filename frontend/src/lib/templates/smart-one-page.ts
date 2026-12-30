@@ -41,8 +41,42 @@ export function calculatePageMetrics(
   };
 }
 
+export const FONT_SIZES = [9, 10, 11, 12] as const;
 export const LINE_HEIGHTS = [1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.65, 1.75, 1.85, 2] as const;
 const FONT_SIZE_STEPS: readonly (10 | 11)[] = [11, 10];
+
+export function typographyStep(
+  style: ResumeStyleSettings,
+  action: "font_larger" | "font_smaller" | "lines_closer" | "lines_wider"
+) {
+  const { font_size_pt: size, line_height: height } = style;
+  if (action === "font_larger" || action === "font_smaller") {
+    const next =
+      action === "font_larger"
+        ? FONT_SIZES.find((n) => n > size)
+        : FONT_SIZES.findLast((n) => n < size);
+    return (
+      next && {
+        label: "字号",
+        before: size + " pt",
+        after: next + " pt",
+        patch: { font_size_pt: next },
+      }
+    );
+  }
+  const next =
+    action === "lines_wider"
+      ? LINE_HEIGHTS.find((n) => n > height)
+      : LINE_HEIGHTS.findLast((n) => n < height);
+  return (
+    next && {
+      label: "行距",
+      before: height + " 倍",
+      after: next + " 倍",
+      patch: { line_height: next },
+    }
+  );
+}
 
 /**
  * Generates progressively tighter typography overrides while preserving readability first:

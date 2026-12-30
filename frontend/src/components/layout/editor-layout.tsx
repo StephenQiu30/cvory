@@ -86,17 +86,24 @@ export function EditorLayout({
       }
       footer={
         mobile && (
-          <TabsList
-            aria-label="工作台视图"
-            className="mx-auto flex min-h-12 w-full max-w-xl gap-1 bg-transparent p-0"
-          >
-            {tabs.map(({ value, label, icon: Icon }) => (
-              <WorkspaceTab key={value} value={value}>
-                <Icon aria-hidden />
-                {label}
-              </WorkspaceTab>
-            ))}
-          </TabsList>
+          <div className="mx-auto flex w-full max-w-xl items-center">
+            <TabsList
+              aria-label="工作台视图"
+              className="flex min-h-12 min-w-0 flex-1 gap-1 bg-transparent p-0"
+            >
+              {tabs.map(({ value, label, icon: Icon }) => (
+                <WorkspaceTab key={value} value={value}>
+                  <Icon aria-hidden />
+                  {label}
+                </WorkspaceTab>
+              ))}
+            </TabsList>
+            <span
+              id="assistant-dock"
+              aria-hidden
+              className="ml-2 size-12 shrink-0 -translate-y-1.5"
+            />
+          </div>
         )
       }
     >

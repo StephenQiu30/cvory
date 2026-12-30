@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SiteBrand } from "./brand-mark";
+import { SiteAssistant } from "@/components/assistant/site-assistant";
 import {
   NavigationState,
   MobileNavigation,
@@ -162,6 +163,7 @@ export function BasicLayout({ mode = "site", children, notice, ...props }: Layou
         {children}
       </Content>
       <Footer mode={mode} footer={props.footer} />
+      {mode === "site" && <SiteAssistant />}
     </div>
   );
 }

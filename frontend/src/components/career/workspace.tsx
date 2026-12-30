@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { AssistantLauncher } from "@/components/assistant/launcher";
 import { PageSection } from "@/components/layout/page-section";
 import { PageHeader } from "@/components/layout/headings";
 import { ViewTab, ViewTabs } from "@/components/shared/view-switcher";
@@ -47,6 +48,7 @@ function Journey({
   reset: () => void;
 }) {
   const [stage, setStage] = useState(stages[1]);
+  const tabs = useRef<HTMLDivElement>(null);
   const [clear, setClear] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const [paused, setPaused] = useState(false);
@@ -130,6 +132,7 @@ function Journey({
       </p>
       <Tabs value={stage} onValueChange={chooseStage} className="min-w-0 gap-6">
         <ViewTabs
+          ref={tabs}
           aria-label="求职阶段"
           className="grid grid-cols-3 group-data-horizontal/tabs:h-auto sm:flex"
         >
@@ -200,6 +203,37 @@ function Journey({
         )}
       </Tabs>
       {owner && <TemporaryRuns owner={owner} />}
+      {enabled && (
+        <AssistantLauncher>
+          {(minimize) => (
+            <div className="grid gap-3">
+              <p className="text-muted-foreground">求职准备 · {paused ? "已暂缓" : stage}</p>
+              <p>想先做哪一步？切换后会保留本页已填写的内容。</p>
+              <div className="grid grid-cols-2 gap-2">
+                {stages.map((name, position) => (
+                  <Button
+                    key={name}
+                    variant={stage === name && !paused ? "secondary" : "outline"}
+                    className="mobile-control"
+                    aria-label={"转到" + name}
+                    disabled={m.busy || store.busy}
+                    onClick={() => {
+                      minimize();
+                      chooseStage(name);
+                      const tab =
+                        tabs.current?.querySelectorAll<HTMLElement>('[role="tab"]')[position];
+                      tab?.focus({ preventScroll: true });
+                      tab?.scrollIntoView({ block: "center" });
+                    }}
+                  >
+                    {name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </AssistantLauncher>
+      )}
       {clear && (
         <ConfirmDialog
           title="清空本页临时资料？"

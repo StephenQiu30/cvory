@@ -81,6 +81,7 @@ module.exports = async function verifyCareer({
         status: 'succeeded',
         last_seq: 3,
         candidate: {
+          ...(row.action && { action: row.action }),
           summary: '只调整顺序',
           suggestion: '核对周报',
           question: '结果是否已确认？',
@@ -274,6 +275,80 @@ module.exports = async function verifyCareer({
     assert.equal(saved.has(id), false);
     await request(run(id), 'GET', null, owner, 410);
     await authorization(id, subject, 410);
+    const excerpt = {
+      ...input,
+      capability: 'rewrite',
+      source: '报表',
+      context: '',
+      range_start: 2,
+      range_end: 4,
+    };
+    for (const [patch, status] of [
+      [{ range_start: -1 }, 422],
+      [{ range_start: 4 }, 422],
+      [{ range_end: 5 }, 422],
+      [{ range_end: undefined }, 422],
+      [{ capability: 'match', context: '岗位' }, 422],
+      [{ range_start: 1 }, 409],
+      [{ expected_version: 1 }, 409],
+      [{ source: '替换事实' }, 409],
+    ])
+      await request(
+        '/agent/consents',
+        'POST',
+        { ...excerpt, ...patch },
+        owner,
+        status
+      );
+    await request(
+      '/agent/consents',
+      'POST',
+      {
+        capability: 'rewrite',
+        source: '报表',
+        context: '',
+        range_start: 0,
+        range_end: 2,
+      },
+      owner,
+      422
+    );
+    const part = await request('/agent/consents', 'POST', excerpt, owner);
+    await submit(part, owner, 409, {
+      input: { ...excerpt, source: '汇总', range_start: 0, range_end: 2 },
+    });
+    const partialRun = await submit(part);
+    assert.deepEqual(saved.get(partialRun.run_id).input, {
+      capability: 'rewrite',
+      source: '报表',
+      context: '',
+    });
+    saved.get(partialRun.run_id).action = 'style';
+    await request(run(partialRun.run_id), 'GET', null, owner, 502);
+    await request(run(partialRun.run_id), 'DELETE', null, owner, 204);
+    const navigate = {
+      capability: 'navigate',
+      source: '',
+      context: '调整字号',
+    };
+    for (const body of [
+      { ...navigate, source: '原文' },
+      { ...navigate, context: '甲'.repeat(301) },
+      { ...input, ...navigate },
+    ])
+      await request('/agent/consents', 'POST', body, owner, 422);
+    const pageGrant = await request('/agent/consents', 'POST', navigate, owner);
+    const pageRun = await submit(pageGrant);
+    const pageResult = saved.get(pageRun.run_id);
+    assert.deepEqual(pageResult.input, navigate);
+    assert.equal(pageResult.resume_id, '');
+    await request(run(pageRun.run_id), 'GET', null, owner, 502);
+    pageResult.action = 'style';
+    assert.equal(
+      (await request(run(pageRun.run_id), 'GET', null, owner)).candidate.action,
+      'style'
+    );
+    await request(run(pageRun.run_id), 'DELETE', null, owner, 204);
     const grants = app.get(
       require('../dist/modules/agent/grants.service').GrantsService
     );

@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { verifyEvidence } from './candidates.js';
+import {
+  navigationCandidate,
+  navigationInstructions,
+  navigationSchema,
+} from './navigation.js';
 
 const instructions = {
+  navigate: navigationInstructions,
   direction:
     '根据求职意向和约束，给出可验证的方向和今天可做的一件事。保留暂缓选择。',
   evidence:
@@ -26,6 +32,9 @@ export const careerInput = z
     context: z.string().trim().max(4000),
   })
   .refine(({ source, context, capability }) => {
+    if (capability === 'navigate') {
+      return !source && context.length > 0 && context.length <= 300;
+    }
     if (['evidence', 'rewrite'].includes(capability) && !source) {
       return false;
     }
@@ -43,6 +52,9 @@ function instructionsKeys(): Array<keyof typeof instructions> {
 export type CareerInput = z.infer<typeof careerInput>;
 /** Label both sides explicitly for comparisons. Keep data in one untrusted user message. */
 export function userMaterial(input: CareerInput): string {
+  if (input.capability === 'navigate') {
+    return JSON.stringify({ 页面请求: input.context });
+  }
   // The editor is deliberately blind to JD text, even if an older client submitted it.
   if (input.capability === 'rewrite') {
     return JSON.stringify({ 简历原句: input.source });
@@ -59,7 +71,7 @@ export function userMaterial(input: CareerInput): string {
       : { source: input.source, context: input.context }
   );
 }
-export const responseSchema = {
+const writingSchema = {
   type: 'object',
   properties: {
     summary: { type: 'string' },
@@ -69,6 +81,11 @@ export const responseSchema = {
   required: ['summary', 'suggestion', 'question'],
   additionalProperties: false,
 };
+export function responseSchema(
+  input: CareerInput
+): typeof navigationSchema | typeof writingSchema {
+  return input.capability === 'navigate' ? navigationSchema : writingSchema;
+}
 const plain = z
   .string()
   .trim()
@@ -82,8 +99,12 @@ const answer = z.strictObject({
   suggestion: plain,
   question: plain.max(400),
 });
-export type Candidate = z.infer<typeof answer>;
+export type Candidate =
+  z.infer<typeof answer> | ReturnType<typeof navigationCandidate>;
 export function systemInstructions(input: CareerInput): string {
+  if (input.capability === 'navigate') {
+    return instructions.navigate;
+  }
   const instruction =
     input.capability === 'greeting' && !input.source
       ? '本次没有本人经历。只写一条发给招聘方的中文询问，禁止自我介绍、提及自己的经验或技能。suggestion 的格式为“您好，请问…岗位是否要求…？” 只填岗位和原要求。summary 和 question 提示求职者核实硬性条件。'
@@ -96,6 +117,9 @@ export function systemInstructions(input: CareerInput): string {
 }
 export function parseCandidate(input: CareerInput, raw: string): Candidate {
   const value: unknown = JSON.parse(raw.trim());
+  if (input.capability === 'navigate') {
+    return navigationCandidate(value, input.context);
+  }
   const item = answer.parse(value);
   if (
     input.capability === 'rewrite' &&

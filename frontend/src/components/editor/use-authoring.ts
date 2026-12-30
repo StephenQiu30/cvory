@@ -101,7 +101,7 @@ export function useAuthoring({
       // choice in either place takes priority over deferred chapter autofocus.
       const editing =
         fields?.contains(active) ||
-        active?.closest('[role="dialog"], [role="listbox"], [role="menu"]');
+        active?.closest('[role="dialog"], [role="listbox"], [role="menu"], [data-assistant]');
       if (!fields || (editing && (restoring || active !== origin))) return;
       fields.scrollTop = 0;
       if (!target.field && !restoring) return;

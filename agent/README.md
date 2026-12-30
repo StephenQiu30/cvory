@@ -1,12 +1,13 @@
 # 简序 Agent 服务
 
-Node.js 24、pnpm 12、NestJS 11、Fastify 5、Prisma 7、PostgreSQL 和 Pi。遵循[项目规范](../PROJECT.md)与[架构设计](../workspace/content/design/07-Agent服务技术选型与架构设计.md)。网页入口为[求职准备](../frontend/README.md#求职准备)，账号、稿件、授权与机会记录由[主后端](../backend/README.md#求职准备与服务边界)管理。
+Node.js 24、pnpm 12、NestJS 11、Fastify 5、Prisma 7、PostgreSQL 和 Pi。遵循[项目规范](../PROJECT.md)与[架构设计](../workspace/content/design/07-Agent服务技术选型与架构设计.md)。网页入口为[求职准备](../frontend/README.md#求职准备)和[编辑器悬浮助手](../frontend/README.md#悬浮助手)，账号、稿件、授权与机会记录由[主后端](../backend/README.md#求职准备与服务边界)管理。
 
 ## 运行边界
 
 - API 的 `GET /health/live` 检查进程，`GET /health/ready` 对六张表做只读检查。内部接口仅接收主后端签发的短期凭证。模型策略还要求同一版本的 Worker 最近 30 秒内有心跳。
 - Worker 使用独立的 Nest 应用上下文，负责领取任务和核对授权。Pi 的 `createAgentSession`、`ModelRuntime`、`SessionManager.inMemory` 管理每次推理。会话不加载用户目录、项目文件、历史、工具或 Skill。通过 Pi 原生扩展指定结构化结果，关闭自动重试。
 - 方向、经历核对、岗位匹配、STAR 改写、开场白、面试问答、跟进、录用比较分别采用独立指令。STAR 只接收所选原句。候选只包含说明、建议和追问，不能写稿或发送申请。规则可以拦截部分虚构数字和业绩，语义仍需本人核实。
+- 页面识别任务 `navigate` 只接收一条指令，原生 Pi 会话按独立 JSON Schema 选择单个 `action`。服务校验枚举并生成说明，页面使用原有业务操作。Agent 无浏览器、任意链接、改稿或投递权限。字号与行距方向不能核实时回到排版设置，实际调整另需本人确认。
 - 同一授权对应一个任务。发送意图写入后结果不明时冻结预留并标记 `execution_unknown`，不会自动重发。任务最长运行 120 秒。授权自预览起 15 分钟失效。成功后清除输入，撤回或失败时删除临时正文，到期由 Worker 清理。事件和用量不存正文。
 
 ## 本地运行

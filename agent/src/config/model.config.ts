@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const MAX_OUTPUT = 1024;
 export const CONTEXT_WINDOW = 16384;
 export const MAX_AGE_SECONDS = 900;
-export const PROMPT_VERSION = 'career-4';
+export const PROMPT_VERSION = 'career-7';
 const price = z
   .string()
   .regex(/^\d+$/)

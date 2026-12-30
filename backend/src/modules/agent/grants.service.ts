@@ -59,11 +59,41 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
     ) {
       throwHttpError(422, '请核对所选经历和背景资料');
     }
-    if (id !== undefined || version !== undefined || target !== undefined) {
+    const { range_start: start, range_end: end } = body;
+    const hasRange = start !== undefined || end !== undefined;
+    const attached =
+      id !== undefined || version !== undefined || target !== undefined;
+    if (
+      capability === 'navigate' &&
+      (source || attached || context.length > 300)
+    ) {
+      throwHttpError(422, '页面请求只接受一条简短指令');
+    }
+    if (
+      hasRange &&
+      (!attached || !['rewrite', 'evidence', 'interview'].includes(capability))
+    ) {
+      throwHttpError(422, '文字范围必须绑定原稿和选段');
+    }
+    if (attached) {
       if (!id || !version || !target) {
         throwHttpError(422, '缺少稿件、版本或选段');
       }
-      const original = await this.documents.source(userId, id, version, target);
+      let original = await this.documents.source(userId, id, version, target);
+      if (hasRange) {
+        if (
+          start === undefined ||
+          end === undefined ||
+          start >= end ||
+          end > original.length
+        ) {
+          throwHttpError(422, '文字范围无效');
+        }
+        original = original.slice(start, end);
+        if (original !== original.trim() || /[\uD800-\uDFFF]/u.test(original)) {
+          throwHttpError(422, '请重新选取完整文字');
+        }
+      }
       if (redact(original) !== source) {
         throwHttpError(409, '选段与已保存原文不一致，请重新预览');
       }
@@ -74,6 +104,7 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
         resume_id: id,
         expected_version: version,
         target,
+        ...(hasRange ? { range_start: start, range_end: end } : {}),
       };
     }
     return { capability, source, context };

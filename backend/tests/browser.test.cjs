@@ -239,14 +239,11 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
         });
         assert.ok(response.ok);
         const session = await response.json();
-        for (const width of [1280, 390])
-          await require('./career-browser.cjs')({
-            browser,
-            origin,
-            base,
-            session,
-            width,
-          });
+        for (const width of [1280, 390]) {
+          const options = { browser, origin, base, session, width };
+          await require('./career-browser.cjs')(options);
+          await require('./assistant-browser.cjs')(options);
+        }
       } finally {
         if (previous === undefined) delete process.env.CAREER_RETENTION_DAYS;
         else process.env.CAREER_RETENTION_DAYS = previous;

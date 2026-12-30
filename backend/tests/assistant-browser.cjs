@@ -1,0 +1,455 @@
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const storedDrafts = require('./stored-drafts.cjs');
+
+// The ordinary browser suite never submits a model request. The live suite
+// needs an explicit test environment and the free, local Ollama policy.
+module.exports = async function assistantBrowser({
+  browser,
+  origin,
+  base,
+  session,
+  width,
+  model = false,
+}) {
+  assert.equal(process.env.APP_ENV, 'test');
+  assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.match(base, /^http:\/\/127\.0\.0\.1:\d+\/api$/);
+  const touch = width <= 820;
+  const viewport = { width, height: touch ? 844 : 900 };
+  const context = await browser.newContext({
+    viewport,
+    hasTouch: touch,
+    isMobile: touch,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  const errors = [],
+    requests = [];
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 150)));
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.startsWith('/api/agent/')) requests.push(r);
+  });
+  const role = (kind, name, target = page) =>
+    target.getByRole(kind, { name, exact: true });
+  const button = (name, target) => role('button', name, target);
+  const panel = role('region', '简序 AI 助手');
+  const ball = button('打开简序 AI 助手');
+  const command = role('textbox', '助手指令', panel);
+  const activate = (locator) =>
+    touch ? locator.tap() : locator.press('Enter');
+  const open = async () => {
+    await activate(ball);
+    await panel.waitFor();
+    if (!touch)
+      assert.equal(
+        await panel.evaluate((el) => el.contains(document.activeElement)),
+        true
+      );
+  };
+  async function type(text) {
+    await command.fill(text);
+    if (touch) await button('执行指令', panel).tap();
+    else await command.press('Enter');
+  }
+  async function snapshot(name) {
+    if (process.env.CAREER_CAPTURE_DIR)
+      await page.screenshot({
+        path:
+          process.env.CAREER_CAPTURE_DIR +
+          '/' +
+          width +
+          '-assistant-' +
+          name +
+          '.png',
+        animations: 'disabled',
+      });
+  }
+  async function api(path, body) {
+    const response = await fetch(base + path, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        authorization: 'Bearer ' + session.access_token,
+        'content-type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    assert.ok(response.ok, path + ' returned ' + response.status);
+    return response.json();
+  }
+  async function drag() {
+    const before = await ball.boundingBox();
+    const dock = page.locator('#assistant-dock');
+    if (touch) {
+      const tabs = await role('tablist', '工作台视图').boundingBox();
+      assert.ok(tabs.x + tabs.width <= before.x);
+      assert.ok(before.y >= tabs.y - 10);
+      assert.deepEqual(await dock.boundingBox(), before);
+    }
+    const x = before.x + before.width / 2,
+      y = before.y + before.height / 2;
+    if (touch) {
+      const client = await context.newCDPSession(page);
+      for (const [type, touchPoints] of [
+        ['touchStart', [{ x, y }]],
+        ['touchMove', [{ x: 3, y: 105 }]],
+        ['touchEnd', []],
+      ])
+        await client.send('Input.dispatchTouchEvent', { type, touchPoints });
+      await client.detach();
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(3, 105, { steps: 7 });
+      await page.mouse.up();
+    }
+    const point = await ball.boundingBox();
+    assert.ok(
+      point.x >= 0 && point.x <= 20 && point.y >= 56 && point.y < 120,
+      JSON.stringify(point)
+    );
+    assert.equal(await panel.isVisible(), false);
+    await page.reload();
+    await ball.waitFor();
+    assert.deepEqual(await ball.boundingBox(), point);
+    if (touch) assert.equal(await dock.isVisible(), false);
+    await ball.press('ArrowRight');
+    assert.equal((await ball.boundingBox()).x, point.x + 12);
+    await ball.press('Home');
+    assert.deepEqual(await ball.boundingBox(), before);
+    if (touch) assert.deepEqual(await dock.boundingBox(), before);
+    await open();
+    await command.press('Escape');
+    await ball.and(page.locator(':focus')).waitFor();
+    await open();
+    if (touch) {
+      await page.setViewportSize({ width: 320, height: 360 });
+      await command.focus();
+      await page.waitForFunction(() => {
+        const el = document.activeElement.getBoundingClientRect();
+        return el.top > 0 && el.bottom <= innerHeight && el.right <= innerWidth;
+      });
+      await snapshot('short');
+      await page.setViewportSize(viewport);
+      await page.waitForFunction(() => {
+        const anchor = document
+          .getElementById('assistant-dock')
+          .getBoundingClientRect();
+        const button = document
+          .querySelector('[data-assistant] button')
+          .getBoundingClientRect();
+        return (
+          anchor.y > innerHeight - 80 &&
+          button.x === anchor.x &&
+          button.y === anchor.y
+        );
+      });
+    }
+  }
+  const sentence = '负责每周汇总门店报表，核对异常。';
+  async function approve(capability, label, expectedSource) {
+    assert.equal(model, true);
+    const pending = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' && r.url() === base + '/agent/consents'
+    );
+    await activate(button('预览 · ' + label, panel));
+    const response = await pending;
+    assert.ok(response.ok(), 'consent returned ' + response.status());
+    const { input, policy } = await response.json();
+    assert.equal(policy.model, 'qwen3:1.7b');
+    assert.equal(policy.max_cost_micros, 0);
+    assert.match(
+      policy.recipient,
+      /^http:\/\/(?:127\.0\.0\.1|host\.docker\.internal):11434$/
+    );
+    assert.equal(input.capability, capability);
+    assert.equal(input.source, expectedSource);
+    assert.doesNotMatch(
+      response.request().postData(),
+      /隐藏资料|归档记录|example.org|青屿生活/
+    );
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText(/qwen3:1\.7b/).waitFor();
+    assert.match(await dialog.innerText(), /单次费用上限\s*0 美元/);
+    await activate(button('确认并运行一次', dialog));
+    await panel
+      .locator('[data-career-suggestion]')
+      .waitFor({ timeout: 125000 });
+    return input;
+  }
+
+  try {
+    await page.goto(origin + '/career');
+    const company = role('textbox', '公司');
+    await company.fill('虚构公司');
+    await open();
+    await activate(button('转到面试', panel));
+    await role('textbox', '面试邀请或轮次').waitFor();
+    await role('tab', '面试').and(page.locator(':focus')).waitFor();
+    await open();
+    await activate(button('转到经历与岗位', panel));
+    assert.equal(await company.inputValue(), '虚构公司');
+    await page.evaluate(
+      (s) => localStorage.setItem('cvory:v1:auth', JSON.stringify(s)),
+      session
+    );
+    const html =
+      '<ul><li><p>' +
+      sentence +
+      '</p></li><li><p><strong>门店复盘</strong>：' +
+      sentence +
+      '保留归档记录。</p></li></ul>';
+    const created = await api('/resumes', {
+      title: '运营专员 · 春季求职 ' + randomUUID().slice(0, 4),
+      contract_version: 1,
+      template_id: 'classic-single',
+      content: {
+        basics: {
+          full_name: '林知夏',
+          email: 'example@example.org',
+          target_role: '运营专员',
+        },
+        sections: [
+          {
+            id: 'hidden',
+            title: '隐藏资料',
+            type: 'campus',
+            visible: false,
+            rich_text_html: '<p>隐藏资料</p>',
+          },
+          {
+            id: 'work',
+            title: '工作经历',
+            type: 'work',
+            items: ['first', 'second'].map((id, i) => ({
+              id,
+              title: '青屿生活',
+              subtitle: i ? '运营专员' : '运营实习生',
+              start_month: i ? '2025-03' : '2024-02',
+              end_month: i ? '2026-06' : '2024-10',
+              content_html: html,
+            })),
+          },
+          { id: 'projects', type: 'projects', title: '项目经历', items: [] },
+          {
+            id: 'skills',
+            type: 'skills',
+            title: '专业技能',
+            rich_text_html: '<p>使用表格整理门店数据。</p>',
+          },
+        ],
+      },
+    });
+    const path = '/resumes/' + created.id;
+    const before = await api(path);
+    await page.goto(origin + '/resume/' + created.id);
+    await ball.waitFor();
+    await snapshot('entry');
+    await drag();
+    await type('发给招聘方');
+    await panel.getByText(/没有执行/).waitFor();
+    await type('带我去项目经历');
+    const title = page.locator('#entry-title');
+    await page.locator('#entry-title:focus').waitFor();
+    await title.fill('新的项目');
+    const trialBody = page.locator('#editor-fields [contenteditable=true]');
+    await trialBody.fill(sentence);
+    await open();
+    await panel.getByText(/新的项目/).waitFor();
+    await panel.getByText(sentence, { exact: true }).waitFor();
+    if (model) {
+      const trial = await approve('rewrite', '用 STAR 改写这句', sentence);
+      assert.equal(trial.resume_id, undefined);
+      await activate(button('替换试填选段', panel));
+      await button('恢复试填原文', panel).waitFor();
+      assert.notEqual(await trialBody.innerText(), sentence);
+      assert.equal((await api(path)).version, before.version);
+      await activate(button('恢复试填原文', panel));
+      await trialBody.getByText(sentence, { exact: true }).waitFor();
+    }
+    await type('打开工作经历');
+    const alert = page.getByRole('alertdialog');
+    await activate(button('取消', alert));
+    assert.equal(await title.inputValue(), '新的项目');
+    await activate(button('取消'));
+    await open();
+    await type('打开校对');
+    await button('返回编辑器').waitFor();
+    assert.equal(await page.locator('[data-assistant]').count(), 0);
+    await activate(button('返回编辑器'));
+    await open();
+    await type('带我去第二条工作经历');
+    await page.locator('#entry-title:focus').waitFor();
+    assert.equal(
+      await page.locator('#entry-subtitle').inputValue(),
+      '运营专员'
+    );
+    await open();
+    await panel.getByText(/第 2 条/).waitFor();
+    await activate(button('下一个片段', panel));
+    assert.equal(
+      await panel.locator('[data-assistant-quote]').textContent(),
+      '门店复盘'
+    );
+    await activate(button('收起助手'));
+    const body = page.locator('#editor-fields [contenteditable=true]');
+    const choose = async () => {
+      await body.evaluate((el, length) => {
+        el.focus();
+        const node = el.querySelectorAll('li p')[1].lastChild;
+        const selection = window.getSelection();
+        selection.setBaseAndExtent(node, 1, node, 1 + length);
+      }, sentence.length);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await open();
+      await panel.getByText(/已选文字/).waitFor();
+      assert.equal(
+        await panel.locator('[data-assistant-quote]').textContent(),
+        sentence
+      );
+    };
+    await choose();
+    await snapshot('quote');
+    assert.ok(
+      !(await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth + 1
+      ))
+    );
+    if (!model) assert.equal(requests.length, 0);
+    assert.equal(
+      JSON.parse(await storedDrafts(page))[0].content.sections[1].items[1]
+        .content_html,
+      html
+    );
+    assert.equal((await api(path)).version, before.version);
+    if (model) {
+      const selected = await approve('rewrite', '用 STAR 改写这句', sentence);
+      assert.equal(selected.resume_id, created.id);
+      assert.equal(selected.expected_version, before.version);
+      assert.equal(selected.range_start, 1);
+      assert.equal(selected.range_end, 1 + sentence.length);
+      assert.equal((await api(path)).version, before.version);
+      const suggested = await panel
+        .locator('[data-career-suggestion]')
+        .innerText();
+      assert.notEqual(suggested, sentence);
+      await snapshot('compare');
+      await activate(button('收起助手'));
+      await open();
+      const sync = () =>
+        page.waitForResponse(
+          (r) =>
+            r.url() === base + path &&
+            ['PATCH', 'PUT'].includes(r.request().method()) &&
+            r.ok()
+        );
+      const written = sync();
+      await activate(button('替换当前选段', panel));
+      await written;
+      const changed = await api(path);
+      const expected = structuredClone(before.content);
+      expected.sections[1].items[1].content_html = html.replace(
+        '：' + sentence,
+        () => '：' + suggested
+      );
+      assert.deepEqual(changed.content, expected);
+      const restored = sync();
+      await activate(button('撤销'));
+      await restored;
+      assert.deepEqual((await api(path)).content, before.content);
+      // Let the real authorization check finish only after the visible target has changed.
+      await activate(button('收起助手'));
+      await choose();
+      await approve('rewrite', '用 STAR 改写这句', sentence);
+      let release, received;
+      const pause = new Promise((resolve) => {
+        release = resolve;
+      });
+      const started = new Promise((resolve) => {
+        received = resolve;
+      });
+      await page.route('**/api/agent/runs/*', async (route) => {
+        if (route.request().method() !== 'GET') return route.continue();
+        const response = await route.fetch();
+        received();
+        await pause;
+        return route.fulfill({ response });
+      });
+      try {
+        await activate(button('替换当前选段', panel));
+        await Promise.race([
+          started,
+          page.waitForTimeout(5000).then(() => {
+            throw Error('missing recheck');
+          }),
+        ]);
+        await activate(button('上一个片段', panel));
+        await panel.getByText('门店复盘', { exact: true }).waitFor();
+      } finally {
+        release();
+        await page.unrouteAll({ behavior: 'wait' });
+      }
+      assert.deepEqual(
+        JSON.parse(await storedDrafts(page))[0].content,
+        before.content
+      );
+      await type('我想换一下整份简历的主题颜色，要在哪里设置');
+      const action = await approve('navigate', '识别页面操作', '');
+      assert.equal(action.resume_id, undefined);
+      assert.equal(
+        action.context,
+        '我想换一下整份简历的主题颜色，要在哪里设置'
+      );
+      assert.equal(
+        await panel.locator('[data-career-suggestion]').innerText(),
+        '整稿排版'
+      );
+      await snapshot('navigation');
+      await activate(button('执行页面操作', panel));
+    } else {
+      await type('打开排版');
+    }
+    await role('group', '纸面排版').waitFor();
+    await open();
+    await type('返回编辑');
+    await title.waitFor();
+    await open();
+    const prior = await api(path);
+    await type('字号调大');
+    await alert.getByText(/11 pt → 12 pt/).waitFor();
+    await activate(button('取消', alert));
+    assert.equal((await api(path)).version, prior.version);
+    await open();
+    await type('把行距调小一点');
+    await alert.getByText(/1.5 倍 → 1.4 倍/).waitFor();
+    const syncStyle = () =>
+      page.waitForResponse(
+        (r) =>
+          r.url() === base + path && r.request().method() === 'PUT' && r.ok()
+      );
+    const styleChanged = syncStyle();
+    await activate(button('应用调整', alert));
+    await styleChanged;
+    const styled = await api(path);
+    assert.equal(styled.content.style_overrides.line_height, 1.4);
+    assert.deepEqual(styled.content.sections, before.content.sections);
+    const styleRestored = syncStyle();
+    await activate(button('撤销'));
+    await styleRestored;
+    assert.deepEqual((await api(path)).content, before.content);
+    await open();
+    await type('打开预览');
+    await page.locator('article').first().waitFor();
+    await open();
+    await type('打开邮箱');
+    await page.locator('#basics-email:focus').waitFor();
+    if (!model) assert.equal(requests.length, 0);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    await snapshot('failure');
+    throw error;
+  } finally {
+    await context.close();
+  }
+};

@@ -145,7 +145,7 @@ async function startPeer(t, respond) {
   return { requests, config: modelConfig() };
 }
 
-function reply(res, tool = false) {
+function reply(res, tool = false, answer = candidate) {
   res.writeHead(200, { 'content-type': 'text/event-stream' });
   const deltas = tool
     ? [
@@ -161,7 +161,7 @@ function reply(res, tool = false) {
           ],
         },
       ]
-    : [{ role: 'assistant', content: JSON.stringify(candidate) }];
+    : [{ role: 'assistant', content: JSON.stringify(answer) }];
   const send = (choices, usage) =>
     res.write(
       'data: ' +
@@ -221,6 +221,63 @@ test('native Pi sessions isolate two requests, advertise no tools, stream and re
     assert.equal(result.outputTokens, 15);
     assert.deepEqual(parseCandidate(input, result.text), candidate);
   }
+});
+
+test('page requests use a single native Pi choice with no browser or writing privileges', async (t) => {
+  const value = {
+    capability: 'navigate',
+    context: '我想修改页面的行间距',
+    source: '',
+  };
+  const { requests, config } = await startPeer(t, (_, res) =>
+    reply(res, false, { action: 'style' })
+  );
+  const result = await new PiService().generate(
+    careerInput.parse(value),
+    config,
+    AbortSignal.timeout(15000)
+  );
+  assert.equal(requests.length, 1);
+  const schema = requests[0].response_format.json_schema.schema;
+  assert.deepEqual(schema.required, ['action']);
+  assert.equal(schema.additionalProperties, false);
+  assert.equal(requests[0].tools?.length ?? 0, 0);
+  assert.deepEqual(JSON.parse(requests[0].messages.at(-1).content[0].text), {
+    页面请求: value.context,
+  });
+  assert.equal(parseCandidate(value, result.text).action, 'style');
+  for (const action of [
+    'delete',
+    'send',
+    'post',
+    'script',
+    'https://example.org',
+  ]) {
+    assert.throws(() => parseCandidate(value, JSON.stringify({ action })));
+  }
+  assert.throws(() =>
+    parseCandidate(value, '{"action":"style","selector":"#remove"}')
+  );
+  assert.equal(
+    parseCandidate(
+      { ...value, context: '把简历发给招聘方' },
+      '{"action":"preview"}'
+    ).action,
+    'clarify'
+  );
+  const step = (context, action) =>
+    parseCandidate({ ...value, context }, JSON.stringify({ action })).action;
+  assert.equal(step('行距调小一点', 'lines_wider'), 'style');
+  assert.equal(step('字号改为12', 'font_larger'), 'style');
+  assert.equal(step('行距调大一点', 'font_larger'), 'style');
+  assert.equal(step('不要调大字号', 'font_larger'), 'style');
+  assert.equal(step('行距调小一点', 'lines_closer'), 'lines_closer');
+  assert.equal(step('字太小，看不清', 'font_larger'), 'font_larger');
+  assert.throws(() => careerInput.parse({ ...value, source: '简历内容' }));
+  assert.throws(() =>
+    careerInput.parse({ ...value, context: 'x'.repeat(301) })
+  );
+  assert.throws(() => parseCandidate(input, '{"action":"style"}'));
 });
 
 test('native Pi does not continue a hallucinated tool call', async (t) => {

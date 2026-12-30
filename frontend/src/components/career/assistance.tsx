@@ -18,6 +18,7 @@ import { CopyButton } from "./fields";
 
 type Goal = API.AgentInput["capability"];
 const purposes: Record<Goal, string> = {
+  navigate: "识别页面操作",
   direction: "梳理下一步",
   evidence: "核对经历与冲突",
   match: "分析岗位要求",
@@ -30,8 +31,9 @@ const purposes: Record<Goal, string> = {
 type Props = {
   input: API.AgentInput;
   owner?: string;
-  onUse?: (candidate: API.AgentCandidate) => void;
-  useLabel?: string;
+  onUse?: (candidate: API.AgentCandidate) => void | Promise<void>;
+  useLabel?: string | ((candidate: API.AgentCandidate) => string | undefined);
+  prepareInput?: () => Promise<API.AgentInput>;
   disabled?: boolean;
   scope?: string;
   draft?: string;
@@ -67,7 +69,7 @@ function Authorization({
     >
       {[
         ["本人材料", input.source],
-        ["背景资料", input.context],
+        [input.capability === "navigate" ? "页面指令" : "背景资料", input.context],
       ].map(([name, text]) =>
         text ? (
           <div key={name} className="grid gap-1 text-sm">
@@ -101,7 +103,7 @@ function Result({
   owner,
   onClear,
   onUse,
-  useLabel,
+  useLabel: actionLabel,
   draft,
   disabled,
 }: Pick<Props, "onUse" | "useLabel" | "draft" | "disabled"> & {
@@ -121,8 +123,13 @@ function Result({
   useLayoutEffect(() => {
     revision.current += 1;
   }, [draft, disabled]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     valid.current = true;
+    return () => {
+      valid.current = false;
+    };
+  }, []);
+  useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
@@ -159,7 +166,6 @@ function Result({
     return () => {
       controller.abort();
       clearTimeout(timer);
-      valid.current = false;
     };
   }, [id, owner, retry]);
   async function take() {
@@ -173,11 +179,14 @@ function Result({
         current.candidate &&
         current.status === "succeeded"
       ) {
-        if (started !== revision.current) {
+        if (
+          started !== revision.current ||
+          JSON.stringify(run?.candidate) !== JSON.stringify(current.candidate)
+        ) {
           toast.info("已保留你的新输入", "如需替换，请再次核对建议。");
           return;
         }
-        onUse?.(current.candidate);
+        await onUse?.(current.candidate);
       }
     } catch (err) {
       setRun(undefined);
@@ -204,6 +213,8 @@ function Result({
     }
   }
   const item = run?.candidate;
+  const label =
+    typeof actionLabel === "function" ? item && actionLabel(item) : (actionLabel ?? "放入草稿");
   return (
     <div className="grid min-w-0 gap-3 text-sm wrap-anywhere">
       {error ? (
@@ -230,18 +241,29 @@ function Result({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {item && onUse && (
-          <PendingButton busy={busy} disabled={clearing || disabled} onClick={take}>
-            {useLabel ?? "放入草稿"}
+        {item && onUse && label && (
+          <PendingButton
+            className="mobile-control"
+            busy={busy}
+            disabled={clearing || disabled}
+            onClick={take}
+          >
+            {label}
           </PendingButton>
         )}
-        {item && <CopyButton text={item.suggestion} label="复制建议" />}
+        {item && !item.action && <CopyButton text={item.suggestion} label="复制建议" />}
         {error && (
           <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>
             重新查询
           </Button>
         )}
-        <PendingButton variant="ghost" busy={clearing} disabled={busy} onClick={revoke}>
+        <PendingButton
+          className="mobile-control"
+          variant="ghost"
+          busy={clearing}
+          disabled={busy}
+          onClick={revoke}
+        >
           撤回并清理
         </PendingButton>
       </div>
@@ -262,6 +284,7 @@ export function Assistance(props: Props) {
 
 function SingleRequest({
   input,
+  prepareInput,
   owner,
   onUse,
   useLabel,
@@ -288,9 +311,16 @@ function SingleRequest({
     setBusy(true);
     setError("");
     try {
-      const result = await previewAgent(input, { signal: lifetime.current?.signal });
+      const selected = prepareInput ? await prepareInput() : input;
+      if (lifetime.current?.signal.aborted || getStoredAuthSession()?.user.id !== owner) return;
+      const result = await previewAgent(selected, { signal: lifetime.current?.signal });
       if (lifetime.current?.signal.aborted) return;
       current.current = result.consent_id;
+      if (prepareInput && input.capability === "rewrite" && result.input.source !== input.source) {
+        decline();
+        setError("原句包含会被遮盖的资料，请另选一段不含联系方式的文字。");
+        return;
+      }
       setPreview(result);
     } catch (err) {
       setError(explanation(err));

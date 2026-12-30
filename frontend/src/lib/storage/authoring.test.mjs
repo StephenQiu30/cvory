@@ -12,6 +12,7 @@ const hooks = registerHooks({
     );
   },
 });
+const { editorCommand } = await import("./editor-commands.ts");
 const { blankResume, emptyPaperExample } = await import("../templates/samples.ts");
 const { downloadStem, suggestedDownloadName } = await import("./download-name.ts");
 const { workFields, createEmptyResumeContent, getBasicHeader, hasVisibleResumeContent } =
@@ -39,6 +40,31 @@ const {
 const { draftStorageIssue, readAllDrafts, mutateDrafts, STORAGE_KEY } =
   await import("./draft-cache.ts");
 hooks.deregister();
+
+test("助手只定位可见章节和存在的条目，不通过标题猜测重复章节", () => {
+  const work = {
+    type: "work",
+    id: "s1",
+    visible: true,
+    title: "实习",
+    items: [{ id: "a" }, { id: "b" }],
+  };
+  const hidden = { ...work, id: "s2", visible: false, title: "内部经历" };
+  const custom = { ...work, id: "s3", type: "custom" };
+  assert.deepEqual(editorCommand("带我去第二条工作经历", [work, hidden]).target, {
+    sectionId: "s1",
+    itemId: "b",
+    field: "title",
+  });
+  assert.equal(editorCommand("实习第３条", [work]).type, "message");
+  assert.equal(editorCommand("打开实习", [work, custom]).type, "message");
+  assert.equal(editorCommand("打开工作经历", [hidden]).type, "message");
+  assert.equal(editorCommand("去填写邮箱", [work]).target.field, "email");
+  assert.equal(editorCommand("请帮我改写这段经历", [work]).action, "rewrite");
+  assert.equal(editorCommand("帮我把行距调大一点", [work]).action, "lines_wider");
+  assert.equal(editorCommand("请删除工作经历", [work]).type, "message");
+  assert.equal(editorCommand("不知道在哪检查文档布局", [work]).type, "request");
+});
 
 function sample() {
   const content = createEmptyResumeContent();

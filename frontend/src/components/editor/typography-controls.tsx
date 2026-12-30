@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
-import { LINE_HEIGHTS } from "@/lib/templates/smart-one-page";
+import { FONT_SIZES, LINE_HEIGHTS } from "@/lib/templates/smart-one-page";
 import { ACCENT_COLOR_PRESETS, PAPER_SCHEMES, matchingScheme } from "@/lib/templates/presets";
 import type { ResumeStyleSettings, StyleOverrides } from "@/lib/contract/contract";
 
@@ -39,7 +39,7 @@ const choices = {
     ["sans", "思源黑体"],
     ["serif", "思源宋体"],
   ],
-  font_size_pt: [9, 10, 11, 12].map((n) => [String(n), n + " pt"]),
+  font_size_pt: FONT_SIZES.map((n) => [String(n), n + " pt"]),
   spacing: [
     ["compact", "紧凑"],
     ["standard", "标准"],

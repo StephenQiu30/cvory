@@ -78,6 +78,8 @@ export function TiptapEditor({ focusRequest, value, ariaLabel, onChange }: Tipta
         heading: false,
         codeBlock: false,
         blockquote: false,
+        // Focusing a list to select a quote must not append an empty paragraph or save the draft.
+        trailingNode: false,
         link: false,
         underline: false,
       }),

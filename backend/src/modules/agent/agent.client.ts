@@ -161,7 +161,10 @@ export class AgentClient {
     if (
       result.run_id !== grant.id ||
       result.expires_at !== grant.expires_at.toISOString() ||
-      (result.candidate && result.status !== 'succeeded')
+      (result.candidate &&
+        (result.status !== 'succeeded' ||
+          Boolean(result.candidate.action) !==
+            (grant.capability === 'navigate')))
     ) {
       throwHttpError(502, '任务信息不一致');
     }

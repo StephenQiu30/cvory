@@ -76,7 +76,8 @@ declare namespace API {
       | "greeting"
       | "followup"
       | "interview"
-      | "offer";
+      | "offer"
+      | "navigate";
     expires_at: string;
     resume_id?: string;
     expected_version?: number;
@@ -84,6 +85,32 @@ declare namespace API {
   };
 
   type AgentCandidate = {
+    action?:
+      | "basics"
+      | "work"
+      | "projects"
+      | "education"
+      | "skills"
+      | "summary"
+      | "campus"
+      | "awards"
+      | "research"
+      | "portfolio"
+      | "body"
+      | "next"
+      | "preview"
+      | "edit"
+      | "style"
+      | "font_larger"
+      | "font_smaller"
+      | "lines_closer"
+      | "lines_wider"
+      | "trial"
+      | "fit"
+      | "proof"
+      | "rewrite"
+      | "interview"
+      | "clarify";
     summary: string;
     suggestion: string;
     question: string;
@@ -97,6 +124,10 @@ declare namespace API {
   };
 
   type AgentInput = {
+    /** 选段内起点，按 UTF-16 代码单元计数 */
+    range_start?: number;
+    /** 选段内终点，不含该位置 */
+    range_end?: number;
     capability:
       | "direction"
       | "evidence"
@@ -105,7 +136,8 @@ declare namespace API {
       | "greeting"
       | "followup"
       | "interview"
-      | "offer";
+      | "offer"
+      | "navigate";
     source: string;
     context: string;
     resume_id?: string;

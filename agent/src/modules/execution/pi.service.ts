@@ -122,7 +122,7 @@ export class PiService {
                   json_schema: {
                     name: 'career',
                     strict: true,
-                    schema: responseSchema,
+                    schema: responseSchema(input),
                   },
                 },
               }));

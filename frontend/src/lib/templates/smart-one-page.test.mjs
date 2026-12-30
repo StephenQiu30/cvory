@@ -4,7 +4,22 @@ import {
   A4_HEIGHT_PX,
   buildSmartCompressionLadder,
   calculatePageMetrics,
+  typographyStep,
 } from "./smart-one-page.ts";
+
+test("单步排版沿用控件档位，越界不改稿，自定义行距使用最近一档", () => {
+  assert.equal(typographyStep({ font_size_pt: 12 }, "font_larger"), undefined);
+  assert.equal(typographyStep({ line_height: 1.15 }, "lines_closer"), undefined);
+  assert.deepEqual(typographyStep({ font_size_pt: 11 }, "font_smaller").patch, {
+    font_size_pt: 10,
+  });
+  assert.deepEqual(typographyStep({ line_height: 1.42 }, "lines_wider").patch, {
+    line_height: 1.5,
+  });
+  assert.deepEqual(typographyStep({ line_height: 1.42 }, "lines_closer").patch, {
+    line_height: 1.4,
+  });
+});
 
 test("calculatePageMetrics ignores subpixel jitter and counts multi-page overflow", () => {
   assert.deepEqual(calculatePageMetrics(A4_HEIGHT_PX), {
