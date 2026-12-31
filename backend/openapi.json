@@ -1785,6 +1785,400 @@
         }
       }
     },
+    "/api/career/boss": {
+      "get": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "bossStatus",
+        "summary": "查询本人渠道授权、岗位和动作记录",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/boss/offer": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "bossOffer",
+        "summary": "核实本人已绑定的渠道账号与许可",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossOffer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/boss/grant": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "grantBoss",
+        "summary": "确认限定的渠道权限",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BossGrant"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/boss/sync": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "syncBoss",
+        "summary": "按核对过的检索条件读取岗位",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BossSync"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/boss/review": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "reviewBoss",
+        "summary": "复核收件方、内容、附件与费用",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BossSelection"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/boss/submit": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "submitBoss",
+        "summary": "逐项确认单岗或有限清单",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BossSubmit"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/boss/verify": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "verifyBoss",
+        "summary": "仅查询原动作的渠道事件",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BossQuery"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/boss/schedule": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "scheduleBoss",
+        "summary": "设置每日筛选时刻及期限",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BossSchedule"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/career/boss/control": {
+      "post": {
+        "tags": [
+          "career"
+        ],
+        "operationId": "controlBoss",
+        "summary": "暂停、恢复、停止筛选、撤权或清理",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "本次操作的可核实结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BossControl"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/career/documents/{resume_id}": {
       "get": {
         "tags": [
@@ -2172,6 +2566,1258 @@
   },
   "components": {
     "schemas": {
+      "BossOffer": {
+        "title": "BossOffer",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "open",
+                "request",
+                "send",
+                "verify",
+                "schedule",
+                "batch"
+              ]
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "policy": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "label",
+          "capabilities",
+          "expires_at",
+          "policy"
+        ],
+        "additionalProperties": false
+      },
+      "BossGrant": {
+        "title": "BossGrant",
+        "type": "object",
+        "properties": {
+          "policy": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "open",
+                "request",
+                "send",
+                "verify",
+                "schedule",
+                "batch"
+              ]
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "policy",
+          "capabilities",
+          "expires_at",
+          "retention_days",
+          "consent"
+        ],
+        "additionalProperties": false
+      },
+      "BossFilters": {
+        "title": "BossFilters",
+        "type": "object",
+        "properties": {
+          "roles": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "skills": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "cities": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "minimum": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 0
+          },
+          "exclude": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "blocked": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "prefer": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "roles",
+          "skills",
+          "cities",
+          "minimum",
+          "exclude",
+          "blocked",
+          "prefer"
+        ],
+        "additionalProperties": false
+      },
+      "BossSync": {
+        "title": "BossSync",
+        "type": "object",
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "filters": {
+            "$ref": "#/components/schemas/BossFilters"
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "grant_id",
+          "revision",
+          "filters",
+          "consent"
+        ],
+        "additionalProperties": false
+      },
+      "BossSchedule": {
+        "title": "BossSchedule",
+        "type": "object",
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "filters": {
+            "$ref": "#/components/schemas/BossFilters"
+          },
+          "daily_time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "zone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "grant_id",
+          "revision",
+          "filters",
+          "daily_time",
+          "zone",
+          "until",
+          "consent"
+        ],
+        "additionalProperties": false
+      },
+      "BossControl": {
+        "title": "BossControl",
+        "type": "object",
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "revoke",
+              "stop_schedule",
+              "erase",
+              "cancel"
+            ]
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "仅取消本人尚未开始的批次项时提供。"
+          }
+        },
+        "required": [
+          "grant_id",
+          "revision",
+          "operation",
+          "consent"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "operation": {
+              "const": "cancel"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "attempt_id"
+          ]
+        },
+        "else": {
+          "not": {
+            "required": [
+              "attempt_id"
+            ]
+          }
+        }
+      },
+      "BossPosting": {
+        "title": "BossPosting",
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "source_version": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "recipient_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "team": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "salary": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "jd": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "external_id",
+          "source_version",
+          "recipient_id",
+          "recipient",
+          "company",
+          "team",
+          "role",
+          "city",
+          "salary",
+          "jd",
+          "active"
+        ],
+        "additionalProperties": false
+      },
+      "BossCandidate": {
+        "title": "BossCandidate",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "posting": {
+            "$ref": "#/components/schemas/BossPosting"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "priority",
+              "check",
+              "excluded"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 0
+            },
+            "maxItems": 1300,
+            "minItems": 0
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "current": {
+            "type": "boolean",
+            "description": "最近一次完整同步中是否实际看到了这一版本。缺失并不代表已下架。"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "posting",
+          "observed_at",
+          "changed_at",
+          "group",
+          "reasons",
+          "score",
+          "current"
+        ],
+        "additionalProperties": false
+      },
+      "BossSelection": {
+        "title": "BossSelection",
+        "type": "object",
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "posting_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "posting_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "request",
+              "send"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "resume_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 0
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "grant_id",
+          "revision",
+          "posting_id",
+          "posting_version",
+          "action",
+          "message",
+          "resume_id",
+          "expected_version"
+        ],
+        "additionalProperties": false
+      },
+      "BossReview": {
+        "title": "BossReview",
+        "type": "object",
+        "properties": {
+          "selection": {
+            "$ref": "#/components/schemas/BossSelection"
+          },
+          "posting": {
+            "$ref": "#/components/schemas/BossPosting"
+          },
+          "greeting": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "platform",
+              "none"
+            ]
+          },
+          "attachment_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "attachment_version": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "attachment_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "automatic_delivery": {
+            "type": "boolean"
+          },
+          "fee_fen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "selection",
+          "posting",
+          "greeting",
+          "attachment_id",
+          "attachment_version",
+          "attachment_name",
+          "automatic_delivery",
+          "fee_fen",
+          "expires_at",
+          "digest"
+        ],
+        "additionalProperties": false
+      },
+      "BossConfirmation": {
+        "title": "BossConfirmation",
+        "type": "object",
+        "properties": {
+          "selection": {
+            "$ref": "#/components/schemas/BossSelection"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "selection",
+          "digest",
+          "consent"
+        ],
+        "additionalProperties": false
+      },
+      "BossSubmit": {
+        "title": "BossSubmit",
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossConfirmation"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "background": {
+            "type": "boolean"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "max_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "max_fen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500000000
+          },
+          "consent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "items",
+          "background",
+          "ends_at",
+          "max_count",
+          "max_fen",
+          "consent"
+        ],
+        "additionalProperties": false
+      },
+      "BossReceipt": {
+        "title": "BossReceipt",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opened",
+              "requested",
+              "accepted",
+              "sent",
+              "read",
+              "replied",
+              "declined",
+              "failed"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "occurred_at"
+        ],
+        "additionalProperties": false
+      },
+      "BossAttempt": {
+        "title": "BossAttempt",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "background": {
+            "type": "boolean"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "checking",
+              "started",
+              "unknown",
+              "confirmed",
+              "skipped",
+              "conflict"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0
+          },
+          "review": {
+            "$ref": "#/components/schemas/BossReview"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossReceipt"
+            },
+            "minItems": 0
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "max_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "max_fen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "used_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "reserved_fen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "id",
+          "batch_id",
+          "request_id",
+          "background",
+          "starts_at",
+          "ends_at",
+          "state",
+          "reason",
+          "review",
+          "events",
+          "max_count",
+          "max_fen",
+          "used_count",
+          "reserved_fen"
+        ],
+        "additionalProperties": false
+      },
+      "BossQuery": {
+        "title": "BossQuery",
+        "type": "object",
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "attempt_id"
+        ],
+        "additionalProperties": false
+      },
+      "BossSyncCounts": {
+        "title": "BossSyncCounts",
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "removed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "unchanged": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "added",
+          "updated",
+          "removed",
+          "unchanged"
+        ],
+        "additionalProperties": false
+      },
+      "BossSession": {
+        "title": "BossSession",
+        "type": "object",
+        "properties": {
+          "simulated": {
+            "type": "boolean",
+            "description": "按授权时的环境标记历史记录，切换渠道配置不能改变证据来源。"
+          },
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "open",
+                "request",
+                "send",
+                "verify",
+                "schedule",
+                "batch"
+              ]
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "policy": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "revoked": {
+            "type": "boolean"
+          },
+          "retention_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_sync": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_error": {
+            "type": "boolean"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/BossFilters"
+          },
+          "daily_time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "zone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
+          },
+          "schedule_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "next_run": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_run": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_result": {
+            "$ref": "#/components/schemas/BossSyncCounts"
+          },
+          "expired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "simulated",
+          "grant_id",
+          "revision",
+          "label",
+          "capabilities",
+          "expires_at",
+          "policy",
+          "paused",
+          "revoked",
+          "retention_end",
+          "last_error",
+          "expired"
+        ],
+        "additionalProperties": false
+      },
+      "BossStatus": {
+        "title": "BossStatus",
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "sandbox",
+              "authorized"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 0
+          },
+          "retention_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "background_available": {
+            "type": "boolean"
+          },
+          "session": {
+            "$ref": "#/components/schemas/BossSession"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossCandidate"
+            },
+            "minItems": 0
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossAttempt"
+            },
+            "minItems": 0
+          }
+        },
+        "required": [
+          "mode",
+          "reason",
+          "retention_days",
+          "background_available",
+          "candidates",
+          "attempts"
+        ],
+        "additionalProperties": false
+      },
+      "BossBinding": {
+        "title": "BossBinding",
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "open",
+                "request",
+                "send",
+                "verify",
+                "schedule",
+                "batch"
+              ]
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "policy_version": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "account_id",
+          "subject",
+          "label",
+          "capabilities",
+          "expires_at",
+          "policy_version"
+        ],
+        "additionalProperties": false
+      },
+      "BossPage": {
+        "title": "BossPage",
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossPosting"
+            },
+            "maxItems": 100,
+            "minItems": 0
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "account_id",
+          "items",
+          "cursor"
+        ],
+        "additionalProperties": false
+      },
+      "BossInspection": {
+        "title": "BossInspection",
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "posting": {
+            "$ref": "#/components/schemas/BossPosting"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "request",
+              "send"
+            ]
+          },
+          "permitted": {
+            "type": "boolean"
+          },
+          "greeting": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "platform",
+              "none"
+            ]
+          },
+          "automatic_delivery": {
+            "type": "boolean"
+          },
+          "can_receive": {
+            "type": "boolean"
+          },
+          "history_clear": {
+            "type": "boolean"
+          },
+          "fee_fen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "attachment_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "attachment_version": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "attachment_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "snapshot_digest": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "account_id",
+          "posting",
+          "action",
+          "permitted",
+          "greeting",
+          "automatic_delivery",
+          "can_receive",
+          "history_clear",
+          "fee_fen",
+          "attachment_id",
+          "attachment_version",
+          "attachment_name",
+          "snapshot_digest",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "BossEvent": {
+        "title": "BossEvent",
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "external_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "recipient_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "request",
+              "send"
+            ]
+          },
+          "attachment_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "attachment_version": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opened",
+              "requested",
+              "accepted",
+              "sent",
+              "read",
+              "replied",
+              "declined",
+              "failed"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_version": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "event_id",
+          "attempt_id",
+          "account_id",
+          "external_id",
+          "recipient_id",
+          "action",
+          "attachment_id",
+          "attachment_version",
+          "kind",
+          "occurred_at",
+          "source_version"
+        ],
+        "additionalProperties": false
+      },
+      "BossResult": {
+        "title": "BossResult",
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossEvent"
+            },
+            "maxItems": 100,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "account_id",
+          "attempt_id",
+          "events"
+        ],
+        "additionalProperties": false
+      },
       "AuthTokensResponse": {
         "properties": {
           "access_token": {
@@ -4778,6 +6424,21 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "manual_action": {
+            "type": "string",
+            "enum": [
+              "none",
+              "contacted",
+              "submitted",
+              "uncertain"
+            ],
+            "description": "本人补记的动作，与渠道结果分开。"
+          },
+          "acted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "本人确认的发生时间。未知时省略，不从建档时间推算。"
           }
         },
         "required": [
@@ -4835,6 +6496,21 @@
               "pause",
               "detach"
             ]
+          },
+          "manual_action": {
+            "type": "string",
+            "enum": [
+              "none",
+              "contacted",
+              "submitted",
+              "uncertain"
+            ],
+            "description": "本人补记的动作，与渠道结果分开。"
+          },
+          "acted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "本人确认的发生时间。未知时省略，不从建档时间推算。"
           }
         },
         "required": [
@@ -4884,6 +6560,16 @@
               {
                 "required": [
                   "due"
+                ]
+              },
+              {
+                "required": [
+                  "manual_action"
+                ]
+              },
+              {
+                "required": [
+                  "acted_at"
                 ]
               }
             ]
@@ -4973,6 +6659,21 @@
               "$ref": "#/components/schemas/CareerAgreement"
             },
             "description": "按改期顺序保留的原约定，与机会一起到期或删除。"
+          },
+          "manual_action": {
+            "type": "string",
+            "enum": [
+              "none",
+              "contacted",
+              "submitted",
+              "uncertain"
+            ],
+            "description": "本人补记的动作，与渠道结果分开。"
+          },
+          "acted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "本人确认的发生时间。未知时省略，不从建档时间推算。"
           }
         },
         "required": [
@@ -4988,7 +6689,8 @@
           "due",
           "paused",
           "channel_confirmed",
-          "agreements"
+          "agreements",
+          "manual_action"
         ],
         "additionalProperties": false
       },

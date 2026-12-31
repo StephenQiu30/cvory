@@ -20,7 +20,7 @@ export function TextField({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  max?: number;
+  max?: number | null;
   placeholder?: string;
   rows?: number;
   disabled?: boolean;
@@ -30,7 +30,7 @@ export function TextField({
     id,
     value,
     placeholder,
-    maxLength: max,
+    maxLength: max ?? undefined,
     disabled,
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       onChange(event.target.value),

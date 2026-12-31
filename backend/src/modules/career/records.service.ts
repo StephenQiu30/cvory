@@ -12,14 +12,31 @@ import { PrismaService } from '../../core';
 import { Prisma, type CareerRecord } from '../../generated/prisma/client';
 import { ResumesService, toResumeSnapshot } from '../resumes';
 
-function retentionDays(): number {
+export function retentionDays(): number {
   const days = Number(process.env.CAREER_RETENTION_DAYS);
   return Number.isInteger(days) && days >= 1 && days <= 365 ? days : 0;
 }
 
+function manualAction(
+  status: string
+): ApiSchemas['CareerRecord']['manual_action'] {
+  if (status === 'reported') {
+    return 'submitted';
+  }
+  return status === 'pending' ? 'uncertain' : 'none';
+}
+
 function progress(
   input: ApiSchemas['CareerCreate'] | ApiSchemas['CareerUpdate']
-): Pick<CareerRecord, 'next_action' | 'responsible' | 'due' | 'status'> {
+): Pick<
+  CareerRecord,
+  | 'next_action'
+  | 'responsible'
+  | 'due'
+  | 'status'
+  | 'manual_action'
+  | 'acted_at'
+> {
   if (
     input.next_action === undefined ||
     input.responsible === undefined ||
@@ -28,7 +45,21 @@ function progress(
   ) {
     throwHttpError(422, '请完整提交跟进进度');
   }
+  const action = input.manual_action ?? manualAction(input.status);
+  const at = input.acted_at ? new Date(input.acted_at) : null;
+  if (
+    (action !== manualAction(input.status) &&
+      !(action === 'contacted' && input.status === 'prepared')) ||
+    (at &&
+      (action === 'none' ||
+        !Number.isFinite(at.getTime()) ||
+        at.getTime() > Date.now()))
+  ) {
+    throwHttpError(422, '请核对本人记录的动作、状态和实际发生时间');
+  }
   return {
+    manual_action: action,
+    acted_at: at,
     next_action: input.next_action.trim(),
     responsible: input.responsible.trim(),
     due: input.due.trim(),
@@ -40,6 +71,15 @@ function present(
   row: Omit<CareerRecord, 'attachment'>
 ): ApiSchemas['CareerRecord'] {
   const { status } = row;
+  const action = row.manual_action ?? manualAction(status);
+  if (
+    action !== 'none' &&
+    action !== 'contacted' &&
+    action !== 'submitted' &&
+    action !== 'uncertain'
+  ) {
+    throwHttpError(500, '本人记录动作异常');
+  }
   if (status !== 'reported' && status !== 'pending' && status !== 'prepared') {
     throwHttpError(500, '机会记录状态异常');
   }
@@ -51,6 +91,8 @@ function present(
     expires_at: row.expires_at.toISOString(),
     has_attachment: row.has_attachment,
     channel_confirmed: row.receipt_key !== null,
+    manual_action: action,
+    ...(row.acted_at ? { acted_at: row.acted_at.toISOString() } : {}),
     status,
     next_action: row.next_action,
     responsible: row.responsible,
@@ -137,6 +179,14 @@ export class RecordsService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
+        // A concurrent retry can win between the first lookup and the insert.
+        const saved = await this.db.careerRecord.findFirst({
+          where: { id, user_id: userId, expires_at: { gt: new Date() } },
+          omit: { attachment: true },
+        });
+        if (saved && isDeepStrictEqual(saved.packet, packet)) {
+          return present(saved);
+        }
         throwHttpError(409, '该记录已保存，请刷新机会列表');
       }
       throw error;

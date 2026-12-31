@@ -1,28 +1,41 @@
 #!/usr/bin/env bash
-# Disposable loopback services for the browser suite or the opt-in local Pi test.
+# Disposable loopback services for browser, Pi and simulated channel checks.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-  --offline|--ollama|--serve) mode=$1 ;;
-  *) echo "Usage: bash backend/tests/career-stack.sh --offline|--ollama|--serve" >&2; exit 2 ;;
+  --offline|--ollama|--serve|--boss|--boss-check) mode=$1 ;;
+  *) echo "Usage: bash backend/tests/career-stack.sh --offline|--ollama|--serve|--boss|--boss-check" >&2; exit 2 ;;
 esac
 programs=(initdb pg_ctl createdb createuser rsync redis-server minio node pnpm curl)
 if [[ $mode == --offline ]]; then programs+=(pg_dump pg_restore dropdb psql); fi
+if [[ $mode == --boss* ]]; then programs+=(docker); fi
 for program in "${programs[@]}"; do
   command -v "$program" >/dev/null || { echo "Missing $program" >&2; exit 1; }
 done
-if [[ $mode != --offline ]]; then
+if [[ $mode == --ollama || $mode == --serve ]]; then
   curl --noproxy '*' -fsS http://127.0.0.1:11434/api/tags |
     node -e 'if (!JSON.parse(require("node:fs").readFileSync(0)).models.some(m=>m.name==="qwen3:1.7b")) throw Error("Install qwen3:1.7b in local Ollama first")'
+fi
+if [[ $mode == --boss* ]]; then
+  kafka_image=apache/kafka:4.4.0
+  if ! docker image inspect "$kafka_image" >/dev/null 2>&1; then
+    kafka_image=apache/kafka:4.1.1
+    docker image inspect "$kafka_image" >/dev/null 2>&1 || {
+      echo "No local Kafka test image. Install apache/kafka:4.4.0 or apache/kafka:4.1.1 first." >&2
+      exit 1
+    }
+  fi
 fi
 root=$PWD
 temp=$(mktemp -d)
 pids=()
+broker_id=
 cleanup() {
   for pid in "${pids[@]:-}"; do
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
   done
   wait || true
+  if [[ -n $broker_id ]]; then docker stop "$broker_id" >/dev/null || true; fi
   if [[ -f "$temp/pg/postmaster.pid" ]]; then pg_ctl -D "$temp/pg" -m fast -w stop; fi
   cd "$root"
   node -e 'require("node:fs").rmSync(process.argv[1], {recursive:true})' "$temp"
@@ -44,7 +57,7 @@ ready() {
 }
 # Keep local settings, generated clients and the current Next.js build untouched.
 services=(frontend backend)
-if [[ $mode != --offline ]]; then services+=(agent); fi
+if [[ $mode == --ollama || $mode == --serve ]]; then services+=(agent); fi
 for service in "${services[@]}"; do
   [[ -d "$service/node_modules" ]] || { echo "Install dependencies in $service first" >&2; exit 1; }
   mkdir -p "$temp/project/$service"
@@ -82,10 +95,13 @@ export AGENT_SERVICE_URL="" AGENT_INTERNAL_SECRET="" AGENT_ENABLED=false
 export FRONTEND_INTERNAL_URL="http://127.0.0.1:$web" FRONTEND_ORIGIN="http://127.0.0.1:$web"
 export NEXT_PUBLIC_API_BASE_URL="http://127.0.0.1:$BACKEND_PORT/api"
 export CAREER_RETENTION_DAYS=0
+# Only the in-process fixture may turn on channel calls during the offline suite.
+unset BOSS_ADAPTER_URL BOSS_ADAPTER_TOKEN BOSS_CHANNEL_SCOPES BOSS_KAFKA_TEST
+export BOSS_CHANNEL_MODE=off
 initdb -D "$temp/pg" -U postgres -A trust --no-locale -E UTF8 > /dev/null
 pg_ctl -D "$temp/pg" -l "$temp/pg.log" -o "-h 127.0.0.1 -p $pg -k $temp" -w start
 createdb -h 127.0.0.1 -p "$pg" -U postgres cvory_test
-if [[ $mode != --offline ]]; then
+if [[ $mode == --ollama || $mode == --serve ]]; then
   createuser -h 127.0.0.1 -p "$pg" -U postgres agent
   createdb -h 127.0.0.1 -p "$pg" -U postgres -O agent agent_test
 fi
@@ -118,6 +134,32 @@ web_pid=$!
 ready "$FRONTEND_ORIGIN/print/render" web
 if [[ $mode == --offline ]]; then
   (cd backend && pnpm test && bash tests/recovery.sh)
+  exit
+fi
+if [[ $mode == --boss* ]]; then
+  broker=$(port)
+  export KAFKA_BROKERS="127.0.0.1:$broker"
+  broker_id=$(docker run --rm --pull never -d -p "127.0.0.1:$broker:9092" \
+    -e KAFKA_NODE_ID=1 -e KAFKA_PROCESS_ROLES=broker,controller \
+    -e KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093 \
+    -e KAFKA_ADVERTISED_LISTENERS="PLAINTEXT://$KAFKA_BROKERS" \
+    -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
+    -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 \
+    -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT \
+    -e KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT \
+    -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
+    -e KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0 "$kafka_image")
+  (cd backend && pnpm build)
+  (cd backend && exec node tests/boss-sandbox.cjs) >"$temp/backend.log" 2>&1 &
+  sandbox_pid=$!
+  pids+=("$sandbox_pid")
+  ready "$NEXT_PUBLIC_API_BASE_URL/health/ready" backend
+  echo "模拟 BOSS 渠道 $FRONTEND_ORIGIN/career  仅使用虚构账号与材料，停止脚本后清理。"
+  if [[ $mode == --boss-check ]]; then
+    (cd backend && node --test tests/boss-timer.cjs)
+  else
+    wait "$sandbox_pid"
+  fi
   exit
 fi
 (cd agent && pnpm exec prisma db push && pnpm build)

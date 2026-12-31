@@ -283,6 +283,245 @@ declare namespace API {
     custom_fields?: CustomFieldItem[];
   };
 
+  type BossAttempt = {
+    id: string;
+    batch_id: string;
+    request_id: string;
+    background: boolean;
+    starts_at: string;
+    ends_at: string;
+    state: "queued" | "checking" | "started" | "unknown" | "confirmed" | "skipped" | "conflict";
+    reason: string;
+    review: BossReview;
+    events: BossReceipt[];
+    started_at?: string;
+    max_count: number;
+    max_fen: number;
+    used_count: number;
+    reserved_fen: number;
+  };
+
+  type BossBinding = {
+    account_id: string;
+    subject: string;
+    label: string;
+    capabilities: ("read" | "open" | "request" | "send" | "verify" | "schedule" | "batch")[];
+    expires_at: string;
+    policy_version: string;
+  };
+
+  type BossCandidate = {
+    id: string;
+    version: number;
+    posting: BossPosting;
+    observed_at: string;
+    changed_at: string;
+    group: "priority" | "check" | "excluded";
+    reasons: string[];
+    score: number;
+    /** 最近一次完整同步中是否实际看到了这一版本。缺失并不代表已下架。 */
+    current: boolean;
+  };
+
+  type BossConfirmation = {
+    selection: BossSelection;
+    digest: string;
+    consent: true;
+  };
+
+  type BossControl = {
+    grant_id: string;
+    revision: number;
+    operation: "pause" | "resume" | "revoke" | "stop_schedule" | "erase" | "cancel";
+    consent: true;
+    /** 仅取消本人尚未开始的批次项时提供。 */
+    attempt_id?: string;
+  };
+
+  type BossEvent = {
+    event_id: string;
+    attempt_id: string;
+    account_id: string;
+    external_id: string;
+    recipient_id: string;
+    action: "open" | "request" | "send";
+    attachment_id: string;
+    attachment_version: string;
+    kind: "opened" | "requested" | "accepted" | "sent" | "read" | "replied" | "declined" | "failed";
+    occurred_at: string;
+    source_version: string;
+  };
+
+  type BossFilters = {
+    roles: string;
+    skills: string;
+    cities: string;
+    minimum: string;
+    exclude: string;
+    blocked: string;
+    prefer: string;
+  };
+
+  type BossGrant = {
+    policy: string;
+    capabilities: ("read" | "open" | "request" | "send" | "verify" | "schedule" | "batch")[];
+    expires_at: string;
+    retention_days: number;
+    consent: true;
+  };
+
+  type BossInspection = {
+    account_id: string;
+    posting: BossPosting;
+    action: "open" | "request" | "send";
+    permitted: boolean;
+    greeting: "custom" | "platform" | "none";
+    automatic_delivery: boolean;
+    can_receive: boolean;
+    history_clear: boolean;
+    fee_fen: number;
+    attachment_id: string;
+    attachment_version: string;
+    attachment_name: string;
+    snapshot_digest: string;
+    expires_at: string;
+  };
+
+  type BossOffer = {
+    label: string;
+    capabilities: ("read" | "open" | "request" | "send" | "verify" | "schedule" | "batch")[];
+    expires_at: string;
+    policy: string;
+  };
+
+  type BossPage = {
+    account_id: string;
+    items: BossPosting[];
+    cursor: string;
+  };
+
+  type BossPosting = {
+    external_id: string;
+    source_version: string;
+    recipient_id: string;
+    recipient: string;
+    company: string;
+    team: string;
+    role: string;
+    city: string;
+    salary: string;
+    jd: string;
+    active: boolean;
+  };
+
+  type BossQuery = {
+    attempt_id: string;
+  };
+
+  type BossReceipt = {
+    kind: "opened" | "requested" | "accepted" | "sent" | "read" | "replied" | "declined" | "failed";
+    occurred_at: string;
+  };
+
+  type BossResult = {
+    account_id: string;
+    attempt_id: string;
+    events: BossEvent[];
+  };
+
+  type BossReview = {
+    selection: BossSelection;
+    posting: BossPosting;
+    greeting: "custom" | "platform" | "none";
+    attachment_id: string;
+    attachment_version: string;
+    attachment_name: string;
+    automatic_delivery: boolean;
+    fee_fen: number;
+    expires_at: string;
+    digest: string;
+  };
+
+  type BossSchedule = {
+    grant_id: string;
+    revision: number;
+    filters: BossFilters;
+    daily_time: string;
+    zone: string;
+    until: string;
+    consent: true;
+  };
+
+  type BossSelection = {
+    grant_id: string;
+    revision: number;
+    posting_id: string;
+    posting_version: number;
+    action: "open" | "request" | "send";
+    message: string;
+    resume_id: string;
+    expected_version: number;
+  };
+
+  type BossSession = {
+    /** 按授权时的环境标记历史记录，切换渠道配置不能改变证据来源。 */
+    simulated: boolean;
+    grant_id: string;
+    revision: number;
+    label: string;
+    capabilities: ("read" | "open" | "request" | "send" | "verify" | "schedule" | "batch")[];
+    expires_at: string;
+    policy: string;
+    paused: boolean;
+    revoked: boolean;
+    retention_end: string;
+    last_sync?: string;
+    last_error: boolean;
+    filters?: BossFilters;
+    daily_time?: string;
+    zone?: string;
+    schedule_end?: string;
+    next_run?: string;
+    last_run?: string;
+    last_result?: BossSyncCounts;
+    expired: boolean;
+  };
+
+  type BossStatus = {
+    mode: "off" | "sandbox" | "authorized";
+    reason: string;
+    retention_days: number;
+    background_available: boolean;
+    session?: BossSession;
+    candidates: BossCandidate[];
+    attempts: BossAttempt[];
+  };
+
+  type BossSubmit = {
+    request_id: string;
+    items: BossConfirmation[];
+    background: boolean;
+    starts_at?: string;
+    ends_at: string;
+    max_count: number;
+    max_fen: number;
+    consent: true;
+  };
+
+  type BossSync = {
+    grant_id: string;
+    revision: number;
+    filters: BossFilters;
+    consent: true;
+  };
+
+  type BossSyncCounts = {
+    added: number;
+    updated: number;
+    removed: number;
+    unchanged: number;
+  };
+
   type CareerAgreement = {
     due: string;
     next_action: string;
@@ -306,6 +545,10 @@ declare namespace API {
     responsible: string;
     due: string;
     paused: boolean;
+    /** 本人补记的动作，与渠道结果分开。 */
+    manual_action?: "none" | "contacted" | "submitted" | "uncertain";
+    /** 本人确认的发生时间。未知时省略，不从建档时间推算。 */
+    acted_at?: string;
   };
 
   type CareerDocument = {
@@ -356,6 +599,10 @@ declare namespace API {
     channel_confirmed: boolean;
     /** 按改期顺序保留的原约定，与机会一起到期或删除。 */
     agreements: CareerAgreement[];
+    /** 本人补记的动作，与渠道结果分开。 */
+    manual_action: "none" | "contacted" | "submitted" | "uncertain";
+    /** 本人确认的发生时间。未知时省略，不从建档时间推算。 */
+    acted_at?: string;
   };
 
   type CareerRecords = {
@@ -377,6 +624,10 @@ declare namespace API {
     due?: string;
     paused?: boolean;
     operation: "progress" | "pause" | "detach";
+    /** 本人补记的动作，与渠道结果分开。 */
+    manual_action?: "none" | "contacted" | "submitted" | "uncertain";
+    /** 本人确认的发生时间。未知时省略，不从建档时间推算。 */
+    acted_at?: string;
   };
 
   type ClaimResumeRequest = {

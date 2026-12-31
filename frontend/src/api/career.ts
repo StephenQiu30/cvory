@@ -2,6 +2,106 @@
 /* eslint-disable */
 import { request } from "@/lib/request";
 
+/** 查询本人渠道授权、岗位和动作记录 GET /api/career/boss */
+export async function bossStatus(options?: { [key: string]: any }) {
+  return request<API.BossStatus>("/api/career/boss", {
+    method: "GET",
+    ...(options || {}),
+  });
+}
+
+/** 暂停、恢复、停止筛选、撤权或清理 POST /api/career/boss/control */
+export async function controlBoss(body: API.BossControl, options?: { [key: string]: any }) {
+  return request<API.BossStatus>("/api/career/boss/control", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 确认限定的渠道权限 POST /api/career/boss/grant */
+export async function grantBoss(body: API.BossGrant, options?: { [key: string]: any }) {
+  return request<API.BossStatus>("/api/career/boss/grant", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 核实本人已绑定的渠道账号与许可 POST /api/career/boss/offer */
+export async function bossOffer(options?: { [key: string]: any }) {
+  return request<API.BossOffer>("/api/career/boss/offer", {
+    method: "POST",
+    ...(options || {}),
+  });
+}
+
+/** 复核收件方、内容、附件与费用 POST /api/career/boss/review */
+export async function reviewBoss(body: API.BossSelection, options?: { [key: string]: any }) {
+  return request<API.BossReview>("/api/career/boss/review", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 设置每日筛选时刻及期限 POST /api/career/boss/schedule */
+export async function scheduleBoss(body: API.BossSchedule, options?: { [key: string]: any }) {
+  return request<API.BossStatus>("/api/career/boss/schedule", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 逐项确认单岗或有限清单 POST /api/career/boss/submit */
+export async function submitBoss(body: API.BossSubmit, options?: { [key: string]: any }) {
+  return request<API.BossStatus>("/api/career/boss/submit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 按核对过的检索条件读取岗位 POST /api/career/boss/sync */
+export async function syncBoss(body: API.BossSync, options?: { [key: string]: any }) {
+  return request<API.BossStatus>("/api/career/boss/sync", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
+/** 仅查询原动作的渠道事件 POST /api/career/boss/verify */
+export async function verifyBoss(body: API.BossQuery, options?: { [key: string]: any }) {
+  return request<API.BossStatus>("/api/career/boss/verify", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    data: body,
+    ...(options || {}),
+  });
+}
+
 /** 按已核对的版本创建独立岗位副本 POST /api/career/copies */
 export async function createCareerCopy(body: API.CareerCopy, options?: { [key: string]: any }) {
   return request<API.CareerDocument>("/api/career/copies", {

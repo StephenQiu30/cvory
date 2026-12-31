@@ -447,6 +447,13 @@ export function Preparation({
                 岗位要求　{need}
                 {"\n"}本人原句　{fact || "暂无可引用的依据"}
               </Text>
+              {/(负责|主导|牵头|独立)/.test(need) &&
+                /(协助|参与|配合|支持)/.test(fact) &&
+                !/(负责|主导|牵头|独立)/.test(fact) && (
+                  <Text size="sm" role="status">
+                    这段经历可能属于相邻经验。你独立决定或完成了哪一步？只有参与依据时，建议先问清负责范围。
+                  </Text>
+                )}
               <Assistance
                 owner={m.agentOwner}
                 input={{

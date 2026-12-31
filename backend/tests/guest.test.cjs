@@ -177,6 +177,11 @@ test('guest can add an experience with live preview and reopen the saved draft',
         }).observe(document, { childList: true, subtree: true });
       });
       await page.goto(origin);
+      // Finish the guest bootstrap before seeding the session for the reload.
+      await page
+        .locator('header')
+        .getByRole('button', { name: '登录', exact: true })
+        .waitFor();
       await page.evaluate(
         (user) =>
           localStorage.setItem(

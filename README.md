@@ -10,6 +10,8 @@
 
 [使用说明](frontend/README.md#求职准备) · [本地 Ollama 与服务配置](agent/README.md) · [实施与验证记录](workspace/content/plan/04-求职全旅程辅助实施计划.md)
 
+在「方向」或「经历与岗位」打开[岗位筛选](frontend/README.md#岗位筛选与投递清单)，可以粘贴有权使用的 BOSS 直聘岗位摘要，按职位、城市、技能、薪资等条件比较，再逐岗准备材料并补记结果。默认不会访问招聘平台。单岗操作、定时同步和有限批次需要[另行授权的渠道服务](backend/README.md#boss-直聘渠道)，真实投递尚待平台联验。[五阶段验证记录](workspace/content/plan/06-BOSS直聘岗位筛选与投递实施计划.md)
+
 ## 参与贡献
 
 欢迎通过 Issue 反馈使用问题，通过 Pull Request 贡献代码与文档。

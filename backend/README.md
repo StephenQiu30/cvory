@@ -95,3 +95,57 @@ bash backend/tests/career-stack.sh --serve
 完整测试写入虚构数据后，在独立回环库 `cvory_test` 运行 `bash tests/recovery.sh`。本地使用 PostgreSQL 命令行工具，CI 通过 `PG_TEST_CONTAINER` 使用测试容器。脚本恢复到临时库，对比账号标识、稿件、分享、认领、授权和机会记录，仅在临时库制造结构差异，退出时移除临时库。
 
 [KafkaJS](https://github.com/tulios/kafkajs) 采用 MIT 许可。[本地补丁](patches/kafkajs.patch)让空队列跳过定时器调度，由 pnpm 安装时应用。升级依赖时执行 `node --test tests/render-metrics.test.cjs`，确认上游已修复后移除补丁。
+
+## BOSS 直聘渠道
+
+默认只提供[本页筛选、材料准备和本人补记](../frontend/README.md#岗位筛选与投递清单)。自动执行需要具备求职端许可的渠道服务。这里定义的是简序与接入服务之间的协议，未取得可直接用于 BOSS 求职者账号的官方接口、沙箱或授权。不要填写招聘网站地址、个人密码或浏览器 Cookie。
+
+### 启用与数据边界
+
+- 主库按 [Prisma 模型](prisma/schema.prisma) 新增 `boss_connections`、`boss_postings`、`boss_batches`、`boss_attempts`、`boss_notices`、`boss_events`。`career_records` 增加可空的 `manual_action` 与 `acted_at`。旧记录没有发生时间时保持未知。只为新建隔离空库执行初始化。升级已有库先备份并核对结构差异，经授权应用增量后检查 `/api/health/ready`。就绪探针不验证平台许可。
+- `CAREER_RETENTION_DAYS` 为 0 时不允许新增账号留存和渠道授权。启用范围为 1 至 365 天。本人确认后从授权时刻计算清理日。授权期限不得超过清理日及渠道许可。缩短保留政策时停止原授权的执行。原有留存仍按确认时的期限到期清理，可提前撤销并删除。
+- `BOSS_CHANNEL_MODE=off` 关闭渠道调用。`sandbox` 表示模拟或获准的测试环境。`authorized` 仅用于已获正式许可且完成相应能力联验的服务。环境和接入地址随授权固定，切换后旧授权仅供查看和清理，模拟记录保留原标识。
+- `BOSS_ADAPTER_URL` 为服务端 HTTPS 基址，不含查询、账号、密码或片段，不跟随重定向。仅在 `APP_ENV=test` 且 `sandbox` 时允许使用 `http://127.0.0.1` 的测试端口。`BOSS_ADAPTER_TOKEN` 是独立的服务间令牌，至少 32 字符。凭据仅注入主后端，不交给浏览器、Agent 和 Kafka。
+- `BOSS_CHANNEL_SCOPES` 默认 `read`，按实际许可用逗号分隔。可选 `open`、`request`、`send`、`verify`、`schedule`、`batch`。开聊、请求、发送都另需查证能力。请求会自动交付时同时要求发送能力。新增能力不会自动追加到用户授权。`batch` 还需配置 `KAFKA_BROKERS` 并验证队列可达。
+- `/api/career/records` 中 `prepared` 对应 `none` 或 `contacted`，`reported` 对应 `submitted`，`pending` 对应 `uncertain`。`acted_at` 可选且不得晚于当前时间。手记没有创建平台回执的权限。附件快照和简历母稿独立管理。
+
+### 调用顺序
+
+前端使用 [OpenAPI](openapi.json) 的 `/api/career/boss`，所有请求按当前账号鉴权。GET 返回本人的授权、日程、岗位与操作记录。其余操作均为同一路径下的 POST。
+
+| 操作 | 校验和效果 |
+| --- | --- |
+| `offer`、`grant` | 核实渠道侧已完成的本人绑定。展示可选能力，确认政策指纹、权限、截止时间及留存期。简序不代理平台登录 |
+| `sync`、`schedule` | 同步只发职位、职责和工作地。其余条件经同意留在主库。每页和游标一并提交。每次最多 10 页，每页最多 100 条。未完时可续读，未再次返回的旧岗保留为历史快照。日程使用最近确认的同版规则和 IANA 时区，不会产生投递 |
+| `review`、`submit` | 只允许最近完整同步、仍在招、进入优先组的岗位。执行前重新核对授权、岗位版本、收件人、消息或文件映射、历史、费用与有效期。立即办理一项，或按逐项确认的清单提交 1 至 50 项。重试同一请求必须复用原 `request_id` 和内容 |
+| `verify` | 查询本人已开始的原尝试。断网、状态未知或证据冲突时保留原编号，禁止重新提交代替查询 |
+| `control` | `pause`、`resume` 控制未开始动作和日程。`cancel` 只取消指定未开始的批次项。`stop_schedule` 仅停定时查询。`revoke` 终止本次授权，平台侧权限另行管理。`erase` 需先撤销，级联清除本地渠道资料，不撤回已送出的消息 |
+
+### 渠道服务协议
+
+[接入客户端](src/modules/career/boss/adapter.ts) 向基址下的 `/v1/boss/{operation}` 以 JSON 发起 POST，带 `Authorization: Bearer` 与 `X-CVory-Mode`，8 秒超时，响应不超过 2 MiB。回复必须满足 [OpenAPI 组件](openapi.json) 对应的结构和枚举。各请求都有简序用户标识 `subject`，除首次核实外还带渠道账号 `account_id`。接入方应校验真实主体、许可和有效期，并在实际写入处原子核对动作和版本。
+
+| operation | 输入与责任 | 成功返回 |
+| --- | --- | --- |
+| `binding` | 按本人已在渠道完成的绑定核对 `subject`。账号标识必须稳定。授权政策或披露范围变化时更新 `policy_version` | `BossBinding`，含主体、账号、展示名、能力、到期时间、政策版本 |
+| `search` | `query.roles`、`query.skills`、`query.cities`、`cursor`、`scheduled`。返回许可范围内的岗位摘要，显式标记已下架和来源版本 | `BossPage`，含账号、岗位列表和下一游标，空游标表示完成 |
+| `inspect` | 按岗位、收件人、动作、可见快照摘要和后台标记，只读核对历史、问候效果、接收条件、文件映射、费用和稳定的报价失效时间。无法核实应拒绝，禁止回显来代替实际核对 | `BossInspection`，金额以人民币分计。附件摘要为可见快照经对象键递归排序、序列化 JSON 后的 SHA-256，数组保持顺序 |
+| `act` | 仅执行 `attempt_id` 对应的已确认动作。核对截止、后台标记、岗位及来源版本、收件人、消息、问候、文件及版本、自动交付与费用上限。接入服务需据此幂等，不能额外发送 | `BossResult`，包含原尝试及渠道事件。单独的 HTTP 成功无送达含义 |
+| `verify` | 查询原 `attempt_id`，不得发起新的操作。查无证据时返回空事件列表 | `BossResult`，每条 `BossEvent` 绑定账号、尝试、岗位及来源版本、收件人、动作、文件及版本、事件标识与发生时间 |
+
+### 执行、停用和验证
+
+主库事务保存不可扩充的批次、尝试和发件箱，独立 Kafka 主题 `cvory.career.boss.attempts.v1` 只传通知 UUID。消费组 `cvory-boss-dispatch-v1` 回主库读取目标、版本和租约。调用前原子预留次数及金额，登记开始后只查证，不自动再发。预留不代表实际扣费。仅收到请求受理、已读或回复均不能代替指定附件已发。主后端在渠道关闭时仍清理到期记录。
+
+异常时先暂停受影响授权，或在所有实例收缩 `BOSS_CHANNEL_SCOPES` 至 `read,verify` 以停止外发并保留已获准的查证。需要完全停止时设置 `BOSS_CHANNEL_MODE=off` 并重新加载后端。逐项检查原尝试、渠道证据与费用，撤销或取消待办后再恢复。禁止通过重置消费组或删除原记录来重试未知写入。应用回退应保留可核实的原数据。
+
+在仓库根目录使用 `bash backend/tests/career-stack.sh --offline` 运行临时主库、Redis、MinIO、网页、回环渠道替身和恢复检查。另用 `--ollama` 跑免费本机模型。已有专用回环测试栈和正常打印页时，在后端执行 `BOSS_KAFKA_TEST=1 pnpm test` 额外检查真实测试队列，再执行 `node --test tests/kafka.cjs` 和 `bash tests/recovery.sh`。必须指向隔离的 `cvory_test` 和独立测试 Broker。测试替身只使用虚构内容，结果不能用作真实平台联验证明。
+
+### 本机演练
+
+使用 Node.js 24，安装前后端依赖，以及 PostgreSQL 命令行、Redis、MinIO、rsync、curl 与 Docker。Docker 本地需已有 `apache/kafka:4.4.0` 或 `apache/kafka:4.1.1`。在仓库根目录选择一种方式。
+
+- `bash backend/tests/career-stack.sh --boss` 在随机回环端口启动可交互的模拟环境。按终端显示的地址打开求职准备，注册虚构账号。可以创建一份虚构简历，填写「后端、服务端」「Java、Go、Golang」「杭州、上海」、最低月薪 25K、排除「外包、驻场」，偏好 Kafka。应用条件后连接标有「模拟环境」的渠道。选择需要演练的能力并同步。应有 12 个岗位，其中优先看 3 个。模拟接收方会同意附件请求，随后才能单独确认发送。用 Ctrl+C 结束并清理。
+- `bash backend/tests/career-stack.sh --boss-check` 自动验证上述环境。它从 HTTP 注册虚构账号，取得模拟附件接收同意，按实际时间窗口等待 Kafka 执行，再等待下一次定时筛选，核对重复提交和独立查证后撤权并清理。无需登录任何招聘平台。
+
+两种方式都只绑定本机，使用单独的数据目录和 Kafka 容器。测试适配器仅模拟简历映射及接收条件，不验证第三方平台真实接口。请勿输入真实简历、渠道凭据或联系方式。

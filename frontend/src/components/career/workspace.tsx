@@ -13,6 +13,11 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { useSession } from "@/lib/client-state";
+import { emptyFilters } from "@/lib/storage/job-rules";
+import { JobFinder } from "./job-finder";
+import { BossPanel } from "./boss-panel";
+import type { SelectedPosting } from "./boss-access";
+import { PreparedList, useApplicationList } from "./application-list";
 import { TemporaryRuns } from "./assistance";
 import { useMaterials } from "./use-materials";
 import { emptyJob, Preparation, requirements, type Assessment, type Job } from "./preparation";
@@ -57,6 +62,10 @@ function Journey({
   const [enabled, setEnabled] = useState(true);
   const [paused, setPaused] = useState(false);
   const [job, setJob] = useState(emptyJob);
+  const [filters, setFilters] = useState(emptyFilters);
+  const list = useApplicationList();
+  const [fromBoss, setFromBoss] = useState(false);
+  const [listing, setListing] = useState<SelectedPosting>();
   const [index, setIndex] = useState(0);
   const [assessments, setAssessments] = useState<Record<number, Assessment>>({});
   const [contact, setContact] = useState<{ scope: string; value: Contact }>();
@@ -99,15 +108,39 @@ function Journey({
     selected?.status === "direct" &&
     selected.quote === m.fact &&
     selected.target === m.target;
-  const draft = contact?.scope === scope ? contact.value : { ...emptyContact, ask: !canCite };
+  const draft =
+    contact?.scope === scope
+      ? contact.value
+      : {
+          ...emptyContact,
+          channel: fromBoss ? "BOSS 直聘" : "",
+          recipient: listing?.recipient ?? "",
+          ask: !canCite,
+        };
+  const dirty =
+    Object.values(job).some(Boolean) ||
+    !!contact ||
+    m.edit !== m.fact ||
+    !!m.action ||
+    !!m.teamResult ||
+    !!m.comparison;
   function changeJob(next: Job) {
+    setListing(undefined);
     m.clearSuggestion();
     setJob(next);
     setIndex(0);
     setAssessments({});
     setContact(undefined);
   }
+  function selectJob(item: Job, identity?: SelectedPosting) {
+    changeJob(item);
+    setListing(identity);
+    setFromBoss(true);
+    m.choose("");
+    chooseStage(stages[1]);
+  }
   function nextJob() {
+    setFromBoss(false);
     changeJob(emptyJob);
     m.choose("");
     void m.open("");
@@ -149,9 +182,32 @@ function Journey({
             </ViewTab>
           ))}
         </ViewTabs>
+        <JobFinder
+          active={!paused && (stage === stages[0] || stage === stages[1])}
+          busy={m.busy || store.busy}
+          direction={stage === stages[0]}
+          dirty={dirty}
+          filters={filters}
+          onFilters={setFilters}
+          onChoose={selectJob}
+        />
+        {owner && (
+          <BossPanel
+            owner={owner}
+            stage={paused ? -1 : stages.indexOf(stage)}
+            list={list}
+            m={m}
+            filters={filters}
+            onFilters={setFilters}
+            onChoose={selectJob}
+            dirty={dirty}
+          />
+        )}
         {paused ? (
           <div className="grid justify-items-start gap-3">
-            <Text size="sm">已暂缓。已有稿件保持不变，未发送申请。</Text>
+            <Text size="sm">
+              本次暂缓未发送申请，已有稿件保持不变。已授权的后台任务需在渠道处单独暂停。
+            </Text>
             <Button variant="outline" onClick={() => setPaused(false)}>
               继续准备
             </Button>
@@ -184,7 +240,11 @@ function Journey({
               />
             </TabsContent>
             <TabsContent className="grid min-w-0 gap-5" value={stages[2]}>
+              <PreparedList list={list} m={m} store={store} />
               <ContactPanel
+                list={list}
+                listingId={listing?.id}
+                listingVersion={listing?.version}
                 m={m}
                 value={draft}
                 key={scope}
@@ -202,6 +262,7 @@ function Journey({
               />
             </TabsContent>
             <TabsContent className="grid min-w-0 gap-5" value={stages[3]}>
+              <PreparedList list={list} m={m} store={store} />
               <History store={store} nextJob={nextJob} />
             </TabsContent>
             <TabsContent className="grid min-w-0 gap-5" value={stages[4]}>
@@ -261,7 +322,7 @@ function Journey({
       {clear && (
         <ConfirmDialog
           title="清空本页临时资料？"
-          description="本页的岗位、练习和临时记录会被清空。已保存的独立副本和机会不受影响，临时任务可在下方单独撤回。"
+          description="本页的岗位、筛选条件、投递清单、练习和临时记录会被清空。已保存的简历、机会和渠道任务不受影响。请单独暂停或撤销后台授权。"
           confirmLabel="清空本页"
           destructive
           onConfirm={reset}

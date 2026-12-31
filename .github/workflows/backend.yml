@@ -88,12 +88,15 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm openapi:gen
+          pnpm rules:gen --check
           git diff --exit-code -- src/api
           test -z "$(git ls-files --others --exclude-standard -- src/api)"
           pnpm types:check
           pnpm test
           pnpm build
       - name: Test NestJS against the real print route
+        env:
+          BOSS_KAFKA_TEST: "1"
         run: |
           cp -R ../frontend/public ../frontend/.next/standalone/
           cp -R ../frontend/.next/static ../frontend/.next/standalone/.next/

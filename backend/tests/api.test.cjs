@@ -547,6 +547,7 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
     null,
     401
   );
+  await require('./boss.cjs')({ app, request });
   const operations = Object.entries(specification.paths).flatMap(([p, v]) =>
     Object.keys(v).map((m) => m.toUpperCase() + ' ' + p)
   );

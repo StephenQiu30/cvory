@@ -346,6 +346,9 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
     agentOwner: enabled && !conflict ? owner : undefined,
     publicationRevision,
     isPrivate,
+    restricted(id: string, parts: { text: string }[]) {
+      return disclosureFor(privateMarks, id, parts).containsPrivate;
+    },
     reviewMaterial,
     needsReview,
     containsPrivate,

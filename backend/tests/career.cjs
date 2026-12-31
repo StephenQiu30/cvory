@@ -610,12 +610,74 @@ module.exports = async function verifyCareer({
     const confirmed = refreshed.find((r) => r.record_id === second.record_id);
     assert.equal(confirmed.channel_confirmed, true);
     assert.equal(confirmed.version, 2);
+    assert.equal(confirmed.acted_at, undefined);
+    assert.equal(confirmed.manual_action, 'uncertain');
+    const actual = new Date(Date.now() - 86400000).toISOString();
+    const address = '/career/records/' + second.record_id;
+    const changeReport = {
+      expected_version: 2,
+      operation: 'progress',
+      next_action: progress.next_action,
+      responsible: progress.responsible,
+      due: progress.due,
+      status: 'prepared',
+      manual_action: 'contacted',
+      acted_at: actual,
+    };
+    for (const mismatch of [
+      { acted_at: new Date(Date.now() + 86400000).toISOString() },
+      { manual_action: 'none' },
+      { status: 'reported' },
+      { manual_action: 'confirmed' },
+    ])
+      await request(
+        address,
+        'PATCH',
+        { ...changeReport, ...mismatch },
+        owner,
+        422
+      );
+    await request(address, 'PATCH', changeReport, other, 409);
+    const contacted = await request(address, 'PATCH', changeReport, owner);
+    assert.equal(contacted.manual_action, 'contacted');
+    assert.equal(contacted.status, 'prepared');
+    assert.equal(contacted.acted_at, actual);
+    assert.equal(contacted.channel_confirmed, true);
+    const reported = await request(
+      address,
+      'PATCH',
+      {
+        ...changeReport,
+        expected_version: 3,
+        manual_action: 'submitted',
+        status: 'reported',
+      },
+      owner
+    );
+    assert.equal(reported.acted_at, actual);
+    assert.equal(reported.channel_confirmed, true);
+    assert.equal(reported.created_at, confirmed.created_at);
+    const correction = await request(
+      address,
+      'PATCH',
+      {
+        ...changeReport,
+        expected_version: 4,
+        manual_action: 'uncertain',
+        status: 'pending',
+        acted_at: undefined,
+      },
+      owner
+    );
+    assert.equal(correction.manual_action, 'uncertain');
+    assert.equal(correction.acted_at, undefined);
+    assert.equal(correction.channel_confirmed, true);
     assert.equal(
       refreshed.find((r) => r.record_id === record.record_id).channel_confirmed,
       false
     );
     await request(
-      '/career/records/' + second.record_id + '?expected_version=2',
+      '/career/records/' + second.record_id + '?expected_version=5',
       'DELETE',
       null,
       owner,

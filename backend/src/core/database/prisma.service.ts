@@ -71,9 +71,36 @@ export class PrismaService
           agreements: true,
           has_attachment: true,
           receipt_key: true,
+          manual_action: true,
+          acted_at: true,
           expires_at: true,
         },
       }),
+      this.bossConnection.findFirst({
+        select: {
+          grant_id: true,
+          revision: true,
+          next_run: true,
+          simulated: true,
+          gateway_key: true,
+          rule_version: true,
+          current_run: true,
+          pending_run: true,
+          last_result: true,
+          pending_result: true,
+        },
+      }),
+      this.bossPosting.findFirst({
+        select: { id: true, version: true, observed_run: true },
+      }),
+      this.bossBatch.findFirst({ select: { id: true, reserved_fen: true } }),
+      this.bossAttempt.findFirst({
+        select: { state: true, revision: true, lease_end: true },
+      }),
+      this.bossNotice.findFirst({
+        select: { attempt_id: true, available_at: true },
+      }),
+      this.bossEvent.findFirst({ select: { event_key: true } }),
       this.platformSetting.findFirst({
         select: { key: true, enabled: true, revision: true },
       }),

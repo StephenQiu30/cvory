@@ -17,6 +17,8 @@ import { TextField, Choice, CopyButton } from "./fields";
 import { defaultProgress, PacketReview, ProgressFields, type Opportunities } from "./opportunities";
 import type { Job } from "./preparation";
 import type { Materials } from "./use-materials";
+import type { ApplicationList } from "./application-list";
+import { BossLink } from "./boss-panel";
 
 export const emptyContact = {
   recipient: "",
@@ -27,6 +29,9 @@ export const emptyContact = {
   attachment: undefined as ResumeJsonBackup | undefined,
 };
 export type Contact = typeof emptyContact;
+function fromBossChannel(channel: string) {
+  return /直聘|boss/i.test(channel);
+}
 
 export function ContactPanel({
   m,
@@ -37,6 +42,9 @@ export function ContactPanel({
   onChange,
   onSaved,
   back,
+  list,
+  listingId,
+  listingVersion,
 }: {
   m: Materials;
   job: Job;
@@ -46,6 +54,9 @@ export function ContactPanel({
   onChange: (patch: Partial<Contact>) => void;
   onSaved: () => void;
   back: () => void;
+  list: ApplicationList;
+  listingId?: string;
+  listingVersion?: number;
 }) {
   const toast = useToast();
   const { attachment } = value;
@@ -81,7 +92,14 @@ export function ContactPanel({
     !attachment && "附件",
   ].filter(Boolean);
   const unsupported = unsupportedNumbers([fact, need, job.role].join(" "), draft);
-  const canSave = !loading && !!job.company.trim() && !!job.role.trim() && !!draft.trim();
+  const tooLong = [job.jd, fact, draft].some((text) => text.length > 4000);
+  const canSave =
+    !loading &&
+    !!job.company.trim() &&
+    !!job.role.trim() &&
+    !!draft.trim() &&
+    !tooLong &&
+    !m.isPrivate(draft);
   function change(patch: Partial<Contact>) {
     onChange(patch);
     setId("");
@@ -229,8 +247,23 @@ export function ContactPanel({
           </Text>
         )}
         <div className="flex flex-wrap gap-2">
-          <CopyButton text={draft} label="复制消息" />
-          {email && draft && (
+          <CopyButton text={draft} label="复制消息" disabled={tooLong || m.isPrivate(draft)} />
+          <Button
+            variant="outline"
+            disabled={!canSave}
+            onClick={() =>
+              list.add({
+                packet,
+                attachment,
+                listingId,
+                listingVersion,
+                segments: attachment ? m.segments.map(({ text }) => ({ text })) : [],
+              })
+            }
+          >
+            加入投递清单
+          </Button>
+          {email && draft && !tooLong && !m.isPrivate(draft) && (
             <Button asChild variant="outline">
               <a
                 href={`mailto:${encodeURIComponent(value.recipient.trim())}?subject=${encodeURIComponent(job.role.replace(/[\r\n]/g, ""))}&body=${encodeURIComponent(draft)}`}
@@ -240,6 +273,7 @@ export function ContactPanel({
               </a>
             </Button>
           )}
+          {!m.owner && fromBossChannel(value.channel) && <BossLink />}
           <Button variant="ghost" onClick={() => change({ message: null })}>
             恢复草稿
           </Button>
@@ -253,6 +287,17 @@ export function ContactPanel({
           <Text>进入编辑器后将离开本页，请先留存需要的材料。</Text>
           <MarkdownQuickCreate key={m.pasted} initialMarkdown={m.pasted} initialTitle={job.role} />
         </Disclosure>
+      )}
+      {tooLong && (
+        <Text role="alert">岗位描述、联系正文和引用经历各限 4,000 字，请选段或修改后再继续。</Text>
+      )}
+      {m.isPrivate(draft) && (
+        <Text role="alert">联系正文可能含保密信息，请先核对原文和公开范围。</Text>
+      )}
+      {fromBossChannel(value.channel) && (
+        <Text muted size="sm">
+          发起沟通时对方可能看到平台在线简历。简序文件与平台已上传的附件需分别核对，复制和下载均不代表已投。
+        </Text>
       )}
       <SectionHeading>记录这次机会</SectionHeading>
       <ProgressFields value={value.progress} onChange={(progress) => change({ progress })} />

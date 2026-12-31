@@ -15,6 +15,7 @@ import { resumeJsonBackupSchema, type ResumeJsonBackup } from "@/lib/contract/co
 import { ResumeExportButton } from "@/components/export/resume-export-button";
 import { useToast } from "@/components/shared/notifications";
 import { PendingButton } from "@/components/shared/pending-button";
+import { LabeledInput } from "@/components/shared/form-controls";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,11 +25,22 @@ import { Assistance } from "./assistance";
 import { Choice, TextField } from "./fields";
 
 export const states = { prepared: "材料已准备", reported: "本人记录已投", pending: "提交待核实" };
+const progressStates = { ...states, contacted: "本人记录仅沟通" };
+function localTime(iso?: string) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+function progressValid(progress: Progress) {
+  return !progress.acted_at || Date.parse(progress.acted_at) <= Date.now();
+}
 export const defaultProgress = {
   next_action: "",
   responsible: "",
   due: "",
   status: "prepared" as keyof typeof states,
+  manual_action: "none" as API.CareerRecord["manual_action"],
+  acted_at: undefined as string | undefined,
 };
 export type Progress = typeof defaultProgress;
 export type Opportunity = API.CareerRecord & {
@@ -39,7 +51,14 @@ export type Opportunity = API.CareerRecord & {
 
 function progressOf(row: Opportunity): Progress {
   const { status, next_action, responsible, due } = row;
-  return { status, next_action, responsible, due };
+  return {
+    status,
+    next_action,
+    responsible,
+    due,
+    manual_action: row.manual_action,
+    acted_at: row.acted_at,
+  };
 }
 
 type Change = API.CareerUpdate["operation"] | "delete";
@@ -53,6 +72,8 @@ function updateFor(row: Opportunity, operation: Exclude<Change, "delete">): API.
     operation,
     expected_version,
     status: progress.status,
+    manual_action: progress.manual_action,
+    acted_at: progress.acted_at,
     next_action: progress.next_action.trim(),
     responsible: progress.responsible.trim(),
     due: progress.due.trim(),
@@ -79,6 +100,8 @@ function updateLocal(row: Opportunity, change: API.CareerUpdate): Opportunity {
         ...next,
         agreements,
         status: change.status ?? row.status,
+        manual_action: change.manual_action ?? row.manual_action,
+        acted_at: change.acted_at,
         due: change.due ?? due,
         responsible: change.responsible ?? responsible,
         next_action: change.next_action ?? next_action,
@@ -150,6 +173,10 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
     attachment?: ResumeJsonBackup
   ) {
     if (busy) return false;
+    if (!progressValid(progress)) {
+      toast.error("实际发生时间不能晚于现在");
+      return false;
+    }
     setBusy(true);
     try {
       if (cloud && (!days || !owner || getStoredAuthSession()?.user.id !== owner)) return false;
@@ -202,6 +229,10 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
     );
   }
   async function change(row: Opportunity, action: Change) {
+    if (action === "progress" && row.pending && !progressValid(row.pending.value)) {
+      toast.error("实际发生时间不能晚于现在");
+      return false;
+    }
     if (busy || (action === "progress" && row.pending && row.pending.version !== row.version))
       return false;
     setBusy(true);
@@ -280,10 +311,37 @@ export function ProgressFields({
       <Choice
         label="状态依据"
         disabled={disabled}
-        value={value.status}
-        options={Object.entries(states).map(([key, label]) => ({ value: key, label }))}
-        onChange={(status) => onChange({ ...value, status: status as Progress["status"] })}
+        value={value.manual_action === "contacted" ? "contacted" : value.status}
+        options={Object.entries(progressStates).map(([key, label]) => ({ value: key, label }))}
+        onChange={(key) =>
+          onChange({
+            ...value,
+            status: key === "contacted" ? "prepared" : (key as Progress["status"]),
+            manual_action:
+              key === "contacted"
+                ? "contacted"
+                : key === "reported"
+                  ? "submitted"
+                  : key === "pending"
+                    ? "uncertain"
+                    : "none",
+            acted_at: undefined,
+          })
+        }
       />
+      {value.manual_action !== "none" && (
+        <LabeledInput
+          label="实际发生时间（本地时间，未知可留空）"
+          disabled={disabled}
+          type="datetime-local"
+          value={localTime(value.acted_at)}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (!raw || Number.isFinite(Date.parse(raw)))
+              onChange({ ...value, acted_at: raw ? new Date(raw).toISOString() : undefined });
+          }}
+        />
+      )}
       <TextField
         label="下一步"
         max={500}
@@ -368,11 +426,17 @@ function RecordDetails({ row, store }: { row: Opportunity; store: Opportunities 
   return (
     <div className="grid min-w-0 gap-4 pt-4 text-sm">
       <Text muted>
-        {new Date(row.created_at).toLocaleString()} ·{" "}
+        建档于 {new Date(row.created_at).toLocaleString()} ·{" "}
         {row.local
           ? "仅本页，刷新即清空"
           : "保留至 " + new Date(row.expires_at).toLocaleDateString()}
       </Text>
+      {row.manual_action !== "none" && (
+        <Text size="sm">
+          {row.manual_action === "contacted" ? progressStates.contacted : states[row.status]} ·{" "}
+          {row.acted_at ? new Date(row.acted_at).toLocaleString() : "发生时间未填写"}
+        </Text>
+      )}
       <PacketReview packet={packet} />
       {packet.jd && (
         <Disclosure title="当时的岗位描述">
@@ -559,8 +623,11 @@ export function History({ store, nextJob }: { store: Opportunities; nextJob: () 
                     .filter(Boolean)
                     .join(" · ")}
                   <Badge variant="secondary">
-                    {row.channel_confirmed ? "渠道已确认" : states[row.status]}
+                    {row.manual_action === "contacted"
+                      ? progressStates.contacted
+                      : states[row.status]}
                   </Badge>
+                  {row.channel_confirmed && <Badge>渠道已确认</Badge>}
                   {row.local ? "本页临时" : ""}
                   {row.paused ? " 已暂停" : ""}
                 </>

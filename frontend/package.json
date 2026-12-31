@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "types:check": "next typegen && tsc --noEmit",
+    "rules:gen": "node scripts/job-rules.mjs",
     "openapi:gen": "node openapi.config.mts && prettier --write src/api"
   },
   "dependencies": {

@@ -251,4 +251,14 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
       }
     }
   );
+  for (const width of [1360, 390]) {
+    await t.test(
+      'local job matching and manual handoff at ' + width + 'px',
+      () => require('./boss-browser.cjs')(browser, width)
+    );
+    await t.test(
+      'BOSS simulated permissions, actions and cancellation at ' + width + 'px',
+      () => require('./boss-channel-browser.cjs')(browser, width)
+    );
+  }
 });

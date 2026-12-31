@@ -30,6 +30,12 @@ SELECT row_to_json(c) FROM resume_claims c ORDER BY id;
 SELECT id, email, identity FROM users ORDER BY id;
 SELECT row_to_json(g) FROM agent_grants g ORDER BY id;
 SELECT row_to_json(c) FROM career_records c ORDER BY id;
+SELECT row_to_json(c) FROM boss_connections c ORDER BY user_id;
+SELECT row_to_json(p) FROM boss_postings p ORDER BY id;
+SELECT row_to_json(b) FROM boss_batches b ORDER BY id;
+SELECT row_to_json(a) FROM boss_attempts a ORDER BY id;
+SELECT row_to_json(n) FROM boss_notices n ORDER BY id;
+SELECT row_to_json(e) FROM boss_events e ORDER BY id;
 SQL
 }
 compare_data cvory_test > "$tmp/source"
