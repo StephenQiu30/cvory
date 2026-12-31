@@ -46,6 +46,6 @@ export function useWritingCursor(html: string, scope: string) {
   }, [html, scope]);
   return [
     choice?.html === html && choice.scope === scope ? choice.cursor : 0,
-    (cursor: number) => setChoice({ html, scope, cursor }),
+    (cursor: Cursor | number, nextHtml = html) => setChoice({ html: nextHtml, scope, cursor }),
   ] as const;
 }

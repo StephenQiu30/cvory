@@ -43,6 +43,8 @@ type Props = {
   choices?: readonly { goal: Goal; icon: LucideIcon }[];
   owner?: string;
   onUse?: (candidate: API.AgentCandidate) => void | Promise<void>;
+  onRunChange?: (active: boolean) => void;
+  userPrompt?: string;
   useLabel?: string | ((candidate: API.AgentCandidate) => string | undefined);
   prepareInput?: () => Promise<API.AgentInput>;
   disabled?: boolean;
@@ -245,9 +247,11 @@ function Result({
         <ChatPanelAssistantMessage role="status">
           <Text medium>{item.summary}</Text>
           <Text data-career-suggestion="">{item.suggestion}</Text>
-          <Text muted size="sm" className="border-l-2 pl-3">
-            {item.question}
-          </Text>
+          {item.question !== item.suggestion && (
+            <Text muted size="sm" className="border-l-2 pl-3">
+              {item.question}
+            </Text>
+          )}
         </ChatPanelAssistantMessage>
       ) : (
         <div className="flex items-center gap-1" role="status">
@@ -260,7 +264,9 @@ function Result({
                 ? "模型请求结果未知，不会自动重发。"
                 : run.status === "cancelled"
                   ? "任务已取消。"
-                  : "未取得可核实的结果，请保留原文。"}
+                  : run.error_code === "invalid_response"
+                    ? "模型回复未通过校验。请撤回并清理后，精简材料再试。"
+                    : "未取得可核实的结果，请保留原文。"}
         </div>
       )}
       <div className="flex flex-wrap gap-2">
@@ -308,6 +314,8 @@ export function Assistance(props: Props) {
 function SingleRequest({
   input,
   choices,
+  onRunChange,
+  userPrompt,
   prepareInput,
   owner,
   onUse,
@@ -316,7 +324,12 @@ function SingleRequest({
   draft,
 }: Props & { owner: string }) {
   const [preview, setPreview] = useState<API.AgentConsent>();
-  const [run, setRun] = useState<{ id: string; goal: Goal }>();
+  const [run, setRun] = useState<{ id: string; goal: Goal; prompt?: string }>();
+  useLayoutEffect(() => {
+    if (!run || !onRunChange) return;
+    onRunChange(true);
+    return () => onRunChange(false);
+  }, [run, onRunChange]);
   const [pending, setPending] = useState<Goal>();
   const busy = !!pending;
   const [error, setError] = useState("");
@@ -383,13 +396,13 @@ function SingleRequest({
         { input: preview.input, confirmed: true, consent_id: id },
         { signal: lifetime.current?.signal }
       );
-      setRun({ id, goal });
+      setRun({ id, goal, prompt: userPrompt });
     } catch (err) {
       if (!lifetime.current?.signal.aborted) {
         if (axios.isAxiosError(err) && [409, 410, 422, 429].includes(err.response?.status ?? 0)) {
           setError(explanation(err));
           decline();
-        } else setRun({ id, goal });
+        } else setRun({ id, goal, prompt: userPrompt });
       }
     } finally {
       setPending(undefined);
@@ -401,7 +414,7 @@ function SingleRequest({
         <>
           {choices && (
             <ChatPanelUserMessage className="justify-self-end">
-              {purposes[run.goal]}
+              {run.prompt || purposes[run.goal]}
             </ChatPanelUserMessage>
           )}
           <Result

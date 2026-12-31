@@ -9,7 +9,7 @@ import { getStoredAuthSession } from "@/lib/auth-session";
 import { getLocalDraftById } from "@/lib/storage/local-drafts";
 import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { sameRevision, updateSection } from "@/lib/storage/authoring";
-import { writingTarget, type writingSelection } from "@/lib/storage/writing-selection";
+import { writingTarget, type Cursor, type writingSelection } from "@/lib/storage/writing-selection";
 import { unsupportedNumbers } from "@/lib/storage/career";
 import type { useEditorDocument } from "./use-editor-document";
 import type { useAuthoring } from "./use-authoring";
@@ -29,13 +29,29 @@ interface Props extends Editing {
   quote: NonNullable<ReturnType<typeof writingSelection>>;
   html: string;
   task?: WritingTask;
+  userPrompt?: string;
+  onReplace: (cursor: Cursor, html: string) => void;
+  onRunChange: (active: boolean) => void;
 }
 
-export function WritingAssistance({ editor, state, quote, html, task }: Props) {
+export function WritingAssistance({
+  editor,
+  state,
+  quote,
+  html,
+  task,
+  userPrompt,
+  onReplace,
+  onRunChange,
+}: Props) {
   const { doc, authSession, history, toast, unsaved } = state;
   const { section, item, pending, stale } = editor;
   const owner = authSession?.user.id;
-  const [trialChange, setTrialChange] = useState<{ before: string; after: string }>();
+  const [trialChange, setTrialChange] = useState<{
+    before: string;
+    after: string;
+    original: Cursor;
+  }>();
   const scope = JSON.stringify([
     doc.id,
     doc.remote_id,
@@ -49,14 +65,13 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
     quote.index,
     quote.range_start,
     quote.range_end,
-    task,
   ]);
   const lifetime = useRef<AbortSignal | null>(null);
   useLayoutEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller.signal;
     return () => controller.abort();
-  }, [owner, scope, html, task, unsaved, stale]);
+  }, [owner, scope, html, unsaved, stale]);
   if (!section) return null;
   if (!owner)
     return (
@@ -117,7 +132,8 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
         }
         if (pending) {
           editor.editBody(next);
-          setTrialChange({ before: html, after: next });
+          setTrialChange({ before: html, after: next, original: quote.cursorAfter(quote.source) });
+          onReplace(quote.cursorAfter(suggestion), next);
           toast.success("已替换试填选段，确认添加后才会写入简历。");
           return;
         }
@@ -133,7 +149,10 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
               : { ...s, rich_text_html: next }
           )
         );
-        if (saved) toast.success("已替换当前选段，可在编辑器中撤销。");
+        if (saved) {
+          onReplace(quote.cursorAfter(suggestion), next);
+          toast.success("已替换当前选段，可在编辑器中撤销。");
+        }
       });
     } catch {
       toast.error("未能替换选段", "请保留原文，检查本机存储后重试。");
@@ -146,6 +165,7 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
           variant="ghost"
           onClick={() => {
             editor.editBody(trialChange.before);
+            onReplace(trialChange.original, trialChange.before);
             setTrialChange(undefined);
           }}
         >
@@ -158,7 +178,9 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
         prepareInput={prepareInput}
         owner={owner}
         choices={task ? tasks.filter(({ goal }) => goal === task) : tasks}
+        userPrompt={userPrompt}
         onUse={replace}
+        onRunChange={onRunChange}
         useLabel={(candidate) =>
           candidate.suggestion === quote.source
             ? undefined

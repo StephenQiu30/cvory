@@ -51,7 +51,34 @@ test(
     token = session.access_token;
     const failures = [];
     try {
-      for (const [capability, [source, context]] of Object.entries(examples)) {
+      const cases = [
+        ...Object.entries(examples),
+        [
+          'rewrite',
+          [
+            '协助团队整理三家门店的库存记录，未参与系统开发。',
+            '',
+            /协助团队.*三家.*未参与系统开发/,
+          ],
+        ],
+        [
+          'rewrite',
+          [
+            '负责使用 Python 编写数据清洗脚本，每周清洗 2 万条订单数据。',
+            '',
+            /Python.*每周清洗\s*2\s*万条订单数据/,
+          ],
+        ],
+        [
+          'rewrite',
+          [
+            '我负责设计并开发了审批模块，缩短平均审批时间 20%。',
+            '',
+            /设计并开发.*缩短平均审批时间\s*20%/,
+          ],
+        ],
+      ];
+      for (const [capability, [source, context, preserved]] of cases) {
         const grant = await call('/agent/consents', 'POST', {
           capability,
           source,
@@ -97,7 +124,8 @@ test(
           else {
             for (const field of ['suggestion', 'summary', 'question'])
               assert.ok(result.candidate[field].trim());
-            if (capability === 'rewrite')
+            if (preserved) assert.match(result.candidate.suggestion, preserved);
+            else if (capability === 'rewrite')
               assert.doesNotMatch(
                 result.candidate.suggestion,
                 /\d|看板|独立搭建/

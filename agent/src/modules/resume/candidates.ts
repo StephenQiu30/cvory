@@ -42,3 +42,31 @@ export function verifyEvidence(
     throw new Error('Unsupported resume claim');
   }
 }
+
+/**
+ * Compare the full fact, not a bag of characters. In particular, deleting
+ * "协助", "未" or "团队" can change the author of an otherwise literal claim.
+ * Only normalize formatting and a small set of neutral phrasing changes.
+ */
+function statement(value: string): string {
+  return value
+    .normalize('NFKC')
+    .replace(/\s+/gu, '')
+    .replace(/^我(?:曾经|曾)?/u, '')
+    .replace(/按(周|月|日|年)/gu, '每$1')
+    .replace(/[,、。;]+(?:并且|并|以及)?/gu, '，')
+    .replace(/(?:并且|并|以及)(?=[\u4e00-\u9fff])/gu, '，')
+    .replace(/，$/u, '');
+}
+
+export function verifyStatement(evidence: string, suggestion: string): void {
+  const fact = statement(evidence);
+  const concise = fact.replace(
+    /^(?:本人)?(?:主要负责|负责了|负责|主要工作是|主要工作为)/u,
+    ''
+  );
+  const wording = statement(suggestion);
+  if (!wording || (wording !== fact && wording !== concise)) {
+    throw new Error('Unverified change to the selected fact');
+  }
+}

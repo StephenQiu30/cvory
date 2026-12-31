@@ -127,6 +127,22 @@ export function editorCommand(
       type: "message",
       message: "助手只能在编辑器中定位、预览和提供写作建议。没有执行这项操作。",
     };
+  if (
+    /^(?:(?:你好|您好|hi|hello)[,!]?)?(?:帮助|怎么用|你(?:可以|能)(?:帮我)?做什么|有哪些功能)?$/u.test(
+      name
+    ) &&
+    name
+  )
+    return {
+      type: "message",
+      message:
+        "我可以帮你定位章节、调整排版。选中经历正文后，试试「改写这段」「核对经历」或「模拟面试」。",
+    };
+  if (/^(?:确认|直接)?(?:采纳|应用|替换)(?:这条|这个|当前)?(?:建议|结果|选段|原文)?$/u.test(name))
+    return {
+      type: "message",
+      message: "输入指令不会改稿。核对后可点击建议下方的替换按钮。没有替换按钮时，建议仅供参考。",
+    };
   const field = basics.get(name);
   if (field) return { type: "locate", target: { sectionId: "basics", field } };
   const ordinal = /第([一二三四五六七八九十]|\d+)(?:条|段|个)/u.exec(name);
@@ -146,10 +162,26 @@ export function editorCommand(
     return locateByType(sections, action, index);
   if (!ordinal && action) return { type: "action", action };
   if (
-    /^(?:用star|按star)?(?:润色|改写|优化|精简)(?:一下)?(?:这句|本段|这一段|这段|选中的文字|选段|当前段落)(?:话|文字|经历)?$/u.test(
+    /^(?:用star|按star)?(?:润色|改写|优化|精简)(?:一下)?(?:选中的?)?(?:这句|这一句|本段|这一段|这段|文字|选段|当前段落|选中)(?:话|文字|经历|内容)?$/u.test(
+      name
+    ) ||
+    /^把?(?:这段|这句|选中|选段)(?:的)?(?:话|文字|经历|内容)?(?:写得更?(?:精炼|简洁|简短)(?:一些|些)?|改成star格式)$/u.test(
+      name
+    )
+  ) {
+    return { type: "action", action: "rewrite" };
+  }
+  if (
+    /^(?:核对|核实|检查)(?:一下)?(?:选段|这段经历|这句话|事实)$|^这段经历(?:有哪些地方|哪里|有什么)(?:需要|要)核实$/u.test(
       name
     )
   )
-    return { type: "action", action: "rewrite" };
+    return { type: "action", action: "evidence" };
+  if (
+    /^(?:针对|根据)(?:这段经历|选段)(?:模拟面试,?问我一个问题|模拟面试|出一道面试题)$/u.test(name)
+  )
+    return { type: "action", action: "interview" };
+  if (ordinal)
+    return { type: "message", message: "请指定一个可见章节和条目序号，或先选中要改写的文字。" };
   return { type: "request", text };
 }

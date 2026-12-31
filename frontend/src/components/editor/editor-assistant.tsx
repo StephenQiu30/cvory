@@ -1,7 +1,7 @@
 "use client";
 
 import { Text } from "@/components/ui/typeset";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -90,7 +90,7 @@ export function EditorAssistant(props: Props) {
 type PanelProps = Props & {
   html: string;
   cursor: Cursor | number;
-  choose: (index: number) => void;
+  choose: ReturnType<typeof useWritingCursor>[1];
   minimize: () => void;
 };
 
@@ -110,6 +110,14 @@ function EditorPanel({
   const [message, setMessage] = useState("");
   const [task, setTask] = useState<WritingTask>();
   const [sent, setSent] = useState("");
+  const [active, setActive] = useState(false);
+  const handleRunChange = useCallback((running: boolean) => {
+    setActive(running);
+    if (!running) {
+      setMessage("");
+      setSent("");
+    }
+  }, []);
   const { section, item, pending, markdown, selection, content } = editor;
   const owner = state.authSession?.user.id;
   const visible = content.sections.filter((s) => s.visible);
@@ -120,10 +128,17 @@ function EditorPanel({
   const writing = markdown === null && !!section;
 
   function run(command: AssistantCommand) {
+    if (command.type === "message") return setMessage(command.message);
+    if (
+      active &&
+      (command.type === "request" ||
+        (command.type === "action" &&
+          ["rewrite", "evidence", "interview"].includes(command.action)))
+    )
+      return setMessage("当前任务仍在面板中。请先处理建议或撤回并清理，再开始新任务。");
     setMessage("");
     setTask(undefined);
     setRequest("");
-    if (command.type === "message") return setMessage(command.message);
     if (command.type === "request") return setRequest(command.text);
     if (command.type === "locate") {
       minimize();
@@ -210,12 +225,10 @@ function EditorPanel({
   return (
     <ChatPanel>
       <ChatPanelMessages>
-        {message && (
-          <>
-            {sent && <ChatPanelUserMessage>{sent}</ChatPanelUserMessage>}
-            <ChatPanelAssistantMessage role="status">{message}</ChatPanelAssistantMessage>
-          </>
+        {sent && (message || (task && !active)) && (
+          <ChatPanelUserMessage>{sent}</ChatPanelUserMessage>
         )}
+        {message && <ChatPanelAssistantMessage role="status">{message}</ChatPanelAssistantMessage>}
         {writing && item && !request && (
           <Text muted size="xs" className="truncate" aria-live="polite">
             第 {entry + 1} 条 · {item.title || "新经历"}
@@ -302,8 +315,14 @@ function EditorPanel({
               html={html}
               quote={quote}
               task={task}
+              userPrompt={task && !message ? sent : undefined}
+              onRunChange={handleRunChange}
+              onReplace={(cursor, nextHtml) => {
+                choose(cursor, nextHtml);
+                setTask(undefined);
+              }}
             />
-            {task && (
+            {task && !active && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -354,7 +373,7 @@ function EditorPanel({
       <Composer>
         <ComposerInput
           aria-label="助手指令"
-          placeholder="试试「带我去项目经历」"
+          placeholder={writing && quote ? "试试「改写这段」" : "试试「带我去项目经历」"}
           maxLength={300}
           value={text}
           onChange={(event) => setText(event.currentTarget.value)}

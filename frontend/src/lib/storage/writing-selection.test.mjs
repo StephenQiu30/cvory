@@ -17,6 +17,13 @@ test("同名片段只替换实际选择的字符，保留列表、标记、链�
     quote.replace("$&<表>"),
     before.replace("核对周报", () => "核对$&amp;&lt;表&gt;")
   );
+  const after = writingFragments(quote.replace("📄&清单"));
+  const selected = writingSelection(after, quote.cursorAfter("📄&清单"));
+  assert.equal(selected.index, 1);
+  assert.equal(selected.source, "📄&清单");
+  assert.equal(selected.range_start, 7);
+  assert.equal(selected.replace("周报"), before);
+  assert.equal(writingSelection(body, quote.cursorAfter("📄&清单")), undefined);
 });
 
 test("跨格式选区、链接、隐藏内容和失效光标不参与改写", () => {

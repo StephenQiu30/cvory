@@ -13,6 +13,23 @@ const hooks = registerHooks({
   },
 });
 const { editorCommand } = await import("./editor-commands.ts");
+
+test("问候、选段任务和采纳提示在本地处理，不能误用其他条目的指令", () => {
+  for (const text of ["你好，你能帮我做什么？", "帮助", "采纳", "应用这条建议"]) {
+    assert.equal(editorCommand(text, []).type, "message", text);
+  }
+  for (const [text, action] of [
+    ["请帮我润色一下选中的这句话", "rewrite"],
+    ["把这段话写得更精炼一些", "rewrite"],
+    ["请帮我把这段经历改成 STAR 格式", "rewrite"],
+    ["这段经历有哪些地方需要核实？", "evidence"],
+    ["针对这段经历模拟面试，问我一个问题", "interview"],
+  ]) {
+    assert.deepEqual(editorCommand(text, []), { type: "action", action }, text);
+  }
+  assert.equal(editorCommand("帮我把第二条项目经历里面的职责写得简洁些", []).type, "message");
+  assert.notEqual(editorCommand("不要改写这句话", []).action, "rewrite");
+});
 const { blankResume, emptyPaperExample } = await import("../templates/samples.ts");
 const { downloadStem, suggestedDownloadName } = await import("./download-name.ts");
 const { workFields, createEmptyResumeContent, getBasicHeader, hasVisibleResumeContent } =

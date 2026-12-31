@@ -116,6 +116,15 @@ export function writingSelection(
     selected,
     range_start: first - node.first,
     range_end: last - node.first,
+    cursorAfter(replacement: string): Cursor {
+      const from = node.offset + first;
+      return {
+        from,
+        to: from + replacement.length,
+        atStart: first === 0,
+        text: text.slice(0, from) + replacement + text.slice(node.offset + last),
+      };
+    },
     replace(replacement: string) {
       const raw = node.raw.slice(0, first) + replacement + node.raw.slice(last);
       const safe = raw.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

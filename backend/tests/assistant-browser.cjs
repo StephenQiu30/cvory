@@ -256,6 +256,9 @@ module.exports = async function assistantBrowser({
     await role('menuitem', '校对').waitFor();
     await page.keyboard.press('Escape');
     await panel.waitFor();
+    await type('你好，你能帮我做什么？');
+    await panel.getByText(/我可以帮你定位章节/).waitFor();
+    assert.equal(requests.length, 0);
     await type('发给招聘方');
     await panel.getByText(/没有执行/).waitFor();
     await type('带我去项目经历');
@@ -340,7 +343,44 @@ module.exports = async function assistantBrowser({
     );
     assert.equal((await api(path)).version, before.version);
     if (model) {
+      const submissions = () =>
+        requests.filter(
+          (r) => r.method() === 'POST' && r.url() === base + '/agent/runs'
+        ).length;
+      const priorRuns = submissions();
+      await activate(button('预览 · 用 STAR 改写这句', panel));
+      const dialog = page.getByRole('dialog');
+      await dialog.getByText(sentence, { exact: true }).waitFor();
+      const dismissed = page.waitForResponse(
+        (r) =>
+          r.request().method() === 'DELETE' &&
+          r.url().includes('/agent/runs/') &&
+          r.ok()
+      );
+      await activate(button('取消', dialog));
+      await dismissed;
+      assert.equal(submissions(), priorRuns);
+      assert.equal(
+        await panel.locator('[data-assistant-quote]').textContent(),
+        sentence
+      );
+      for (const [commandText, capability, label] of [
+        ['这段经历有哪些地方需要核实？', 'evidence', '核对经历与冲突'],
+        ['针对这段经历模拟面试，问我一个问题', 'interview', '练习面试问答'],
+      ]) {
+        await type(commandText);
+        const input = await approve(capability, label, sentence);
+        assert.equal(input.context, '');
+        assert.equal(await button('替换当前选段', panel).count(), 0);
+        await activate(button('撤回并清理', panel));
+        await button('查看全部任务', panel).waitFor();
+        assert.equal((await api(path)).version, before.version);
+      }
+      await type('帮我润色一下选中的这句话');
       const selected = await approve('rewrite', '用 STAR 改写这句', sentence);
+      await panel
+        .getByText('帮我润色一下选中的这句话', { exact: true })
+        .waitFor();
       assert.equal(selected.resume_id, created.id);
       assert.equal(selected.expected_version, before.version);
       assert.equal(selected.range_start, 1);
@@ -353,6 +393,17 @@ module.exports = async function assistantBrowser({
       await snapshot('compare');
       await activate(button('收起助手'));
       await open();
+      const calls = requests.filter((r) => r.method() !== 'GET').length;
+      await type('采纳');
+      await panel.getByText(/输入指令不会改稿/).waitFor();
+      await type('再帮我分析一下');
+      await panel.getByText(/请先处理建议/).waitFor();
+      assert.equal(
+        await panel.locator('[data-career-suggestion]').innerText(),
+        suggested
+      );
+      assert.equal(requests.filter((r) => r.method() !== 'GET').length, calls);
+      assert.equal((await api(path)).version, before.version);
       const sync = () =>
         page.waitForResponse(
           (r) =>
@@ -370,6 +421,11 @@ module.exports = async function assistantBrowser({
         () => '：' + suggested
       );
       assert.deepEqual(changed.content, expected);
+      assert.equal(
+        await panel.locator('[data-assistant-quote]').textContent(),
+        suggested
+      );
+      await snapshot('applied');
       const restored = sync();
       await activate(button('撤销'));
       await restored;
