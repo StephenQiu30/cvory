@@ -159,7 +159,7 @@ async function startPeer(t, respond) {
   return { requests, config: modelConfig() };
 }
 
-function reply(res, tool = false, answer = candidate) {
+function reply(res, tool = false, answer = candidate, repeats = 1) {
   res.writeHead(200, { 'content-type': 'text/event-stream' });
   const deltas = tool
     ? [
@@ -170,7 +170,10 @@ function reply(res, tool = false, answer = candidate) {
               index: 0,
               id: 'bad',
               type: 'function',
-              function: { name: 'bash', arguments: '{}' },
+              function: {
+                name: typeof tool === 'string' ? tool : 'bash',
+                arguments: '{}',
+              },
             },
           ],
         },
@@ -189,6 +192,14 @@ function reply(res, tool = false, answer = candidate) {
         }) +
         '\n\n'
     );
+  if (repeats > 1) {
+    const first = deltas[0].tool_calls[0];
+    deltas[0].tool_calls = Array.from({ length: repeats }, (_, index) => ({
+      ...first,
+      id: 'call-' + index,
+      index,
+    }));
+  }
   for (const delta of deltas) send([{ index: 0, delta, finish_reason: null }]);
   send([{ index: 0, delta: {}, finish_reason: tool ? 'tool_calls' : 'stop' }], {
     prompt_tokens: 20,
@@ -281,6 +292,8 @@ test('page requests use a single native Pi choice with no browser or writing pri
   );
   const step = (context, action) =>
     parseCandidate({ ...value, context }, JSON.stringify({ action })).action;
+  assert.equal(step('帮我打开工作经历第二条的部门', 'work'), 'clarify');
+  assert.equal(step('打开工作经历和教育经历', 'work'), 'clarify');
   assert.equal(step('行距调小一点', 'lines_wider'), 'style');
   assert.equal(step('字号改为12', 'font_larger'), 'style');
   assert.equal(step('行距调大一点', 'font_larger'), 'style');
@@ -355,4 +368,309 @@ test('rewrite cannot create scope, change attribution, or turn a team outcome in
       .suggestion,
     '每周汇总门店报表并核对异常。'
   );
+});
+
+test('recruiter questions may quote JD numbers but personal claims cannot borrow them', () => {
+  const ask = (suggestion, source = '') =>
+    parseCandidate(
+      { capability: 'greeting', source, context: '数据分析岗要求 3 年经验' },
+      JSON.stringify({ ...candidate, suggestion })
+    );
+  assert.match(ask('您好，请问 3 年经验是硬性要求吗？').suggestion, /3 年/);
+  assert.throws(() => ask('您好，请问 5 年经验是硬性要求吗？'));
+  assert.throws(() =>
+    ask('您好，我有 3 年经验，请问可以面试吗？', '核对门店周报。')
+  );
+  assert.throws(() => ask('您好，请问我有 3 年经验可以面试吗？'));
+  assert.throws(() =>
+    ask('您好，我曾负责全国门店预算，请问可以面试吗？', '核对门店周报。')
+  );
+  assert.ok(
+    ask(
+      '您好，我曾协助核对门店周报。请问 3 年经验是硬性要求吗？',
+      '协助核对门店周报。'
+    )
+  );
+});
+
+test('the original assessment is separate from quotes and requires personal evidence', () => {
+  const task = {
+    capability: 'match',
+    context: '独立搭建数据平台',
+    source: '协助核对门店周报。',
+  };
+  for (const assessment of ['direct', 'related', 'conflict', 'unknown']) {
+    const item = { ...candidate, summary: '判断理由', assessment };
+    const source = {
+      direct: '独立搭建数据平台',
+      related: '协助整理数据资料',
+      unknown: '负责接待',
+      conflict: '不能独立搭建数据平台',
+    }[assessment];
+    const reviewed = parseCandidate({ ...task, source }, JSON.stringify(item));
+    assert.equal(reviewed.assessment, assessment);
+    assert.equal(reviewed.summary, item.summary);
+    if (assessment !== 'conflict') assert.deepEqual(reviewed, item);
+    assert.equal(
+      parseCandidate({ ...task, source: '' }, JSON.stringify(item)).assessment,
+      'unknown'
+    );
+  }
+  for (const assessment of ['conflict', 'direct']) {
+    assert.equal(
+      parseCandidate(task, JSON.stringify({ ...candidate, assessment }))
+        .assessment,
+      'unknown'
+    );
+  }
+  assert.throws(() =>
+    parseCandidate(task, JSON.stringify({ ...candidate, assessment: '95%' }))
+  );
+});
+
+const brief = {
+  capability: 'tailor',
+  source: '协助核对门店周报。',
+  context: '独立搭建看板，要求 3 年经验。',
+  supplement: '与店长核实 2 处差异',
+};
+const decision = {
+  priority: 'supplement',
+  assessment: 'related',
+  requirement: '3 年经验',
+  question: '有可以证明的结果吗？',
+  interview_question: '请问 3 年经验是必要条件吗？',
+  recruiter_question: '请问 3 年经验是必要条件吗？',
+};
+
+test('personal evidence, employer requirements and actual decisions remain distinct', () => {
+  const output = parseCandidate(
+    brief,
+    JSON.stringify({
+      ...decision,
+      recruiter_question: '请问是否具备独立搭建数据看板的经验？',
+      interview_question: '请问如何确保数据看板的准确性？',
+    })
+  );
+  assert.doesNotMatch(output.greeting, /是否具备/);
+  assert.match(output.greeting, /硬性要求/);
+  assert.doesNotMatch(output.interview_question, /看板/);
+  assert.match(output.interview_question, /差异/);
+  const followed = parseCandidate(
+    { capability: 'followup', source: '', context: '上周约好本周确认面试时间' },
+    JSON.stringify({
+      summary: '已确认面试时间。',
+      suggestion: '面试已确认，请问需要带什么？',
+      question: '是否确定了面试？',
+    })
+  );
+  assert.doesNotMatch(JSON.stringify(followed), /已确认|确定了/);
+  for (const [source, context] of [
+    ['未负责看板开发', '负责看板开发'],
+    ['没有运营经验', '运营经验'],
+    ['不足3年运营经验', '至少3年运营经验'],
+    ['2023年开始运营', '至少3年经验'],
+    ['熟悉表格', '熟悉SQL'],
+    ['协助整理数据', '独立搭建看板'],
+  ]) {
+    assert.equal(
+      parseCandidate(
+        { capability: 'match', source, context },
+        JSON.stringify({ ...candidate, assessment: 'direct' })
+      ).assessment,
+      'unknown'
+    );
+  }
+  assert.equal(
+    parseCandidate(
+      {
+        capability: 'match',
+        source: '2年运营经验',
+        context: '至少3年运营经验',
+      },
+      JSON.stringify({ ...candidate, assessment: 'conflict' })
+    ).assessment,
+    'conflict'
+  );
+  assert.equal(
+    parseCandidate(
+      { ...brief, source: '核对'.repeat(250) },
+      JSON.stringify(decision)
+    ).suggestion.length,
+    502 + brief.supplement.length
+  );
+});
+
+test('a shortfall is for the employer to clarify, not an achievement to substantiate', () => {
+  const result = parseCandidate(
+    {
+      capability: 'match',
+      source: '我有 2 年 Go 开发经验。',
+      context: '至少 3 年 Go 开发经验。',
+    },
+    JSON.stringify({
+      assessment: 'conflict',
+      summary: '本人年限低于岗位要求。',
+      suggestion: '请求职者提供证明其有 3 年经验的材料。',
+      question: '求职者能否提供 3 年经验的证据？',
+    })
+  );
+  assert.equal(result.assessment, 'conflict');
+  assert.match(result.suggestion, /保留本人实际经历/);
+  assert.match(result.question, /请问.*3 年.*硬性要求/);
+  assert.doesNotMatch(result.suggestion, /3 年|证明/);
+  const tools = parseCandidate(
+    {
+      capability: 'match',
+      source: '我负责看板开发，使用 Python。',
+      context: '负责看板开发',
+    },
+    JSON.stringify({
+      assessment: 'direct',
+      summary: '有看板开发经历。',
+      suggestion: '建议补充 Django 和 Flask。',
+      question: '是否能够提供技术栈？',
+    })
+  );
+  assert.doesNotMatch(tools.suggestion, /Django|Flask/);
+  assert.match(tools.question, /负责看板开发/);
+  for (const interview_question of [
+    '请问您是否熟悉对账？',
+    '你是如何独立负责对账工作的？',
+    '你是如何参与结算系统开发的？',
+  ]) {
+    const response = parseCandidate(
+      {
+        ...brief,
+        source: '协助团队复核对账单，未参与结算系统开发。',
+        supplement: '检查票据',
+      },
+      JSON.stringify({ ...decision, interview_question })
+    );
+    assert.notEqual(response.interview_question, interview_question);
+    assert.match(response.interview_question, /如何|怎样|怎么/);
+  }
+});
+
+test('the question to the recruiter quotes the job, not the applicant’s actions', () => {
+  const task = {
+    capability: 'tailor',
+    source: '与同事一起梳理产品售后流程。',
+    context: '需要 3 年产品经理经验',
+    supplement: '我整理了 3 类高频问题供团队复盘。',
+  };
+  for (const requirement of [task.source, task.context]) {
+    const item = parseCandidate(
+      task,
+      JSON.stringify({
+        ...decision,
+        requirement,
+        recruiter_question: '请问产品流程的梳理与优化是否是硬性要求？',
+      })
+    );
+    assert.match(item.greeting, /3 年产品经理/);
+    assert.doesNotMatch(item.greeting, /流程/);
+    assert.doesNotMatch(item.suggestion, /3 年/);
+    assert.match(item.summary, /先写已核实的补充/);
+  }
+});
+
+test('Pi reads the reviewed brief once after authorization and accounts for both turns', async (t) => {
+  const { requests, config } = await startPeer(t, (_, res, n) =>
+    reply(res, n === 1 ? 'read_writing_brief' : false, decision)
+  );
+  let checks = 0;
+  const output = await new PiService().generate(
+    brief,
+    config,
+    AbortSignal.timeout(12000),
+    async () => {
+      checks++;
+      return true;
+    }
+  );
+  assert.equal(output.complete, true);
+  assert.equal(checks, 1);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(
+    requests[0].tools.map((tool) => tool.function.name),
+    ['read_writing_brief']
+  );
+  assert.doesNotMatch(JSON.stringify(requests[0]), /门店周报|店长|搭建看板/);
+  assert.equal(requests[1].tools, undefined);
+  assert.match(
+    JSON.stringify(requests[1].messages.filter((m) => m.role === 'tool')),
+    /门店周报.*店长.*搭建看板/
+  );
+  assert.equal(output.inputTokens, 40);
+  assert.equal(output.outputTokens, 30);
+  const result = parseCandidate(brief, output.text);
+  assert.equal(result.suggestion, '与店长核实 2 处差异；协助核对门店周报。');
+  assert.doesNotMatch(result.suggestion, /看板|3 年/);
+  assert.doesNotMatch(result.interview_question, /3 年/);
+  assert.match(result.greeting, /3 年/);
+  const first = parseCandidate(
+    { ...brief, supplement: undefined },
+    JSON.stringify(decision)
+  );
+  assert.notEqual(first.question, result.question);
+  assert.ok(result.question.includes(brief.supplement));
+  assert.doesNotMatch(result.question, /3 年/);
+  assert.throws(() =>
+    parseCandidate(
+      brief,
+      JSON.stringify({ ...decision, suggestion: '编造事实' })
+    )
+  );
+  assert.throws(() => careerInput.parse({ ...brief, capability: 'rewrite' }));
+});
+
+test('tool refusal, unknown and repeated calls cannot create further turns', async (t) => {
+  for (const [allowed, name, count] of [
+    [false, 'read_writing_brief', 1],
+    [true, 'bash', 1],
+    [true, 'read_writing_brief', 2],
+  ]) {
+    const { requests, config } = await startPeer(t, (_, res, n) =>
+      reply(res, n <= 2 ? name : false, decision)
+    );
+    const result = await new PiService()
+      .generate(brief, config, AbortSignal.timeout(12000), async () => allowed)
+      .catch(() => undefined);
+    assert.equal(requests.length, count);
+    assert.ok(!result?.complete);
+    if (!allowed)
+      assert.doesNotMatch(JSON.stringify(requests), /门店周报|店长/);
+  }
+});
+
+test('concurrent tool requests cannot read twice or advance to a provider turn', async (t) => {
+  const { requests, config } = await startPeer(t, (_, res) =>
+    reply(res, 'read_writing_brief', decision, 2)
+  );
+  let checks = 0;
+  const result = await new PiService()
+    .generate(brief, config, AbortSignal.timeout(12000), async () => {
+      checks++;
+      await new Promise((resolve) => setImmediate(resolve));
+      return true;
+    })
+    .catch(() => undefined);
+  assert.equal(checks, 1);
+  assert.equal(requests.length, 1);
+  assert.ok(!result?.complete);
+  assert.doesNotMatch(JSON.stringify(requests), /门店周报|店长/);
+});
+
+test('paid single-call policy cannot run a multi-turn writing task', async (t) => {
+  const { requests, config } = await startPeer(t, (_, res) => reply(res));
+  await assert.rejects(
+    new PiService().generate(
+      brief,
+      { ...config, policy: { ...config.policy, local_writing: false } },
+      AbortSignal.timeout(10000),
+      async () => true
+    )
+  );
+  assert.equal(requests.length, 0);
 });

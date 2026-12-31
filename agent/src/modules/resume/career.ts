@@ -1,25 +1,38 @@
+import {
+  assessments,
+  clarification,
+  supportedAssessment,
+} from './requirements.js';
 import { z } from 'zod';
-import { verifyEvidence, verifyStatement } from './candidates.js';
+import { verifyGreeting, verifyStatement } from './candidates.js';
 import {
   navigationCandidate,
   navigationInstructions,
   navigationSchema,
 } from './navigation.js';
 
+import {
+  tailoringInstructions,
+  tailoringSchema,
+  tailorCandidate,
+  writingBrief,
+} from './tailoring.js';
+
 const instructions = {
+  tailor: tailoringInstructions,
   navigate: navigationInstructions,
   direction:
     '根据求职意向和约束，给出可验证的方向和今天可做的一件事。保留暂缓选择。',
   evidence:
     '对照经历与补充材料。区分本人行动、团队结果、时间冲突和不可公开的细节。遇到冲突时两个日期均标成待核实，禁止选定其中一个。建议只使用没有冲突的事实，不猜测业绩。',
   match:
-    '岗位要求来自招聘方，本人原句来自求职者。判断是否有直接证据、相邻经验、缺少依据或明确冲突。没有证据时不得给出满足要求的结论。summary 仅写判断，suggestion 给求职者一个可验证的下一步，question 用一句话向招聘方核实缺项。',
+    '岗位要求来自招聘方，本人原句来自求职者。判断是否有直接证据、相邻经验、缺少依据或明确冲突。未提及不代表冲突，没有证据时选 unknown。只有原句明确否定硬性要求才能选 conflict，不推测用户学过的技能或使用过的工具。assessment 从 direct（有直接依据）、related（相邻经验）、unknown（缺少依据）、conflict（明确矛盾）中选一。summary 仅写判断理由，suggestion 给求职者一个可验证的下一步，question 用一句话向招聘方核实缺项。',
   rewrite:
     '精简一条简历经历。suggestion 必须从简历原句逐字复制，只能去掉句首的“我主要负责”“主要负责”“我负责”或“负责”。如果没有这样的开头，完整保留原句。不得增删其他文字，原样保留所有分句和结果，包括数字、空格、频率、否定、团队和协助等限定词。summary 简述是否省略开头。question 以“有哪些”开头，询问可用于证明本人行动的具体记录，禁止猜测已有成果。',
   greeting:
-    '给招聘方写一条简短中文开场白。把完整文案放在 suggestion，一个句子也不能遗漏，最多180字。格式为“您好，我想了解…岗位。我曾…，请问…？”中间一句根据本人原句填写，没有本人原句时删去中间句。不要自评。最后询问岗位要求是否是必要条件。question 是给求职者本人的核对问题。',
+    '给招聘方写一条简短中文开场白。把完整文案放在 suggestion，一个句子也不能遗漏，最多180字。格式为“您好，我想了解…岗位。我曾…，请问…？”中间一句原样引用本人原句，不要改动任何事实。没有本人原句时删去中间句。不要自评。最后询问岗位要求是否是必要条件。question 是给求职者本人的核对问题。',
   followup:
-    '根据最近沟通及约定，区分等待谁、哪些时间待确认，给出一条礼貌跟进草稿。不可声称已发送。',
+    'source 是先前准备的消息，context 是岗位和下一步的约定，均不能证明已发送或已获确认。suggestion 只写发给招聘方的简短问句，以“您好，请问”开头，询问进展或约定，不能预设时间已确定。question 提醒核实一个尚不明确的细节。',
   interview:
     '根据邀请或本人经历只问一个具体面试问题。若有本人回答则点评证据与遗漏，再给一个追问。不代编答案。suggestion 写准备建议，question 写问题。',
   offer:
@@ -30,9 +43,22 @@ export const careerInput = z
     capability: z.enum(instructionsKeys()),
     model: z.string().min(1).max(120).optional(),
     source: z.string().trim().max(4000),
+    supplement: z.string().trim().min(1).max(300).optional(),
     context: z.string().trim().max(4000),
   })
-  .refine(({ source, context, capability }) => {
+  .refine(({ source, context, capability, supplement }) => {
+    if (capability === 'tailor') {
+      return (
+        !!source &&
+        !!context &&
+        context.length <= 600 &&
+        source.length + (supplement?.length ?? 0) <= 598 &&
+        !/[\r\n]/u.test(source + (supplement ?? ''))
+      );
+    }
+    if (supplement !== undefined) {
+      return false;
+    }
     if (capability === 'navigate') {
       return !source && context.length > 0 && context.length <= 300;
     }
@@ -53,6 +79,9 @@ function instructionsKeys(): Array<keyof typeof instructions> {
 export type CareerInput = z.infer<typeof careerInput>;
 /** Label both sides explicitly for comparisons. Keep data in one untrusted user message. */
 export function userMaterial(input: CareerInput): string {
+  if (input.capability === 'tailor') {
+    return writingBrief(input);
+  }
   if (input.capability === 'navigate') {
     return JSON.stringify({ 页面请求: input.context });
   }
@@ -82,9 +111,25 @@ const writingSchema = {
   required: ['summary', 'suggestion', 'question'],
   additionalProperties: false,
 };
-export function responseSchema(
-  input: CareerInput
-): typeof navigationSchema | typeof writingSchema {
+export function responseSchema(input: CareerInput): {
+  type: string;
+  properties: Record<string, { type: string; enum?: readonly string[] }>;
+  required: string[];
+  additionalProperties: boolean;
+} {
+  if (input.capability === 'tailor') {
+    return tailoringSchema;
+  }
+  if (input.capability === 'match') {
+    return {
+      ...writingSchema,
+      properties: {
+        ...writingSchema.properties,
+        assessment: { type: 'string', enum: assessments },
+      },
+      required: [...writingSchema.required, 'assessment'],
+    };
+  }
   return input.capability === 'navigate' ? navigationSchema : writingSchema;
 }
 const plain = z
@@ -100,9 +145,16 @@ const answer = z.strictObject({
   suggestion: plain,
   question: plain.max(400),
 });
+const matchAnswer = answer.extend({ assessment: z.enum(assessments) });
 export type Candidate =
-  z.infer<typeof answer> | ReturnType<typeof navigationCandidate>;
+  | ReturnType<typeof tailorCandidate>
+  | z.infer<typeof matchAnswer>
+  | z.infer<typeof answer>
+  | ReturnType<typeof navigationCandidate>;
 export function systemInstructions(input: CareerInput): string {
+  if (input.capability === 'tailor') {
+    return instructions.tailor;
+  }
   if (input.capability === 'navigate') {
     return instructions.navigate;
   }
@@ -125,8 +177,54 @@ export function systemInstructions(input: CareerInput): string {
 }
 export function parseCandidate(input: CareerInput, raw: string): Candidate {
   const value: unknown = JSON.parse(raw.trim());
+  if (input.capability === 'tailor') {
+    return tailorCandidate(input, value);
+  }
   if (input.capability === 'navigate') {
     return navigationCandidate(value, input.context);
+  }
+  if (input.capability === 'match') {
+    const match = matchAnswer.parse(value);
+    if (
+      !input.source ||
+      supportedAssessment(match.assessment, input.source, input.context) !==
+        match.assessment
+    ) {
+      return {
+        assessment: 'unknown' as const,
+        summary: input.source
+          ? '所选经历不足以断定满足或违反这项条件，请先核实。'
+          : '还没有可引用的本人经历，无法判断是否满足要求。',
+        suggestion: '选择一条已经核实的经历，或先向招聘方询问。',
+        question: '这项要求是入职前必须满足的条件吗？',
+      };
+    }
+    if (match.assessment === 'conflict') {
+      // Do not ask an applicant to substantiate the very qualification they lack.
+      return {
+        ...match,
+        suggestion:
+          '保留本人实际经历，先向招聘方核实这项门槛，再决定是否申请。',
+        question: clarification(input.context),
+      };
+    }
+    if (
+      /求职者|应聘者|候选人|请提供|能否提供|是否能(?:够)?提供|是否具备|是否拥有/u.test(
+        match.question
+      )
+    ) {
+      match.question = clarification(input.context);
+    }
+    const vocabulary = [input.source, input.context].join(' ').toLowerCase();
+    if (
+      match.suggestion
+        .match(/[a-z][\w.+#-]+/giu)
+        ?.some((name) => !vocabulary.includes(name.toLowerCase()))
+    ) {
+      match.suggestion =
+        '核对使用过的工具和实际做法，只说明本人能够举例的部分。';
+    }
+    return match;
   }
   const item = answer.parse(value);
   if (
@@ -136,28 +234,11 @@ export function parseCandidate(input: CareerInput, raw: string): Candidate {
     throw new Error('Not a resume statement');
   }
   if (input.capability === 'rewrite' || input.capability === 'greeting') {
-    // A quantitative or outcome claim in a public-facing line must come from the selected excerpt.
-    const claims =
-      item.suggestion.match(
-        /(?:提升|提高|降低|节省|增长|减少|缩短|翻倍|领先|独立完成|主导|精通|熟练掌握|显著|超额|确保|保证|主持|优化了|达成|带来)/gu
-      ) ?? [];
-    if (claims.some((claim) => !input.source.includes(claim))) {
-      throw new Error('Unsupported outcome or attribution');
-    }
-    if (
-      input.capability === 'greeting' &&
-      !input.source &&
-      (!/[?？]/u.test(item.suggestion) ||
-        /(?:我|本人)(?:曾|负责|熟悉|具备|有过|擅长|拥有|积累|参与|掌握)/u.test(
-          item.suggestion
-        ))
-    ) {
-      throw new Error('Only a clarification is allowed without a source');
-    }
     if (input.capability === 'rewrite') {
       verifyStatement(input.source, item.suggestion);
+    } else {
+      verifyGreeting(input.source, input.context, item.suggestion);
     }
-    verifyEvidence(input.source, input.source, item.suggestion);
     if (
       /[\r\n]/.test(item.suggestion) ||
       item.suggestion.length > (input.capability === 'rewrite' ? 600 : 180)
@@ -183,13 +264,16 @@ export function parseCandidate(input: CareerInput, raw: string): Candidate {
       ? '结合所选经历和岗位要求起草。请核对个人贡献与对方称呼。'
       : '仅询问岗位要求，未提供本人经历。';
   }
-  if (input.capability === 'match') {
-    const excerpt = (text: string): string =>
-      text.length > 500 ? `${text.slice(0, 499)}…` : text;
-    // The model cannot reverse the attribution of the two quotes.
-    item.summary = plain.parse(
-      `岗位要求 ${excerpt(input.context)}\n本人原句 ${excerpt(input.source) || '暂无依据，待核实'}`
-    );
+  if (input.capability === 'followup') {
+    item.summary = '请核对上次沟通的渠道与约定。草稿不会改变申请状态。';
+    const unsupported =
+      /已(?:经)?(?:约定|约好|投递|发送|提交|收到|确认|确定|安排|通过)|确认了|确定了|通知了/u;
+    if (unsupported.test(item.suggestion) || !/[?？]/u.test(item.suggestion)) {
+      item.suggestion = '您好，请问目前有新的进展，或是需要我补充的材料吗？';
+    }
+    if (unsupported.test(item.question)) {
+      item.question = '上次约定由谁在什么时间回复？';
+    }
   }
   return item;
 }

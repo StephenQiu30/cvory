@@ -50,7 +50,7 @@ export class AgentController {
     @CurrentUser() user: AuthClaims,
     @Param('id', ParseUUIDPipe) id: string
   ): Promise<ApiSchemas['AgentRun']> {
-    return this.grants.read(user.sub, id);
+    return this.grants.read(user, id);
   }
 
   @Delete('runs/:id')
@@ -59,7 +59,7 @@ export class AgentController {
     @CurrentUser() user: AuthClaims,
     @Param('id', ParseUUIDPipe) id: string
   ): Promise<void> {
-    return this.grants.revoke(user.sub, id);
+    return this.grants.revoke(user, id);
   }
 }
 

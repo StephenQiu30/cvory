@@ -1,7 +1,7 @@
 "use client";
 import { Disclosure } from "@/components/shared/disclosure";
 import { Text } from "@/components/ui/typeset";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Mail, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PendingButton } from "@/components/shared/pending-button";
@@ -24,6 +24,7 @@ export const emptyContact = {
   ask: true,
   message: null as string | null,
   progress: defaultProgress,
+  attachment: undefined as ResumeJsonBackup | undefined,
 };
 export type Contact = typeof emptyContact;
 
@@ -42,12 +43,19 @@ export function ContactPanel({
   need: string;
   store: Opportunities;
   value: Contact;
-  onChange: (value: Contact) => void;
+  onChange: (patch: Partial<Contact>) => void;
   onSaved: () => void;
   back: () => void;
 }) {
   const toast = useToast();
-  const [attachment, setAttachment] = useState<ResumeJsonBackup>();
+  const { attachment } = value;
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [loading, setLoading] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [id, setId] = useState("");
@@ -73,28 +81,28 @@ export function ContactPanel({
     !attachment && "附件",
   ].filter(Boolean);
   const unsupported = unsupportedNumbers([fact, need, job.role].join(" "), draft);
-  const canSave = !!job.company.trim() && !!job.role.trim() && !!draft.trim();
+  const canSave = !loading && !!job.company.trim() && !!job.role.trim() && !!draft.trim();
   function change(patch: Partial<Contact>) {
-    onChange({ ...value, ...patch });
+    onChange(patch);
     setId("");
   }
   async function attach() {
     setLoading(true);
     try {
       const detail = await m.checkAttachment();
+      if (!mounted.current) return;
       if (!detail) {
         toast.error("附件有新版本", "请回到经历与岗位重新核对。");
         return;
       }
-      setAttachment(
-        resumeJsonBackupSchema.parse({
+      change({
+        attachment: resumeJsonBackupSchema.parse({
           title: detail.title,
           template_id: detail.template_id,
           content: detail.content,
           contract_version: detail.contract_version,
-        })
-      );
-      setId("");
+        }),
+      });
     } catch {
       toast.error("未能核对附件", "请刷新稿件后再试。");
     } finally {
@@ -167,7 +175,7 @@ export function ContactPanel({
         }}
         scope={JSON.stringify([job, value.channel, value.recipient])}
         disabled={!need}
-        draft={JSON.stringify(value)}
+        draft={draft}
         useLabel="替换联系草稿"
         onUse={(candidate) => change({ message: candidate.suggestion })}
       />
@@ -189,8 +197,7 @@ export function ContactPanel({
               <Button
                 variant="ghost"
                 onClick={() => {
-                  setAttachment(undefined);
-                  setId("");
+                  change({ attachment: undefined });
                 }}
               >
                 取消选择附件

@@ -4,18 +4,13 @@
 import type { ComponentProps } from "react";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
+import { IconButton } from "@/components/shared/icon-button";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typeset";
 import { cn } from "@/lib/utils";
 
 export function Composer({ className, ...props }: ComponentProps<typeof InputGroup>) {
-  return (
-    <InputGroup
-      aria-label="助手指令"
-      className={cn("shrink-0 rounded-2xl", className)}
-      {...props}
-    />
-  );
+  return <InputGroup aria-label="助手指令" className={cn("shrink-0", className)} {...props} />;
 }
 
 export function ComposerInput({
@@ -49,23 +44,24 @@ export function ComposerInput({
 
 export function ComposerSend({
   idle,
+  label,
   onClick,
   ...props
-}: Omit<ComponentProps<typeof Button>, "children"> & { idle: boolean }) {
+}: Omit<ComponentProps<typeof IconButton>, "children"> & { idle: boolean }) {
   return (
-    <Button
-      type="button"
-      aria-label="发送消息"
+    <IconButton
+      label={label}
+      circular
       data-slot="composer-send"
       size="icon"
       variant={idle ? "secondary" : "default"}
-      className="mobile-icon ml-auto rounded-full"
+      className="ml-auto"
       aria-disabled={idle}
       onClick={idle ? undefined : onClick}
       {...props}
     >
       <ArrowUpIcon />
-    </Button>
+    </IconButton>
   );
 }
 

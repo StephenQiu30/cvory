@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { greeting, interview, star, verifyEvidence } from './candidates.js';
+import {
+  greeting,
+  hasSourceQuote,
+  interview,
+  star,
+  verifyEvidence,
+  verifyGreeting,
+  verifyStatement,
+} from './candidates.js';
 
 const line = z
   .string()
@@ -72,27 +80,26 @@ export class ResumeService {
     return source.parse(parts.join('\n'));
   }
   checkStar(resume: string, item: z.infer<typeof star>): void {
-    verifyEvidence(
-      resume,
-      item.evidence,
-      [
-        item.situation,
-        item.task,
-        item.action,
-        item.result,
-        item.suggestion,
-      ].join(' ')
-    );
+    verifyEvidence(resume, item.evidence, item.suggestion);
+    for (const fact of [item.situation, item.task, item.action, item.result]) {
+      if (fact !== null && !hasSourceQuote(item.evidence, fact)) {
+        throw new Error('Unsupported STAR detail');
+      }
+    }
+    verifyStatement(item.evidence, item.suggestion);
     if (item.result === null && !item.followUps.length) {
       throw new Error('Missing STAR follow-up');
     }
   }
   checkGreeting(input: z.infer<typeof outreach>): void {
     const { jd, resume, candidate } = input;
-    if (!jd.includes(candidate.requirement)) {
+    if (!hasSourceQuote(jd, candidate.requirement)) {
       throw new Error('Unsupported JD requirement');
     }
-    verifyEvidence(resume, candidate.evidence, candidate.greeting);
+    if (!hasSourceQuote(resume, candidate.evidence)) {
+      throw new Error('Unsupported greeting evidence');
+    }
+    verifyGreeting(candidate.evidence, jd, candidate.greeting);
   }
   checkInterview(resume: string, item: z.infer<typeof interview>): void {
     const seen = new Set<string>();

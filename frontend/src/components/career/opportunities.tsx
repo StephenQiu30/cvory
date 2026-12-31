@@ -1,7 +1,7 @@
 "use client";
 import { Disclosure } from "@/components/shared/disclosure";
 import { Text } from "@/components/ui/typeset";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   deleteCareerRecord,
   listCareerRecords,
@@ -28,11 +28,64 @@ export const defaultProgress = {
   next_action: "",
   responsible: "",
   due: "",
-  paused: false,
   status: "prepared" as keyof typeof states,
 };
 export type Progress = typeof defaultProgress;
-export type Opportunity = API.CareerRecord & { local?: boolean; attachment?: ResumeJsonBackup };
+export type Opportunity = API.CareerRecord & {
+  local?: boolean;
+  attachment?: ResumeJsonBackup;
+  pending?: { version: number; value: Progress };
+};
+
+function progressOf(row: Opportunity): Progress {
+  const { status, next_action, responsible, due } = row;
+  return { status, next_action, responsible, due };
+}
+
+type Change = API.CareerUpdate["operation"] | "delete";
+
+function updateFor(row: Opportunity, operation: Exclude<Change, "delete">): API.CareerUpdate {
+  const expected_version = row.version;
+  if (operation === "detach") return { operation, expected_version };
+  if (operation === "pause") return { operation, expected_version, paused: !row.paused };
+  const progress = row.pending?.value ?? progressOf(row);
+  return {
+    operation,
+    expected_version,
+    status: progress.status,
+    next_action: progress.next_action.trim(),
+    responsible: progress.responsible.trim(),
+    due: progress.due.trim(),
+  };
+}
+
+function updateLocal(row: Opportunity, change: API.CareerUpdate): Opportunity {
+  const next = { ...row, version: row.version + 1 };
+  switch (change.operation) {
+    case "pause":
+      return { ...next, paused: !row.paused };
+    case "detach":
+      return { ...next, attachment: undefined, has_attachment: false };
+    case "progress": {
+      const { due, responsible, next_action } = row;
+      const agreements =
+        due && due !== change.due
+          ? [
+              ...row.agreements,
+              { due, responsible, next_action, changed_at: new Date().toISOString() },
+            ]
+          : row.agreements;
+      return {
+        ...next,
+        agreements,
+        status: change.status ?? row.status,
+        due: change.due ?? due,
+        responsible: change.responsible ?? responsible,
+        next_action: change.next_action ?? next_action,
+      };
+    }
+  }
+}
 export type Opportunities = ReturnType<typeof useOpportunities>;
 
 export function useOpportunities(owner: string | undefined, enabled: boolean) {
@@ -41,18 +94,28 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const revision = useRef(0);
   const load = useCallback(
     async (signal?: AbortSignal) => {
       if (!owner) return;
+      const request = ++revision.current;
       try {
         const result = await listCareerRecords({ signal });
-        if (signal?.aborted) return;
+        if (signal?.aborted || request !== revision.current) return;
         assertAccount(owner);
-        setRows((items) => [...items.filter((r) => r.local), ...result.items]);
+        setRows((items) => {
+          const edits = new Map(
+            items.filter((r) => !r.local && r.pending).map((r) => [r.record_id, r.pending])
+          );
+          return [
+            ...items.filter((r) => r.local),
+            ...result.items.map((r) => ({ ...r, pending: edits.get(r.record_id) })),
+          ];
+        });
         setDays(result.retention_days);
         setFailed(false);
       } catch {
-        if (!signal?.aborted) setFailed(true);
+        if (!signal?.aborted && request === revision.current) setFailed(true);
       }
     },
     [owner]
@@ -96,21 +159,25 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
             retain: true,
             retention_days: days,
             packet,
+            paused: false,
             ...progress,
           })
         : {
             record_id: id,
             version: 1,
             packet,
+            paused: false,
             ...progress,
             created_at: new Date().toISOString(),
             expires_at: "",
             has_attachment: !!attachment,
             channel_confirmed: false,
+            agreements: [],
             attachment,
             local: true,
           };
       if (owner) assertAccount(owner);
+      revision.current += 1;
       setRows((items) => [row, ...items.filter((item) => item.record_id !== row.record_id)]);
       toast.success(
         cloud ? "已保存到我的机会" : "已加入本页临时记录",
@@ -125,35 +192,57 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
       setBusy(false);
     }
   }
-  async function change(
-    row: Opportunity,
-    progress: Progress,
-    action: "update" | "delete" | "detach"
-  ) {
-    if (busy) return false;
+  function edit(row: Opportunity, value?: Progress) {
+    setRows((items) =>
+      items.map((item) =>
+        item.record_id === row.record_id && item.version === row.version
+          ? { ...item, pending: value ? { version: row.version, value } : undefined }
+          : item
+      )
+    );
+  }
+  async function change(row: Opportunity, action: Change) {
+    if (busy || (action === "progress" && row.pending && row.pending.version !== row.version))
+      return false;
     setBusy(true);
     const id = row.record_id;
     try {
       if (owner) assertAccount(owner);
       if (action === "delete") {
         if (!row.local) await deleteCareerRecord({ record_id: id, expected_version: row.version });
+        revision.current += 1;
         setRows((items) => items.filter((item) => item.record_id !== id));
         toast.success("机会和关联快照已删除");
       } else {
-        const detach = action === "detach";
+        const body = updateFor(row, action);
         const updated = row.local
-          ? {
-              ...row,
-              ...progress,
-              version: row.version + 1,
-              ...(detach ? { attachment: undefined, has_attachment: false } : {}),
-            }
-          : await updateCareerRecord(
-              { record_id: id },
-              { ...progress, expected_version: row.version, remove_attachment: detach }
-            );
-        setRows((items) => items.map((item) => (item.record_id === id ? updated : item)));
-        toast.success(detach ? "已移除当时的简历快照" : "已更新跟进记录");
+          ? updateLocal(row, body)
+          : await updateCareerRecord({ record_id: id }, body);
+        if (owner) assertAccount(owner);
+        revision.current += 1;
+        setRows((items) =>
+          items.map((item) => {
+            if (item.record_id !== id || item.version > updated.version) return item;
+            // Only our own successful independent change may advance an unsaved draft.
+            const pending = action === "progress" ? undefined : item.pending;
+            return {
+              ...updated,
+              pending:
+                pending?.version === row.version
+                  ? { ...pending, version: updated.version }
+                  : pending,
+            };
+          })
+        );
+        toast.success(
+          action === "detach"
+            ? "已移除当时的简历快照"
+            : action === "pause"
+              ? updated.paused
+                ? "已暂停待办"
+                : "已恢复待办"
+              : "已更新跟进记录"
+        );
       }
       return true;
     } catch {
@@ -170,6 +259,7 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
     failed,
     busy,
     save,
+    edit,
     change,
     owner,
     agentOwner: enabled ? owner : undefined,
@@ -179,7 +269,9 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
 export function ProgressFields({
   value,
   onChange,
+  disabled,
 }: {
+  disabled?: boolean;
   value: Progress;
   onChange: (progress: Progress) => void;
 }) {
@@ -187,6 +279,7 @@ export function ProgressFields({
     <div className="grid min-w-0 gap-4 sm:grid-cols-2">
       <Choice
         label="状态依据"
+        disabled={disabled}
         value={value.status}
         options={Object.entries(states).map(([key, label]) => ({ value: key, label }))}
         onChange={(status) => onChange({ ...value, status: status as Progress["status"] })}
@@ -195,12 +288,14 @@ export function ProgressFields({
         label="下一步"
         max={500}
         placeholder="例如，确认下次面试时间"
+        disabled={disabled}
         value={value.next_action}
         onChange={(next_action) => onChange({ ...value, next_action })}
       />
       <TextField
         label="由谁跟进"
         max={80}
+        disabled={disabled}
         value={value.responsible}
         onChange={(responsible) => onChange({ ...value, responsible })}
       />
@@ -208,6 +303,7 @@ export function ProgressFields({
         label="约定时间"
         max={80}
         placeholder="未知可留空"
+        disabled={disabled}
         value={value.due}
         onChange={(due) => onChange({ ...value, due })}
       />
@@ -240,14 +336,9 @@ export function PacketReview({ packet }: { packet: API.CareerPacket }) {
 }
 
 function RecordDetails({ row, store }: { row: Opportunity; store: Opportunities }) {
-  const { next_action, responsible, due, status, paused, packet } = row;
-  const [progress, setProgress] = useState<Progress>({
-    next_action,
-    responsible,
-    due,
-    status,
-    paused,
-  });
+  const { paused, packet, pending } = row;
+  const progress = pending?.value ?? progressOf(row);
+  const conflict = !!pending && pending.version !== row.version;
   const [attachment, setAttachment] = useState(row.attachment);
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState<"delete" | "detach">();
@@ -309,15 +400,49 @@ function RecordDetails({ row, store }: { row: Opportunity; store: Opportunities 
           </Text>
         )}
       </div>
-      <ProgressFields value={progress} onChange={setProgress} />
+      {!!row.agreements.length && (
+        <Disclosure title="改期前的约定">
+          {row.agreements.map((item, i) => (
+            <Text key={i} className="wrap-anywhere">
+              {[item.due, item.next_action, item.responsible].filter(Boolean).join(" · ")}
+              {" · "}于 {new Date(item.changed_at).toLocaleString()} 更改
+            </Text>
+          ))}
+        </Disclosure>
+      )}
+      {pending && (
+        <div className="grid justify-items-start gap-2">
+          {conflict ? (
+            <Text role="alert">
+              云端有新版本。下方保留了你的输入，请先复制需要的部分，再载入最新进度。
+            </Text>
+          ) : (
+            <Text muted size="sm">
+              进度尚未保存。暂停待办和移除附件不会提交这些修改。
+            </Text>
+          )}
+          <Button variant="ghost" disabled={store.busy} onClick={() => store.edit(row)}>
+            {conflict ? "舍弃草稿并载入最新进度" : "放弃进度修改"}
+          </Button>
+        </div>
+      )}
+      <ProgressFields
+        value={progress}
+        disabled={store.busy || conflict}
+        onChange={(value) => store.edit(row, value)}
+      />
       <div className="flex flex-wrap gap-2">
-        <PendingButton busy={store.busy} onClick={() => void store.change(row, progress, "update")}>
+        <PendingButton
+          busy={store.busy}
+          disabled={!pending || conflict}
+          onClick={() => void store.change(row, "progress")}
+        >
           保存跟进
         </PendingButton>
         <Button
           variant="outline"
           disabled={store.busy}
-          onClick={() => void store.change(row, { ...progress, paused: !paused }, "update")}
+          onClick={() => void store.change(row, "pause")}
         >
           {paused ? "恢复待办" : "暂停待办"}
         </Button>
@@ -343,7 +468,7 @@ function RecordDetails({ row, store }: { row: Opportunity; store: Opportunities 
           description="移除后无法取回。独立的岗位副本、已下载文件和外部记录不受影响。"
           onDismiss={() => setAction(undefined)}
           busy={store.busy}
-          onConfirm={() => void store.change(row, progress, action)}
+          onConfirm={() => void store.change(row, action)}
         />
       )}
     </div>
@@ -376,19 +501,7 @@ export function Reminders({ store }: { store: Opportunities }) {
             variant="outline"
             size="sm"
             disabled={store.busy}
-            onClick={() =>
-              void store.change(
-                row,
-                {
-                  next_action: row.next_action,
-                  responsible: row.responsible,
-                  due: row.due,
-                  status: row.status,
-                  paused: true,
-                },
-                "update"
-              )
-            }
+            onClick={() => void store.change(row, "pause")}
           >
             暂停这项
           </Button>

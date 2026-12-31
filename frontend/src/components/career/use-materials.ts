@@ -6,7 +6,19 @@ import { listResumesApiResumesGet } from "@/api/resumes";
 import { useToast } from "@/components/shared/notifications";
 import { assertAccount, loadAccountDraft } from "@/lib/storage/account-drafts";
 import { readAllDrafts, subscribeDraftCache } from "@/lib/storage/draft-cache";
-import { replaceLine, unsupportedNumbers } from "@/lib/storage/career";
+import {
+  type PrivacyMarks,
+  markPrivate,
+  disclosureFor,
+  replaceLine,
+  unsupportedNumbers,
+} from "@/lib/storage/career";
+
+type SuggestedBy = "rewrite" | "tailor";
+interface Revision {
+  text: string;
+  approval?: { by: SuggestedBy; supplement: string; version: number };
+}
 
 interface Undo {
   target: string;
@@ -33,11 +45,12 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
   const [failed, setFailed] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<API.CareerDocument>();
-  const [privateText, setPrivateText] = useState<ReadonlySet<string>>(new Set());
+  const [privateMarks, setPrivateMarks] = useState<PrivacyMarks>(new Map());
   const [publicationRevision, setPublicationRevision] = useState(0);
   const [target, setTarget] = useState("");
   const [pasted, setPasted] = useState("");
-  const [edit, setEdit] = useState("");
+  const [revision, setRevision] = useState<Revision>({ text: "" });
+  const setEdit = useCallback((text: string) => setRevision({ text }), []);
   const [undo, setUndo] = useState<Undo>();
   const [comparison, setComparison] = useState("");
   const [action, setAction] = useState("");
@@ -51,19 +64,39 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
       .filter((row) => row.text.trim());
   const selected = segments.find((item) => item.target === target);
   const fact = selected?.text ?? "";
-  const extra = unsupportedNumbers(fact, edit);
-  const visibility = privateText.has(fact) ? "private" : approval;
+  const valid = !revision.approval || revision.approval.version === publicationRevision;
+  const edit = valid ? revision.text : fact;
+  const supplement = valid ? (revision.approval?.supplement ?? "") : "";
+  function stageSuggestion(by: SuggestedBy, text: string, addition = "") {
+    setRevision({ text, approval: { by, supplement: addition, version: publicationRevision } });
+  }
+  function clearSuggestion(by?: SuggestedBy) {
+    setRevision((current) =>
+      current.approval && (!by || current.approval.by === by) ? { text: fact } : current
+    );
+  }
+  const extra = unsupportedNumbers([fact, supplement].join(" "), edit);
+  const material = document?.resume_id ?? "manual";
+  const { containsPrivate, needsReview, isPrivate } = disclosureFor(
+    privateMarks,
+    material,
+    segments
+  );
+  const visibility = isPrivate(fact) ? "private" : approval;
   const allowed = visibility === "public";
-  const containsPrivate = segments.some((row) => privateText.has(row.text));
   function setVisibility(next: string) {
+    if (needsReview) return;
     setPublicationRevision((value) => value + 1);
-    setPrivateText((previous) => {
-      const updated = new Set(previous);
-      if (next === "private") updated.add(fact);
-      else updated.delete(fact);
+    setPrivateMarks((previous) => markPrivate(previous, material, fact, next === "private"));
+    setApproval(next);
+  }
+  function reviewMaterial() {
+    setPrivateMarks((previous) => {
+      const updated = new Map(previous);
+      updated.delete(material);
       return updated;
     });
-    setApproval(next);
+    invalidateApproval();
   }
   const invalidateApproval = useCallback(() => {
     setApproval("unknown");
@@ -87,7 +120,13 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
       try {
         const result = await listResumesApiResumesGet({ signal });
         if (!signal?.aborted) {
-          setDocuments(result.items);
+          setDocuments((previous) => {
+            const known = new Map(previous.map((item) => [item.id, item]));
+            return result.items.map((row) => {
+              const local = known.get(row.id);
+              return local && local.version > row.version ? local : row;
+            });
+          });
           setFailed(false);
         }
       } catch {
@@ -106,7 +145,7 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
       setAction("");
       setTeamResult("");
     },
-    [invalidateApproval]
+    [invalidateApproval, setEdit]
   );
   const open = useCallback(
     async (id: string, signal?: AbortSignal, pending?: { target: string; edit: string }) => {
@@ -136,6 +175,13 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
         }
         const current = pending && doc.segments.find((row) => row.target === pending.target);
         setDocument(doc);
+        setDocuments((items) =>
+          items.map((row) =>
+            row.id === doc.resume_id && row.version <= doc.version
+              ? { ...row, title: doc.title, version: doc.version }
+              : row
+          )
+        );
         setConflict(false);
         setLatest(undefined);
         if (current) {
@@ -208,6 +254,18 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
         title,
       });
       assertAccount(owner);
+      if (containsPrivate) {
+        setPrivateMarks((previous) => {
+          const updated = new Map(previous);
+          const protectedQuotes =
+            previous.get(material) ??
+            new Set(
+              segments.filter((segment) => isPrivate(segment.text)).map((segment) => segment.text)
+            );
+          updated.set(result.resume_id, protectedQuotes);
+          return updated;
+        });
+      }
       setDocument(result);
       setUndo(undefined);
       await list();
@@ -287,7 +345,9 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
     owner,
     agentOwner: enabled && !conflict ? owner : undefined,
     publicationRevision,
-    privateText,
+    isPrivate,
+    reviewMaterial,
+    needsReview,
     containsPrivate,
     latest,
     reload,
@@ -300,6 +360,8 @@ export function useMaterials(owner: string | undefined, initialId: string, enabl
     pasted,
     edit,
     setEdit,
+    stageSuggestion,
+    clearSuggestion,
     undo,
     comparison,
     setComparison,

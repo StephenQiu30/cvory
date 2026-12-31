@@ -46,7 +46,10 @@ async function bootstrap(): Promise<void> {
     DEFAULT_BACKEND_PORT,
     MAX_TCP_PORT
   );
-  await app.listen(port, '0.0.0.0');
+  await app.listen(
+    port,
+    process.env.APP_ENV === 'test' ? '127.0.0.1' : '0.0.0.0'
+  );
 }
 
 function isDirectEntrypoint(): boolean {

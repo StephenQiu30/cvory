@@ -34,3 +34,55 @@ export function unsupportedNumbers(original: string, edited: string) {
   const allowed = new Set(tokens(original));
   return tokens(edited).filter((t) => !allowed.has(t));
 }
+
+/** Session-only. The same material remains protected even if its HTML nodes change. */
+export type PrivacyMarks = ReadonlyMap<string, ReadonlySet<string>>;
+
+function visibleText(text: string) {
+  return text
+    .normalize("NFKC")
+    .replace(/[\s\p{P}\p{Cf}]+/gu, "")
+    .toLowerCase();
+}
+
+export function disclosureFor(
+  marks: PrivacyMarks,
+  material: string,
+  segments: readonly { text: string }[]
+) {
+  const local = marks.get(material);
+  const text = segments.map((row) => visibleText(row.text)).join("");
+  const blocked = [...marks.values()]
+    .flatMap((items) => [...items])
+    .map(visibleText)
+    .filter(Boolean);
+  const changed =
+    !!local && [...local].some((quote) => !segments.some((row) => row.text === quote));
+  return {
+    // A spelling change or an unidentifiable split requires a new review of this source.
+    needsReview: changed,
+    containsPrivate: !!local?.size || blocked.some((quote) => text.includes(quote)),
+    isPrivate(value: string) {
+      if (!value) return false;
+      const part = visibleText(value);
+      return (
+        changed ||
+        !!local?.has(value) ||
+        (!!part &&
+          blocked.some(
+            (quote) => part.includes(quote) || (text.includes(quote) && quote.includes(part))
+          ))
+      );
+    },
+  };
+}
+
+export function markPrivate(marks: PrivacyMarks, material: string, quote: string, keep: boolean) {
+  const next = new Map(marks);
+  const values = new Set(next.get(material));
+  if (keep) values.add(quote);
+  else values.delete(quote);
+  if (values.size) next.set(material, values);
+  else next.delete(material);
+  return next;
+}

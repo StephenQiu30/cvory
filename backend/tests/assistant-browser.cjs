@@ -172,7 +172,14 @@ module.exports = async function assistantBrowser({
     const dialog = page.getByRole('dialog');
     await dialog.getByText(/qwen3:1\.7b/).waitFor();
     assert.match(await dialog.innerText(), /单次费用上限\s*0 美元/);
-    await activate(button('确认并运行一次', dialog));
+    if (capability === 'tailor') {
+      assert.equal(policy.local_writing, true);
+      await dialog.getByText('岗位要求（仅作参考）').waitFor();
+      if (input.supplement) await dialog.getByText('已核实补充').waitFor();
+    }
+    await activate(
+      button(capability === 'tailor' ? '确认并共写' : '确认并运行一次', dialog)
+    );
     await panel
       .locator('[data-career-suggestion]')
       .waitFor({ timeout: 125000 });
@@ -291,6 +298,19 @@ module.exports = async function assistantBrowser({
     assert.equal(await page.locator('[data-assistant]').count(), 0);
     await activate(button('返回编辑器'));
     await open();
+    await type('帮我去第二条工作经历的部门');
+    await page.locator('#entry-department:focus').waitFor();
+    assert.equal(
+      await page.locator('#entry-subtitle').inputValue(),
+      '运营专员'
+    );
+    await open();
+    await type('打开第三条工作经历的部门');
+    await panel.getByText(/没有找到这条经历/).waitFor();
+    assert.equal(
+      await page.locator('#entry-subtitle').inputValue(),
+      '运营专员'
+    );
     await type('带我去第二条工作经历');
     await page.locator('#entry-title:focus').waitFor();
     assert.equal(
@@ -429,6 +449,67 @@ module.exports = async function assistantBrowser({
       const restored = sync();
       await activate(button('撤销'));
       await restored;
+      assert.deepEqual((await api(path)).content, before.content);
+      await activate(button('收起助手'));
+      await choose();
+      await type('根据 JD 优化这句');
+      const jd = '招聘要求为独立搭建看板，要求 3 年运营经验。';
+      await role('textbox', '本次岗位要求', panel).fill(jd);
+      const brief = await approve('tailor', '针对岗位共写', sentence);
+      assert.equal(brief.context, jd);
+      assert.equal(brief.supplement, undefined);
+      const prompt = panel.locator('[data-career-question]');
+      const beforeSupplement = await prompt.innerText();
+      assert.equal(brief.resume_id, created.id);
+      assert.equal(brief.range_start, 1);
+      assert.equal(brief.range_end, 1 + sentence.length);
+      const revoked = page.waitForResponse(
+        (r) =>
+          r.url().includes('/agent/runs/') &&
+          r.request().method() === 'DELETE' &&
+          r.ok()
+      );
+      await activate(button('补充事实或修改岗位要求', panel));
+      const addition = '逐店核实 2 处差异';
+      await role('textbox', '补充本人事实（可选）', panel).fill(addition);
+      await revoked;
+      assert.equal(
+        await button('预览 · 针对岗位共写', panel).isDisabled(),
+        true
+      );
+      assert.equal(await panel.locator('[data-career-suggestion]').count(), 0);
+      await panel.getByRole('switch').click();
+      const second = await approve('tailor', '针对岗位共写', sentence);
+      assert.equal(second.supplement, addition);
+      const afterSupplement = await prompt.innerText();
+      assert.notEqual(afterSupplement, beforeSupplement);
+      assert.ok(afterSupplement.includes(addition));
+      assert.match(afterSupplement, /记录|核实|证据|凭证/);
+      const proposed = await panel
+        .locator('[data-career-suggestion]')
+        .innerText();
+      assert.match(proposed, /逐店核实 2 处差异/);
+      assert.doesNotMatch(proposed, /看板|3 年/);
+      await snapshot('tailor-compare');
+      await activate(button('联系草稿与面试练习', panel));
+      await button('复制联系草稿', panel).waitFor();
+      await role('textbox', '试答（仅留在本次建议中）', panel).fill(
+        '先与各店确认当周的报表版本。'
+      );
+      await snapshot('tailor');
+      assert.deepEqual((await api(path)).content, before.content);
+      const coWritten = sync();
+      await activate(button('替换当前选段', panel));
+      await coWritten;
+      const tailored = structuredClone(before.content);
+      tailored.sections[1].items[1].content_html = html.replace(
+        '：' + sentence,
+        () => '：' + proposed
+      );
+      assert.deepEqual((await api(path)).content, tailored);
+      const restoreOriginal = sync();
+      await activate(button('撤销'));
+      await restoreOriginal;
       assert.deepEqual((await api(path)).content, before.content);
       // Let the real authorization check finish only after the visible target has changed.
       await activate(button('收起助手'));

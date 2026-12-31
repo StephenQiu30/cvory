@@ -238,6 +238,36 @@ module.exports = async function careerBrowser({
         { id: await target.getAttribute('id'), text: expected }
       );
       assert.equal((await api('/resumes/' + copy.id)).version, 1);
+      await activate(button('撤回并清理'));
+      await activate(button('针对岗位共写'));
+      assert.equal(await field('本次岗位要求').inputValue(), '搭建数据看板');
+      await field('补充本人事实（可选）').fill('逐店核实 2 处差异');
+      await role('switch', '补充内容已核实，属于本人且可以公开').click();
+      await activate(button('预览 · 针对岗位共写'));
+      await dialog.getByText('逐店核实 2 处差异').waitFor();
+      assert.doesNotMatch(
+        await dialog.innerText(),
+        /团队完成门店月报|旧稿写三月|示例甲/
+      );
+      await activate(button('确认并共写'));
+      await button('放入岗位改写栏').waitFor({ timeout: 125000 });
+      await activate(button('放入岗位改写栏'));
+      await page.waitForFunction(
+        (id) => document.getElementById(id)?.value.includes('2 处差异'),
+        await target.getAttribute('id')
+      );
+      assert.equal(await button('仅采纳到岗位副本').isEnabled(), true);
+      assert.doesNotMatch(await target.inputValue(), /搭建数据看板/);
+      await activate(button('补充事实或修改岗位要求'));
+      await field('本次岗位要求').fill('查看库存');
+      assert.doesNotMatch(await target.inputValue(), /2 处差异/);
+      assert.equal(await button('仅采纳到岗位副本').isEnabled(), false);
+      await target.fill('核实 20 处差异。');
+      assert.equal(await button('仅采纳到岗位副本').isEnabled(), false);
+      await field('本次岗位要求').fill('盘点库存');
+      assert.equal(await target.inputValue(), '核实 20 处差异。');
+      assert.equal(await button('放入岗位改写栏').count(), 0);
+      assert.equal((await api('/resumes/' + copy.id)).version, 1);
     } else {
       await activate(page.getByRole('switch', { name: '显示辅助' }));
       await role('combobox', '经历来源').waitFor();
@@ -291,6 +321,12 @@ module.exports = async function careerBrowser({
     await activate(button('核对并选用 示例公司 · 西区 · 门店运营 · v3'));
     await button('取消选择附件').waitFor();
     await field('下一步').fill('确认下一轮时间');
+    await field('约定时间').fill('本周五');
+    await tab('跟进');
+    await tab('投递准备');
+    await button('取消选择附件').waitFor();
+    assert.equal(await field('下一步').inputValue(), '确认下一轮时间');
+    assert.equal(await field('收件方').inputValue(), 'recruiting@example.org');
     await capture('packet');
     await activate(button('保存到我的机会'));
     await activate(button('确认留存'));
@@ -311,9 +347,19 @@ module.exports = async function careerBrowser({
       .getByText('示例公司 · 西区 · 门店运营', { exact: true })
       .first()
       .waitFor();
+    await choice('状态依据', '本人记录已投');
+    await field('下一步').fill('核实准备事项');
+    await field('约定时间').fill('下周二');
     await activate(button('暂停待办'));
     await page.getByText(/待跟进 · 0/).waitFor();
     await button('恢复待办').waitFor();
+    const savedRecord = async () => (await api('/career/records')).items[0];
+    const paused = await savedRecord();
+    assert.equal(paused.status, 'pending');
+    assert.equal(paused.due, '本周五');
+    assert.equal(paused.next_action, '确认下一轮时间');
+    assert.ok(paused.has_attachment && paused.paused);
+    assert.equal(await field('下一步').inputValue(), '核实准备事项');
     await capture('history');
     await tab('录用比较');
     await page.getByText(/待跟进 · 0/).waitFor();
@@ -323,11 +369,29 @@ module.exports = async function careerBrowser({
     await field('查找公司、团队或岗位').fill('西区');
     await record.waitFor();
     if (!(await button('恢复待办').isVisible())) await activate(record);
+    assert.equal(await field('约定时间').inputValue(), '下周二');
+    assert.match(
+      await role('combobox', '状态依据').innerText(),
+      /本人记录已投/
+    );
     await activate(button('移除附件'));
     await activate(
       page.getByRole('alertdialog').getByRole('button', { name: '确认' })
     );
     await page.getByText(/原附件已移除/).waitFor();
+    const detached = await savedRecord();
+    assert.equal(detached.status, 'pending');
+    assert.equal(detached.next_action, '确认下一轮时间');
+    assert.equal(detached.has_attachment, false);
+    assert.equal(await field('约定时间').inputValue(), '下周二');
+    await activate(button('保存跟进'));
+    await activate(button('改期前的约定'));
+    await page.getByText(/本周五 · 确认下一轮时间/).waitFor();
+    const rescheduled = await savedRecord();
+    assert.equal(rescheduled.status, 'reported');
+    assert.equal(rescheduled.due, '下周二');
+    assert.equal(rescheduled.agreements[0].due, '本周五');
+    assert.equal(rescheduled.paused, true);
     await activate(button('删除记录'));
     await activate(
       page.getByRole('alertdialog').getByRole('button', { name: '确认' })
@@ -380,6 +444,65 @@ module.exports = async function careerBrowser({
       /另一端的核对说明/
     );
     assert.equal((await api('/resumes/' + mother.id)).version, 1);
+    await tab('经历与岗位');
+    await choice('经历来源', /手动粘贴/);
+    // Reload the same protected copy after an editor split a text node for bold formatting.
+    const savedCopy = await api('/resumes/' + copy.id);
+    savedCopy.content.sections[1].items[1].content_html =
+      '<p><strong>另一端</strong>的核对说明</p>';
+    await api('/resumes/' + copy.id, 'PUT', {
+      title: savedCopy.title,
+      template_id: savedCopy.template_id,
+      content: savedCopy.content,
+      contract_version: savedCopy.contract_version,
+      expected_version: savedCopy.version,
+    });
+    await choice('经历来源', /示例公司 · 西区 · 门店运营 · v4/);
+    await page.getByText('岗位副本 · v5', { exact: true }).waitFor();
+    await page.getByText(/保密片段已变化/).waitFor();
+    await activate(button('准备联系'));
+    await page.getByText(/含有本页标为保密的经历/).waitFor();
+    assert.equal(
+      await page.getByRole('button', { name: /核对并选用/ }).count(),
+      0
+    );
+    await tab('经历与岗位');
+    await choice('经历来源', /手动粘贴/);
+    const paste = field('粘贴原文，每行一条');
+    await paste.fill('客户甲项目。\n整理门店周报。');
+    await choice('本次选段', /客户甲项目/);
+    await choice('这条经历的使用范围', /保密/);
+    await paste.fill('客户甲，项目。\n整理门店周报。');
+    await choice('本次选段', /客户甲，项目/);
+    await page.getByText(/保密片段已变化/).waitFor();
+    assert.equal(
+      await role('combobox', '这条经历的使用范围').isDisabled(),
+      true
+    );
+    await activate(button('重新核对本稿的公开范围'));
+    await activate(button('已核对本稿'));
+    await choice('这条经历的使用范围', /已确认本人贡献/);
+    await tab('面试');
+    await role('switch', '引用已选经历').click();
+    const originalQuestion = '关于“客户甲，项目。”，你亲自做了什么？';
+    await page.getByText(originalQuestion, { exact: true }).waitFor();
+    await field('我的回答').fill('先对照客户记录。');
+    await tab('经历与岗位');
+    await choice('本次选段', /整理门店周报/);
+    await choice('这条经历的使用范围', /已确认本人贡献/);
+    await tab('面试');
+    await page.getByText(originalQuestion, { exact: true }).waitFor();
+    assert.equal(await field('我的回答').inputValue(), '先对照客户记录。');
+    assert.equal(await button('预览 · 练习面试问答').count(), 0);
+    await role('switch', '引用已选经历').click();
+    await activate(button('记录原题回答并换题'));
+    await page
+      .getByText('关于“整理门店周报。”，你亲自做了什么？', { exact: true })
+      .waitFor();
+    assert.equal(await field('我的回答').inputValue(), '');
+    await activate(button('本次练习 · 1 题'));
+    await page.getByText(originalQuestion, { exact: true }).waitFor();
+    await page.getByText('先对照客户记录。', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
   } catch (err) {
     if (process.env.CAREER_CAPTURE_DIR)

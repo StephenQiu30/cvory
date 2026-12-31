@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/shared/dialogs";
 import { PendingButton } from "@/components/shared/pending-button";
 import { useToast } from "@/components/shared/notifications";
-import { CopyButton } from "./fields";
+import { CopyButton, TextField } from "./fields";
 
 type Goal = API.AgentInput["capability"];
 const purposes: Record<Goal, string> = {
@@ -33,17 +33,26 @@ const purposes: Record<Goal, string> = {
   evidence: "核对经历与冲突",
   match: "分析岗位要求",
   rewrite: "用 STAR 改写这句",
+  tailor: "针对岗位共写",
   greeting: "拟一条招呼语",
   followup: "起草跟进消息",
   interview: "练习面试问答",
   offer: "核对录用条件",
 };
+const assessmentLabels = {
+  direct: "直接依据",
+  related: "相邻经验",
+  unknown: "缺少依据",
+  conflict: "条件冲突",
+} as const;
+
 type Props = {
   input: API.AgentInput;
   choices?: readonly { goal: Goal; icon: LucideIcon }[];
   owner?: string;
   onUse?: (candidate: API.AgentCandidate) => void | Promise<void>;
   onRunChange?: (active: boolean) => void;
+  onRevoke?: () => void;
   userPrompt?: string;
   useLabel?: string | ((candidate: API.AgentCandidate) => string | undefined);
   prepareInput?: () => Promise<API.AgentInput>;
@@ -76,18 +85,27 @@ function Authorization({
   onConfirm: () => void;
 }) {
   const { input, policy, expires_at: expires } = consent;
+  const tailoring = input.capability === "tailor";
   return (
     <FormDialog
       title={purposes[input.capability]}
       description="只发送下方内容。若包含姓名、公司等敏感信息，请取消并修改原文。"
       busy={busy}
-      submitLabel="确认并运行一次"
+      submitLabel={tailoring ? "确认并共写" : "确认并运行一次"}
       onSubmit={onConfirm}
       onDismiss={onDismiss}
     >
       {[
         ["本人材料", input.source],
-        [input.capability === "navigate" ? "页面指令" : "背景资料", input.context],
+        ["已核实补充", input.supplement ?? ""],
+        [
+          tailoring
+            ? "岗位要求（仅作参考）"
+            : input.capability === "navigate"
+              ? "页面指令"
+              : "背景资料",
+          input.context,
+        ],
       ].map(([name, text]) =>
         text ? (
           <Item key={name} variant="muted">
@@ -99,6 +117,11 @@ function Authorization({
             </ItemContent>
           </Item>
         ) : null
+      )}
+      {tailoring && (
+        <Text size="sm">
+          本地模型仅可读取一次本次材料，最多请求两次。改动补充事实或岗位要求后，需要重新确认。
+        </Text>
       )}
       <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm wrap-anywhere">
         <Text muted>模型</Text>
@@ -119,6 +142,25 @@ function Authorization({
         ，可撤回授权并清理临时结果。已发送的内容无法收回。建议由你核实，不会自动改稿或投递。
       </Text>
     </FormDialog>
+  );
+}
+
+function PreparationNotes({ greeting, interview_question: question }: API.AgentCandidate) {
+  const [answer, setAnswer] = useState("");
+  if (!greeting || !question) return null;
+  return (
+    <Disclosure title="联系草稿与面试练习" keepMounted>
+      <Text medium>给招聘方的消息</Text>
+      <Text preserve>{greeting}</Text>
+      <CopyButton text={greeting} label="复制联系草稿" />
+      <Text medium>面试官可能会问</Text>
+      <Text preserve>{question}</Text>
+      <TextField label="试答（仅留在本次建议中）" rows={3} value={answer} onChange={setAnswer} />
+      <CopyButton text={answer && [question, answer].join("\n")} label="复制问答" />
+      <Text muted size="sm">
+        试答不会发给模型。更换选段、修改材料、采纳或清理前，请复制需要保留的内容。
+      </Text>
+    </Disclosure>
   );
 }
 
@@ -245,10 +287,11 @@ function Result({
         <Text role="alert">{error}</Text>
       ) : item ? (
         <ChatPanelAssistantMessage role="status">
+          {item.assessment && <Text medium>建议判断 · {assessmentLabels[item.assessment]}</Text>}
           <Text medium>{item.summary}</Text>
           <Text data-career-suggestion="">{item.suggestion}</Text>
           {item.question !== item.suggestion && (
-            <Text muted size="sm" className="border-l-2 pl-3">
+            <Text data-career-question="" muted size="sm" className="border-l-2 pl-3">
               {item.question}
             </Text>
           )}
@@ -269,6 +312,7 @@ function Result({
                     : "未取得可核实的结果，请保留原文。"}
         </div>
       )}
+      {item?.interview_question && <PreparationNotes key={id} {...item} />}
       <div className="flex flex-wrap gap-2">
         {item && onUse && label && (
           <PendingButton
@@ -315,6 +359,7 @@ function SingleRequest({
   input,
   choices,
   onRunChange,
+  onRevoke,
   userPrompt,
   prepareInput,
   owner,
@@ -366,9 +411,13 @@ function SingleRequest({
         setError("模型已变化，请重新预览。");
         return;
       }
-      if (prepareInput && goal === "rewrite" && result.input.source !== input.source) {
+      if (
+        (goal === "tailor" || goal === "rewrite") &&
+        (result.input.source !== input.source.trim() ||
+          result.input.supplement !== input.supplement)
+      ) {
         decline();
-        setError("原句包含会被遮盖的资料，请另选一段不含联系方式的文字。");
+        setError("本人材料包含会被遮盖的资料，请移除联系方式或另选一段。");
         return;
       }
       setPreview(result);
@@ -427,6 +476,7 @@ function SingleRequest({
             onClear={() => {
               current.current = "";
               setRun(undefined);
+              onRevoke?.();
             }}
           />
         </>

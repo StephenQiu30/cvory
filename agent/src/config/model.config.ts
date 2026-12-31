@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const MAX_OUTPUT = 1024;
 export const CONTEXT_WINDOW = 16384;
 export const MAX_AGE_SECONDS = 900;
-export const PROMPT_VERSION = 'career-10';
+export const PROMPT_VERSION = 'career-12';
 const price = z
   .string()
   .regex(/^\d+$/)
@@ -78,6 +78,7 @@ export function modelConfig(): ModelConfig | null {
   const policy = {
     ...(models.length > 1 ? { models } : {}),
     model: env.AGENT_MODEL,
+    local_writing: local && reserve === 0,
     recipient: url.origin,
     max_cost_micros: reserve,
     // Conservative UTF-8 bound for the user JSON plus space for instructions and chat framing.
@@ -114,8 +115,12 @@ export function selectModel(
   config: ModelConfig,
   model?: string
 ): ModelConfig | null {
-  if (model === undefined || model === config.policy.model) return config;
-  if (!config.policy.models?.includes(model)) return null;
+  if (model === undefined || model === config.policy.model) {
+    return config;
+  }
+  if (!config.policy.models?.includes(model)) {
+    return null;
+  }
   return { ...config, policy: { ...config.policy, model } };
 }
 
@@ -131,6 +136,7 @@ export interface ModelConfig {
   policy: {
     model: string;
     models?: string[];
+    local_writing: boolean;
     recipient: string;
     max_cost_micros: number;
     max_input_bytes: number;

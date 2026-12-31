@@ -14,6 +14,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
+  eslintConfigPrettier,
   {
     files: ['src/**/*.ts'],
     languageOptions: {
@@ -150,6 +151,5 @@ export default tseslint.config(
         },
       ],
     },
-  },
-  eslintConfigPrettier
+  }
 );

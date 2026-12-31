@@ -20,6 +20,26 @@ const IDLE_MS = 600;
 const RENEW_MS = 2000;
 const TIMEOUT_MS = 120000;
 
+/** A live queue without a reachable consent backend cannot accept work. */
+async function backendReady(origin: string): Promise<boolean> {
+  try {
+    const response = await fetch(new URL('/api/health/ready', origin), {
+      signal: AbortSignal.timeout(2500),
+      redirect: 'error',
+    });
+    const body: unknown = await response.json();
+    return (
+      response.ok &&
+      typeof body === 'object' &&
+      body !== null &&
+      'status' in body &&
+      body.status === 'ready'
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function authorized(run: Run, signal: AbortSignal): Promise<boolean> {
   const origin = process.env.AGENT_BACKEND_URL;
   const secret = process.env.AGENT_INTERNAL_SECRET;
@@ -45,15 +65,19 @@ async function authorized(run: Run, signal: AbortSignal): Promise<boolean> {
   return response.status === 204;
 }
 
-function settlement(result: Completion, config: ModelConfig): Settlement {
+function settlement(
+  result: Completion,
+  config: ModelConfig,
+  tailoring: boolean
+): Settlement {
   const { inputTokens, outputTokens, requestId } = result;
   if (
     !Number.isSafeInteger(inputTokens) ||
     !Number.isSafeInteger(outputTokens) ||
     inputTokens < 0 ||
     outputTokens < 0 ||
-    inputTokens > config.contextWindow ||
-    outputTokens > MAX_OUTPUT ||
+    inputTokens > config.contextWindow * (tailoring ? 2 : 1) ||
+    outputTokens > MAX_OUTPUT + (tailoring ? 128 : 0) ||
     (config.policy.max_cost_micros > 0 &&
       (inputTokens === 0 || outputTokens === 0))
   ) {
@@ -79,6 +103,7 @@ export class ExecutionService
   private timer?: NodeJS.Timeout;
   private stopped = false;
   private maintenanceAt = 0;
+  private callbackReady = false;
   private active?: AbortController;
   private pending?: Promise<void>;
   constructor(
@@ -108,28 +133,36 @@ export class ExecutionService
   }
   private async poll(): Promise<void> {
     const config = modelConfig();
+    const origin = process.env.AGENT_BACKEND_URL;
     const ready =
-      config &&
-      process.env.AGENT_BACKEND_URL &&
-      (config.local || process.env.AGENT_MODEL_API_KEY);
+      config && origin && (config.local || process.env.AGENT_MODEL_API_KEY);
     if (Date.now() >= this.maintenanceAt) {
       await this.queue.recover();
-      if (ready) {
+      this.callbackReady = Boolean(ready && (await backendReady(origin)));
+      if (ready && this.callbackReady) {
         await this.queue.heartbeat(config);
+      } else if (ready) {
+        this.logger.warn(
+          'Backend callback unavailable. Worker heartbeat suspended.'
+        );
       }
       this.maintenanceAt = Date.now() + 5000;
     }
-    if (!ready) {
+    if (!ready || !this.callbackReady || this.stopped) {
       this.schedule(5000);
       return;
     }
     const run = await this.queue.claim(config);
-    if (run && !this.stopped) {
+    if (run) {
       await this.process(run, config);
     }
     this.schedule(run ? 0 : IDLE_MS);
   }
   private async process(run: Run, config: ModelConfig): Promise<void> {
+    // Shutdown may have started while we were waiting for the claim.
+    if (this.stopped) {
+      return;
+    }
     const stop = new AbortController();
     this.active = stop;
     const signal = AbortSignal.any([
@@ -138,19 +171,21 @@ export class ExecutionService
     ]);
     let busy = false;
     let dispatched = false;
+    let receipt: Settlement['usage'];
     const renew = setInterval(() => {
       if (busy || signal.aborted) {
         return;
       }
       busy = true;
       void (async () => {
-        await this.queue.heartbeat(config);
         if (
           !(await this.queue.renewLease(run)) ||
           !(await authorized(run, signal))
         ) {
           stop.abort();
+          return;
         }
+        await this.queue.heartbeat(config);
       })()
         .catch(() => {
           stop.abort();
@@ -183,25 +218,40 @@ export class ExecutionService
       if (!dispatched) {
         return;
       }
-      const result = await this.pi.generate(input, selected, signal);
-      const outcome = settlement(result, selected);
-      if (result.complete && outcome.usage && (await authorized(run, signal))) {
-        try {
-          outcome.candidate = parseCandidate(input, result.text);
-          outcome.status = 'succeeded';
-          delete outcome.code;
-        } catch {
-          outcome.code = 'invalid_response';
+      const result = await this.pi.generate(input, selected, signal, () =>
+        authorized(run, signal)
+      );
+      const outcome = settlement(
+        result,
+        selected,
+        input.capability === 'tailor'
+      );
+      receipt = outcome.usage;
+      if (result.complete && outcome.usage) {
+        // Publication is conditional, accounting for a known receipt is not.
+        const allowed = await authorized(run, signal).catch(() => undefined);
+        if (!allowed || signal.aborted) {
+          outcome.code =
+            allowed === false ? 'consent_revoked' : 'authorization_unavailable';
+        } else {
+          try {
+            outcome.candidate = parseCandidate(input, result.text);
+            outcome.status = 'succeeded';
+            delete outcome.code;
+          } catch {
+            outcome.code = 'invalid_response';
+          }
         }
       }
-      signal.throwIfAborted();
       await this.queue.finish(run, outcome);
     } catch {
       await this.queue.finish(
         run,
-        dispatched
-          ? { status: 'execution_unknown', code: 'dispatch_unknown' }
-          : { status: 'failed', code: 'authorization_unavailable' }
+        receipt
+          ? { status: 'failed', code: 'result_unavailable', usage: receipt }
+          : dispatched
+            ? { status: 'execution_unknown', code: 'dispatch_unknown' }
+            : { status: 'failed', code: 'authorization_unavailable' }
       );
     } finally {
       clearInterval(renew);

@@ -8,8 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { SectionHeading } from "@/components/layout/headings";
 import { PendingButton } from "@/components/shared/pending-button";
-import { FormDialog } from "@/components/shared/dialogs";
+import { ConfirmDialog, FormDialog } from "@/components/shared/dialogs";
 import { datesToCheck, prepareContact } from "@/lib/storage/career";
+import { RoleWriting } from "./role-writing";
 import { Assistance } from "./assistance";
 import { TextField, Choice, CopyButton } from "./fields";
 import type { Materials } from "./use-materials";
@@ -31,6 +32,7 @@ export function requirements(text: string) {
 }
 
 function Sources({ m }: { m: Materials }) {
+  const [review, setReview] = useState(false);
   const dates = datesToCheck(m.fact, m.comparison);
   const context = [
     m.action.trim() && "本人行动（补充）" + m.action,
@@ -108,6 +110,28 @@ function Sources({ m }: { m: Materials }) {
         ]}
         onChange={(id) => m.choose(id === "none" ? "" : id)}
       />
+      {m.needsReview && (
+        <div className="grid justify-items-start gap-2">
+          <Text size="sm" role="status">
+            保密片段已变化。核对整份材料前，暂停引用和选用附件。
+          </Text>
+          <Button variant="outline" onClick={() => setReview(true)}>
+            重新核对本稿的公开范围
+          </Button>
+          {review && (
+            <ConfirmDialog
+              title="已逐项核对这份材料？"
+              description="请先确认所有保密信息均已隐藏、移除或获准公开。确认后清除本稿的保密标记，仍需按条确认本人贡献。其他稿件的保密标记不变。"
+              confirmLabel="已核对本稿"
+              onDismiss={() => setReview(false)}
+              onConfirm={() => {
+                m.reviewMaterial();
+                setReview(false);
+              }}
+            />
+          )}
+        </div>
+      )}
       {m.document && !m.segments.length && (
         <Text muted size="sm">
           暂无可选正文。可先在编辑器填写经历，或改用手动粘贴。
@@ -158,6 +182,7 @@ function Sources({ m }: { m: Materials }) {
           )}
           <Choice
             label="这条经历的使用范围"
+            disabled={m.needsReview}
             value={m.visibility}
             options={[
               { value: "unknown", label: "待核实，暂不写入材料" },
@@ -166,7 +191,7 @@ function Sources({ m }: { m: Materials }) {
             ]}
             onChange={m.setVisibility}
           />
-          {m.visibility !== "private" && (
+          {m.visibility !== "private" && !m.isPrivate(context) && (
             <Assistance
               owner={m.agentOwner}
               input={{ capability: "evidence", source: m.fact, context, ...m.anchor }}
@@ -178,7 +203,7 @@ function Sources({ m }: { m: Materials }) {
   );
 }
 
-function Revision({ m, job }: { m: Materials; job: Job }) {
+function Revision({ m, job, need }: { m: Materials; job: Job; need: string }) {
   const [name, setName] = useState<string>();
   const doc = m.document;
   const editable = !doc || doc.is_copy;
@@ -252,9 +277,34 @@ function Revision({ m, job }: { m: Materials; job: Job }) {
             scope={JSON.stringify(job)}
             draft={m.edit}
             useLabel="放入改写栏"
-            onUse={(candidate) => m.setEdit(candidate.suggestion)}
+            onUse={(candidate) => m.stageSuggestion("rewrite", candidate.suggestion)}
+            onRevoke={() => m.clearSuggestion("rewrite")}
             disabled={m.busy || m.conflict}
           />
+          {m.agentOwner && (
+            <RoleWriting
+              key={JSON.stringify([
+                job,
+                need,
+                doc?.resume_id,
+                doc?.version,
+                m.target,
+                m.fact,
+                m.publicationRevision,
+              ])}
+              owner={m.agentOwner}
+              input={{ capability: "tailor", source: m.fact, context: "", ...m.anchor }}
+              requirement={need}
+              draft={m.edit}
+              isPrivate={m.isPrivate}
+              useLabel="放入岗位改写栏"
+              onApply={(item, supplement) =>
+                m.stageSuggestion("tailor", item.suggestion, supplement)
+              }
+              onInvalidate={() => m.clearSuggestion("tailor")}
+              disabled={m.busy || m.conflict}
+            />
+          )}
           <div className="flex flex-wrap gap-2">
             <PendingButton
               className="mobile-control"
@@ -393,6 +443,10 @@ export function Preparation({
                   assess({ status, target: m.target, quote: fact, document: m.document?.resume_id })
                 }
               />
+              <Text size="sm" muted className="wrap-anywhere whitespace-pre-wrap">
+                岗位要求　{need}
+                {"\n"}本人原句　{fact || "暂无可引用的依据"}
+              </Text>
               <Assistance
                 owner={m.agentOwner}
                 input={{
@@ -401,7 +455,19 @@ export function Preparation({
                   context: need,
                   ...(fact ? m.anchor : undefined),
                 }}
-                scope={JSON.stringify(job)}
+                scope={JSON.stringify([job, selected, m.publicationRevision])}
+                draft={assessments[selected]?.status}
+                useLabel={(candidate) => (candidate.assessment ? "确认使用这项判断" : undefined)}
+                onUse={({ assessment }) => {
+                  if (assessment && (fact || assessment === "unknown")) {
+                    assess({
+                      status: assessment,
+                      target: m.target,
+                      quote: fact,
+                      document: m.document?.resume_id,
+                    });
+                  }
+                }}
               />
             </>
           )}
@@ -441,7 +507,7 @@ export function Preparation({
         </div>
       )}
       <Separator />
-      <Revision m={m} job={job} />
+      <Revision m={m} job={job} need={need} />
       <div className="flex flex-wrap gap-2">
         <Button className="mobile-control" onClick={next}>
           准备联系

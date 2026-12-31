@@ -59,11 +59,26 @@ MinIO 复用已有桶，默认 `cvory-avatars`。后端用 `S3_ENDPOINT_URL`、`
 
 - `GET /api/career/documents/{resume_id}` 仅返回本人可见正文的选段。创建副本及编辑分别使用 `POST /api/career/copies` 和 `PATCH /api/career/copies/{resume_id}`。主后端检查本人、稿件版本、位置、原句，沿用既有保存逻辑。
 - `/api/career/records` 用于机会记录。默认 `CAREER_RETENTION_DAYS=0` 禁止新增留存。配置为 1 至 365 天时仍要按次确认。已保存附件按当时版本过滤不可见内容，取回、移除和删除均检查归属。删除原稿不会连带移除独立副本或已确认留存的快照。浏览器只能提交自述状态，渠道确认只接受已验证适配器的内部调用，当前无真实渠道。
+- 更新机会时带 `expected_version` 和 `operation`。`progress` 一起保存状态、下一步、跟进人和时间，改期把原约定追加到 `agreements`。`pause` 只接收暂停标志，`detach` 只移除附件。混合进度与暂停字段会被拒绝。旧版 `remove_attachment` 请求需要更新客户端。
 - `POST /api/agent/consents` 重新提取原文并预览脱敏后的资料、接收方、价格和到期时间。多模型策略通过 `policy.models` 返回可选 ID。切换时带上 `model` 重新预览，服务端校验清单并将选择绑定到本次授权。确认时须原样回传预览所得的 `input`。确认后 `POST /api/agent/runs` 返回 202，授权 ID 同时用于幂等。通过 `GET /api/agent/runs` 和单项 GET 找回，单项 DELETE 撤回。服务端先封闭读取和执行权限，再向 Agent 发起清理。后台每 15 秒重试并清除过期授权与机会记录。
+- 新登录签发的访问与刷新令牌共用 `sid`，刷新保留该值。授权只属于本次登录，同账号另一次登录不可取回或撤销。既有库需要在切换前比对并更新 `agent_grants.session_id`、对应索引及 `career_records.agreements`。无会话标识的旧令牌需要重新登录，历史空标识授权不能使用，由后台清理。历史记录的旧约定列表初始为空，已有约定保留。
+- `match` 和 `tailor` 都返回 `assessment`。仅免费本地策略 `policy.local_writing` 允许 `tailor`。共写须有本人选段与岗位要求，允许另附已核实的 `supplement`。授权摘要覆盖全部输入。岗位要求最多 600 字符，补充最多 300 字符，单行选段和补充合计最多 598 字符，另受模型字节上限约束。共写结果单独带 `greeting` 和 `interview_question`。普通改写忽略岗位要求。
 - 悬浮助手复用上述授权。页面指令 `navigate` 只允许 `context`，`source` 传空字符串，不关联稿件。仅此能力可以返回受限的 `candidate.action`。云稿选区在原有 `target`、`resume_id` 和 `expected_version` 上增加成对的 `range_start` 与 `range_end`，表示以去除首尾空白的片段为基准的 UTF-16 左闭右开范围。前端确认替换后仍走现有简历保存接口。
 - 配置 `AGENT_SERVICE_URL` 及与 Agent 一致的 `AGENT_INTERNAL_SECRET`。Worker 通过 `POST /api/internal/agent/authorization` 核验当前授权。内部端点只使用短期服务凭证。模型密钥和临时正文密钥均不进入主后端或浏览器。详见[Agent 运行说明](../agent/README.md)。
 
-使用一次性回环测试库、Redis、MinIO 和前端构建执行 `pnpm test`。常规回归包含双账号授权、模拟回执、双端编辑和关闭模型的浏览器路径。另设真实本地模型联验，须先启动该隔离环境的前端、主后端、Agent API、Worker 和 Ollama。使用虚构账号并设置 `APP_ENV=test`、`BACKEND_PORT`、`FRONTEND_INTERNAL_URL` 及 `CAREER_RETENTION_DAYS=30`。前端构建时的 `NEXT_PUBLIC_API_BASE_URL` 应指向相同主后端。在 backend 目录执行 `node --test tests/career.live.cjs`。该用例先核对免费本机 `qwen3:1.7b` 策略，再确认调用。设置 `CAREER_CAPTURE_DIR` 可将虚构样例截图写到已有本机目录。
+### 在隔离环境联验
+
+在仓库根目录按需执行以下命令。先按各服务说明安装依赖与 Playwright Chromium，准备 Node.js 24、pnpm 12、PostgreSQL 命令行工具、Redis、MinIO、rsync 和 curl。以普通用户执行，脚本复制当前源码及依赖到临时目录，隔离构建与数据库，动态分配回环端口。后两项使用本机 Ollama 已安装的 `qwen3:1.7b`，先校验签名策略和零费用。脚本不会下载模型。
+
+```sh
+bash backend/tests/career-stack.sh --offline
+bash backend/tests/career-stack.sh --ollama
+bash backend/tests/career-stack.sh --serve
+```
+
+`--offline` 运行主后端常规回归，再用 `tests/recovery.sh` 在临时库核对备份恢复和结构漂移，不调用真实模型。`--ollama` 对虚构样例运行真实 Pi 和双端 Chromium。`--serve` 打印独立站点地址，打开该站点的 `/career` 可用虚构账号手动体验，按 Ctrl+C 停止。退出时清理临时服务与资料，显式指定的截图目录保留。测试环境不接入外部招聘渠道、收费模型或真实 Kafka。
+
+也可以自行准备环境。使用一次性回环测试库、Redis、MinIO 和前端构建执行 `pnpm test`。常规回归包含双账号授权、模拟回执、双端编辑和关闭模型的浏览器路径。另设真实本地模型联验，须先启动该隔离环境的前端、主后端、Agent API、Worker 和 Ollama。使用虚构账号并设置 `APP_ENV=test`、`BACKEND_PORT`、`FRONTEND_INTERNAL_URL` 及 `CAREER_RETENTION_DAYS=30`。前端构建时的 `NEXT_PUBLIC_API_BASE_URL` 应指向相同主后端。在 backend 目录执行 `node --test tests/career.live.cjs`。该用例先核对免费本机 `qwen3:1.7b` 策略，再确认调用。设置 `CAREER_CAPTURE_DIR` 可将虚构样例截图写到已有本机目录。
 
 ## 验证
 

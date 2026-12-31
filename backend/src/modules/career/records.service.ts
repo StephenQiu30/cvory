@@ -19,16 +19,20 @@ function retentionDays(): number {
 
 function progress(
   input: ApiSchemas['CareerCreate'] | ApiSchemas['CareerUpdate']
-): Pick<
-  CareerRecord,
-  'next_action' | 'responsible' | 'due' | 'status' | 'paused'
-> {
+): Pick<CareerRecord, 'next_action' | 'responsible' | 'due' | 'status'> {
+  if (
+    input.next_action === undefined ||
+    input.responsible === undefined ||
+    input.due === undefined ||
+    input.status === undefined
+  ) {
+    throwHttpError(422, '请完整提交跟进进度');
+  }
   return {
     next_action: input.next_action.trim(),
     responsible: input.responsible.trim(),
     due: input.due.trim(),
     status: input.status,
-    paused: input.paused,
   };
 }
 
@@ -52,6 +56,9 @@ function present(
     responsible: row.responsible,
     due: row.due,
     paused: row.paused,
+    agreements: row.agreements.map((entry) =>
+      parseContractInput('CareerAgreement', entry)
+    ),
   };
 }
 
@@ -120,6 +127,7 @@ export class RecordsService {
             attachment,
             has_attachment: !!attachment,
             ...progress(body),
+            paused: body.paused,
             expires_at: new Date(Date.now() + days * 86400000),
           },
         })
@@ -220,20 +228,46 @@ export class RecordsService {
     id: string,
     body: ApiSchemas['CareerUpdate']
   ): Promise<ApiSchemas['CareerRecord']> {
+    const where = {
+      id,
+      user_id: userId,
+      version: body.expected_version,
+      expires_at: { gt: new Date() },
+    };
+    const data: Prisma.CareerRecordUpdateManyMutationInput = {
+      version: { increment: 1 },
+    };
+    switch (body.operation) {
+      case 'pause':
+        if (body.paused === undefined) {
+          throwHttpError(422, '请确认待办是否暂停');
+        }
+        data.paused = body.paused;
+        break;
+      case 'detach':
+        data.attachment = Prisma.DbNull;
+        data.has_attachment = false;
+        break;
+      case 'progress': {
+        const next = progress(body);
+        const previous = await this.db.careerRecord.findFirst({
+          where,
+          select: { due: true, next_action: true, responsible: true },
+        });
+        // The same version predicate fences the append and the progress update.
+        if (previous?.due && previous.due !== next.due) {
+          data.agreements = {
+            push: { ...previous, changed_at: new Date().toISOString() },
+          };
+        }
+        Object.assign(data, next);
+        break;
+      }
+    }
     const rows = await this.db.careerRecord.updateManyAndReturn({
-      where: {
-        id,
-        user_id: userId,
-        version: body.expected_version,
-        expires_at: { gt: new Date() },
-      },
-      data: {
-        ...progress(body),
-        version: { increment: 1 },
-        ...(body.remove_attachment
-          ? { attachment: Prisma.DbNull, has_attachment: false }
-          : {}),
-      },
+      where: { ...where, expires_at: { gt: new Date() } },
+      data,
+      omit: { attachment: true },
     });
     const saved = rows.at(0);
     if (!saved) {

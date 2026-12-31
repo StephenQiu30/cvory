@@ -198,7 +198,9 @@ test('isolated PostgreSQL queue and crash boundaries', async (t) => {
         assert.equal(await queue.dispatch(run, config), false);
         await queue.finish(run, result);
         assert.equal((await status(run.id)).status, 'cancelled');
-        assert.equal((await budget(subject)).reserved, sent ? 18n : 0n);
+        await queue.finish(run, result);
+        assert.equal((await budget(subject)).reserved, 0n);
+        assert.equal((await budget(subject)).used, sent ? 1n : 0n);
         assert.equal(await db.payload.count({ where: { runId: run.id } }), 0);
         assert.equal(
           await db.invocation.count({ where: { runId: run.id } }),

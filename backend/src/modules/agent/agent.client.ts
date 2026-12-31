@@ -139,6 +139,7 @@ export class AgentClient {
         capability: input.capability,
         model: input.model,
         source: input.source,
+        supplement: input.supplement,
         context: input.context,
       },
     });
@@ -164,6 +165,12 @@ export class AgentClient {
       result.expires_at !== grant.expires_at.toISOString() ||
       (result.candidate &&
         (result.status !== 'succeeded' ||
+          Boolean(result.candidate.assessment) !==
+            ['match', 'tailor'].includes(grant.capability) ||
+          Boolean(result.candidate.greeting) !==
+            (grant.capability === 'tailor') ||
+          Boolean(result.candidate.interview_question) !==
+            (grant.capability === 'tailor') ||
           Boolean(result.candidate.action) !==
             (grant.capability === 'navigate')))
     ) {

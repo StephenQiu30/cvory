@@ -51,7 +51,9 @@ export const navigationInstructions = [
 // A small model can invert "larger" and "smaller". Only offer a one-step
 // preview when the request itself supports that direction and field.
 function supportedStep(action: string, request: string): boolean {
-  if (/不要|别改|不想|取消|[0-9０-９]/u.test(request)) return false;
+  if (/不要|别改|不想|取消|[0-9０-９]/u.test(request)) {
+    return false;
+  }
   const lines = /行距|行间|行的距离/u.test(request);
   const font = /字号|字体|字(?:太|偏|过)[大小]/u.test(request);
   const increase = /调大|放大|加大|增大|拉开|太小|偏小|过小|太紧|太密/u.test(
@@ -60,7 +62,9 @@ function supportedStep(action: string, request: string): boolean {
   const decrease = /调小|缩小|减小|收紧|太大|偏大|过大|太宽|太松/u.test(
     request
   );
-  if (lines === font || increase === decrease) return false;
+  if (lines === font || increase === decrease) {
+    return false;
+  }
   return lines
     ? action === (increase ? 'lines_wider' : 'lines_closer')
     : action === (increase ? 'font_larger' : 'font_smaller');
@@ -80,6 +84,9 @@ export function navigationCandidate(
   // Refuse to reinterpret requests for an external or destructive action as a page jump.
   if (
     action === 'clarify' ||
+    /第[零一二三四五六七八九十百两\d０-９]+|不要打开|别去|不想打开|(?:工作经历|项目经历|教育经历|排版|校对|预览)(?:、|和|同时|然后|以及)/u.test(
+      request
+    ) ||
     /删除|清空|移除|投递|发送|发给|分享|发布|提交|覆盖|https?:|执行代码/u.test(
       request
     )

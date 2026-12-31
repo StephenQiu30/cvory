@@ -4191,7 +4191,8 @@
               "followup",
               "interview",
               "offer",
-              "navigate"
+              "navigate",
+              "tailor"
             ]
           },
           "source": {
@@ -4218,6 +4219,12 @@
             "type": "string",
             "maxLength": 64,
             "minLength": 64
+          },
+          "supplement": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "description": "仅岗位共写，用户另行核实的本人事实。不得使用岗位要求、团队业绩或练习回答代替。"
           }
         },
         "required": [
@@ -4270,6 +4277,10 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 131072
+          },
+          "local_writing": {
+            "type": "boolean",
+            "description": "当前端点允许免费本地岗位共写，限一次只读工具和两轮模型请求。"
           }
         },
         "required": [
@@ -4278,7 +4289,8 @@
           "model",
           "max_cost_micros",
           "retention_seconds",
-          "max_input_bytes"
+          "max_input_bytes",
+          "local_writing"
         ],
         "additionalProperties": false
       },
@@ -4338,6 +4350,15 @@
         "type": "object",
         "title": "AgentCandidate",
         "properties": {
+          "assessment": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "related",
+              "unknown",
+              "conflict"
+            ]
+          },
           "action": {
             "type": "string",
             "enum": [
@@ -4379,6 +4400,16 @@
             "minLength": 1
           },
           "question": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 1
+          },
+          "interview_question": {
             "type": "string",
             "maxLength": 400,
             "minLength": 1
@@ -4459,7 +4490,8 @@
               "followup",
               "interview",
               "offer",
-              "navigate"
+              "navigate",
+              "tailor"
             ]
           },
           "expires_at": {
@@ -4770,9 +4802,6 @@
             "minimum": 1,
             "maximum": 2147483647
           },
-          "remove_attachment": {
-            "type": "boolean"
-          },
           "status": {
             "type": "string",
             "enum": [
@@ -4798,18 +4827,87 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "progress",
+              "pause",
+              "detach"
+            ]
           }
         },
         "required": [
           "expected_version",
-          "remove_attachment",
-          "status",
-          "next_action",
-          "responsible",
-          "due",
-          "paused"
+          "operation"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "一次仅提交一种变更。保存进度须同时提供状态、下一步、负责人和约定时间。暂停或恢复只提交 paused。移除附件不接受进度或暂停字段。",
+        "if": {
+          "properties": {
+            "operation": {
+              "const": "progress"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "status",
+            "next_action",
+            "responsible",
+            "due"
+          ],
+          "not": {
+            "required": [
+              "paused"
+            ]
+          }
+        },
+        "else": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "status"
+                ]
+              },
+              {
+                "required": [
+                  "next_action"
+                ]
+              },
+              {
+                "required": [
+                  "responsible"
+                ]
+              },
+              {
+                "required": [
+                  "due"
+                ]
+              }
+            ]
+          },
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "pause"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "paused"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "paused"
+              ]
+            }
+          }
+        }
       },
       "CareerRecord": {
         "type": "object",
@@ -4868,6 +4966,13 @@
             "type": "boolean",
             "readOnly": true,
             "description": "仅来自受信渠道的同一机会回执。"
+          },
+          "agreements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareerAgreement"
+            },
+            "description": "按改期顺序保留的原约定，与机会一起到期或删除。"
           }
         },
         "required": [
@@ -4882,7 +4987,8 @@
           "responsible",
           "due",
           "paused",
-          "channel_confirmed"
+          "channel_confirmed",
+          "agreements"
         ],
         "additionalProperties": false
       },
@@ -4905,6 +5011,38 @@
         "required": [
           "retention_days",
           "items"
+        ],
+        "additionalProperties": false
+      },
+      "CareerAgreement": {
+        "type": "object",
+        "title": "CareerAgreement",
+        "properties": {
+          "due": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "responsible": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "due",
+          "next_action",
+          "responsible",
+          "changed_at"
         ],
         "additionalProperties": false
       }

@@ -75,13 +75,15 @@ function Journey({
     m.target,
     m.fact,
     m.allowed,
+    m.containsPrivate,
+    m.conflict,
     m.publicationRevision,
   ]);
   const valid = Object.fromEntries(
     Object.entries(assessments).filter(
       ([, value]) =>
         value.document === m.document?.resume_id &&
-        !m.privateText.has(value.quote) &&
+        !m.isPrivate(value.quote) &&
         (!value.quote ||
           m.segments.some(
             (row) =>
@@ -99,6 +101,7 @@ function Journey({
     selected.target === m.target;
   const draft = contact?.scope === scope ? contact.value : { ...emptyContact, ask: !canCite };
   function changeJob(next: Job) {
+    m.clearSuggestion();
     setJob(next);
     setIndex(0);
     setAssessments({});
@@ -170,7 +173,10 @@ function Journey({
                 job={job}
                 setJob={changeJob}
                 selected={index}
-                setSelected={setIndex}
+                setSelected={(next) => {
+                  if (next !== index) m.clearSuggestion();
+                  setIndex(next);
+                }}
                 assessments={valid}
                 assess={(value) => setAssessments({ ...valid, [index]: value })}
                 next={() => chooseStage(stages[2])}
@@ -181,7 +187,13 @@ function Journey({
               <ContactPanel
                 m={m}
                 value={draft}
-                onChange={(value) => setContact({ scope, value })}
+                key={scope}
+                onChange={(patch) =>
+                  setContact((previous) => ({
+                    scope,
+                    value: { ...(previous?.scope === scope ? previous.value : draft), ...patch },
+                  }))
+                }
                 job={job}
                 need={need}
                 store={store}

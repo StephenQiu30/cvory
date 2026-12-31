@@ -77,7 +77,8 @@ declare namespace API {
       | "followup"
       | "interview"
       | "offer"
-      | "navigate";
+      | "navigate"
+      | "tailor";
     expires_at: string;
     resume_id?: string;
     expected_version?: number;
@@ -85,6 +86,7 @@ declare namespace API {
   };
 
   type AgentCandidate = {
+    assessment?: "direct" | "related" | "unknown" | "conflict";
     action?:
       | "basics"
       | "work"
@@ -114,6 +116,8 @@ declare namespace API {
     summary: string;
     suggestion: string;
     question: string;
+    greeting?: string;
+    interview_question?: string;
   };
 
   type AgentConsent = {
@@ -139,12 +143,15 @@ declare namespace API {
       | "followup"
       | "interview"
       | "offer"
-      | "navigate";
+      | "navigate"
+      | "tailor";
     source: string;
     context: string;
     resume_id?: string;
     expected_version?: number;
     target?: string;
+    /** 仅岗位共写，用户另行核实的本人事实。不得使用岗位要求、团队业绩或练习回答代替。 */
+    supplement?: string;
   };
 
   type AgentPolicy = {
@@ -156,6 +163,8 @@ declare namespace API {
     max_cost_micros: number;
     retention_seconds: number;
     max_input_bytes: number;
+    /** 当前端点允许免费本地岗位共写，限一次只读工具和两轮模型请求。 */
+    local_writing: boolean;
   };
 
   type AgentRun = {
@@ -274,6 +283,13 @@ declare namespace API {
     custom_fields?: CustomFieldItem[];
   };
 
+  type CareerAgreement = {
+    due: string;
+    next_action: string;
+    responsible: string;
+    changed_at: string;
+  };
+
   type CareerCopy = {
     resume_id: string;
     expected_version: number;
@@ -338,6 +354,8 @@ declare namespace API {
     paused: boolean;
     /** 仅来自受信渠道的同一机会回执。 */
     channel_confirmed: boolean;
+    /** 按改期顺序保留的原约定，与机会一起到期或删除。 */
+    agreements: CareerAgreement[];
   };
 
   type CareerRecords = {
@@ -353,12 +371,12 @@ declare namespace API {
 
   type CareerUpdate = {
     expected_version: number;
-    remove_attachment: boolean;
-    status: "prepared" | "reported" | "pending";
-    next_action: string;
-    responsible: string;
-    due: string;
-    paused: boolean;
+    status?: "prepared" | "reported" | "pending";
+    next_action?: string;
+    responsible?: string;
+    due?: string;
+    paused?: boolean;
+    operation: "progress" | "pause" | "detach";
   };
 
   type ClaimResumeRequest = {

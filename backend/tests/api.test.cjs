@@ -204,6 +204,7 @@ test('Nest HTTP contract with PostgreSQL, Redis, Chromium and MinIO', async (t) 
   await require('./career.cjs')({
     request,
     app,
+    credentials,
     owner: registered.access_token,
     other: target.access_token,
     base,

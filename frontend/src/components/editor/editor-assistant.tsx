@@ -133,7 +133,7 @@ function EditorPanel({
       active &&
       (command.type === "request" ||
         (command.type === "action" &&
-          ["rewrite", "evidence", "interview"].includes(command.action)))
+          ["rewrite", "tailor", "evidence", "interview"].includes(command.action)))
     )
       return setMessage("当前任务仍在面板中。请先处理建议或撤回并清理，再开始新任务。");
     setMessage("");
@@ -150,6 +150,7 @@ function EditorPanel({
       case "clarify":
         return setMessage("请指定一个章节或页面操作。");
       case "rewrite":
+      case "tailor":
       case "interview":
       case "evidence":
         setTask(action);
@@ -322,6 +323,15 @@ function EditorPanel({
                 setTask(undefined);
               }}
             />
+            {owner && !task && !active && (
+              <Button
+                className="mobile-control"
+                variant="outline"
+                onClick={() => run({ type: "action", action: "tailor" })}
+              >
+                针对岗位共写
+              </Button>
+            )}
             {task && !active && (
               <Button
                 variant="ghost"
@@ -445,7 +455,7 @@ function EditorPanel({
               一页试排
             </DropdownMenuItem>
           </MoreActions>
-          <ComposerSend aria-label="执行指令" idle={!text.trim()} onClick={send} />
+          <ComposerSend label="执行指令" idle={!text.trim()} onClick={send} />
         </InputGroupAddon>
       </Composer>
     </ChatPanel>

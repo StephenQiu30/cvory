@@ -46,7 +46,8 @@ server.registerTool(
 server.registerTool(
   'check_star',
   {
-    description: '核对 STAR 引用与数字，缺结果必须给出追问。',
+    description:
+      '核对 STAR 引用与数字。情境、任务、行动和结果均从证据中原文摘录，保留分工及否定。缺结果必须给出追问。',
     inputSchema: z.strictObject({ resume: source, candidate: star }),
     annotations,
   },

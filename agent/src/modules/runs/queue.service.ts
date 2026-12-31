@@ -18,6 +18,15 @@ export interface Settlement {
   };
 }
 
+function cost(usage: NonNullable<Settlement['usage']>) {
+  return {
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    providerRequestId: usage.requestId,
+    charged: usage.charged,
+  };
+}
+
 @Injectable()
 export class QueueService {
   constructor(private readonly db: PrismaService) {}
@@ -92,6 +101,21 @@ export class QueueService {
   async finish(run: Run, outcome: Settlement): Promise<void> {
     await this.db.$transaction(async (tx) => {
       if (!(await this.renew(tx, run))) {
+        // Cancellation can win after delivery. A matching receipt settles once,
+        // without restoring a lease, a result or the revoked payload.
+        if (outcome.usage) {
+          const settled = await tx.invocation.updateMany({
+            where: {
+              runId: run.id,
+              settlement: 'unknown',
+              run: { status: 'cancelled', attempt: run.attempt },
+            },
+            data: { settlement: 'settled', ...cost(outcome.usage) },
+          });
+          if (settled.count) {
+            await release(tx, run, outcome.usage.charged);
+          }
+        }
         return;
       }
       await this.settle(tx, run, outcome);
@@ -106,14 +130,7 @@ export class QueueService {
       where: { runId: run.id, settlement: 'pending' },
       data: {
         settlement: usage ? 'settled' : 'unknown',
-        ...(usage
-          ? {
-              inputTokens: usage.inputTokens,
-              outputTokens: usage.outputTokens,
-              providerRequestId: usage.requestId,
-              charged: usage.charged,
-            }
-          : {}),
+        ...(usage ? cost(usage) : {}),
       },
     });
     if (status === 'succeeded') {

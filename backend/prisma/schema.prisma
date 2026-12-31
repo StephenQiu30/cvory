@@ -97,6 +97,8 @@ model AgentGrant {
   id               String    @id @default(uuid()) @db.Uuid
   user_id          String    @db.VarChar(36)
   session_version  Int
+  /// Legacy grants with no session are ineligible for use and await cleanup.
+  session_id       String?   @db.Uuid
   capability       String
   resume_id        String?   @db.VarChar(36)
   expected_version Int
@@ -110,6 +112,7 @@ model AgentGrant {
   users            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id, resume_id])
+  @@index([user_id, session_id])
   @@index([expires_at])
   @@map("agent_grants")
 }
@@ -127,6 +130,7 @@ model CareerRecord {
   next_action    String
   responsible    String
   due            String
+  agreements     Json[]   @default([])
   paused         Boolean  @default(false)
   created_at     DateTime @default(now()) @db.Timestamptz(6)
   expires_at     DateTime @db.Timestamptz(6)

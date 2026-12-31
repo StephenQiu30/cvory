@@ -21,6 +21,8 @@ test("问候、选段任务和采纳提示在本地处理，不能误用其他�
   for (const [text, action] of [
     ["请帮我润色一下选中的这句话", "rewrite"],
     ["把这段话写得更精炼一些", "rewrite"],
+    ["根据 JD 优化这句", "tailor"],
+    ["帮我对照岗位要求改写这段经历", "tailor"],
     ["请帮我把这段经历改成 STAR 格式", "rewrite"],
     ["这段经历有哪些地方需要核实？", "evidence"],
     ["针对这段经历模拟面试，问我一个问题", "interview"],
@@ -73,6 +75,29 @@ test("助手只定位可见章节和存在的条目，不通过标题猜测重�
     itemId: "b",
     field: "title",
   });
+  for (const request of ["帮我去第二条工作经历的部门", "打开实习第２段的部门名称"]) {
+    assert.deepEqual(editorCommand(request, [work, hidden]).target, {
+      sectionId: "s1",
+      itemId: "b",
+      field: "department",
+    });
+  }
+  assert.equal(editorCommand("第二段工作经历的城市", [work]).target.field, "location");
+  assert.equal(editorCommand("第二条部门", [work], work).target.itemId, "b");
+  assert.equal(editorCommand("第一条工作经历", [{ ...work, items: [] }]).type, "message");
+  for (const request of [
+    "工作经历的部门",
+    "第0条工作经历",
+    "打开教育经历和工作经历",
+    "请不要打开第二条工作经历",
+    "第十一条工作经历",
+    "打开第二条工作经历的学校",
+    "第一条工作经历和第二条工作经历",
+    "请帮我把第二份实习里的周报改一下",
+  ]) {
+    assert.equal(editorCommand(request, [work]).type, "message", request);
+  }
+  assert.equal(editorCommand("第二条工作经历的部门", [hidden]).type, "message");
   assert.equal(editorCommand("实习第３条", [work]).type, "message");
   assert.equal(editorCommand("打开实习", [work, custom]).type, "message");
   assert.equal(editorCommand("打开工作经历", [hidden]).type, "message");

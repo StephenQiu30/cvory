@@ -61,26 +61,32 @@ export class DocumentsService {
     if (!body.title.trim()) {
       throwHttpError(422, '请填写岗位稿名称');
     }
-    const created = await this.db.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<
-        Array<{ id: string }>
-      >`SELECT id FROM resumes WHERE id=${body.resume_id} AND user_id=${userId} AND deleted_at IS NULL AND version=${body.expected_version} FOR SHARE`;
-      if (!rows.length) {
-        throwHttpError(409, '原稿已变化，请重新核对版本');
-      }
-      const source = await tx.resume.findUniqueOrThrow({
-        where: { id: body.resume_id },
-      });
-      return tx.resume.create({
-        data: {
-          ...toNewResumeDraftData(userId, {
-            ...toResumeSnapshot(source),
-            title: body.title.trim(),
-          }),
-          career_origin_id: source.id,
-        },
-      });
-    });
+    const created = await this.db.$transaction(
+      async (tx) => {
+        // The version predicate and the snapshot must belong to the same read.
+        const source = await tx.resume.findFirst({
+          where: {
+            id: body.resume_id,
+            user_id: userId,
+            deleted_at: null,
+            version: body.expected_version,
+          },
+        });
+        if (!source) {
+          throwHttpError(409, '原稿已变化，请重新核对版本');
+        }
+        return tx.resume.create({
+          data: {
+            ...toNewResumeDraftData(userId, {
+              ...toResumeSnapshot(source),
+              title: body.title.trim(),
+            }),
+            career_origin_id: source.id,
+          },
+        });
+      },
+      { isolationLevel: 'Serializable' }
+    );
     return present(created);
   }
 

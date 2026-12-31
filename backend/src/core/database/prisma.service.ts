@@ -59,6 +59,7 @@ export class PrismaService
       this.agentGrant.findFirst({
         select: {
           policy_revision: true,
+          session_id: true,
           revoked_at: true,
           cleared_at: true,
           expires_at: true,
@@ -67,6 +68,7 @@ export class PrismaService
       this.careerRecord.findFirst({
         select: {
           version: true,
+          agreements: true,
           has_attachment: true,
           receipt_key: true,
           expires_at: true,

@@ -13,4 +13,7 @@ const app = await NestFactory.create<NestFastifyApplication>(
   new FastifyAdapter({ bodyLimit: 65536 })
 );
 app.enableShutdownHooks();
-await app.listen(port, '0.0.0.0');
+await app.listen(
+  port,
+  process.env.APP_ENV === 'test' ? '127.0.0.1' : '0.0.0.0'
+);

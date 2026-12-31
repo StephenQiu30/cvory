@@ -51,6 +51,16 @@ export async function release(
     },
   });
 }
+function replay(run: Run, subject: string, requestDigest: string): RunResult {
+  if (run.subject !== subject || run.requestDigest !== requestDigest) {
+    throw new ConflictException();
+  }
+  if (run.cancelAt || run.expiresAt <= new Date()) {
+    throw new GoneException();
+  }
+  return snapshot(run);
+}
+
 @Injectable()
 export class RunsService {
   constructor(private readonly database: PrismaService) {}
@@ -94,22 +104,16 @@ export class RunsService {
     const requestDigest = digest(body);
     const existing = await this.database.run.findUnique({ where: { id } });
     if (existing) {
-      if (
-        existing.subject !== subject ||
-        existing.requestDigest !== requestDigest
-      ) {
-        throw new ConflictException();
-      }
-      if (existing.cancelAt || existing.expiresAt <= new Date()) {
-        throw new GoneException();
-      }
-      return snapshot(existing);
+      return replay(existing, subject, requestDigest);
     }
     const config = modelConfig();
     if (!config) {
       throw new ServiceUnavailableException();
     }
     const policy = await this.policy();
+    if (body.input.capability === 'tailor' && !policy.local_writing) {
+      throw new ServiceUnavailableException();
+    }
     if (Buffer.byteLength(userMaterial(body.input)) > policy.max_input_bytes) {
       throw new HttpException('Input exceeds model window', 422);
     }
@@ -135,16 +139,7 @@ export class RunsService {
       });
       const prior = await tx.run.findUnique({ where: { id } });
       if (prior) {
-        if (
-          prior.subject !== subject ||
-          prior.requestDigest !== requestDigest
-        ) {
-          throw new ConflictException();
-        }
-        if (prior.cancelAt || prior.expiresAt <= new Date()) {
-          throw new GoneException();
-        }
-        return snapshot(prior);
+        return replay(prior, subject, requestDigest);
       }
       if (
         budget.attempts >= config.dailyRuns ||

@@ -11,7 +11,7 @@ import {
 } from '../../common';
 import { PrismaService } from '../../core';
 import type { AgentGrant } from '../../generated/prisma/client';
-import type { AuthClaims } from '../auth';
+import { AuthService, type AuthClaims } from '../auth';
 import { DocumentsService } from '../career';
 import { AgentClient, commitment, subject, verifyWorker } from './agent.client';
 
@@ -33,6 +33,7 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     private readonly db: PrismaService,
     private readonly documents: DocumentsService,
+    private readonly auth: AuthService,
     private readonly client: AgentClient
   ) {}
 
@@ -48,7 +49,24 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
     } = body;
     const selection = body.model === undefined ? {} : { model: body.model };
     const source = redact(body.source);
-    // Keep job requirements out of the rewrite consent, queue and model prompt.
+    const supplement =
+      body.supplement === undefined ? undefined : redact(body.supplement);
+    const tailoring = capability === 'tailor';
+    if (body.supplement !== undefined && (!tailoring || !supplement)) {
+      throwHttpError(422, '只有岗位共写可以补充本人事实');
+    }
+    if (
+      tailoring &&
+      (!source ||
+        !body.context.trim() ||
+        body.context.trim().length > 600 ||
+        source.length + (supplement?.length ?? 0) > 598 ||
+        /[\r\n]/u.test(source + (supplement ?? '')))
+    ) {
+      throwHttpError(422, '请提供一条经历和精简的岗位要求');
+    }
+    const approved = supplement ? { supplement } : {};
+    // Ordinary rewrites have no access to the JD or additional facts.
     const context = capability === 'rewrite' ? '' : redact(body.context);
     if (
       (!source && !context) ||
@@ -72,7 +90,8 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
     }
     if (
       hasRange &&
-      (!attached || !['rewrite', 'evidence', 'interview'].includes(capability))
+      (!attached ||
+        !['rewrite', 'tailor', 'evidence', 'interview'].includes(capability))
     ) {
       throwHttpError(422, '文字范围必须绑定原稿和选段');
     }
@@ -103,13 +122,14 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
         source,
         context,
         ...selection,
+        ...approved,
         resume_id: id,
         expected_version: version,
         target,
         ...(hasRange ? { range_start: start, range_end: end } : {}),
       };
     }
-    return { capability, source, context, ...selection };
+    return { capability, source, context, ...selection, ...approved };
   }
 
   async preview(
@@ -125,9 +145,15 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
     ) {
       throwHttpError(409, '模型不可用，请重新预览');
     }
-    const { source, context } = input;
     if (
-      Buffer.byteLength(JSON.stringify({ source, context })) + 64 >
+      input.capability === 'tailor' &&
+      (!policy.local_writing || policy.max_cost_micros !== 0)
+    ) {
+      throwHttpError(503, '岗位共写仅对免费本地模型开放');
+    }
+    const { source, context, supplement } = input;
+    if (
+      Buffer.byteLength(JSON.stringify({ source, context, supplement })) + 64 >
       policy.max_input_bytes
     ) {
       throwHttpError(422, '所选材料超过模型上下文，请精简后再预览');
@@ -136,6 +162,7 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
       data: {
         user_id: user.sub,
         session_version: user.version,
+        session_id: user.sid,
         capability: input.capability,
         resume_id: input.resume_id,
         expected_version: input.expected_version ?? 0,
@@ -155,11 +182,11 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
 
   private async active(
     id: string,
-    userId?: string,
+    user?: AuthClaims,
     confirmed = true
   ): Promise<AgentGrant> {
     const grant = await this.db.agentGrant.findFirst({
-      where: { id, user_id: userId },
+      where: { id, user_id: user?.sub, session_id: user?.sid },
       include: {
         users: {
           select: { disabled: true, session_version: true, identity: true },
@@ -170,12 +197,14 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
       throwHttpError(404, '辅助任务不存在');
     }
     if (
+      !grant.session_id ||
       grant.revoked_at ||
       grant.expires_at <= new Date() ||
       !grant.users.identity ||
       grant.users.disabled ||
       grant.users.session_version !== grant.session_version ||
-      (confirmed && !grant.confirmed_at)
+      (confirmed && !grant.confirmed_at) ||
+      (await this.auth.sessionRevoked(grant.session_id))
     ) {
       throwHttpError(410, '本次授权已失效');
     }
@@ -199,7 +228,7 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
     user: AuthClaims,
     body: ApiSchemas['AgentSubmit']
   ): Promise<ApiSchemas['AgentRun']> {
-    const grant = await this.active(body.consent_id, user.sub, false);
+    const grant = await this.active(body.consent_id, user, false);
     const input = await this.normalize(user.sub, body.input);
     if (
       commitment(input) !== grant.digest ||
@@ -211,6 +240,7 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
       where: {
         id: grant.id,
         user_id: user.sub,
+        session_id: user.sid,
         revoked_at: null,
         expires_at: { gt: new Date() },
       },
@@ -221,10 +251,10 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
     }
     const result = await this.client.submit(grant, input);
     try {
-      await this.active(grant.id, user.sub);
+      await this.active(grant.id, user);
       return result;
     } catch (error) {
-      await this.revoke(user.sub, grant.id);
+      await this.revoke(user, grant.id);
       throw error;
     }
   }
@@ -237,10 +267,10 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  async read(userId: string, id: string): Promise<ApiSchemas['AgentRun']> {
-    const grant = await this.active(id, userId);
+  async read(user: AuthClaims, id: string): Promise<ApiSchemas['AgentRun']> {
+    const grant = await this.active(id, user);
     const result = await this.client.read(grant);
-    await this.active(id, userId);
+    await this.active(id, user);
     return result;
   }
 
@@ -249,6 +279,7 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
       where: {
         user_id: user.sub,
         session_version: user.version,
+        session_id: user.sid,
         confirmed_at: { not: null },
         revoked_at: null,
         expires_at: { gt: new Date() },
@@ -283,9 +314,9 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
     });
   }
 
-  async revoke(userId: string, id: string): Promise<void> {
+  async revoke(user: AuthClaims, id: string): Promise<void> {
     const rows = await this.db.agentGrant.updateManyAndReturn({
-      where: { id, user_id: userId },
+      where: { id, user_id: user.sub, session_id: user.sid },
       data: { revoked_at: new Date(), cleared_at: null },
     });
     const grant = rows.at(0);
@@ -312,7 +343,10 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
         where: { expires_at: { lte: now } },
       });
       const pending = await this.db.agentGrant.findMany({
-        where: { revoked_at: { not: null }, cleared_at: null },
+        where: {
+          OR: [{ revoked_at: { not: null } }, { session_id: null }],
+          cleared_at: null,
+        },
         take: 15,
       });
       await Promise.allSettled(pending.map((grant) => this.clear(grant)));

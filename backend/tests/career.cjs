@@ -9,6 +9,7 @@ module.exports = async function verifyCareer({
   request,
   app,
   owner,
+  credentials,
   other,
   base,
   sample,
@@ -19,6 +20,7 @@ module.exports = async function verifyCareer({
     revision: 'a'.repeat(64),
     recipient: 'http://127.0.0.1',
     model: 'test-only',
+    local_writing: true,
     max_cost_micros: 0,
     retention_seconds: 900,
     max_input_bytes: 2048,
@@ -124,6 +126,22 @@ module.exports = async function verifyCareer({
       ['汇总报表', '汇总报表']
     );
     assert.notEqual(source.segments[0].target, source.segments[1].target);
+    // Exercise the browser parser against the actual HTTP response, including
+    // duplicated text, a hidden section, a skipped link and an inline mark.
+    const { writingFragments, writingTarget } =
+      await import('../../frontend/src/lib/storage/writing-selection.ts');
+    const section = fixture.content.sections[1];
+    for (const [i, item] of section.items.entries()) {
+      const { fragments } = writingFragments(item.content_html);
+      assert.deepEqual(
+        fragments.map((fragment) => fragment.raw.trim()),
+        [source.segments[i].text]
+      );
+      assert.equal(
+        await writingTarget(section.id, 1, item.id, i, 0),
+        source.segments[i].target
+      );
+    }
     const copy = (title) =>
       request(
         '/career/copies',
@@ -285,6 +303,70 @@ module.exports = async function verifyCareer({
     const subject = saved.get(id).sub;
     await authorization(id, subject, 204);
     await authorization(id, 'wrong', 403);
+    const brief = {
+      ...input,
+      capability: 'tailor',
+      context: '核对报表，每月 3 次',
+      supplement: '我与店长确认差异',
+    };
+    await request(
+      '/agent/consents',
+      'POST',
+      { ...brief, capability: 'rewrite' },
+      owner,
+      422
+    );
+    await request(
+      '/agent/consents',
+      'POST',
+      { ...brief, context: '' },
+      owner,
+      422
+    );
+    policy.local_writing = false;
+    await request('/agent/consents', 'POST', brief, owner, 503);
+    policy.local_writing = true;
+    const approved = await request('/agent/consents', 'POST', brief, owner);
+    assert.equal(approved.input.supplement, brief.supplement);
+    await submit(approved, owner, 409, {
+      input: { ...approved.input, supplement: '新增成果' },
+    });
+    await submit(approved, owner, 409, {
+      input: { ...approved.input, context: '其他岗位' },
+    });
+    const prepared = await submit(approved);
+    assert.equal(saved.get(prepared.run_id).input.supplement, brief.supplement);
+    await request(run(prepared.run_id), 'DELETE', null, owner, 204);
+    // Another login of the same account must not inherit the consent.
+    const login = await request('/auth/password/login', 'POST', credentials);
+    const secondLogin = login.access_token;
+    await request(run(id), 'GET', null, secondLogin, 404);
+    await request(run(id), 'DELETE', null, secondLogin, 404);
+    assert.deepEqual(
+      (await request('/agent/runs', 'GET', null, secondLogin)).items,
+      []
+    );
+    const privateConsent = await request(
+      '/agent/consents',
+      'POST',
+      input,
+      secondLogin
+    );
+    await submit(privateConsent, owner, 404);
+    const own = await submit(privateConsent, secondLogin);
+    const renewed = await request('/auth/refresh', 'POST', {
+      refresh_token: login.refresh_token,
+    });
+    await request(run(own.run_id), 'GET', null, renewed.access_token);
+    await request(
+      '/auth/logout',
+      'POST',
+      { refresh_token: renewed.refresh_token },
+      renewed.access_token
+    );
+    await request(run(own.run_id), 'GET', null, secondLogin, 401);
+    await authorization(own.run_id, subject, 410);
+    await authorization(id, subject, 204);
     await request(run(id), 'GET', null, other, 404);
     await request(run(id), 'DELETE', null, other, 404);
     assert.equal(
@@ -378,6 +460,16 @@ module.exports = async function verifyCareer({
     const grants = app.get(
       require('../dist/modules/agent/grants.service').GrantsService
     );
+    // Upgrades may leave unexpired pre-session grants. Never assign them to a new login.
+    const legacy = await submit(await preview());
+    await db.agentGrant.update({
+      where: { id: legacy.run_id },
+      data: { session_id: null },
+    });
+    await request(run(legacy.run_id), 'GET', null, owner, 404);
+    await authorization(legacy.run_id, subject, 410);
+    await grants.cleanup();
+    assert.equal(saved.has(legacy.run_id), false);
     const delayed = await submit(await preview());
     cleanupUnavailable = true;
     await request(run(delayed.run_id), 'DELETE', null, owner, 204);
@@ -599,20 +691,74 @@ module.exports = async function verifyCareer({
     assert.equal(snapshot.content.sections.length, 1);
     assert.equal(snapshot.content.basics.avatar_url, '');
     assert.match(snapshot.content.sections[0].items[1].content_html, /周报/);
-    const patch = {
-      ...progress,
-      paused: true,
-      expected_version: 1,
-      remove_attachment: true,
-      status: 'reported',
-    };
-    const paused = await request(url, 'PATCH', patch, owner);
+    const pause = { expected_version: 1, operation: 'pause', paused: true };
+    for (const mixed of [
+      { ...pause, status: 'reported' },
+      { ...pause, operation: 'detach' },
+      { ...pause, operation: 'progress' },
+      { expected_version: 1, operation: 'pause' },
+      { expected_version: 1, operation: 'progress', status: 'pending' },
+      { expected_version: 1, ...progress, remove_attachment: true },
+    ]) {
+      await request(url, 'PATCH', mixed, owner, 422);
+    }
+    await request(url, 'PATCH', pause, other, 409);
+    const paused = await request(url, 'PATCH', pause, owner);
     assert.equal(paused.paused, true);
-    assert.equal(paused.has_attachment, false);
-    await request(url, 'PATCH', patch, owner, 409);
+    assert.equal(paused.has_attachment, true);
+    assert.equal(paused.status, 'prepared');
+    assert.deepEqual(paused.agreements, []);
+    await request(url, 'PATCH', pause, owner, 409);
+    const detached = await request(
+      url,
+      'PATCH',
+      { expected_version: 2, operation: 'detach' },
+      owner
+    );
+    assert.equal(detached.paused, true);
+    assert.equal(detached.status, 'prepared');
+    assert.equal(detached.has_attachment, false);
+    assert.equal(detached.due, progress.due);
     await request(url + '/attachment', 'GET', null, owner, 404);
+    const change = {
+      expected_version: 3,
+      operation: 'progress',
+      next_action: '确认面试',
+      responsible: '本人',
+      status: 'reported',
+      due: '下周一',
+    };
+    const updated = await request(url, 'PATCH', change, owner);
+    assert.equal(updated.paused, true);
+    assert.equal(updated.status, 'reported');
+    assert.equal(updated.due, '下周一');
+    assert.equal(updated.agreements.length, 1);
+    const [{ changed_at, ...oldAgreement }] = updated.agreements;
+    assert.ok(Number.isFinite(Date.parse(changed_at)));
+    assert.deepEqual(oldAgreement, {
+      due: progress.due,
+      next_action: progress.next_action,
+      responsible: progress.responsible,
+    });
+    await request(url, 'PATCH', change, owner, 409);
+    const sameDue = await request(
+      url,
+      'PATCH',
+      { ...change, expected_version: 4, next_action: '约时间' },
+      owner
+    );
+    assert.deepEqual(sameDue.agreements, updated.agreements);
+    const resumed = await request(
+      url,
+      'PATCH',
+      { ...pause, expected_version: 5, paused: false },
+      owner
+    );
+    assert.equal(resumed.paused, false);
+    assert.equal(resumed.next_action, '约时间');
+    assert.deepEqual(resumed.agreements, updated.agreements);
     await request(url + '?expected_version=1', 'DELETE', null, owner, 409);
-    await request(url + '?expected_version=2', 'DELETE', null, owner, 204);
+    await request(url + '?expected_version=6', 'DELETE', null, owner, 204);
     assert.equal(
       await db.careerRecord.count({ where: { id: record.record_id } }),
       0

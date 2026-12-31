@@ -3,6 +3,7 @@
 import { ListChecks, MessagesSquare, PenLine } from "lucide-react";
 import { Text } from "@/components/ui/typeset";
 import { useLayoutEffect, useRef, useState } from "react";
+import { RoleWriting } from "@/components/career/role-writing";
 import { Assistance } from "@/components/career/assistance";
 import { Button } from "@/components/ui/button";
 import { getStoredAuthSession } from "@/lib/auth-session";
@@ -19,7 +20,7 @@ const tasks = [
   { goal: "evidence", icon: ListChecks },
   { goal: "interview", icon: MessagesSquare },
 ] as const;
-export type WritingTask = (typeof tasks)[number]["goal"];
+export type WritingTask = (typeof tasks)[number]["goal"] | "tailor";
 export interface Editing {
   editor: ReturnType<typeof useAuthoring>;
   state: ReturnType<typeof useEditorDocument>;
@@ -106,9 +107,9 @@ export function WritingAssistance({
     };
   }
 
-  async function replace({ suggestion }: API.AgentCandidate) {
+  async function replace({ suggestion }: API.AgentCandidate, supplement = "") {
     if (!suggestion.trim() || suggestion === quote.source) return;
-    if (unsupportedNumbers(quote.source, suggestion).length) {
+    if (unsupportedNumbers([quote.source, supplement].join(" "), suggestion).length) {
       toast.info("建议含有原文未提及的数字，请先核实。");
       return;
     }
@@ -172,23 +173,36 @@ export function WritingAssistance({
           恢复试填原文
         </Button>
       )}
-      <Assistance
-        input={input}
-        scope={scope}
-        prepareInput={prepareInput}
-        owner={owner}
-        choices={task ? tasks.filter(({ goal }) => goal === task) : tasks}
-        userPrompt={userPrompt}
-        onUse={replace}
-        onRunChange={onRunChange}
-        useLabel={(candidate) =>
-          candidate.suggestion === quote.source
-            ? undefined
-            : pending
-              ? "替换试填选段"
-              : "替换当前选段"
-        }
-      />
+      {task === "tailor" ? (
+        <RoleWriting
+          key={scope}
+          owner={owner}
+          input={input}
+          prepareInput={prepareInput}
+          onRunChange={onRunChange}
+          onApply={replace}
+          expanded
+          useLabel={pending ? "替换试填选段" : "替换当前选段"}
+        />
+      ) : (
+        <Assistance
+          input={input}
+          scope={scope}
+          prepareInput={prepareInput}
+          owner={owner}
+          choices={task ? tasks.filter(({ goal }) => goal === task) : tasks}
+          userPrompt={userPrompt}
+          onUse={replace}
+          onRunChange={onRunChange}
+          useLabel={(candidate) =>
+            candidate.suggestion === quote.source
+              ? undefined
+              : pending
+                ? "替换试填选段"
+                : "替换当前选段"
+          }
+        />
+      )}
     </div>
   );
 }

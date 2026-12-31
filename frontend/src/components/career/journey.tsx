@@ -21,7 +21,8 @@ export const emptyPractice = {
   answer: "",
   notes: "",
   reflection: "",
-  reference: false,
+  reference: "",
+  questionSource: "",
   history: [] as { question: string; answer: string }[],
 };
 export const offerParts = {
@@ -97,30 +98,31 @@ export function PracticePanel({
   onChange: (value: Practice) => void;
 }) {
   const { invite, answer, notes, reflection, history } = value;
-  const reference = value.reference && m.allowed && !!m.fact;
+  const selection =
+    m.allowed && m.fact
+      ? JSON.stringify([
+          m.document?.resume_id,
+          m.document?.version,
+          m.target,
+          m.publicationRevision,
+          m.fact,
+        ])
+      : "";
+  const reference = !!selection && value.reference === selection;
+  const source = reference ? selection : "";
   const question =
     value.question ||
     (reference
       ? `关于“${m.fact}”，你亲自做了什么？`
       : "请介绍一件与本轮面试相关的事，你当时做了什么？");
-  function next(question: string) {
+  const changed = !!value.question && value.questionSource !== source;
+  function next(prompt: string) {
     onChange({
       ...value,
-      question,
+      question: prompt,
+      questionSource: source,
       answer: "",
-      history: answer.trim()
-        ? [
-            ...history,
-            {
-              question:
-                value.question ||
-                (reference
-                  ? `关于“${m.fact}”，你亲自做了什么？`
-                  : "请介绍一件与本轮面试相关的事，你当时做了什么？"),
-              answer,
-            },
-          ]
-        : history,
+      history: answer.trim() ? [...history, { question, answer }] : history,
     });
   }
   const context = [invite, answer.trim() ? "上个问题：" + question + "\n本人回答：" + answer : ""]
@@ -140,7 +142,9 @@ export function PracticePanel({
         <Label>
           <Switch
             checked={reference}
-            onCheckedChange={(reference) => onChange({ ...value, reference })}
+            onCheckedChange={(checked) =>
+              onChange({ ...value, reference: checked ? selection : "" })
+            }
           />
           引用已选经历
         </Label>
@@ -152,25 +156,42 @@ export function PracticePanel({
         label="我的回答"
         value={answer}
         rows={5}
-        onChange={(answer) => onChange({ ...value, answer })}
+        onChange={(answer) =>
+          onChange({
+            ...value,
+            answer,
+            question,
+            questionSource: value.question ? value.questionSource : source,
+          })
+        }
       />
+      {changed && (
+        <div className="grid justify-items-start gap-2">
+          <Text role="status">经历引用已变化。原题和回答留在本页，不会带入新经历。</Text>
+          <Button variant="outline" onClick={() => next("")}>
+            {answer.trim() ? "记录原题回答并换题" : "根据当前选择换题"}
+          </Button>
+        </div>
+      )}
       {context.length > 4000 && (
         <Text role="alert">邀请、问题和回答合计超过 4,000 字，请精简后再请求建议。</Text>
       )}
-      <Assistance
-        owner={m.agentOwner}
-        input={{
-          capability: "interview",
-          source: reference ? m.fact : "",
-          context,
-          ...(reference ? m.anchor : undefined),
-        }}
-        disabled={context.length > 4000}
-        draft={JSON.stringify(value)}
-        useLabel={answer.trim() ? "记录回答并追问" : "练习这一题"}
-        onUse={(candidate) => next(candidate.question)}
-      />
-      {answer.trim() && (
+      {!changed && !m.isPrivate(context) && (
+        <Assistance
+          owner={m.agentOwner}
+          input={{
+            capability: "interview",
+            source: reference ? m.fact : "",
+            context,
+            ...(reference ? m.anchor : undefined),
+          }}
+          disabled={context.length > 4000}
+          draft={JSON.stringify(value)}
+          useLabel={answer.trim() ? "记录回答并追问" : "练习这一题"}
+          onUse={(candidate) => next(candidate.question)}
+        />
+      )}
+      {!changed && !!answer.trim() && (
         <Button
           className="w-fit"
           variant="outline"

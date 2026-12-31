@@ -1,3 +1,4 @@
+export { briefTool } from './tailoring.js';
 export { ResumeModule } from './resume.module.js';
 export {
   ResumeService,

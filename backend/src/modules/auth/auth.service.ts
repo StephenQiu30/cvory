@@ -134,7 +134,14 @@ export class AuthService {
     }
   }
 
+  async sessionRevoked(sessionId: string): Promise<boolean> {
+    return Boolean(await this.redis.exists(buildRevokedKey(sessionId)));
+  }
+
   private async current(claims: AuthClaims) {
+    if (await this.sessionRevoked(claims.sid)) {
+      throwHttpError(401, '本次登录已退出');
+    }
     const user = await this.prisma.user.findUnique({
       where: { id: claims.sub },
     });
@@ -157,6 +164,7 @@ export class AuthService {
         payload.type === expectedType &&
         typeof payload.sub === 'string' &&
         typeof payload.email === 'string' &&
+        typeof payload.sid === 'string' &&
         typeof payload.jti === 'string' &&
         typeof payload.exp === 'number'
       ) {
@@ -236,17 +244,24 @@ export class AuthService {
     const user = await this.current(claims);
     if (!(await this.revokeClaims(claims)))
       throwHttpError(401, '刷新令牌已失效，请重新登录');
-    return this.issueTokens(user);
+    return this.issueTokens(user, claims.sid);
   }
 
   async logout(
     claims: AuthClaims,
     refreshToken?: string | null
   ): Promise<ApiSchemas['LogoutResponse']> {
-    await this.revokeClaims(claims);
+    // Invalidate other access tokens issued by refresh within this login only.
+    await this.redis.set(
+      buildRevokedKey(claims.sid),
+      '1',
+      'EX',
+      Math.max(this.ttlSeconds.access, this.ttlSeconds.refresh)
+    );
     await this.prisma.agentGrant.updateMany({
       where: {
         user_id: claims.sub,
+        session_id: claims.sid,
         revoked_at: null,
         expires_at: { gt: new Date() },
       },
@@ -259,14 +274,20 @@ export class AuthService {
       } catch {
         return { logged_out: true };
       }
-      if (refreshClaims.sub === claims.sub) {
+      if (
+        refreshClaims.sub === claims.sub &&
+        refreshClaims.sid === claims.sid
+      ) {
         await this.revokeClaims(refreshClaims);
       }
     }
     return { logged_out: true };
   }
 
-  private issueTokens(user: User): ApiSchemas['AuthTokensResponse'] {
+  private issueTokens(
+    user: User,
+    sid: string = randomUUID()
+  ): ApiSchemas['AuthTokensResponse'] {
     const profile = this.profile(user);
     const { provider } = profile;
     const signToken = (type: TokenType): string => {
@@ -277,6 +298,7 @@ export class AuthService {
         version: user.session_version,
         email: user.email,
         type,
+        sid,
         jti: randomUUID(),
       };
       return jwt.sign(tokenPayload, this.secrets[type], {

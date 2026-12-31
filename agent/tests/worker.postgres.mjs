@@ -37,8 +37,20 @@ test(
     let authCount = 0;
     let mode = 'hold-check';
     let pending;
+    let probes = 0;
+    let reachable = false;
     const server = createServer(async (req, res) => {
+      if (req.url === '/api/health/ready') {
+        probes++;
+        res.writeHead(reachable ? 200 : 503);
+        res.end(JSON.stringify({ status: reachable ? 'ready' : 'degraded' }));
+        return;
+      }
       if (req.url === '/api/internal/agent/authorization') {
+        if (mode === 'lose-final' && calls === 5) {
+          req.socket.destroy();
+          return;
+        }
         const claims = jwt.verify(req.headers.authorization.slice(7), secret, {
           audience: 'cvory-backend',
           issuer: 'cvory-agent',
@@ -94,9 +106,9 @@ test(
       AGENT_ENABLED: 'true',
       AGENT_MODEL_API_KEY: 'test',
       AGENT_MODEL_BASE_URL: base + '/v1',
-      AGENT_DAILY_LIMIT_MICROS: '0',
-      AGENT_INPUT_MICROS_PER_K: '0',
-      AGENT_OUTPUT_MICROS_PER_K: '0',
+      AGENT_DAILY_LIMIT_MICROS: '5000',
+      AGENT_INPUT_MICROS_PER_K: '1',
+      AGENT_OUTPUT_MICROS_PER_K: '1',
       AGENT_DAILY_RUNS: '30',
       AGENT_INTERNAL_SECRET: secret,
       AGENT_PAYLOAD_KEY: randomBytes(32).toString('hex'),
@@ -149,6 +161,11 @@ test(
       await db.$executeRaw`UPDATE runs SET lease_until=now()-interval '1 second' WHERE id=${id}::uuid`;
       await queue.recover();
     }
+    const unreachable = start();
+    await until(() => probes > 0);
+    await assert.rejects(runs.policy(), { status: 503 });
+    await stop(unreachable);
+    reachable = true;
     const first = start(),
       id = await create();
     await until(() => authCount > 0);
@@ -204,5 +221,21 @@ test(
     assert.equal(await db.invocation.count({ where: { runId: lost } }), 1);
     assert.equal(await db.payload.count({ where: { runId: lost } }), 0);
     await runs.revoke(subject, final);
+    mode = 'lose-final';
+    const budget = () => db.budget.findFirstOrThrow({ where: { subject } });
+    const before = await budget();
+    const closed = await create();
+    await until(async () => (await status(closed)).status === 'failed');
+    const after = await budget();
+    assert.equal((await status(closed)).errorCode, 'authorization_unavailable');
+    assert.equal(after.used, before.used + 1n);
+    assert.equal(after.reserved, before.reserved);
+    assert.equal(await db.payload.count({ where: { runId: closed } }), 0);
+    const receipt = await db.invocation.findFirstOrThrow({
+      where: { runId: closed },
+    });
+    assert.equal(receipt.settlement, 'settled');
+    assert.equal(receipt.outputTokens, 12);
+    assert.equal(calls, 5);
   }
 );

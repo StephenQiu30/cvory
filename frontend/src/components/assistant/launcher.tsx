@@ -51,12 +51,13 @@ export function AssistantLauncher({ dock, children }: Props) {
         ref={trigger}
         variant="default"
         compact
+        circular
         label={open ? "收起简序 AI 助手" : "打开简序 AI 助手"}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-describedby={id + "-hint"}
         title="简序 AI 助手 · 拖动或用方向键移动"
-        className="invisible fixed top-0 left-0 z-40 size-12 touch-none rounded-full shadow-lg active:cursor-grabbing"
+        className="invisible fixed top-0 left-0 z-40 size-12 touch-none active:cursor-grabbing"
         {...handlers}
         onClick={(event) => {
           if (moved.current && event.detail) return;
@@ -78,7 +79,7 @@ export function AssistantLauncher({ dock, children }: Props) {
             role="region"
             aria-label="简序 AI 助手"
             hidden={!open}
-            className="pointer-events-auto max-h-[min(100%,38rem)] min-h-0 gap-3 rounded-2xl shadow-xl [&[hidden]]:hidden"
+            className="pointer-events-auto max-h-[min(100%,38rem)] min-h-0 gap-3 [&[hidden]]:hidden"
           >
             <CardHeader className="flex shrink-0 items-center gap-2 border-b">
               <BrandMark />
