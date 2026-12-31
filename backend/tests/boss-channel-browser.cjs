@@ -43,6 +43,7 @@ async function exercise(browser, width) {
   const tab = async (name) =>
     press(page.getByRole('tab', { name, exact: true }));
   const expanded = 'BOSS 直聘 · 模拟环境 · 授权与执行';
+  const connect = 'BOSS 直聘 · 模拟环境 · 连接渠道';
   async function capture(label) {
     if (process.env.CAREER_CAPTURE_DIR) {
       await fs.mkdir(process.env.CAREER_CAPTURE_DIR, { recursive: true });
@@ -94,6 +95,8 @@ async function exercise(browser, width) {
       session
     );
     await page.goto(origin + '/career?resume=' + file.id);
+    // The guest journey is replaced when the signed-in account is restored.
+    await button(connect).waitFor();
     await click('从候选中选择');
     await field('职位关键词').fill('后端');
     await field('职责技能词').fill('Java');
@@ -101,7 +104,7 @@ async function exercise(browser, width) {
     await field('屏蔽企业').fill('保密甲');
     await click('应用条件');
     await press(page.getByRole('dialog').getByRole('button', { name: '关闭' }));
-    await click('BOSS 直聘 · 模拟环境 · 连接渠道');
+    await click(connect);
     await click('核实渠道权限');
     for (const cap of [
       '发起沟通',

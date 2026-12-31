@@ -8,13 +8,43 @@ const {
 const {
   BossDiscovery,
 } = require('../dist/modules/career/boss/discovery.service');
-const { BossWorker } = require('../dist/modules/career/boss/worker');
+const {
+  BossWorker,
+  BOSS_TOPIC,
+} = require('../dist/modules/career/boss/worker');
 const { nextDaily } = require('../dist/modules/career/boss/policy');
-const { PrismaService } = require('../dist/core');
+const { PrismaService, createKafka } = require('../dist/core');
+
+// An empty CI broker can acknowledge auto-creation before a partition has a leader.
+async function prepareTestTopic() {
+  assert.match(process.env.KAFKA_BROKERS, /^127\.0\.0\.1:\d+$/);
+  const deadline = Date.now() + 30000;
+  for (;;) {
+    const admin = createKafka('cvory-boss-test', 10000).admin();
+    try {
+      await admin.connect();
+      await admin.createTopics({
+        topics: [{ topic: BOSS_TOPIC, numPartitions: 1, replicationFactor: 1 }],
+        waitForLeaders: true,
+      });
+      return;
+    } catch (error) {
+      if (
+        Date.now() >= deadline ||
+        !(error.retriable || error.cause?.retriable)
+      )
+        throw error;
+    } finally {
+      await admin.disconnect();
+    }
+    await delay(500);
+  }
+}
 
 async function exercise({ app, request }) {
   assert.equal(process.env.APP_ENV, 'test');
   assert.match(process.env.DATABASE_URL, /\/cvory_test(?:\?|$)/);
+  if (process.env.BOSS_KAFKA_TEST === '1') await prepareTestTopic();
   const db = app.get(PrismaService),
     worker = app.get(BossWorker),
     dispatch = app.get(BossDispatch);
