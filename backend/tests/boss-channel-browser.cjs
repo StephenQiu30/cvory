@@ -20,6 +20,12 @@ async function exercise(browser, width) {
     hasTouch: mobile,
     isMobile: mobile,
   });
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin || url.origin === new URL(base).origin
+      ? route.continue()
+      : route.abort();
+  });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 120)));
@@ -97,6 +103,66 @@ async function exercise(browser, width) {
     await page.goto(origin + '/career?resume=' + file.id);
     // The guest journey is replaced when the signed-in account is restored.
     await button(connect).waitFor();
+    // This import is intentionally untrusted. It may only enter the current page
+    // after explicit review, and cannot grant any platform capability.
+    await click('浏览器单岗投递');
+    const marker = page.locator('[data-cvory-screening]');
+    await marker.waitFor();
+    const accept = await marker.evaluate(
+      (el) =>
+        !el.dispatchEvent(
+          new CustomEvent('cvory:boss-import', {
+            detail: JSON.stringify([
+              {
+                ref: 'web-8',
+                company: '虚构山川',
+                role: '后端研发',
+                city: '杭州',
+                salary: '28-35K',
+                team: '',
+                jd: 'Java 开发',
+                event: 'detail',
+                at: Date.now(),
+              },
+            ]),
+            cancelable: true,
+            bubbles: true,
+          })
+        )
+    );
+    assert.equal(accept, true);
+    await click('确认加入本页');
+    await click('从候选中选择');
+    await click('比较经历');
+    await tab('投递准备');
+    await field('联系草稿').fill('您好，请问团队的职责？');
+    await click('核对并选用 虚构林杉 · v1');
+    await button('取消选择附件').waitFor();
+    await click('加入投递清单');
+    await page
+      .getByText(/投递清单 · 1/)
+      .first()
+      .waitFor();
+    await tab('经历与岗位');
+    await click('浏览器单岗投递');
+    await press(page.getByRole('combobox', { name: '用于人工对照的简序稿件' }));
+    await press(
+      page.getByRole('option', { name: /虚构山川.*web-8.*虚构林杉/ })
+    );
+    const proposal = JSON.parse(
+      await marker.getAttribute('data-cvory-screening')
+    );
+    assert.equal(proposal.material.version, 1);
+    assert.equal(proposal.material.ref, 'web-8');
+    assert.equal(proposal.material.title, '虚构林杉');
+    assert.doesNotMatch(
+      JSON.stringify(proposal),
+      /团队的职责|access_token|resume_id/
+    );
+    await capture('material');
+    assert.equal(fixtureServer.writes.length, 0);
+    await page.reload();
+    await button(connect).waitFor();
     await click('从候选中选择');
     await field('职位关键词').fill('后端');
     await field('职责技能词').fill('Java');
@@ -125,7 +191,12 @@ async function exercise(browser, width) {
       false
     );
     await click('设置每日筛选');
+    await field('筛选时区').fill('bad/zone');
     await click('核对日程');
+    await page.getByText('请核对时区、时刻和本地停止日期。').waitFor();
+    await field('筛选时区').fill('Asia/Shanghai');
+    await click('核对日程');
+    await page.getByText(/首次筛选为本地时间/).waitFor();
     await click('确认每日筛选');
     await button('停止每日筛选').waitFor();
     await capture('schedule');

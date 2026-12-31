@@ -14,6 +14,9 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { useSession } from "@/lib/client-state";
 import { emptyFilters } from "@/lib/storage/job-rules";
+import type { JobTarget } from "@/lib/storage/browser-jobs";
+import { useBoss } from "./use-boss";
+import { BrowserHistory, ClearBrowserJobs, useBrowserJobs } from "./browser-jobs";
 import { JobFinder } from "./job-finder";
 import { BossPanel } from "./boss-panel";
 import type { SelectedPosting } from "./boss-access";
@@ -65,6 +68,7 @@ function Journey({
   const [filters, setFilters] = useState(emptyFilters);
   const list = useApplicationList();
   const [fromBoss, setFromBoss] = useState(false);
+  const [target, setTarget] = useState<JobTarget>();
   const [listing, setListing] = useState<SelectedPosting>();
   const [index, setIndex] = useState(0);
   const [assessments, setAssessments] = useState<Record<number, Assessment>>({});
@@ -74,10 +78,13 @@ function Journey({
   const [offers, setOffers] = useState([emptyOffer, emptyOffer]);
   const m = useMaterials(owner, initialId, enabled);
   const store = useOpportunities(owner, enabled);
+  const client = useBoss(owner ?? "");
+  const browser = useBrowserJobs(list, m, store, client);
   const agentOwner = enabled ? owner : undefined;
   const need = requirements(job.jd)[index] ?? "";
   const scope = JSON.stringify([
     job,
+    target,
     index,
     m.document?.resume_id,
     m.document?.version,
@@ -126,15 +133,17 @@ function Journey({
     !!m.comparison;
   function changeJob(next: Job) {
     setListing(undefined);
+    setTarget(undefined);
     m.clearSuggestion();
     setJob(next);
     setIndex(0);
     setAssessments({});
     setContact(undefined);
   }
-  function selectJob(item: Job, identity?: SelectedPosting) {
+  function selectJob(item: Job, identity?: SelectedPosting, local?: JobTarget) {
     changeJob(item);
     setListing(identity);
+    setTarget(identity ? { ref: identity.ref, source: "channel" } : local);
     setFromBoss(true);
     m.choose("");
     chooseStage(stages[1]);
@@ -189,11 +198,14 @@ function Journey({
           dirty={dirty}
           filters={filters}
           onFilters={setFilters}
-          onChoose={selectJob}
+          onChoose={(item, local) => selectJob(item, undefined, local)}
+          browser={browser}
         />
+        <ClearBrowserJobs browser={browser} />
         {owner && (
           <BossPanel
-            owner={owner}
+            client={client}
+            browser={browser}
             stage={paused ? -1 : stages.indexOf(stage)}
             list={list}
             m={m}
@@ -243,6 +255,7 @@ function Journey({
               <PreparedList list={list} m={m} store={store} />
               <ContactPanel
                 list={list}
+                bossTarget={target}
                 listingId={listing?.id}
                 listingVersion={listing?.version}
                 m={m}
@@ -263,6 +276,7 @@ function Journey({
             </TabsContent>
             <TabsContent className="grid min-w-0 gap-5" value={stages[3]}>
               <PreparedList list={list} m={m} store={store} />
+              <BrowserHistory browser={browser} />
               <History store={store} nextJob={nextJob} />
             </TabsContent>
             <TabsContent className="grid min-w-0 gap-5" value={stages[4]}>

@@ -11,7 +11,8 @@ import { LabeledInput } from "@/components/shared/form-controls";
 import { PendingButton } from "@/components/shared/pending-button";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { Disclosure } from "@/components/shared/disclosure";
-import { publicQuery } from "@/lib/storage/job-rules";
+import { nextOccurrence } from "@/lib/storage/job-schedule";
+import { publicQuery, filtersEqual } from "@/lib/storage/job-rules";
 import {
   type BossClient,
   type Capability,
@@ -192,6 +193,7 @@ export function BossConnect({ client, days }: { client: BossClient; days: number
 }
 
 export interface SelectedPosting {
+  ref: string;
   id: string;
   version: number;
   recipient: string;
@@ -216,7 +218,18 @@ function Schedule({
   const [end, setEnd] = useState(() =>
     localMinute(new Date(session.schedule_end ?? session.expires_at))
   );
-  const [confirm, setConfirm] = useState(false);
+  const [preview, setPreview] = useState<string>();
+  const [issue, setIssue] = useState("");
+  function review() {
+    const until = new Date(end);
+    const next = nextOccurrence(new Date(), zone, at, until);
+    if (next === undefined) return setIssue("请核对时区、时刻和本地停止日期。");
+    if (until > new Date(session.expires_at)) return setIssue("停止日期不能晚于渠道授权期限。");
+    if (!next) return setIssue("停止前没有可执行的筛选时刻，请调整时间。");
+    setIssue("");
+    setPreview(next.toISOString());
+  }
+
   return (
     <Disclosure title={session.daily_time ? "调整每日筛选" : "设置每日筛选"}>
       <div className="grid min-w-0 gap-3 sm:grid-cols-3">
@@ -241,17 +254,18 @@ function Schedule({
         variant="outline"
         className="justify-self-start"
         disabled={!at || !zone || !end || client.busy}
-        onClick={() => setConfirm(true)}
+        onClick={review}
       >
         核对日程
       </Button>
-      {confirm && (
+      {issue && <Text role="alert">{issue}</Text>}
+      {preview && (
         <ConfirmDialog
           title="启用每日筛选？"
-          description={`按 ${zone} 每日 ${at} 查询「${publicQuery(filters)}」，到本地时间 ${describeTime(end)} 截止。新岗位需要单独核对。`}
+          description={`按 ${zone} 每日 ${at} 查询「${publicQuery(filters)}」。首次筛选为本地时间 ${describeTime(preview)}，到本地时间 ${describeTime(end)} 截止。新岗位需要单独核对。`}
           confirmLabel="确认每日筛选"
           busy={client.busy}
-          onDismiss={() => setConfirm(false)}
+          onDismiss={() => setPreview(undefined)}
           onConfirm={async () => {
             await client.update(() =>
               scheduleBoss({
@@ -259,11 +273,12 @@ function Schedule({
                 filters,
                 zone,
                 daily_time: at,
+                first_run: preview,
                 until: new Date(end).toISOString(),
                 consent: true,
               })
             );
-            setConfirm(false);
+            setPreview(undefined);
           }}
         />
       )}
@@ -282,15 +297,13 @@ export function BossSearch({ client, session, filters, onFilters, onChoose, dirt
     (a, b) =>
       Number(b.current) - Number(a.current) || order[a.group] - order[b.group] || b.score - a.score
   );
-  const changed =
-    !!session.filters &&
-    Object.keys(filters).some(
-      (key) =>
-        filters[key as keyof API.BossFilters] !== session.filters?.[key as keyof API.BossFilters]
-    );
+  const changed = !!session.filters && !filtersEqual(filters, session.filters);
   function choose(item: API.BossCandidate) {
     const { company, team, role, jd, recipient } = item.posting;
-    onChoose({ company, team, role, jd }, { id: item.id, version: item.version, recipient });
+    onChoose(
+      { company, team, role, jd },
+      { ref: item.posting.external_id, id: item.id, version: item.version, recipient }
+    );
     setSelected(undefined);
   }
   return (
@@ -356,6 +369,8 @@ export function BossSearch({ client, session, filters, onFilters, onChoose, dirt
                     {[
                       row.posting.city,
                       row.posting.salary,
+                      row.posting.experience,
+                      row.posting.education,
                       row.posting.recipient,
                       "v" + row.version,
                       describeTime(row.observed_at),

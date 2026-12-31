@@ -14,6 +14,26 @@ export const capabilityNames = {
   schedule: "每日后台筛选",
   batch: "按确认清单后台执行",
 };
+export const attemptStatuses = {
+  queued: "等待执行",
+  checking: "正在复核",
+  started: "调用已开始，待核实",
+  unknown: "结果未知，勿重发",
+  confirmed: "收到渠道回执",
+  skipped: "未执行",
+  conflict: "回执冲突，待核实",
+};
+export const receiptNames = {
+  opened: "已开聊",
+  requested: "附件请求已受理",
+  accepted: "对方同意接收",
+  sent: "指定附件已发",
+  read: "已读",
+  replied: "已回复",
+  declined: "对方拒绝",
+  failed: "渠道报告失败",
+};
+
 export type Capability = API.BossOffer["capabilities"][number];
 export type Action = API.BossSelection["action"];
 export function controlOf(session: API.BossSession) {
@@ -39,7 +59,7 @@ export function useBoss(owner: string) {
   const operation = useRef(false);
   const stop = useRef(false);
   const refresh = useCallback(async () => {
-    if (operation.current || stop.current) return;
+    if (!owner || operation.current || stop.current) return;
     const version = ++generation.current;
     try {
       assertAccount(owner);
@@ -53,6 +73,7 @@ export function useBoss(owner: string) {
   const pending = data?.attempts.some((a) => ["checking", "queued", "started"].includes(a.state));
   const active = !!data?.session && !data.session.revoked;
   useEffect(() => {
+    if (!owner) return;
     let live = true;
     const load = () => {
       if (live && document.visibilityState === "visible") void refresh();
@@ -67,7 +88,7 @@ export function useBoss(owner: string) {
       window.removeEventListener("focus", load);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [active, pending, refresh]);
+  }, [active, pending, refresh, owner]);
 
   async function run<T>(fn: () => Promise<T>, receive: (value: T) => void, urgent = false) {
     if (stop.current || (!urgent && operation.current)) return false;

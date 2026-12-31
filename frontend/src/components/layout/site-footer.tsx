@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { WordmarkLight } from "@/components/shared/spotlight-card";
 import styles from "./site-footer.module.css";
 import { SiteBrand } from "./brand-mark";
+import { CopyrightYear } from "./copyright-year";
 import { SupportLinks } from "./site-navigation";
 
 const profile = "https://github.com/StephenQiu30";
@@ -62,7 +63,9 @@ export function SiteFooter({ className }: { className: string }) {
           </nav>
         </div>
         <div className="text-muted-foreground mt-6 flex flex-wrap items-center justify-between gap-x-3 border-t py-4 text-xs">
-          <Text as="span">© {new Date().getFullYear()} 简序 CVory</Text>
+          <Text as="span">
+            © <CopyrightYear /> 简序 CVory
+          </Text>
           <a
             className="hover:text-foreground inline-flex min-h-11 flex-wrap items-center gap-x-2"
             href={profile}

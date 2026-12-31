@@ -17,9 +17,13 @@ import { Button } from "@/components/ui/button";
 import {
   type Group,
   emptyFilters,
-  MATCH_VERSION,
   publicQuery,
-  threshold,
+  filterIssue,
+  filtersEqual,
+  baseLabels,
+  extraFilters,
+  degrees,
+  terms,
   type JobFilters,
 } from "@/lib/storage/job-rules";
 import {
@@ -29,21 +33,31 @@ import {
   type JobRow,
   type Candidate,
 } from "@/lib/storage/job-import";
-import { CopyButton, TextField } from "./fields";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Choice, CopyButton, TextField } from "./fields";
+import { BrowserPanel, type BrowserJobs } from "./browser-jobs";
+import { refPattern, type JobTarget } from "@/lib/storage/browser-jobs";
 import { JobPaste } from "./job-paste";
 import type { Job } from "./preparation";
 
 const labels = { all: "全部", priority: "优先看", check: "待核实", excluded: "排除" };
-type FilterKey = keyof JobFilters;
-const fields: Array<[FilterKey, string, string]> = [
-  ["roles", "职位关键词", "后端、服务端"],
-  ["skills", "职责技能词", "Java、Go、Golang"],
-  ["cities", "工作地", "杭州、上海"],
-  ["prefer", "优先考虑", "Kafka"],
-  ["exclude", "排除词", "外包、驻场"],
-  ["minimum", "最低月薪（K）", "25"],
-  ["blocked", "屏蔽企业", "仅匹配公司名称"],
-];
+const placeholders = {
+  roles: "后端、服务端",
+  skills: "Java、Go、Golang",
+  cities: "杭州、上海",
+  prefer: "Kafka",
+  exclude: "外包、驻场",
+  minimum: "25",
+  blocked: "仅匹配公司名称",
+};
+const advancedText = {
+  target_salary: ["12-18", 24],
+  industries: ["互联网、教育", 300],
+  sizes: ["100-499人、500-999人", 300],
+  financing: ["B轮、已上市", 300],
+  active_days: ["例如 7", 3],
+} as const;
 
 export function FilterFields({
   value,
@@ -53,26 +67,110 @@ export function FilterFields({
   onChange: (f: JobFilters) => void;
 }) {
   const search = publicQuery(value);
+  const extraCount = (Object.keys(extraFilters) as Array<keyof typeof extraFilters>).filter(
+    (k) => value[k]
+  ).length;
+  function update(key: keyof typeof extraFilters, text: string) {
+    const next = { ...value };
+    if (text) next[key] = text;
+    else delete next[key];
+    onChange(next);
+  }
   return (
     <div className="grid min-w-0 gap-4">
       <Text muted size="sm">
         同一栏任一词命中即可，各栏同时满足。多个词或别名用顿号分开，留空不限。偏好只影响顺序。
       </Text>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        {fields.map(([key, label, placeholder]) => (
+        {(Object.keys(baseLabels) as Array<keyof typeof baseLabels>).map((key) => (
           <TextField
             key={key}
-            label={label}
+            label={baseLabels[key]}
             value={value[key]}
             max={key === "minimum" ? 16 : 300}
-            placeholder={placeholder}
+            placeholder={placeholders[key]}
             onChange={(text) => onChange({ ...value, [key]: text })}
           />
         ))}
       </div>
-      {threshold(value.minimum) === undefined && (
-        <Text role="alert">最低月薪请填正数，例如 25 表示每月 25,000 元。</Text>
-      )}
+      <Disclosure title={"更多筛选条件" + (extraCount ? " · 已设 " + extraCount + " 项" : "")}>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <TextField
+            label={extraFilters.years}
+            placeholder="本人经验，如 1.5"
+            max={5}
+            value={value.years ?? ""}
+            onChange={(v) => update("years", v)}
+          />
+          <Choice
+            label={extraFilters.degree}
+            value={value.degree || "any"}
+            options={[
+              { label: "不限", value: "any" },
+              ...degrees.map((d) => ({ label: d, value: d })),
+            ]}
+            onChange={(v) => update("degree", v === "any" ? "" : v)}
+          />
+          <Choice
+            label={extraFilters.qualification_mode}
+            value={value.qualification_mode || "required"}
+            options={[
+              { label: "按硬条件筛选", value: "required" },
+              { label: "仅优先排序", value: "prefer" },
+            ]}
+            onChange={(v) => update("qualification_mode", v === "required" ? "" : v)}
+          />
+          {(Object.keys(advancedText) as Array<keyof typeof advancedText>).map((key) => (
+            <TextField
+              key={key}
+              label={extraFilters[key]}
+              max={advancedText[key][1]}
+              placeholder={advancedText[key][0]}
+              value={value[key] ?? ""}
+              onChange={(text) => update(key, text)}
+            />
+          ))}
+        </div>
+        <Label>
+          <Switch
+            checked={value.skip_contacted === "yes"}
+            onCheckedChange={(checked) => update("skip_contacted", checked ? "yes" : "")}
+          />
+          {extraFilters.skip_contacted}
+        </Label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Text size="sm" muted>
+            快捷排除
+          </Text>
+          {["外包", "驻场", "派遣"].map((word) => {
+            const selected = terms(value.exclude);
+            const exists = selected.includes(word);
+            return (
+              <Button
+                key={word}
+                size="sm"
+                variant={exists ? "secondary" : "outline"}
+                aria-pressed={exists}
+                disabled={!exists && [...selected, word].join("、").length > 300}
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    exclude: (exists
+                      ? selected.filter((w) => w !== word)
+                      : [...selected, word]
+                    ).join("、"),
+                  })
+                }
+              >
+                {word}
+              </Button>
+            );
+          })}
+        </div>
+        <Text size="sm" muted>
+          按本人经验与学历核对岗位要求。硬条件缺失或有歧义时列为待核实。期望薪资仅影响排序，排除已沟通项依据当前来源标注。
+        </Text>
+      </Disclosure>
       <Text muted size="sm">
         按标注月薪下限比较。底线和屏蔽企业仅用于筛选，不会写入搜索词、助手或投递材料。
       </Text>
@@ -142,6 +240,11 @@ function Preview({
                     <Text medium className="min-w-0 wrap-anywhere">
                       {item.role || "职位待补充"}
                     </Text>
+                    {item.sources[0]?.browser && (
+                      <Text size="sm" muted>
+                        网页 · {item.sources[0].ref}
+                      </Text>
+                    )}
                   </div>
                   <Text muted size="sm" className="wrap-anywhere">
                     {[
@@ -175,7 +278,7 @@ function Preview({
                     <Text size="sm" muted preserve>
                       {[
                         source.source,
-                        "第 " + source.line + " 行",
+                        !source.browser && "第 " + source.line + " 行",
                         source.ref,
                         source.observed,
                         source.company,
@@ -183,6 +286,13 @@ function Preview({
                         source.role,
                         source.city,
                         source.salary,
+                        source.experience,
+                        source.education,
+                        source.industry,
+                        source.size,
+                        source.funding,
+                        source.activity,
+                        source.contact_status,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -210,6 +320,7 @@ export function JobFinder({
   busy,
   dirty,
   onChoose,
+  browser,
   filters,
   onFilters,
 }: {
@@ -217,7 +328,8 @@ export function JobFinder({
   direction: boolean;
   busy: boolean;
   dirty: boolean;
-  onChoose: (job: Job) => void;
+  onChoose: (job: Job, target?: JobTarget) => void;
+  browser: BrowserJobs;
   filters: JobFilters;
   onFilters: (filters: JobFilters) => void;
 }) {
@@ -239,7 +351,7 @@ export function JobFinder({
       title?.focus({ preventScroll: true });
     });
   }
-  const items = useMemo(() => groupRows(rows), [rows]);
+  const items = useMemo(() => groupRows([...rows, ...browser.rows]), [rows, browser.rows]);
   const before = useMemo(() => ranked(items, filters), [items, filters]);
   const entries = useMemo(
     () => (editing && draft !== filters ? ranked(items, draft) : before),
@@ -252,18 +364,23 @@ export function JobFinder({
       return prev && prev !== group ? [[item.key, prev] as const] : [];
     })
   );
-  const invalid = threshold(draft.minimum) === undefined;
-  const changed = editing && JSON.stringify(filters) !== JSON.stringify(draft);
+  const issue = filterIssue(draft);
+  const changed = editing && !filtersEqual(filters, draft);
   function close() {
     setOpen(false);
     setImporting(false);
     setChosen(undefined);
     setConfirm(false);
     setDraft(filters);
-    setEditing(!rows.length);
+    setEditing(!items.length);
   }
   function finish(item: Candidate, jd: string) {
-    onChoose({ role: item.role, company: item.company, team: item.team, jd });
+    const row = item.sources[0];
+    const target =
+      row && refPattern.test(row.ref) && !item.concerns.length
+        ? { ref: row.ref, source: row.browser ? ("browser" as const) : ("manual" as const) }
+        : undefined;
+    onChoose({ role: item.role, company: item.company, team: item.team, jd }, target);
     close();
   }
   function request(item: Candidate, jd: string) {
@@ -304,9 +421,15 @@ export function JobFinder({
       {active && (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <Text size="sm" muted>
-            {rows.length
-              ? `BOSS 直聘 · 自备 ${items.length} 岗 · 优先看 ${before.filter((e) => e.group === "priority").length} 岗`
-              : "BOSS 直聘 · 可粘贴多条岗位，按条件比较"}
+            {browser.rows.length
+              ? "BOSS 直聘 · " +
+                items.length +
+                " 岗 · 含网页观察 · 优先看 " +
+                before.filter((e) => e.group === "priority").length +
+                " 岗"
+              : rows.length
+                ? `BOSS 直聘 · 自备 ${items.length} 岗 · 优先看 ${before.filter((e) => e.group === "priority").length} 岗`
+                : "BOSS 直聘 · 可粘贴多条岗位，按条件比较"}
           </Text>
           <DialogTrigger asChild>
             <Button variant="outline" disabled={busy}>
@@ -316,28 +439,10 @@ export function JobFinder({
           </DialogTrigger>
         </div>
       )}
-      {active && !open && (
-        <Disclosure title="浏览器单岗投递">
-          <div data-cvory-screening={JSON.stringify({ version: MATCH_VERSION, rules: filters })}>
-            <Text size="sm" preserve>
-              {fields
-                .filter(([key]) => filters[key])
-                .map(([key, label]) => label + " · " + filters[key])
-                .join("\n") || "尚未设置筛选条件。可先从候选中选择，填写并应用条件。"}
-            </Text>
-          </div>
-          <Text size="sm" muted>
-            用 Chrome 打开本机简序，点击「简序 · 单岗投递」扩展读取上方条件，包括屏蔽企业。 在 BOSS
-            直聘打开一个职位，再点击扩展核对。开聊和发送附件分别确认。
-          </Text>
-          <Text size="sm" muted>
-            条件只在本次浏览器会话中保留。修改条件后请重新读取。仅在平台允许的范围内使用。
-          </Text>
-        </Disclosure>
-      )}
+      {active && !open && <BrowserPanel browser={browser} filters={filters} />}
       <DialogPanel
         size="wide"
-        className="gap-5"
+        className="scroll-pb-28 gap-5"
         onOpenAutoFocus={(event) => {
           if (!last.current) return;
           const panel = event.target as HTMLElement;
@@ -402,29 +507,36 @@ export function JobFinder({
             {editing && (
               <div className="grid min-w-0 gap-3">
                 <FilterFields value={draft} onChange={setDraft} />
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    disabled={invalid}
-                    onClick={() => {
-                      onFilters(draft);
-                      showBeginning();
-                      setEditing(false);
-                    }}
-                  >
-                    应用条件
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setDraft(filters);
-                      setEditing(false);
-                    }}
-                  >
-                    取消修改
-                  </Button>
-                  <Button variant="ghost" onClick={() => setDraft(emptyFilters)}>
-                    重置为不限
-                  </Button>
+                <div className="bg-popover sticky -bottom-4 z-10 -mx-4 grid gap-2 border-t px-4 pt-3 pb-4">
+                  {issue && (
+                    <Text role="alert" size="sm">
+                      {issue}
+                    </Text>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      disabled={!!issue}
+                      onClick={() => {
+                        onFilters(draft);
+                        showBeginning();
+                        setEditing(false);
+                      }}
+                    >
+                      应用条件
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setDraft(filters);
+                        setEditing(false);
+                      }}
+                    >
+                      取消修改
+                    </Button>
+                    <Button variant="ghost" onClick={() => setDraft(emptyFilters)}>
+                      重置为不限
+                    </Button>
+                  </div>
                 </div>
                 {changed && !!items.length && (
                   <Text size="sm" role="status">
@@ -454,7 +566,7 @@ export function JobFinder({
                 }}
               >
                 <ClipboardPaste />
-                {items.length ? "修改岗位表格" : "粘贴岗位"}
+                {rows.length ? "修改岗位表格" : "粘贴岗位"}
               </Button>
               {!items.length && (
                 <Text muted size="sm">

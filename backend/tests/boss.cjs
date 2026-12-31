@@ -79,6 +79,10 @@ async function exercise({ app, request }) {
     exclude: '驻场',
     prefer: 'Kafka',
     blocked: '禁止共享的公司',
+    years: '2.5',
+    degree: '本科',
+    qualification_mode: 'prefer',
+    target_salary: '24-32K',
   };
   const time = (delta) => new Date(Date.now() + delta).toISOString();
   let state;
@@ -152,6 +156,18 @@ async function exercise({ app, request }) {
       '2026-11-02T06:30:00.000Z'
     );
     await grant(['read']);
+    for (const invalid of [
+      { degree: '未知' },
+      { years: '61' },
+      { active_days: '0' },
+      { target_salary: '32-24K' },
+    ]) {
+      await call(
+        'sync',
+        { ...auth(), filters: { ...filters, ...invalid }, consent: true },
+        422
+      );
+    }
     await sync();
     assert.equal(state.session.simulated, true);
     const gateway = process.env.BOSS_ADAPTER_URL;
@@ -194,6 +210,68 @@ async function exercise({ app, request }) {
     await grant(f.capabilities);
     await sync();
     assert.equal(state.session.last_result.added, 10);
+    // Client-provided observations are never a channel receipt or an authorization.
+    const pendingPacket = {
+      record_id: randomUUID(),
+      retain: true,
+      retention_days: 30,
+      paused: false,
+      next_action: '核对原会话',
+      responsible: '本人',
+      due: '',
+      status: 'pending',
+      manual_action: 'uncertain',
+      packet: {
+        company: '虚构云帆',
+        team: '示例9组',
+        role: '交易后端开发',
+        channel: 'BOSS 直聘',
+        recipient: '招聘方9',
+        jd: 'Java 消息服务',
+        message: '您好',
+        excerpt: '',
+        resume_id: '',
+        expected_version: 0,
+        boss_target: { source: 'browser', ref: 'test-9' },
+      },
+    };
+    const beforeReport = await review(9);
+    await request(
+      '/career/records',
+      'POST',
+      {
+        ...pendingPacket,
+        packet: {
+          ...pendingPacket.packet,
+          boss_target: { source: 'browser', ref: 'https://example.org' },
+        },
+      },
+      token,
+      422
+    );
+    const record = await request(
+      '/career/records',
+      'POST',
+      pendingPacket,
+      token,
+      201
+    );
+    assert.equal(record.channel_confirmed, false);
+    assert.equal(record.packet.boss_target.ref, 'test-9');
+    const beforeCalls = f.requests.length;
+    await call('review', selected(9), 409);
+    assert.equal(f.requests.length, beforeCalls);
+    await call('submit', submit([beforeReport]), 409);
+    assert.equal(f.writes.length, 0);
+    await review(8);
+    await request(
+      '/career/records/' + record.record_id + '?expected_version=1',
+      'DELETE',
+      null,
+      token,
+      204
+    );
+    await review(9);
     // Reading two pages is recoverable. A missing listing is historical, not an inferred removal.
     let interrupted = true;
     f.onRequest = (action, b, answer, res) => {
@@ -345,7 +423,23 @@ async function exercise({ app, request }) {
       until: time(36 * 3600000),
       consent: true,
     };
-    state = await call('schedule', { ...auth(), ...schedule });
+    await call(
+      'schedule',
+      { ...auth(), ...schedule, first_run: time(-60000) },
+      409
+    );
+    const expected = nextDaily(
+      new Date(),
+      schedule.zone,
+      schedule.daily_time,
+      new Date(schedule.until)
+    ).toISOString();
+    state = await call('schedule', {
+      ...auth(),
+      ...schedule,
+      first_run: expected,
+    });
+    assert.equal(state.session.next_run, expected);
     const due = await db.bossConnection.findUniqueOrThrow({
       where: { user_id: user },
     });

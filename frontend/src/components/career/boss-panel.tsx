@@ -1,4 +1,5 @@
 "use client";
+import { filtersEqual } from "@/lib/storage/job-rules";
 import { useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { controlBoss, verifyBoss } from "@/api/career";
@@ -12,35 +13,17 @@ import { PendingButton } from "@/components/shared/pending-button";
 import { BossActions } from "./boss-actions";
 import { BossControls, BossConnect, BossSearch, type SearchProps } from "./boss-access";
 import {
-  useBoss,
+  attemptStatuses as statuses,
+  receiptNames as receipts,
   capabilityNames,
   describeTime,
   cost,
   controlOf,
   type BossClient,
 } from "./use-boss";
+import type { BrowserJobs } from "./browser-jobs";
 import type { ApplicationList } from "./application-list";
 import type { Materials } from "./use-materials";
-
-const statuses = {
-  queued: "等待执行",
-  checking: "正在复核",
-  started: "调用已开始，待核实",
-  unknown: "结果未知，勿重发",
-  confirmed: "收到渠道回执",
-  skipped: "未执行",
-  conflict: "回执冲突，待核实",
-};
-const receipts = {
-  opened: "已开聊",
-  requested: "附件请求已受理",
-  accepted: "对方同意接收",
-  sent: "指定附件已发",
-  read: "已读",
-  replied: "已回复",
-  declined: "对方拒绝",
-  failed: "渠道报告失败",
-};
 
 function Attempts({
   client,
@@ -184,7 +167,8 @@ export function BossLink() {
 }
 
 export function BossPanel({
-  owner,
+  client,
+  browser,
   stage,
   list,
   m,
@@ -193,12 +177,12 @@ export function BossPanel({
   onChoose,
   dirty,
 }: Omit<SearchProps, "client" | "session"> & {
-  owner: string;
+  client: BossClient;
+  browser: BrowserJobs;
   stage: number;
   list: ApplicationList;
   m: Materials;
 }) {
-  const client = useBoss(owner);
   const { data, error } = client;
   const [expanded, setExpanded] = useState(false);
   const session = data?.session;
@@ -218,12 +202,7 @@ export function BossPanel({
     (session?.simulated ?? data?.mode === "sandbox") ? "BOSS 直聘 · 模拟环境" : "BOSS 直聘";
   const active =
     session && !session.expired && !session.paused && !session.revoked && data?.mode !== "off";
-  const sameFilters =
-    session?.filters &&
-    Object.keys(filters).every(
-      (key) =>
-        filters[key as keyof API.BossFilters] === session.filters?.[key as keyof API.BossFilters]
-    );
+  const sameFilters = session?.filters && filtersEqual(filters, session.filters);
   return (
     <section className="grid min-w-0 gap-3" aria-label="BOSS 渠道">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
@@ -314,6 +293,7 @@ export function BossPanel({
                     client={client}
                     session={session}
                     list={list}
+                    browser={browser}
                     m={m}
                   />
                 ))}

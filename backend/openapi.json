@@ -2699,6 +2699,51 @@
             "type": "string",
             "maxLength": 300,
             "minLength": 0
+          },
+          "years": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 0
+          },
+          "degree": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 0
+          },
+          "qualification_mode": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 0
+          },
+          "target_salary": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 0
+          },
+          "industries": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "sizes": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "financing": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "active_days": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 0
+          },
+          "skip_contacted": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 0
           }
         },
         "required": [
@@ -2767,6 +2812,11 @@
             "type": "string",
             "maxLength": 64,
             "minLength": 1
+          },
+          "first_run": {
+            "type": "string",
+            "format": "date-time",
+            "description": "用户确认的下一次筛选时刻，已过期或与服务端计算不符时需重新确认"
           },
           "until": {
             "type": "string",
@@ -2909,6 +2959,41 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "experience": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "education": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "industry": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "size": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "funding": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "activity": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "contact_status": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
           }
         },
         "required": [
@@ -6312,6 +6397,29 @@
         "type": "object",
         "title": "CareerPacket",
         "properties": {
+          "boss_target": {
+            "type": "object",
+            "description": "本人记录的岗位编号和来源，仅供对照与防重，不构成回执或执行授权",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_~-]{1,120}$"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "browser",
+                  "channel"
+                ]
+              }
+            },
+            "required": [
+              "ref",
+              "source"
+            ],
+            "additionalProperties": false
+          },
           "company": {
             "type": "string",
             "maxLength": 120,

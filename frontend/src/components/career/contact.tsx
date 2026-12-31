@@ -43,6 +43,7 @@ export function ContactPanel({
   onSaved,
   back,
   list,
+  bossTarget,
   listingId,
   listingVersion,
 }: {
@@ -55,6 +56,7 @@ export function ContactPanel({
   onSaved: () => void;
   back: () => void;
   list: ApplicationList;
+  bossTarget?: API.CareerPacket["boss_target"];
   listingId?: string;
   listingVersion?: number;
 }) {
@@ -75,6 +77,7 @@ export function ContactPanel({
   const draft = value.message ?? prepareContact(job.role, need, fact.replace(/^[-*# ]+/, ""), ask);
   const packet: API.CareerPacket = {
     ...job,
+    ...(bossTarget && value.channel === "BOSS 直聘" ? { boss_target: bossTarget } : {}),
     channel: value.channel,
     recipient: value.recipient,
     message: draft,
@@ -324,7 +327,7 @@ export function ContactPanel({
       {confirm && (
         <ConfirmDialog
           title="留存这次机会？"
-          description={`在账号内留存 ${store.days} 天，包含公司、团队、岗位描述、渠道、收件方、正文、经历依据、状态和约定。${attachment ? "同时保存已选附件的可见内容，原稿变更或删除不会同步移除留存快照。" : "本次未选择附件。"} 可在跟进页提前删除。`}
+          description={`在账号内留存 ${store.days} 天，包含公司、团队、岗位描述、已选岗位编号与来源、渠道、收件方、正文、经历依据、状态和约定。${attachment ? "同时保存已选附件的可见内容，原稿变更或删除不会同步移除留存快照。" : "本次未选择附件。"} 可在跟进页提前删除。`}
           onDismiss={() => setConfirm(false)}
           onConfirm={() => void save(true)}
           busy={store.busy}

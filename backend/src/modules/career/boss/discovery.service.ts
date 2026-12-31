@@ -28,7 +28,6 @@ export class BossDiscovery {
   ): Promise<void> {
     checkFilters(input.filters);
     const end = new Date(input.until);
-    const next = nextDaily(new Date(), input.zone, input.daily_time, end);
     const where = { user_id: user };
     const prior = await this.db.bossConnection.findUnique({ where });
     assertActive(prior, input, ['schedule', 'read']);
@@ -37,6 +36,11 @@ export class BossDiscovery {
       await lockOwner(tx, user);
       const row = await tx.bossConnection.findUnique({ where });
       assertActive(row, input, ['schedule', 'read']);
+      // Compare with the preview after waiting for the grant and the owner lock.
+      const next = nextDaily(new Date(), input.zone, input.daily_time, end);
+      if (input.first_run && next?.getTime() !== Date.parse(input.first_run)) {
+        throwHttpError(409, '下次筛选时刻已变化，请重新核对日程');
+      }
       if (
         !next ||
         row.rule_version !== MATCH_VERSION ||

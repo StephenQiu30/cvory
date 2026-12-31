@@ -131,6 +131,7 @@ export class RecordsService {
     }
     const { packet, record_id: id } = body;
     if (
+      (packet.boss_target && packet.channel !== 'BOSS 直聘') ||
       !packet.company.trim() ||
       !packet.role.trim() ||
       Boolean(packet.resume_id) !== Boolean(packet.expected_version)

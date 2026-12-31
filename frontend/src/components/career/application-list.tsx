@@ -56,7 +56,8 @@ export function useApplicationList() {
         row.id === id
           ? {
               ...row,
-              packet,
+              packet:
+                packet.channel === "BOSS 直聘" ? packet : { ...packet, boss_target: undefined },
               id: revision,
               attachment: packet.resume_id ? row.attachment : undefined,
               segments: packet.resume_id ? row.segments : [],
@@ -223,7 +224,7 @@ function PreparedItem({
       {action === "save" && (
         <ConfirmDialog
           title="将这项材料留存在账号内？"
-          description={`保留 ${store.days} 天，含岗位、收件方、正文、经历依据${attachment ? "及当时可见的附件快照" : ""}。可在跟进中提前删除。不会发送申请。`}
+          description={`保留 ${store.days} 天，含岗位、已选编号与来源、收件方、正文、经历依据${attachment ? "及当时可见的附件快照" : ""}。可在跟进中提前删除。不会发送申请。`}
           confirmLabel="确认留存"
           busy={store.busy}
           onConfirm={() => void save(true)}

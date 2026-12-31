@@ -114,6 +114,7 @@ export type Opportunities = ReturnType<typeof useOpportunities>;
 export function useOpportunities(owner: string | undefined, enabled: boolean) {
   const [rows, setRows] = useState<Opportunity[]>([]);
   const [days, setDays] = useState(0);
+  const [loaded, setLoaded] = useState(!owner);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -136,6 +137,7 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
           ];
         });
         setDays(result.retention_days);
+        setLoaded(true);
         setFailed(false);
       } catch {
         if (!signal?.aborted && request === revision.current) setFailed(true);
@@ -286,6 +288,7 @@ export function useOpportunities(owner: string | undefined, enabled: boolean) {
   return {
     rows,
     days,
+    loaded,
     load,
     failed,
     busy,
@@ -379,6 +382,21 @@ export function PacketReview({ packet }: { packet: API.CareerPacket }) {
         {[packet.company, packet.team, packet.role].filter(Boolean).join(" · ") ||
           "未填写公司和岗位"}
       </Text>
+      {packet.boss_target && (
+        <>
+          <Text as="dt" muted>
+            岗位编号
+          </Text>
+          <Text as="dd">
+            {
+              { manual: "本人表格", browser: "网页观察", channel: "渠道同步" }[
+                packet.boss_target.source
+              ]
+            }{" "}
+            · {packet.boss_target.ref}
+          </Text>
+        </>
+      )}
       <Text as="dt" muted>
         收件方
       </Text>

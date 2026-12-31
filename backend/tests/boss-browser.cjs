@@ -15,6 +15,12 @@ async function exercise(browser, width) {
     hasTouch: mobile,
     permissions: ['clipboard-read', 'clipboard-write'],
   });
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin || url.hostname === '127.0.0.1'
+      ? route.continue()
+      : route.abort();
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const unexpected = [];
@@ -80,6 +86,20 @@ async function exercise(browser, width) {
     ]) {
       await field(label).fill(rules[key]);
     }
+    await click('更多筛选条件');
+    await field('工作年限').fill('61');
+    assert.equal(await button('应用条件').isDisabled(), true);
+    await field('工作年限').fill('2.5');
+    await field('期望月薪区间（K）').fill('19-14');
+    assert.equal(await button('应用条件').isDisabled(), true);
+    await field('期望月薪区间（K）').fill('26-38K');
+    await field('行业').fill('虚构行业');
+    await field('最近活跃天数').fill('7');
+    await press(role('switch', '排除已沟通或已投递'));
+    await press(button('派遣'));
+    assert.equal(await button('派遣').getAttribute('aria-pressed'), 'true');
+    await field('工作年限').scrollIntoViewIfNeeded();
+    await capture('extended');
     await click('复制搜索词');
     await page.waitForFunction(async () =>
       (await navigator.clipboard.readText()).includes('Golang')
@@ -96,6 +116,13 @@ async function exercise(browser, width) {
       await page.getByRole('dialog').evaluate((el) => el.scrollTo({ top: 0 }));
     }
     await capture('criteria');
+    await field('工作年限').fill('');
+    await field('期望月薪区间（K）').fill('');
+    await field('行业').fill('');
+    await field('最近活跃天数').fill('');
+    await press(role('switch', '排除已沟通或已投递'));
+    await press(button('派遣'));
+    await click('更多筛选条件');
     await click('应用条件');
     await click('粘贴岗位');
     await field('岗位表格').fill(sample + '\n残缺行');

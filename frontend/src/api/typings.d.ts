@@ -360,6 +360,15 @@ declare namespace API {
     exclude: string;
     blocked: string;
     prefer: string;
+    years?: string;
+    degree?: string;
+    qualification_mode?: string;
+    target_salary?: string;
+    industries?: string;
+    sizes?: string;
+    financing?: string;
+    active_days?: string;
+    skip_contacted?: string;
   };
 
   type BossGrant = {
@@ -412,6 +421,13 @@ declare namespace API {
     salary: string;
     jd: string;
     active: boolean;
+    experience?: string;
+    education?: string;
+    industry?: string;
+    size?: string;
+    funding?: string;
+    activity?: string;
+    contact_status?: string;
   };
 
   type BossQuery = {
@@ -448,6 +464,8 @@ declare namespace API {
     filters: BossFilters;
     daily_time: string;
     zone: string;
+    /** 用户确认的下一次筛选时刻，已过期或与服务端计算不符时需重新确认 */
+    first_run?: string;
     until: string;
     consent: true;
   };
@@ -571,6 +589,8 @@ declare namespace API {
   };
 
   type CareerPacket = {
+    /** 本人记录的岗位编号和来源，仅供对照与防重，不构成回执或执行授权 */
+    boss_target?: { ref: string; source: "manual" | "browser" | "channel" };
     company: string;
     team: string;
     role: string;

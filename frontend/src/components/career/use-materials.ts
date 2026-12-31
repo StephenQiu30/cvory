@@ -28,13 +28,23 @@ interface Undo {
 }
 export type Materials = ReturnType<typeof useMaterials>;
 
-function hasNewerDraft(owner: string, doc: API.CareerDocument) {
-  return readAllDrafts().some(
-    (d) =>
-      d.owner_id === owner &&
-      d.remote_id === doc.resume_id &&
-      (d.pending_sync || d.version > doc.version)
+export function currentFile(
+  owner: string,
+  s: Pick<API.BossSelection, "resume_id" | "expected_version">
+) {
+  return (
+    !s.resume_id ||
+    !readAllDrafts().some(
+      (d) =>
+        d.owner_id === owner &&
+        d.remote_id === s.resume_id &&
+        (d.pending_sync || d.version > s.expected_version)
+    )
   );
+}
+
+function hasNewerDraft(owner: string, doc: API.CareerDocument) {
+  return !currentFile(owner, { resume_id: doc.resume_id, expected_version: doc.version });
 }
 
 export function useMaterials(owner: string | undefined, initialId: string, enabled: boolean) {

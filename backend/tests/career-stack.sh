@@ -70,6 +70,10 @@ for service in "${services[@]}"; do
     cp -a "$service/node_modules" "$temp/project/$service/"
   fi
 done
+if [[ $mode == --offline ]]; then
+  mkdir -p "$temp/project/browser"
+  rsync -a --exclude=dist --exclude=preview browser/ "$temp/project/browser/"
+fi
 if [[ -n ${CAREER_CAPTURE_DIR:-} ]]; then
   mkdir -p "$CAREER_CAPTURE_DIR"
   export CAREER_CAPTURE_DIR="$(cd "$CAREER_CAPTURE_DIR" && pwd)"
@@ -134,6 +138,8 @@ web_pid=$!
 ready "$FRONTEND_ORIGIN/print/render" web
 if [[ $mode == --offline ]]; then
   (cd backend && pnpm test && bash tests/recovery.sh)
+  node browser/build.mjs
+  CVORY_BROWSER_WEB="$FRONTEND_INTERNAL_URL" node backend/tests/boss-extension.cjs
   exit
 fi
 if [[ $mode == --boss* ]]; then

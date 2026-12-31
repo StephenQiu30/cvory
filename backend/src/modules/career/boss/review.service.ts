@@ -233,6 +233,30 @@ export class BossReviewService {
     if (!result.current || result.group !== 'priority') {
       throwHttpError(409, '仅允许确认满足全部条件的有效岗位');
     }
+    // A retained self-report can veto a duplicate, never authorize or confirm it.
+    // snapshot runs both at preview and immediately before reserving an effect.
+    const overlap = await db.careerRecord.findFirst({
+      where: {
+        user_id: conn.user_id,
+        expires_at: { gt: new Date() },
+        packet: { path: ['boss_target', 'ref'], equals: row.external_id },
+        OR: [
+          { receipt_key: { not: null } },
+          { status: { in: ['pending', 'reported'] } },
+          {
+            manual_action: {
+              in:
+                s.action === 'open'
+                  ? ['contacted', 'submitted', 'uncertain']
+                  : ['submitted', 'uncertain'],
+            },
+          },
+        ],
+      },
+      select: { id: true },
+    });
+    if (overlap)
+      throwHttpError(409, '同一岗位已有操作或待核实记录，请先核对跟进和原会话');
     let material = '';
     if (s.action === 'open') {
       if (s.resume_id || s.expected_version) {

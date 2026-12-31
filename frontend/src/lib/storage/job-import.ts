@@ -1,4 +1,10 @@
-import { compareListing, monthlySalary, normalize } from "./job-rules";
+import {
+  compareListing,
+  monthlySalary,
+  normalize,
+  postingFields,
+  unsafeListingText,
+} from "./job-rules";
 import type { JobFilters, Listing } from "./job-rules";
 
 export const columns = {
@@ -11,17 +17,19 @@ export const columns = {
   jd: "职责摘要",
   source: "来源",
   observed: "观察时间",
+  ...postingFields,
 };
 export const template = Object.values(columns).join("\t");
 export type Column = keyof typeof columns;
 export type Mapping = Array<Column | "ignore">;
-export interface JobRow extends Listing {
+export interface JobRow extends Required<Listing> {
+  browser?: boolean;
   source: string;
   ref: string;
   observed: string;
   line: number;
 }
-export interface Candidate extends Listing {
+export interface Candidate extends Required<Listing> {
   key: string;
   sources: JobRow[];
   concerns: string[];
@@ -41,6 +49,13 @@ const aliases: Record<Column, string[]> = {
   jd: ["岗位描述", "职责", "职责描述", "职位描述", "岗位职责", "jd", "描述", "description"],
   source: ["渠道", "source"],
   observed: ["日期", "采集时间", "更新时间", "observed"],
+  experience: ["年限", "工作年限", "工作经验", "经验", "experience"],
+  education: ["学历", "教育背景", "education"],
+  industry: ["行业类别", "行业", "industry"],
+  size: ["规模", "人数", "size"],
+  funding: ["融资", "轮次", "funding"],
+  activity: ["活跃度", "活跃时间", "activity"],
+  contact_status: ["是否沟通", "联系状态", "contact_status"],
 };
 const keys = Object.keys(columns) as Column[];
 /** Keep only mapped, accepted text when reopening the editor. Discard skipped rows and ignored columns. */
@@ -50,7 +65,15 @@ export function editableRows(rows: JobRow[]): string {
   }
   return [template, ...rows.map((row) => keys.map((k) => cell(row[k])).join("\t"))].join("\n");
 }
-const listingKeys = ["company", "team", "role", "city", "salary", "jd"] as const;
+const listingKeys = [
+  "company",
+  "team",
+  "role",
+  "city",
+  "salary",
+  "jd",
+  ...(Object.keys(postingFields) as (keyof typeof postingFields)[]),
+] as const;
 function guess(name: string): Column | "ignore" {
   const n = normalize(name).replace(/\s+/g, "");
   return keys.find((k) => columns[k] === n || aliases[k].includes(n)) ?? "ignore";
@@ -138,6 +161,13 @@ export function previewRows(
       jd: "",
       source: "",
       observed: "",
+      experience: "",
+      education: "",
+      industry: "",
+      size: "",
+      funding: "",
+      activity: "",
+      contact_status: "",
       line,
     };
     let reason = error;
@@ -146,11 +176,7 @@ export function previewRows(
     mapping.forEach((key, i) => {
       if (key === "ignore") return;
       const cell = cells[i] ?? "";
-      if (
-        /(?:https?:\/\/|www\.|javascript:|data:|(?:access_token|token|cookie|sessionid|password)\s*[:=])/iu.test(
-          cell
-        )
-      ) {
+      if (unsafeListingText(cell)) {
         reason ||= columns[key] + "含链接或登录信息，请仅提供岗位文字";
       }
       if (key !== "jd" && cell.length > 120) reason ||= columns[key] + "超过 120 字";
@@ -178,7 +204,7 @@ export function groupRows(rows: JobRow[]): Candidate[] {
   const items: Candidate[] = [];
   for (const row of rows) {
     // A pasted ID is opaque and scoped to this source. It is never a platform credential.
-    const identity = JSON.stringify([row.source, row.ref]);
+    const identity = JSON.stringify([!!row.browser, row.source, row.ref]);
     const existing = refs.get(identity) ?? [];
     if (
       row.ref &&

@@ -121,6 +121,13 @@ bash backend/tests/career-stack.sh --serve
 | `verify` | 查询本人已开始的原尝试。断网、状态未知或证据冲突时保留原编号，禁止重新提交代替查询 |
 | `control` | `pause`、`resume` 控制未开始动作和日程。`cancel` 只取消指定未开始的批次项。`stop_schedule` 仅停定时查询。`revoke` 终止本次授权，平台侧权限另行管理。`erase` 需先撤销，级联清除本地渠道资料，不撤回已送出的消息 |
 
+### 规则、观察与原记录核对
+
+- `matching.ts` 是筛选规则 v2 的来源。`schedule.ts` 计算指定时区内严格早于截止时间的下一次筛选。修改后在前端运行 `pnpm rules:gen`。浏览器扩展在构建时单独读取筛选源码。旧规则对应的日程须重新同步，新条件不会自动延续旧授权。
+- `BossFilters` 的可选经验、学历、公司、活跃、沟通状态和薪资偏好仅参与比较。对渠道检索只传标题、技能、城市。页面确认日程时附上 `first_run`。后端在取得锁后复算，预览过期返回 409，需重新核对。
+- 经本人同意留存的 `CareerPacket.boss_target` 只有岗位编号和来源，不能签发 `BossReceipt`。本人标记同一编号已投、结果未知或有正式记录时暂停重投，已沟通仅拦重复开聊。预览、提交和执行前检查当前账号未过期的跟进。独立网页观察默认只在简序当前页展示，后端看不到离线扩展的其他记录。
+- 现有库升级前备份并只读核对 `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`。先在独立库验证恢复、回滚和增量方案。按实际差异确认新增对象，保留历史未知时间，不在有数据的库执行重置。
+
 ### 渠道服务协议
 
 [接入客户端](src/modules/career/boss/adapter.ts) 向基址下的 `/v1/boss/{operation}` 以 JSON 发起 POST，带 `Authorization: Bearer` 与 `X-CVory-Mode`，8 秒超时，响应不超过 2 MiB。回复必须满足 [OpenAPI 组件](openapi.json) 对应的结构和枚举。各请求都有简序用户标识 `subject`，除首次核实外还带渠道账号 `account_id`。接入方应校验真实主体、许可和有效期，并在实际写入处原子核对动作和版本。

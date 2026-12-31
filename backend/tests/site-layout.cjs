@@ -80,6 +80,19 @@ module.exports = async function checkSiteLayout(browser, origin) {
       .getByRole('link', { name: '全部模板', exact: true })
       .and(page.locator('[aria-current="location"]'))
       .waitFor();
+    // A pre-rendered page can be opened in a later calendar year.
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const year = new Date().getFullYear() + 1;
+    await page.clock.setFixedTime(new Date(year, 5, 1));
+    for (const path of ['/resumes', '/career']) {
+      await page.goto(origin + path);
+      await page
+        .locator('[data-slot="footer"]')
+        .getByText(`© ${year} 简序 CVory`, { exact: true })
+        .waitFor();
+      assert.deepEqual(errors, [], path);
+    }
   } finally {
     await page.close();
   }

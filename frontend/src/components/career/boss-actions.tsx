@@ -8,10 +8,10 @@ import { PendingButton } from "@/components/shared/pending-button";
 import { SectionHeading } from "@/components/layout/headings";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typeset";
-import { readAllDrafts } from "@/lib/storage/draft-cache";
+import type { BrowserJobs } from "./browser-jobs";
 
 import { protectedPacket, type ApplicationList, type PacketItem } from "./application-list";
-import type { Materials } from "./use-materials";
+import { currentFile, type Materials } from "./use-materials";
 import {
   type Action,
   type BossClient,
@@ -60,17 +60,6 @@ function describe(review: API.BossReview) {
     .filter(Boolean)
     .join(" · ");
 }
-function currentFile(owner: string, s: API.BossSelection) {
-  return (
-    !s.resume_id ||
-    !readAllDrafts().some(
-      (d) =>
-        d.owner_id === owner &&
-        d.remote_id === s.resume_id &&
-        (d.pending_sync || d.version > s.expected_version)
-    )
-  );
-}
 function compatible(item: PacketItem, c?: API.BossCandidate) {
   const p = item.packet;
   return (
@@ -93,11 +82,13 @@ export function BossActions({
   session,
   list,
   m,
+  browser,
 }: {
   client: BossClient;
   session: API.BossSession;
   list: ApplicationList;
   m: Materials;
+  browser: BrowserJobs;
 }) {
   const [reviewing, setReviewing] = useState<Approved>();
   const [approvals, setApprovals] = useState<Approved[]>([]);
@@ -113,9 +104,13 @@ export function BossActions({
       item,
       client.data?.candidates.find((c) => c.id === item.listingId)
     );
+  function held(row: PacketItem, action: Action) {
+    const ref = row.packet.boss_target?.ref;
+    return !!ref && browser.blocked(ref, action);
+  }
   function valid({ item, review }: Approved) {
     return (
-      rows.some((row) => row.id === item && eligible(row)) &&
+      rows.some((row) => row.id === item && eligible(row) && !held(row, review.selection.action)) &&
       session.grant_id === review.selection.grant_id &&
       session.revision === review.selection.revision
     );
@@ -141,7 +136,7 @@ export function BossActions({
   }
   async function preview(row: PacketItem, action: Action, standard = false) {
     const c = client.data?.candidates.find((c) => c.id === row.listingId);
-    if (!c || !eligible(row)) return;
+    if (!c || !eligible(row) || held(row, action)) return;
     const selection: API.BossSelection = {
       ...controlOf(session),
       posting_id: c.id,
@@ -254,7 +249,7 @@ export function BossActions({
                       <PendingButton
                         key={action}
                         busy={client.busy}
-                        disabled={action !== "open" && !row.attachment}
+                        disabled={held(row, action) || (action !== "open" && !row.attachment)}
                         variant="outline"
                         onClick={() => void preview(row, action)}
                       >
@@ -264,13 +259,20 @@ export function BossActions({
                   {session.capabilities.includes("open") && (
                     <Button
                       variant="ghost"
-                      disabled={client.busy}
+                      disabled={client.busy || held(row, "open")}
                       onClick={() => void preview(row, "open", true)}
                     >
                       仅平台问候
                     </Button>
                   )}
                 </div>
+                {(held(row, "open") || held(row, "send")) && (
+                  <Text muted size="sm">
+                    {browser.recordsUnavailable
+                      ? "跟进记录尚未核对完成，请在跟进中确认记录已加载并保存。"
+                      : "同一岗位已有操作或待核实记录，已暂停相关动作。请在跟进中核对原记录。"}
+                  </Text>
+                )}
                 {!row.attachment && (
                   <Text muted size="sm">
                     如需递交附件，请先核对并选用账号稿件。
