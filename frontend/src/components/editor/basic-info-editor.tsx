@@ -1,6 +1,12 @@
+import { Text } from "@/components/ui/typeset";
 import { IconButton } from "@/components/shared/icon-button";
 import { ActionMenuContent } from "@/components/shared/action-menu";
-import { LabeledInput, FieldSelect, FieldInput } from "@/components/shared/form-controls";
+import {
+  AvatarFileInput,
+  LabeledInput,
+  FieldSelect,
+  FieldInput,
+} from "@/components/shared/form-controls";
 import { SelectItem } from "@/components/ui/select";
 import { useRef, useState } from "react";
 import { ChevronDown, EyeOff, ImageUp, Plus, Trash2 } from "lucide-react";
@@ -308,17 +314,7 @@ export function BasicInfoEditor({
           <FieldLabel htmlFor="basics-avatar-upload">头像</FieldLabel>
           <div className="flex min-w-0 items-center gap-3">
             <ResumePortrait src={basics.avatar_url} layout={portrait} variant="field" />
-            <input
-              type="file"
-              ref={avatarInput}
-              accept="image/png,image/jpeg,image/webp"
-              hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void onUpload(file);
-                e.currentTarget.value = "";
-              }}
-            />
+            <AvatarFileInput ref={avatarInput} onChoose={onUpload} />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <PendingButton
                 id="basics-avatar-upload"
@@ -339,7 +335,8 @@ export function BasicInfoEditor({
                 <>
                   <IconButton
                     disabled={uploading}
-                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 @min-[23rem]/basics:order-last"
+                    variant="destructive"
+                    className="@min-[23rem]/basics:order-last"
                     label="移除头像"
                     onClick={() => {
                       onRemoveAvatar();
@@ -406,7 +403,9 @@ export function BasicInfoEditor({
         </FieldSet>
         <FieldSet aria-label="其他信息" className="min-w-0 gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-base font-medium">其他信息</span>
+            <Text as="span" size="base" medium>
+              其他信息
+            </Text>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -460,9 +459,9 @@ export function BasicInfoEditor({
                           updateCustom(field.id, { visible: true });
                         }}
                       >
-                        <span className="max-w-48 truncate" title={field.label}>
+                        <Text as="span" className="max-w-48 truncate" title={field.label}>
                           {field.label}
-                        </span>
+                        </Text>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuGroup>
@@ -520,9 +519,9 @@ export function BasicInfoEditor({
             </div>
           )}
         </FieldSet>
-        <span className="sr-only" role="status">
+        <Text as="span" className="sr-only" role="status">
           {activeMessage}
-        </span>
+        </Text>
       </FieldGroup>
     </section>
   );

@@ -1,4 +1,6 @@
 "use client";
+import { Disclosure } from "@/components/shared/disclosure";
+import { Text } from "@/components/ui/typeset";
 import { useState } from "react";
 import { Mail, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -149,9 +151,9 @@ export function ContactPanel({
         onChange={(message) => change({ message })}
       />
       {!!unsupported.length && (
-        <p role="alert" className="text-sm">
+        <Text size="sm" role="alert">
           这些数字未在所选资料中找到，请核实后再使用。{unsupported.join("、")}
-        </p>
+        </Text>
       )}
       <Assistance
         owner={m.agentOwner}
@@ -174,15 +176,15 @@ export function ContactPanel({
         <PacketReview packet={packet} />
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {m.document && !m.containsPrivate && (
-            <p className="text-muted-foreground basis-full">
+            <Text muted className="basis-full">
               附件包含整份简历的可见内容和联系方式。请在编辑器中核对后再选用。
-            </p>
+            </Text>
           )}
           {attachment ? (
             <>
-              <span className="wrap-anywhere">
+              <Text as="span" className="wrap-anywhere">
                 {attachment.title} · v{m.document?.version}
-              </span>
+              </Text>
               <ResumeExportButton snapshot={attachment} />
               <Button
                 variant="ghost"
@@ -195,9 +197,9 @@ export function ContactPanel({
               </Button>
             </>
           ) : m.containsPrivate ? (
-            <p className="text-sm">
+            <Text size="sm">
               这份材料含有本页标为保密的经历。请在副本中隐藏或移除后再选择附件。
-            </p>
+            </Text>
           ) : m.document ? (
             <PendingButton
               variant="outline"
@@ -209,13 +211,15 @@ export function ContactPanel({
               核对并选用 {m.document.title.slice(0, 18)} · v{m.document.version}
             </PendingButton>
           ) : (
-            <span className="text-muted-foreground">粘贴的文字不会自动成为附件。</span>
+            <Text as="span" muted>
+              粘贴的文字不会自动成为附件。
+            </Text>
           )}
         </div>
         {missing.length > 0 && (
-          <p className="text-muted-foreground text-sm">
+          <Text muted size="sm">
             还可补充 {missing.join("、")}。仅询问岗位时可不附简历。
-          </p>
+          </Text>
         )}
         <div className="flex flex-wrap gap-2">
           <CopyButton text={draft} label="复制消息" />
@@ -233,21 +237,22 @@ export function ContactPanel({
             恢复草稿
           </Button>
         </div>
-        <p className="text-muted-foreground text-sm">
+        <Text muted size="sm">
           复制、下载或打开邮件后只表示材料已准备。附件需要自行添加，发送由你完成。
-        </p>
+        </Text>
       </div>
       {!m.document && !m.containsPrivate && m.pasted && (
-        <details>
-          <summary className="cursor-pointer text-sm">用粘贴稿创建独立简历</summary>
-          <p className="my-3 text-sm">进入编辑器后将离开本页，请先留存需要的材料。</p>
+        <Disclosure keepMounted title="用粘贴稿创建独立简历">
+          <Text>进入编辑器后将离开本页，请先留存需要的材料。</Text>
           <MarkdownQuickCreate key={m.pasted} initialMarkdown={m.pasted} initialTitle={job.role} />
-        </details>
+        </Disclosure>
       )}
       <SectionHeading>记录这次机会</SectionHeading>
       <ProgressFields value={value.progress} onChange={(progress) => change({ progress })} />
       {!canSave && (
-        <p className="text-muted-foreground text-sm">填写公司、岗位和正文后可记录本次材料。</p>
+        <Text muted size="sm">
+          填写公司、岗位和正文后可记录本次材料。
+        </Text>
       )}
       <div className="flex flex-wrap gap-2">
         <PendingButton

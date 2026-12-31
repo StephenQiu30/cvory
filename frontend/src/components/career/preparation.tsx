@@ -1,4 +1,5 @@
 "use client";
+import { Text } from "@/components/ui/typeset";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Files, Undo2 } from "lucide-react";
@@ -67,16 +68,18 @@ function Sources({ m }: { m: Materials }) {
         </div>
       )}
       {m.failed && (
-        <p role="alert" className="text-sm">
+        <Text size="sm" role="alert">
           暂时无法读取账号稿件，请刷新列表或手动粘贴。
-        </p>
+        </Text>
       )}
       {m.document ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Badge variant="secondary">
             {m.document.is_copy ? "岗位副本" : "原稿"} · v{m.document.version}
           </Badge>
-          <span className="min-w-0 wrap-anywhere">{m.document.title}</span>
+          <Text as="span" className="min-w-0 wrap-anywhere">
+            {m.document.title}
+          </Text>
           <Button asChild variant="link" size="sm">
             <Link href={"/resume/" + m.document.resume_id} target="_blank" rel="noopener">
               打开编辑器
@@ -106,9 +109,9 @@ function Sources({ m }: { m: Materials }) {
         onChange={(id) => m.choose(id === "none" ? "" : id)}
       />
       {m.document && !m.segments.length && (
-        <p className="text-muted-foreground text-sm">
+        <Text muted size="sm">
           暂无可选正文。可先在编辑器填写经历，或改用手动粘贴。
-        </p>
+        </Text>
       )}
       {m.fact && (
         <>
@@ -148,10 +151,10 @@ function Sources({ m }: { m: Materials }) {
             rows={3}
           />
           {dates.length > 0 && (
-            <p className="text-sm wrap-anywhere" role="status">
+            <Text size="sm" className="wrap-anywhere" role="status">
               请核对时间 {dates.join("、")}
               。可以保留待核实状态，确认公开时只采用原句。需要改日期时请先修正原文。
-            </p>
+            </Text>
           )}
           <Choice
             label="这条经历的使用范围"
@@ -222,8 +225,8 @@ function Revision({ m, job }: { m: Materials; job: Job }) {
         <>
           <div className="grid min-w-0 gap-4 md:grid-cols-2">
             <div className="grid min-w-0 content-start gap-2 text-sm">
-              <strong>{doc ? `${doc.title} · v${doc.version}` : "当前原句"}</strong>
-              <p className="wrap-anywhere whitespace-pre-wrap">{m.fact}</p>
+              <Text as="strong">{doc ? `${doc.title} · v${doc.version}` : "当前原句"}</Text>
+              <Text preserve>{m.fact}</Text>
             </div>
             <TextField
               label="拟替换为"
@@ -234,14 +237,14 @@ function Revision({ m, job }: { m: Materials; job: Job }) {
             />
           </div>
           {!!m.extra.length && (
-            <p role="alert" className="text-sm">
+            <Text size="sm" role="alert">
               原文没有 {m.extra.join("、")}，请先核实并更新依据。
-            </p>
+            </Text>
           )}
           {!editable && (
-            <p className="text-muted-foreground text-sm">
+            <Text muted size="sm">
               原稿只读。可先比较建议，创建岗位副本后再采纳。
-            </p>
+            </Text>
           )}
           <Assistance
             owner={m.agentOwner}
@@ -283,20 +286,20 @@ function Revision({ m, job }: { m: Materials; job: Job }) {
           </div>
         </>
       ) : (
-        <p className="text-muted-foreground text-sm">
+        <Text muted size="sm">
           选中一条经历并确认可公开后，就能逐句比较。没有合适的经历可以先询问岗位要求。
-        </p>
+        </Text>
       )}
       {m.conflict && doc && (
         <div role="alert" className="grid justify-items-start gap-2 text-sm">
-          <p>稿件有新版本或本机修改，已停止保存。请先在编辑器处理未同步的修改。</p>
+          <Text>稿件有新版本或本机修改，已停止保存。请先在编辑器处理未同步的修改。</Text>
           {m.latest && (
             <div className="grid gap-1">
-              <strong>云端版本 · v{m.latest.version}</strong>
+              <Text as="strong">云端版本 · v{m.latest.version}</Text>
               {latest ? (
-                <p className="wrap-anywhere whitespace-pre-wrap">{latest.text}</p>
+                <Text preserve>{latest.text}</Text>
               ) : (
-                <p>原位置已变化，请先复制修改，再重新选择经历。</p>
+                <Text>原位置已变化，请先复制修改，再重新选择经历。</Text>
               )}
             </div>
           )}
@@ -416,20 +419,22 @@ export function Preparation({
                   key={i}
                   className="grid min-w-0 items-start gap-2 py-3 sm:grid-cols-[1fr_auto_1fr]"
                 >
-                  <p className="wrap-anywhere">{row}</p>
+                  <Text className="wrap-anywhere">{row}</Text>
                   <Badge variant="secondary">
                     {evidenceKinds.find((k) => k.value === value?.status)?.label ?? "待核实"}
                   </Badge>
-                  <p className="text-muted-foreground wrap-anywhere">
+                  <Text muted className="wrap-anywhere">
                     {value?.quote || "暂无本人依据"}
-                  </p>
+                  </Text>
                 </li>
               );
             })}
           </ol>
           {ask && (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="min-w-0 flex-1 basis-64 text-sm wrap-anywhere">{ask}</p>
+              <Text size="sm" className="min-w-0 flex-1 basis-64 wrap-anywhere">
+                {ask}
+              </Text>
               <CopyButton text={ask} label="复制询问" />
             </div>
           )}

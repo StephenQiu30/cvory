@@ -1,6 +1,13 @@
 "use client";
+import { Disclosure } from "@/components/shared/disclosure";
+import { Text } from "@/components/ui/typeset";
+import {
+  ChatPanelAssistantMessage,
+  ChatPanelUserMessage,
+} from "@/components/assistant-ui/elements/chat-panel";
 import { SectionHeading } from "@/components/layout/headings";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Assistance } from "./assistance";
 import { CopyButton, TextField } from "./fields";
@@ -62,7 +69,9 @@ export function Direction({
         onChange={(limit) => onChange({ ...value, limit })}
         max={500}
       />
-      <p className="text-sm wrap-anywhere">{action}</p>
+      <Text size="sm" className="wrap-anywhere">
+        {action}
+      </Text>
       <Assistance
         owner={owner}
         input={{ capability: "direction", source: value.goal, context: value.limit }}
@@ -128,15 +137,17 @@ export function PracticePanel({
         placeholder="只给出面试邀请也可以开始"
       />
       {m.allowed && m.fact && (
-        <label className="flex items-center gap-2 text-sm">
+        <Label>
           <Switch
             checked={reference}
             onCheckedChange={(reference) => onChange({ ...value, reference })}
           />
           引用已选经历
-        </label>
+        </Label>
       )}
-      <p className="text-sm font-medium wrap-anywhere">{question}</p>
+      <Text size="sm" medium className="wrap-anywhere">
+        {question}
+      </Text>
       <TextField
         label="我的回答"
         value={answer}
@@ -144,7 +155,7 @@ export function PracticePanel({
         onChange={(answer) => onChange({ ...value, answer })}
       />
       {context.length > 4000 && (
-        <p role="alert">邀请、问题和回答合计超过 4,000 字，请精简后再请求建议。</p>
+        <Text role="alert">邀请、问题和回答合计超过 4,000 字，请精简后再请求建议。</Text>
       )}
       <Assistance
         owner={m.agentOwner}
@@ -169,15 +180,14 @@ export function PracticePanel({
         </Button>
       )}
       {!!history.length && (
-        <details>
-          <summary className="cursor-pointer">本次练习 · {history.length} 题</summary>
+        <Disclosure title={<>本次练习 · {history.length} 题</>}>
           {history.map((item, i) => (
-            <div className="grid gap-1 py-2 text-sm wrap-anywhere whitespace-pre-wrap" key={i}>
-              <strong>{item.question}</strong>
-              <p>{item.answer}</p>
+            <div className="flex min-w-0 flex-col gap-2 py-2 text-sm" key={i}>
+              <ChatPanelAssistantMessage>{item.question}</ChatPanelAssistantMessage>
+              <ChatPanelUserMessage>{item.answer}</ChatPanelUserMessage>
             </div>
           ))}
-        </details>
+        </Disclosure>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
@@ -193,7 +203,9 @@ export function PracticePanel({
           onChange={(reflection) => onChange({ ...value, reflection })}
         />
       </div>
-      <p className="text-muted-foreground text-sm">回答与复盘仅在本页展示，不会写进简历。</p>
+      <Text muted size="sm">
+        回答与复盘仅在本页展示，不会写进简历。
+      </Text>
       <div className="flex flex-wrap gap-2">
         <CopyButton
           label="复制练习与复盘"
@@ -239,9 +251,9 @@ export function Offers({
   return (
     <>
       <SectionHeading>并排核对录用条件</SectionHeading>
-      <p className="text-muted-foreground text-sm">
+      <Text muted size="sm">
         未确认的项目可以留空。口头承诺和浮动收入单列，不计入固定条件。
-      </p>
+      </Text>
       <div className="grid min-w-0 grid-cols-2 gap-4">
         {(Object.keys(offerParts) as (keyof Offer)[]).flatMap((part) =>
           offers.map((offer, i) => (
@@ -258,7 +270,11 @@ export function Offers({
           ))
         )}
       </div>
-      {limit && <p className="text-sm wrap-anywhere">我的必要条件　{limit}</p>}
+      {limit && (
+        <Text size="sm" className="wrap-anywhere">
+          我的必要条件　{limit}
+        </Text>
+      )}
       <Assistance
         owner={store.agentOwner}
         input={{ capability: "offer", source: limit, context: text }}

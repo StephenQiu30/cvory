@@ -1,3 +1,4 @@
+import { Heading } from "@/components/ui/typeset";
 import type { ComponentProps } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -65,11 +66,11 @@ export function TemplateTile({ hidden, onPreview, ...cover }: CoverProps & { hid
       <Item size="xs" className="@container">
         <ItemContent className="min-w-20">
           <ItemTitle>
-            <h3>
+            <Heading as="h3">
               <Link href={href} onNavigate={onNavigate} tabIndex={-1} className="hover:underline">
                 {preset.name}
               </Link>
-            </h3>
+            </Heading>
             <ItemMedia variant="icon">
               <ArrowUpRight aria-hidden />
             </ItemMedia>

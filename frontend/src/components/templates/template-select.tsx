@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/typeset";
 import { FieldSelect } from "@/components/shared/form-controls";
 import { SelectItem } from "@/components/ui/select";
 import type { SupportedTemplateId } from "@/lib/contract/contract";
@@ -36,9 +37,9 @@ export function TemplateSelect({
       className={className}
       suffix={
         showPosition && (
-          <span className="text-muted-foreground shrink-0 tabular-nums">
+          <Text as="span" muted className="shrink-0 tabular-nums">
             {templates.findIndex((item) => item.id === value) + 1} / {templates.length}
-          </span>
+          </Text>
         )
       }
     >

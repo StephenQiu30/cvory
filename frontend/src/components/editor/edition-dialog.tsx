@@ -1,11 +1,12 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useState } from "react";
 import { History, Trash2, BookmarkPlus } from "lucide-react";
 import { PaperViewer } from "@/components/preview/paper-viewer";
 import { DialogPanel, ConfirmDialog } from "@/components/shared/dialogs";
-import { EmptyState, ErrorAlert } from "@/components/shared/feedback";
+import { EmptyState, StatusAlert } from "@/components/shared/feedback";
 import { FieldInput } from "@/components/shared/form-controls";
 import { Timestamp } from "@/components/shared/timestamp";
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,8 @@ export function EditionDialog({
           </FieldGroup>
         </form>
         {(stale || error) && (
-          <ErrorAlert
+          <StatusAlert
+            variant="destructive"
             title="无法更新备份"
             description={stale ? "当前稿已更新，请重新打开本机备份。" : error}
           />
@@ -120,15 +122,15 @@ export function EditionDialog({
               <Item role="listitem" key={item.id} variant="outline" size="sm">
                 <ItemContent className="min-w-0 basis-44">
                   <ItemTitle className="max-w-full">
-                    <span className="truncate" title={item.name}>
+                    <Text as="span" className="truncate" title={item.name}>
                       {item === doc.previous_edition && "自动 · "}
                       {item.name}
-                    </span>
+                    </Text>
                   </ItemTitle>
                   <ItemDescription>
-                    <span className="block truncate">
+                    <Text as="span" className="block truncate">
                       {getTemplatePreset(item.template_id).name} · {item.title}
-                    </span>
+                    </Text>
                     <Timestamp value={item.saved_at} showSeconds />
                   </ItemDescription>
                 </ItemContent>

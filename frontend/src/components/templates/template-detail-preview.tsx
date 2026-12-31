@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { IconButton } from "@/components/shared/icon-button";
 import { PaperFrame } from "@/components/preview/paper-frame";
 import { PaperViewer } from "@/components/preview/paper-viewer";
@@ -63,10 +64,12 @@ export function TemplateDetailPreview({
         </PageHeader>
 
         <div className="grid gap-1.5">
-          <p className="hidden md:block">{preset.tagline}。</p>
-          <p className="text-muted-foreground text-sm">{preset.scenario}</p>
+          <Text className="hidden md:block">{preset.tagline}。</Text>
+          <Text muted size="sm">
+            {preset.scenario}
+          </Text>
           {preset.source && (
-            <p className="text-muted-foreground text-xs">
+            <Text muted size="xs">
               移植自{" "}
               <a
                 className="underline underline-offset-4"
@@ -85,13 +88,15 @@ export function TemplateDetailPreview({
               >
                 MIT 许可
               </a>
-            </p>
+            </Text>
           )}
         </div>
 
         <FieldGroup className="order-2 w-full gap-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium">排版设置</span>
+            <Text as="span" size="sm" medium>
+              排版设置
+            </Text>
             {hasOverrides && (
               <Button type="button" variant="ghost" size="xs" onClick={() => setOverrides({})}>
                 <RotateCcw data-icon="inline-start" aria-hidden="true" />

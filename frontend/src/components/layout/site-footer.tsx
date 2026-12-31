@@ -1,3 +1,4 @@
+import { Heading, Text } from "@/components/ui/typeset";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,24 +30,24 @@ export function SiteFooter({ className }: { className: string }) {
             >
               <SiteBrand /> CVory
             </Link>
-            <p className="text-muted-foreground mt-3 text-sm leading-6">
+            <Text muted size="sm" className="mt-3 leading-6">
               写好每段经历，
               <br className="hidden md:block" />
               排出一份清晰的简历。
-            </p>
+            </Text>
           </div>
           <nav aria-label="制作帮助" className={column}>
-            <h2>制作帮助</h2>
+            <Heading as="h2">制作帮助</Heading>
             <SupportLinks />
           </nav>
           <nav aria-label="开源社区" className={column}>
-            <h2>开源社区</h2>
+            <Heading as="h2">开源社区</Heading>
             <a href={repository}>GitHub</a>
             <a href={repository + "/issues"}>反馈问题</a>
             <a href={repository + "/blob/main/LICENSE"}>MIT 许可</a>
           </nav>
           <nav aria-label="友情链接" className={cn(column, "col-span-full md:col-span-1")}>
-            <h2>友情链接</h2>
+            <Heading as="h2">友情链接</Heading>
             <div className="flex w-full flex-wrap justify-between gap-x-3 md:flex-col">
               {projects.map(([name, slug]) => (
                 <a key={slug} href={profile + "/" + slug} className="group w-fit">
@@ -61,12 +62,15 @@ export function SiteFooter({ className }: { className: string }) {
           </nav>
         </div>
         <div className="text-muted-foreground mt-6 flex flex-wrap items-center justify-between gap-x-3 border-t py-4 text-xs">
-          <span>© {new Date().getFullYear()} 简序 CVory</span>
+          <Text as="span">© {new Date().getFullYear()} 简序 CVory</Text>
           <a
             className="hover:text-foreground inline-flex min-h-11 flex-wrap items-center gap-x-2"
             href={profile}
           >
-            <span className="text-foreground font-medium">Stephen Qiu</span> @StephenQiu30
+            <Text as="span" medium className="text-foreground">
+              Stephen Qiu
+            </Text>{" "}
+            @StephenQiu30
           </a>
         </div>
         <div aria-hidden="true" className={styles.wordmark}>

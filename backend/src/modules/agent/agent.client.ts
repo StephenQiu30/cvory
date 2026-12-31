@@ -137,6 +137,7 @@ export class AgentClient {
       expires_at: grant.expires_at.toISOString(),
       input: {
         capability: input.capability,
+        model: input.model,
         source: input.source,
         context: input.context,
       },

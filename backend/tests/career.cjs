@@ -232,6 +232,26 @@ module.exports = async function verifyCareer({
       );
     await request(run(rejected.consent_id), 'DELETE', null, owner, 204);
     await submit(rejected, owner, 410);
+    await request(
+      '/agent/consents',
+      'POST',
+      { ...input, model: 'unlisted' },
+      owner,
+      409
+    );
+    policy.models = [policy.model, 'alternate'];
+    const selected = await request(
+      '/agent/consents',
+      'POST',
+      { ...input, model: 'alternate' },
+      owner
+    );
+    assert.equal(selected.policy.model, 'alternate');
+    assert.equal(selected.input.model, 'alternate');
+    await submit(selected, owner, 409, {
+      input: { ...selected.input, model: policy.model },
+    });
+    await request(run(selected.consent_id), 'DELETE', null, owner, 204);
     const consent = await preview();
     await submit(consent, owner, 422, { confirmed: false });
     await submit(consent, other, 404);
@@ -313,12 +333,18 @@ module.exports = async function verifyCareer({
       owner,
       422
     );
-    const part = await request('/agent/consents', 'POST', excerpt, owner);
+    const part = await request(
+      '/agent/consents',
+      'POST',
+      { ...excerpt, model: 'alternate' },
+      owner
+    );
     await submit(part, owner, 409, {
-      input: { ...excerpt, source: '汇总', range_start: 0, range_end: 2 },
+      input: { ...part.input, source: '汇总', range_start: 0, range_end: 2 },
     });
     const partialRun = await submit(part);
     assert.deepEqual(saved.get(partialRun.run_id).input, {
+      model: 'alternate',
       capability: 'rewrite',
       source: '报表',
       context: '',

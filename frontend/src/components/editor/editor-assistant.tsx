@@ -1,8 +1,9 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { useMemo, useState } from "react";
 import {
-  ArrowUp,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -21,7 +22,15 @@ import { MoreActions } from "@/components/shared/action-menu";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/shared/icon-button";
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import {
+  ChatPanel,
+  ChatPanelMessages,
+  ChatPanelGreeting,
+  ChatPanelAssistantMessage,
+  ChatPanelUserMessage,
+} from "@/components/assistant-ui/elements/chat-panel";
+import { Composer, ComposerInput, ComposerSend } from "@/components/assistant-ui/elements/composer";
+import { InputGroupAddon } from "@/components/ui/input-group";
 import { SelectItem } from "@/components/ui/select";
 import {
   nextPaperAction,
@@ -99,7 +108,8 @@ function EditorPanel({
   const [text, setText] = useState("");
   const [request, setRequest] = useState("");
   const [message, setMessage] = useState("");
-  const [task, setTask] = useState<WritingTask>("rewrite");
+  const [task, setTask] = useState<WritingTask>();
+  const [sent, setSent] = useState("");
   const { section, item, pending, markdown, selection, content } = editor;
   const owner = state.authSession?.user.id;
   const visible = content.sections.filter((s) => s.visible);
@@ -111,6 +121,7 @@ function EditorPanel({
 
   function run(command: AssistantCommand) {
     setMessage("");
+    setTask(undefined);
     setRequest("");
     if (command.type === "message") return setMessage(command.message);
     if (command.type === "request") return setRequest(command.text);
@@ -188,42 +199,35 @@ function EditorPanel({
     }
   }
 
+  function send() {
+    if (!text.trim()) return;
+    const command = editorCommand(text, visible, section);
+    setSent(text.trim());
+    setText("");
+    run(command);
+  }
+
   return (
-    <div className="flex min-h-0 min-w-0 flex-col gap-3 text-sm">
-      <div className="grid min-h-0 gap-3 overflow-y-auto overscroll-contain">
-        <div className="grid min-w-0 gap-2">
-          <FieldSelect
-            label="定位简历章节"
-            icon={<SectionIcon type={section?.type ?? "basics"} className="size-4" />}
-            displayValue={
-              (pending ? "试填中" : view) +
-              " · " +
-              (markdown !== null ? "Markdown" : (section?.title ?? "基本信息"))
-            }
-            value={selection.sectionId}
-            onValueChange={(value) => {
-              const target = visible.find((s) => s.id === value);
-              run(target ? locateSection(target) : { type: "locate", target: startSelection });
-            }}
-          >
-            <SelectItem value="basics">基本信息</SelectItem>
-            {visible.map((s, index) => (
-              <SelectItem key={s.id} value={s.id}>
-                {index + 1}. {s.title}
-              </SelectItem>
-            ))}
-          </FieldSelect>
-          {writing && item && (
-            <p className="text-muted-foreground truncate text-xs" aria-live="polite">
-              第 {entry + 1} 条 · {item.title || "新经历"}
-              {item.subtitle && " · " + item.subtitle}
-            </p>
-          )}
-        </div>
+    <ChatPanel>
+      <ChatPanelMessages>
+        {message && (
+          <>
+            {sent && <ChatPanelUserMessage>{sent}</ChatPanelUserMessage>}
+            <ChatPanelAssistantMessage role="status">{message}</ChatPanelAssistantMessage>
+          </>
+        )}
+        {writing && item && !request && (
+          <Text muted size="xs" className="truncate" aria-live="polite">
+            第 {entry + 1} 条 · {item.title || "新经历"}
+            {item.subtitle && " · " + item.subtitle}
+          </Text>
+        )}
         {request ? (
-          <div className="grid min-w-0 gap-2">
-            <p className="wrap-anywhere whitespace-pre-wrap">{request}</p>
-            <p className="text-muted-foreground text-xs">只发送这条指令。识别后由你确认操作。</p>
+          <div className="flex min-w-0 flex-col gap-2">
+            <ChatPanelUserMessage>{request}</ChatPanelUserMessage>
+            <ChatPanelAssistantMessage>
+              需要模型帮忙识别。只发送这条指令，识别后由你决定是否执行。
+            </ChatPanelAssistantMessage>
             {owner ? (
               <Assistance
                 owner={owner}
@@ -257,12 +261,12 @@ function EditorPanel({
           </div>
         ) : writing && quote ? (
           <div className="grid min-w-0 gap-3">
-            <div className="bg-muted grid min-w-0 gap-1 rounded-lg px-3 py-2">
-              <div className="text-muted-foreground flex items-center gap-1 text-xs">
-                <span className="mr-auto">
+            <div className="grid min-w-0 gap-2 border-l-2 pl-3">
+              <div className="flex items-center gap-1">
+                <Text as="span" size="xs" medium className="mr-auto">
                   {quote.selected ? "已选文字" : "当前片段"} · {quote.index + 1} /{" "}
                   {body.fragments.length}
-                </span>
+                </Text>
                 {body.fragments.length > 1 && (
                   <>
                     <IconButton
@@ -284,32 +288,13 @@ function EditorPanel({
                   </>
                 )}
               </div>
-              <p
+              <Text
+                preserve
                 data-assistant-quote=""
-                className="max-h-24 overflow-y-auto wrap-anywhere whitespace-pre-wrap"
+                className="max-h-28 overflow-y-auto leading-relaxed"
               >
                 {quote.source}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {(
-                [
-                  ["rewrite", "STAR 改写"],
-                  ["evidence", "核对经历"],
-                  ["interview", "面试追问"],
-                ] as const
-              ).map(([value, label]) => (
-                <Button
-                  key={value}
-                  variant={task === value ? "secondary" : "ghost"}
-                  className="mobile-control"
-                  size="sm"
-                  aria-pressed={task === value}
-                  onClick={() => setTask(value)}
-                >
-                  {label}
-                </Button>
-              ))}
+              </Text>
             </div>
             <WritingAssistance
               editor={editor}
@@ -318,18 +303,28 @@ function EditorPanel({
               quote={quote}
               task={task}
             />
+            {task && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mobile-control justify-self-start"
+                onClick={() => setTask(undefined)}
+              >
+                查看全部任务
+              </Button>
+            )}
           </div>
         ) : (
-          <div className="grid justify-items-start gap-2">
-            <p className="text-muted-foreground">
+          <div className="grid justify-items-start gap-3">
+            <ChatPanelGreeting title={!section ? "想从哪里开始？" : "先选一段经历"}>
               {markdown !== null
                 ? "回到表单后，可以选择经历原文进行改写。"
                 : !section
-                  ? "选择一段经历，我可以帮你精简表达、核对事实或练习面试。"
+                  ? "切换到工作或项目经历，选一句话就能改写、核对事实或练习面试。"
                   : body.fragments.length
                     ? "请在同一段、同一格式的正文中选择文字，或从第一个片段开始。"
                     : "写下你做了什么、怎么做的，以及有哪些结果。选中正文后可以改写或练习面试。"}
-            </p>
+            </ChatPanelGreeting>
             {writing && body.fragments.length ? (
               <Button variant="secondary" className="mobile-control" onClick={() => choose(0)}>
                 查看第一个片段
@@ -345,6 +340,7 @@ function EditorPanel({
                   })
                 }
               >
+                <ArrowUpRight data-icon="inline-start" />
                 {markdown !== null
                   ? "返回表单填写"
                   : section
@@ -354,35 +350,57 @@ function EditorPanel({
             )}
           </div>
         )}
-        <div className="flex items-center justify-between gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mobile-control"
-            onClick={() => run({ type: "action", action: view === "预览中" ? "edit" : "preview" })}
+      </ChatPanelMessages>
+      <Composer>
+        <ComposerInput
+          aria-label="助手指令"
+          placeholder="试试「带我去项目经历」"
+          maxLength={300}
+          value={text}
+          onChange={(event) => setText(event.currentTarget.value)}
+          onSubmit={send}
+        />
+        <InputGroupAddon align="block-end">
+          <FieldSelect
+            label="定位简历章节"
+            className="w-fit max-w-[65%] min-w-0"
+            icon={<SectionIcon type={section?.type ?? "basics"} className="size-4" />}
+            displayValue={
+              (pending ? "试填 · " : "") +
+              (markdown !== null ? "Markdown" : (section?.title ?? "基本信息"))
+            }
+            value={selection.sectionId}
+            onValueChange={(value) => {
+              const target = visible.find((s) => s.id === value);
+              run(target ? locateSection(target) : { type: "locate", target: startSelection });
+            }}
           >
-            <Eye />
-            {view === "预览中" ? "继续填写" : "预览"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mobile-control"
-            onClick={() => run({ type: "action", action: view === "排版中" ? "edit" : "style" })}
-          >
-            <Settings2 />
-            {view === "排版中" ? "继续填写" : "排版"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mobile-control"
-            onClick={() => run({ type: "action", action: "proof" })}
-          >
-            <FileCheck2 />
-            校对
-          </Button>
+            <SelectItem value="basics">基本信息</SelectItem>
+            {visible.map((s, index) => (
+              <SelectItem key={s.id} value={s.id}>
+                {index + 1}. {s.title}
+              </SelectItem>
+            ))}
+          </FieldSelect>
           <MoreActions label="更多助手操作" compact={false}>
+            <DropdownMenuItem
+              onSelect={() =>
+                run({ type: "action", action: view === "预览中" ? "edit" : "preview" })
+              }
+            >
+              <Eye />
+              {view === "预览中" ? "继续填写" : "预览"}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => run({ type: "action", action: view === "排版中" ? "edit" : "style" })}
+            >
+              <Settings2 />
+              {view === "排版中" ? "继续填写" : "排版"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => run({ type: "action", action: "proof" })}>
+              <FileCheck2 />
+              校对
+            </DropdownMenuItem>
             {writing && (
               <DropdownMenuItem onSelect={() => run({ type: "action", action: "body" })}>
                 <PenLine />
@@ -408,46 +426,9 @@ function EditorPanel({
               一页试排
             </DropdownMenuItem>
           </MoreActions>
-        </div>
-        {message && (
-          <p role="status" className="text-muted-foreground">
-            {message}
-          </p>
-        )}
-      </div>
-      <form
-        className="shrink-0"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!text.trim()) return;
-          const command = editorCommand(text, visible, section);
-          setText("");
-          run(command);
-        }}
-      >
-        <InputGroup className="h-auto min-h-11">
-          <InputGroupInput
-            aria-label="助手指令"
-            placeholder="试试「带我去项目经历」"
-            maxLength={300}
-            value={text}
-            onChange={(event) => setText(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault();
-            }}
-          />
-          <InputGroupAddon align="inline-end">
-            <IconButton
-              label="执行指令"
-              type="submit"
-              variant={text.trim() ? "default" : "secondary"}
-              aria-disabled={!text.trim()}
-            >
-              <ArrowUp />
-            </IconButton>
-          </InputGroupAddon>
-        </InputGroup>
-      </form>
-    </div>
+          <ComposerSend aria-label="执行指令" idle={!text.trim()} onClick={send} />
+        </InputGroupAddon>
+      </Composer>
+    </ChatPanel>
   );
 }

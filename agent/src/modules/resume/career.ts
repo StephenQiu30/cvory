@@ -28,6 +28,7 @@ const instructions = {
 export const careerInput = z
   .strictObject({
     capability: z.enum(instructionsKeys()),
+    model: z.string().min(1).max(120).optional(),
     source: z.string().trim().max(4000),
     context: z.string().trim().max(4000),
   })

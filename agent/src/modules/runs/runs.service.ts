@@ -10,6 +10,7 @@ import { PrismaService } from '../../core/database/prisma.service.js';
 import { Prisma, type Run } from '../../generated/prisma/client.js';
 import {
   modelConfig,
+  selectModel,
   MAX_AGE_SECONDS,
   type ModelConfig,
 } from '../../config/model.config.js';
@@ -115,6 +116,7 @@ export class RunsService {
     const expiresAt = new Date(body.expires_at);
     if (
       policy.revision !== body.policy_revision ||
+      !selectModel(config, body.input.model) ||
       expiresAt.getTime() > Date.now() + MAX_AGE_SECONDS * 1000 + 5000
     ) {
       throw new ConflictException();

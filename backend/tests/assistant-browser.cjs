@@ -247,6 +247,15 @@ module.exports = async function assistantBrowser({
     await ball.waitFor();
     await snapshot('entry');
     await drag();
+    await command.fill('打开预览');
+    await command.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+    assert.equal(await command.inputValue(), '打开预览');
+    await command.press('Shift+Enter');
+    assert.equal(await command.inputValue(), '打开预览\n');
+    await activate(button('更多助手操作', panel));
+    await role('menuitem', '校对').waitFor();
+    await page.keyboard.press('Escape');
+    await panel.waitFor();
     await type('发给招聘方');
     await panel.getByText(/没有执行/).waitFor();
     await type('带我去项目经历');
@@ -310,6 +319,13 @@ module.exports = async function assistantBrowser({
       );
     };
     await choose();
+    for (const label of [
+      '用 STAR 改写这句',
+      '核对经历与冲突',
+      '练习面试问答',
+    ]) {
+      await button('预览 · ' + label, panel).waitFor();
+    }
     await snapshot('quote');
     assert.ok(
       !(await page.evaluate(

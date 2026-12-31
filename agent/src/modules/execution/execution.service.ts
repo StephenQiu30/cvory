@@ -9,6 +9,7 @@ import type { Run } from '../../generated/prisma/client.js';
 import {
   MAX_OUTPUT,
   modelConfig,
+  selectModel,
   type ModelConfig,
 } from '../../config/model.config.js';
 import { RunsService, QueueService, type Settlement } from '../runs/index.js';
@@ -159,7 +160,17 @@ export class ExecutionService
         });
     }, RENEW_MS);
     try {
-      const input = careerInput.parse(await this.queue.input(run));
+      const { model, ...input } = careerInput.parse(
+        await this.queue.input(run)
+      );
+      const selected = selectModel(config, model);
+      if (!selected) {
+        await this.queue.finish(run, {
+          status: 'failed',
+          code: 'model_unavailable',
+        });
+        return;
+      }
       if (!(await authorized(run, signal))) {
         await this.queue.finish(run, {
           status: 'failed',
@@ -168,12 +179,12 @@ export class ExecutionService
         return;
       }
       signal.throwIfAborted();
-      dispatched = await this.queue.dispatch(run, config);
+      dispatched = await this.queue.dispatch(run, selected);
       if (!dispatched) {
         return;
       }
-      const result = await this.pi.generate(input, config, signal);
-      const outcome = settlement(result, config);
+      const result = await this.pi.generate(input, selected, signal);
+      const outcome = settlement(result, selected);
       if (result.complete && outcome.usage && (await authorized(run, signal))) {
         try {
           outcome.candidate = parseCandidate(input, result.text);

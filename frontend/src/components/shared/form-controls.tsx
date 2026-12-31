@@ -18,6 +18,28 @@ export function FieldInput({ className, ...props }: ComponentProps<typeof Input>
   return <Input className={cn(controlSize, className)} {...props} />;
 }
 
+export function AvatarFileInput({
+  ref,
+  onChoose,
+}: {
+  ref: ComponentProps<typeof Input>["ref"];
+  onChoose: (file: File) => Promise<void>;
+}) {
+  return (
+    <Input
+      ref={ref}
+      type="file"
+      hidden
+      accept="image/png,image/jpeg,image/webp"
+      onChange={(event) => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (file) void onChoose(file);
+      }}
+    />
+  );
+}
+
 export function FieldSelect({
   id,
   label,

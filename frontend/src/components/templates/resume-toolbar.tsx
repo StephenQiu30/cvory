@@ -1,6 +1,6 @@
 import { LayoutGrid, List } from "lucide-react";
 import { ListToolbar, SearchField } from "@/components/shared/list-controls";
-import { ViewGroup, ViewOption } from "@/components/shared/view-switcher";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 interface ToolbarProps {
   showSources: boolean;
@@ -31,7 +31,8 @@ export function ResumeToolbar({
         onChange={(event) => setSearchQuery(event.target.value)}
       />
       {showSources && (
-        <ViewGroup
+        <ToggleGroup
+          spacing={1}
           type="single"
           value={source}
           onValueChange={(value) => {
@@ -40,12 +41,19 @@ export function ResumeToolbar({
           aria-label="保存位置"
           className="mr-auto"
         >
-          <ViewOption value="all">全部</ViewOption>
-          <ViewOption value="cloud">云端</ViewOption>
-          <ViewOption value="local">本机</ViewOption>
-        </ViewGroup>
+          <ToggleGroupItem className="mobile-control" value="all">
+            全部
+          </ToggleGroupItem>
+          <ToggleGroupItem className="mobile-control" value="cloud">
+            云端
+          </ToggleGroupItem>
+          <ToggleGroupItem className="mobile-control" value="local">
+            本机
+          </ToggleGroupItem>
+        </ToggleGroup>
       )}
-      <ViewGroup
+      <ToggleGroup
+        spacing={1}
         type="single"
         value={layout}
         onValueChange={(v) => {
@@ -53,13 +61,23 @@ export function ResumeToolbar({
         }}
         aria-label="稿件视图"
       >
-        <ViewOption className="mobile-icon" value="grid" aria-label="卡片视图" title="卡片视图">
+        <ToggleGroupItem
+          className="mobile-icon"
+          value="grid"
+          aria-label="卡片视图"
+          title="卡片视图"
+        >
           <LayoutGrid />
-        </ViewOption>
-        <ViewOption className="mobile-icon" value="list" aria-label="列表视图" title="列表视图">
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          className="mobile-icon"
+          value="list"
+          aria-label="列表视图"
+          title="列表视图"
+        >
           <List />
-        </ViewOption>
-      </ViewGroup>
+        </ToggleGroupItem>
+      </ToggleGroup>
     </ListToolbar>
   );
 }

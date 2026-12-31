@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { StatusAlert } from "@/components/shared/feedback";
 import { IconButton } from "@/components/shared/icon-button";
@@ -628,14 +629,14 @@ export function ResumeEditorWorkspace({
                 markdown === null && (
                   <>
                     <div className="mb-2 flex min-h-7 items-center gap-2 pr-9 max-[821px]:min-h-11 max-[821px]:pr-12">
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                      <Text as="span" size="sm" medium className="min-w-0 flex-1 truncate">
                         {section?.title ?? "基本信息"}
-                      </span>
+                      </Text>
                       {section && item && section.items.length > 1 && (
-                        <span className="text-muted-foreground text-xs tabular-nums">
+                        <Text as="span" muted size="xs" className="tabular-nums">
                           {section.items.findIndex((entry) => entry.id === item.id) + 1} /{" "}
                           {section.items.length}
-                        </span>
+                        </Text>
                       )}
                     </div>
                     <PaperCorrection

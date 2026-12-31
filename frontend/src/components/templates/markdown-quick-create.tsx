@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { draftErrorMessage } from "@/lib/storage/draft-error";
 import { useToast } from "@/components/shared/notifications";
@@ -136,7 +137,9 @@ export function MarkdownQuickCreate({
 
         {preview.summary && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground">已识别结构：</span>
+            <Text as="span" muted>
+              已识别结构：
+            </Text>
             {preview.summary.fullName && (
               <Badge variant="outline">{preview.summary.fullName}</Badge>
             )}

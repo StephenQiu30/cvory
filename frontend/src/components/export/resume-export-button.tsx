@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { useToast } from "@/components/shared/notifications";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -87,8 +88,8 @@ export function ExportFormatPicker({
   return (
     <>
       <ToggleGroup
-        className="bg-muted w-full rounded-lg p-1"
         spacing={1}
+        className="w-full"
         type="single"
         aria-label="导出格式"
         disabled={disabled}
@@ -103,19 +104,21 @@ export function ExportFormatPicker({
             key={item.extension}
             value={item.extension}
             title={item.description}
-            className="text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground min-h-11 min-w-0 flex-1 px-1 data-[state=on]:shadow-xs min-[821px]:min-h-9"
+            className="mobile-control min-h-9 min-w-0 flex-1 px-1"
           >
             {value === item.extension && <Check aria-hidden data-icon="inline-start" />}
             {item.label}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <p
+      <Text
+        muted
+        size="xs"
         role="status"
-        className="text-muted-foreground text-xs leading-5 max-[820px]:text-center max-[820px]:landscape:hidden"
+        className="leading-5 max-[820px]:text-center max-[820px]:landscape:hidden"
       >
         {formats.find((item) => item.extension === value)?.description}
-      </p>
+      </Text>
     </>
   );
 }
@@ -253,7 +256,9 @@ export function ResumeExportButton({
             >
               {format.name}
               {format.extension === "png" && (
-                <span className="text-muted-foreground ms-auto text-xs">多页为 ZIP</span>
+                <Text as="span" muted size="xs" className="ms-auto">
+                  多页为 ZIP
+                </Text>
               )}
             </DropdownMenuItem>
           ))}

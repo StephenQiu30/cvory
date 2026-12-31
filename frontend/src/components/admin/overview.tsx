@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { ReloadAction } from "@/components/shared/notifications";
 import Link from "next/link";
 import {
@@ -23,6 +24,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Item } from "@/components/ui/item";
 import { Progress } from "@/components/ui/progress";
 import { AdminSection } from "./admin-layout";
 import { useAdminData } from "./use-admin-data";
@@ -85,9 +87,12 @@ function Summary({ data }: { data: API.AdminOverview }) {
               <Icon className="text-muted-foreground size-4" aria-hidden />
             </CardAction>
             <CardTitle>
-              <span className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+              <Text
+                as="span"
+                className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl"
+              >
                 {value.toLocaleString("zh-CN")}
-              </span>
+              </Text>
             </CardTitle>
           </CardHeader>
           <CardContent className="text-muted-foreground text-xs tabular-nums">
@@ -122,17 +127,22 @@ function TemplateUsage({ data }: { data: API.AdminOverview }) {
       ) : (
         <div className="flex flex-col gap-0.5">
           {data.templates.map(({ template_id, total }) => (
-            <Link
-              href={`/admin/resumes?template=${encodeURIComponent(template_id)}`}
+            <Item
               key={template_id}
-              className="hover:bg-muted focus-visible:ring-ring flex min-h-11 flex-col justify-center gap-2 rounded-lg px-2 py-1 outline-none focus-visible:ring-2"
+              asChild
+              size="xs"
+              className="min-h-11 flex-col items-stretch justify-center"
             >
-              <div className="flex justify-between gap-2 text-sm">
-                <span>{templateName(template_id)}</span>
-                <span className="text-muted-foreground tabular-nums">{total} 份</span>
-              </div>
-              <Progress aria-hidden value={(100 * total) / data.resumes} />
-            </Link>
+              <Link href={`/admin/resumes?template=${encodeURIComponent(template_id)}`}>
+                <div className="flex justify-between gap-2 text-sm">
+                  <Text as="span">{templateName(template_id)}</Text>
+                  <Text as="span" muted className="tabular-nums">
+                    {total} 份
+                  </Text>
+                </div>
+                <Progress aria-hidden value={(100 * total) / data.resumes} />
+              </Link>
+            </Item>
           ))}
         </div>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { useState } from "react";
 import { BookOpen, Check, ChevronDown, ChevronUp, Copy, Plus } from "lucide-react";
 import { FieldTitle } from "@/components/ui/field";
@@ -74,9 +75,9 @@ export function WritingExamplesHelper({
       </div>
 
       <CollapsibleContent className="flex flex-col gap-3">
-        <p className="text-muted-foreground text-xs leading-5">
+        <Text muted size="xs" className="leading-5">
           请按真实经历改写示例中的职责和数据。
-        </p>
+        </Text>
         {filters.length > 2 && (
           <ToggleGroup
             type="single"
@@ -111,7 +112,7 @@ export function WritingExamplesHelper({
                 <ItemContent className="min-w-0">
                   <ItemTitle className="line-clamp-none">
                     <Badge variant="outline">{item.roleLabel}</Badge>
-                    <span>{item.summary}</span>
+                    <Text as="span">{item.summary}</Text>
                   </ItemTitle>
                   <ItemDescription className="text-foreground/85 line-clamp-none leading-6 whitespace-pre-line">
                     {text}

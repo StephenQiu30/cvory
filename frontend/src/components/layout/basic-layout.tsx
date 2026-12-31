@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/typeset";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AccountMenu } from "@/components/auth/account-menu";
@@ -127,7 +128,7 @@ function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
           "text-muted-foreground flex min-h-16 flex-wrap items-center justify-between gap-x-3 text-xs sm:min-h-20"
         )}
       >
-        <span>简序 CVory</span>
+        <Text as="span">简序 CVory</Text>
         <RepositoryLink />
       </div>
     </footer>

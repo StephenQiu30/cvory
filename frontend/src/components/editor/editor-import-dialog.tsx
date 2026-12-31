@@ -3,7 +3,7 @@
 import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { useState } from "react";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ErrorAlert } from "@/components/shared/feedback";
+import { StatusAlert } from "@/components/shared/feedback";
 import { DialogPanel } from "@/components/shared/dialogs";
 import { ImportForm } from "@/components/templates/resume-import-dialog";
 import { useResumeImport } from "@/components/templates/use-resume-import";
@@ -33,7 +33,8 @@ export function EditorImportDialog({
           </DialogDescription>
         </DialogHeader>
         {outdated && (
-          <ErrorAlert
+          <StatusAlert
+            variant="destructive"
             title="无法替换当前稿"
             description="请检查本机空间和最新修改，也可将导入内容另存新稿。"
           />

@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/typeset";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Undo2, Redo2 } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
@@ -55,9 +56,9 @@ export function EntryPager({
       <IconButton disabled={!previous} label="上一条" onClick={() => onSelect(previous.id)}>
         <ChevronLeft />
       </IconButton>
-      <span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
+      <Text as="span" muted size="xs" className="tabular-nums" aria-live="polite">
         {index + 1} / {section.items.length}
-      </span>
+      </Text>
       <IconButton disabled={!next} label="下一条" onClick={() => onSelect(next.id)}>
         <ChevronRight />
       </IconButton>

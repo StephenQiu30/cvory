@@ -1,4 +1,5 @@
 "use client";
+import { Text } from "@/components/ui/typeset";
 import { ReloadAction } from "@/components/shared/notifications";
 import { useRef } from "react";
 import { Database, HardDrive, Server, Printer, FileDown, UserPlus, Link2 } from "lucide-react";
@@ -56,10 +57,10 @@ function ServiceName({ service }: { service: API.ServiceCheck["service"] }) {
   if (service === "github" || service === "google") return <ProviderLabel provider={service} />;
   const { name, icon: Icon } = services[service];
   return (
-    <span className="inline-flex items-center gap-2">
+    <Text as="span" className="inline-flex items-center gap-2">
       <Icon aria-hidden className="text-muted-foreground size-4" />
       {name}
-    </span>
+    </Text>
   );
 }
 

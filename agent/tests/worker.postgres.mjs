@@ -56,6 +56,7 @@ test(
       let body = '';
       for await (const chunk of req) body += chunk;
       assert.equal(JSON.parse(body).stream, true);
+      assert.equal(JSON.parse(body).model, calls === 3 ? 'second' : 'test');
       calls++;
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       res.flushHeaders();
@@ -89,6 +90,7 @@ test(
     const base = 'http://127.0.0.1:' + server.address().port;
     Object.assign(process.env, {
       AGENT_MODEL: 'test',
+      AGENT_ALTERNATE_MODELS: 'second',
       AGENT_ENABLED: 'true',
       AGENT_MODEL_API_KEY: 'test',
       AGENT_MODEL_BASE_URL: base + '/v1',
@@ -124,7 +126,7 @@ test(
       await db.$disconnect();
     });
     const status = (id) => db.run.findUniqueOrThrow({ where: { id } });
-    const create = async () => {
+    const create = async (model) => {
       await queue.heartbeat(config);
       const run_id = randomUUID();
       await runs.create(subject, {
@@ -134,7 +136,12 @@ test(
         target: '',
         resume_id: '',
         expires_at: new Date(Date.now() + 300000).toISOString(),
-        input: { capability: 'rewrite', source: '每周汇总报表', context: '' },
+        input: {
+          model,
+          capability: 'rewrite',
+          source: '每周汇总报表',
+          context: '',
+        },
       });
       return run_id;
     };
@@ -186,9 +193,14 @@ test(
     );
     mode = 'allowed';
     start();
-    const final = await create();
+    await assert.rejects(create('unlisted'), { status: 409 });
+    const final = await create('second');
     await until(async () => (await status(final)).status === 'succeeded');
     assert.equal(calls, 4);
+    assert.equal(
+      (await db.invocation.findFirstOrThrow({ where: { runId: final } })).model,
+      'second'
+    );
     assert.equal(await db.invocation.count({ where: { runId: lost } }), 1);
     assert.equal(await db.payload.count({ where: { runId: lost } }), 0);
     await runs.revoke(subject, final);

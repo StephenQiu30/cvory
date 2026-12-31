@@ -1,11 +1,11 @@
 "use client";
+import { Heading } from "@/components/ui/typeset";
 import { BasicLayout } from "@/components/layout/basic-layout";
 
 import type { CSSProperties, ReactNode } from "react";
 import { Eye, FilePenLine, ListTree, SlidersHorizontal } from "lucide-react";
 
-import { WorkspaceTab } from "@/components/shared/view-switcher";
-import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetTitle, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { Sidebar, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -79,7 +79,9 @@ export function EditorLayout({
       toolbar={
         !focusMode && (
           <>
-            <h1 className="sr-only">编辑简历</h1>
+            <Heading as="h1" className="sr-only">
+              编辑简历
+            </Heading>
             {toolbar}
           </>
         )
@@ -87,15 +89,16 @@ export function EditorLayout({
       footer={
         mobile && (
           <div className="mx-auto flex w-full max-w-xl items-center">
-            <TabsList
-              aria-label="工作台视图"
-              className="flex min-h-12 min-w-0 flex-1 gap-1 bg-transparent p-0"
-            >
+            <TabsList aria-label="工作台视图" className="flex min-h-12 min-w-0 flex-1 gap-1">
               {tabs.map(({ value, label, icon: Icon }) => (
-                <WorkspaceTab key={value} value={value}>
+                <TabsTrigger
+                  className="min-h-11 px-1 max-[359px]:flex-col max-[359px]:gap-0.5 max-[359px]:text-xs"
+                  key={value}
+                  value={value}
+                >
                   <Icon aria-hidden />
                   {label}
-                </WorkspaceTab>
+                </TabsTrigger>
               ))}
             </TabsList>
             <span

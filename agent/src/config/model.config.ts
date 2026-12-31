@@ -9,13 +9,19 @@ const price = z
   .string()
   .regex(/^\d+$/)
   .pipe(z.coerce.number<string>().int().nonnegative().max(100000000));
+const modelId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .regex(/^[\w./:-]+$/);
 const config = z.object({
-  AGENT_MODEL: z
+  AGENT_MODEL: modelId,
+  AGENT_ALTERNATE_MODELS: z
     .string()
-    .trim()
-    .min(1)
-    .max(120)
-    .regex(/^[\w./:-]+$/),
+    .default('')
+    .transform((value) => (value.trim() ? value.split(',') : []))
+    .pipe(z.array(modelId)),
   AGENT_MODEL_BASE_URL: z.url(),
   AGENT_CONTEXT_WINDOW: z.coerce
     .number()
@@ -68,7 +74,9 @@ export function modelConfig(): ModelConfig | null {
   if ((!local && !reserve) || reserve > env.AGENT_DAILY_LIMIT_MICROS) {
     return null;
   }
+  const models = [...new Set([env.AGENT_MODEL, ...env.AGENT_ALTERNATE_MODELS])];
   const policy = {
+    ...(models.length > 1 ? { models } : {}),
     model: env.AGENT_MODEL,
     recipient: url.origin,
     max_cost_micros: reserve,
@@ -101,6 +109,16 @@ export function modelConfig(): ModelConfig | null {
     policy: { ...policy, revision },
   };
 }
+/** Only the model id may vary within one price and endpoint policy. */
+export function selectModel(
+  config: ModelConfig,
+  model?: string
+): ModelConfig | null {
+  if (model === undefined || model === config.policy.model) return config;
+  if (!config.policy.models?.includes(model)) return null;
+  return { ...config, policy: { ...config.policy, model } };
+}
+
 export interface ModelConfig {
   baseUrl: string;
   local: boolean;
@@ -112,6 +130,7 @@ export interface ModelConfig {
   dailyRuns: number;
   policy: {
     model: string;
+    models?: string[];
     recipient: string;
     max_cost_micros: number;
     max_input_bytes: number;

@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { useRef } from "react";
 import { ArrowRight, Expand, Paperclip, X } from "lucide-react";
 import { PaperViewer } from "@/components/preview/paper-viewer";
@@ -142,7 +143,9 @@ export function ResumeComposer({
               </div>
               {busy ? (
                 <div className="flex items-center gap-1">
-                  <span role="status">正在读取…</span>
+                  <Text as="span" role="status">
+                    正在读取…
+                  </Text>
                   <Button variant="secondary" type="button" onClick={importer.cancel}>
                     取消
                   </Button>
@@ -169,13 +172,13 @@ export function ResumeComposer({
           </InputGroup>
           {hasText && preview && (
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <span className="text-muted-foreground text-sm" role="status">
+              <Text as="span" muted size="sm" role="status">
                 {preview.review.pending
                   ? "有内容待归类"
                   : preview.review.content.sections.length
                     ? "已识别 " + preview.review.content.sections.length + " 个章节"
                     : "已识别基本信息"}
-              </span>
+              </Text>
               <PaperViewer
                 title="简历实时预览"
                 templateId={templateId}
@@ -190,7 +193,9 @@ export function ResumeComposer({
           )}
           <FieldDescription id="import-privacy">
             {importPrivacy}
-            <span className="whitespace-nowrap">上限 {resumeImportMaxMb} MB。</span>
+            <Text as="span" className="whitespace-nowrap">
+              上限 {resumeImportMaxMb} MB。
+            </Text>
           </FieldDescription>
         </Field>
       </div>
@@ -201,7 +206,7 @@ export function ResumeComposer({
         >
           <FileDropArea dragging hintId="home-drop-hint" hint={importPrivacy}>
             <ImportIllustration />
-            <strong>松开文件，导入简历</strong>
+            <Text as="strong">松开文件，导入简历</Text>
           </FileDropArea>
         </div>
       )}

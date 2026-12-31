@@ -14,20 +14,19 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-export function StatusAlert({ title, description }: { title: ReactNode; description: ReactNode }) {
+export function StatusAlert({
+  title,
+  description,
+  variant,
+}: {
+  title: ReactNode;
+  description: ReactNode;
+  variant?: "default" | "destructive";
+}) {
+  const Icon = variant === "destructive" ? CircleAlert : Info;
   return (
-    <Alert>
-      <Info aria-hidden />
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{description}</AlertDescription>
-    </Alert>
-  );
-}
-
-export function ErrorAlert({ title, description }: { title: ReactNode; description: ReactNode }) {
-  return (
-    <Alert variant="destructive">
-      <CircleAlert aria-hidden />
+    <Alert variant={variant}>
+      <Icon aria-hidden />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>{description}</AlertDescription>
     </Alert>

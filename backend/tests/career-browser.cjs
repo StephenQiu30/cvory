@@ -295,8 +295,7 @@ module.exports = async function careerBrowser({
     await activate(button('保存到我的机会'));
     await activate(button('确认留存'));
     const record = page
-      .locator('summary')
-      .filter({ hasText: '示例公司 · 西区 · 门店运营' })
+      .getByRole('button', { name: /示例公司 · 西区 · 门店运营/ })
       .first();
     await record.waitFor();
     assert.match(await record.innerText(), /材料已准备/);

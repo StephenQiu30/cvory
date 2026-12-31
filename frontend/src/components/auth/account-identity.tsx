@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/typeset";
 import type { ComponentProps } from "react";
 import { FaGithub } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
@@ -12,10 +13,15 @@ export const loginProviders = [
 
 export function AccountMeta({ user }: { user: Pick<API.ManagedUser, "provider" | "role"> }) {
   return (
-    <span className="text-muted-foreground inline-flex flex-wrap items-center gap-1.5 text-xs font-normal">
+    <Text
+      as="span"
+      muted
+      size="xs"
+      className="inline-flex flex-wrap items-center gap-1.5 font-normal"
+    >
       {user.provider && <ProviderLabel provider={user.provider} compact />}
       <RoleBadge role={user.role} />
-    </span>
+    </Text>
   );
 }
 
@@ -29,10 +35,12 @@ export function AccountIdentity({ user }: { user: API.AuthUserResponse }) {
     <div className="flex min-w-0 items-center gap-3">
       <AccountAvatar src={user.avatar_url} email={user.email} name={name} size="lg" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span title={name} className="text-foreground truncate text-sm font-semibold">
+        <Text as="span" title={name} size="sm" className="text-foreground truncate font-semibold">
           {name}
-        </span>
-        <span className="text-muted-foreground text-xs font-normal break-all">{user.email}</span>
+        </Text>
+        <Text as="span" muted size="xs" className="font-normal break-all">
+          {user.email}
+        </Text>
         <AccountMeta user={user} />
       </div>
     </div>
@@ -67,10 +75,10 @@ export function ProviderLabel({
     return compact ? (
       <>邮箱密码</>
     ) : (
-      <span className="inline-flex items-center gap-2">
+      <Text as="span" className="inline-flex items-center gap-2">
         <KeyRound aria-hidden />
         邮箱密码
-      </span>
+      </Text>
     );
   const entry = loginProviders.find((item) => item.key === provider);
   if (!entry) return <>未关联</>;
@@ -78,10 +86,10 @@ export function ProviderLabel({
   return compact ? (
     <>{label}</>
   ) : (
-    <span className="inline-flex items-center gap-2">
+    <Text as="span" className="inline-flex items-center gap-2">
       <Icon aria-hidden />
       {label}
-    </span>
+    </Text>
   );
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { IconButton } from "@/components/shared/icon-button";
 import { motion } from "@/components/motion/presets";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -276,9 +277,9 @@ export function StartPreview({
         <div className={cn(pane, writingCanvas, "flex flex-col rounded-lg max-[820px]:hidden")}>
           <div className="flex min-h-14 items-center justify-between gap-2 px-4">
             <PaperNavigation {...navigation} />
-            <span className="text-muted-foreground text-xs">
+            <Text as="span" muted size="xs">
               {getTemplatePreset(templateId).name}
-            </span>
+            </Text>
           </div>
           <PaperViewport
             ref={paper}

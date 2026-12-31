@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { ActionMenuContent } from "@/components/shared/action-menu";
 import { FieldSelect } from "@/components/shared/form-controls";
 import { ColorSwatch, ColorOption } from "./color-swatch";
@@ -7,7 +8,7 @@ import { SelectItem } from "@/components/ui/select";
 import { useId, useRef } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ViewGroup, ViewOption } from "@/components/shared/view-switcher";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
 import {
   DropdownMenu,
@@ -80,7 +81,8 @@ export function TypographyControls({
       {!compact && (
         <Field className="col-span-full">
           <FieldLabel id={id + "scheme"}>排版方案</FieldLabel>
-          <ViewGroup
+          <ToggleGroup
+            spacing={1}
             type="single"
             aria-labelledby={id + "scheme"}
             value={active?.id ?? ""}
@@ -88,16 +90,21 @@ export function TypographyControls({
             className="grid w-full grid-cols-2"
           >
             {PAPER_SCHEMES.map((p) => (
-              <ViewOption key={p.id} value={p.id} title={p.hint} className="mobile-control w-full">
+              <ToggleGroupItem
+                key={p.id}
+                value={p.id}
+                title={p.hint}
+                className="mobile-control w-full"
+              >
                 {active?.id === p.id ? (
                   <Check data-icon="inline-start" />
                 ) : (
                   <ColorSwatch color={p.style.accent_color} />
                 )}
                 {p.name}
-              </ViewOption>
+              </ToggleGroupItem>
             ))}
-          </ViewGroup>
+          </ToggleGroup>
         </Field>
       )}
       {(["font_family", "font_size_pt", "line_height", "spacing"] as const).map((key) => {
@@ -154,11 +161,15 @@ export function TypographyControls({
               className={compact ? "size-7 p-0" : "mobile-control w-full justify-between"}
               aria-label={`主题色，当前为${swatchName}`}
             >
-              <span className="flex min-w-0 items-center gap-1.5">
+              <Text as="span" className="flex min-w-0 items-center gap-1.5">
                 <ColorSwatch color={color} />
-                {!compact && <span className="truncate">{swatchName}</span>}
+                {!compact && (
+                  <Text as="span" className="truncate">
+                    {swatchName}
+                  </Text>
+                )}
                 {!compact && <ChevronDown data-icon="inline-end" />}
-              </span>
+              </Text>
             </Button>
           </DropdownMenuTrigger>
           <ActionMenuContent>

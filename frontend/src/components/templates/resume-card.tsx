@@ -1,5 +1,6 @@
 "use client";
 
+import { Heading, Text } from "@/components/ui/typeset";
 import { IconButton } from "@/components/shared/icon-button";
 import { SpotlightCard } from "@/components/shared/spotlight-card";
 import { useToast } from "@/components/shared/notifications";
@@ -160,7 +161,7 @@ export function ResumeCard({
       ) : (
         <div className="text-foreground/75 flex size-full flex-col items-center justify-center gap-2 pb-4 text-sm">
           <FileText className="size-5" aria-hidden="true" />
-          <span>封面未载入</span>
+          <Text as="span">封面未载入</Text>
         </div>
       )}
     </PaperCover>
@@ -200,15 +201,15 @@ export function ResumeCard({
         {cover}
         {!compact && hovered && <SpotlightCard cover />}
       </div>
-      <div className="min-w-0 space-y-2 px-1">
+      <div className="grid min-w-0 gap-2 px-1">
         <div className="flex items-center gap-2">
-          <h2 id={titleId} className="min-w-0 flex-1 text-base font-semibold">
+          <Heading as="h2" id={titleId} className="min-w-0 flex-1 text-base font-semibold">
             {name}
-          </h2>
+          </Heading>
           {!compact && menu}
         </div>
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span>{template.name}</span>
+          <Text as="span">{template.name}</Text>
           <Timestamp value={draft.updated_at} />
         </div>
         <DraftStatus draft={draft} />

@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/typeset";
 import Link from "next/link";
 import { ArrowRight, ChevronRight, Files, FileText, Plus } from "lucide-react";
 import { SectionHeading } from "@/components/layout/headings";
@@ -20,7 +21,7 @@ import { getTemplatePreset } from "@/lib/templates/presets";
 export function RecentResumes({ owner }: { owner: string }) {
   const { drafts, loading, listError, reloadList, storageIssue } = useResumeList(owner);
   return (
-    <section aria-labelledby="recent-resumes" className="min-w-0 space-y-4">
+    <section aria-labelledby="recent-resumes" className="grid min-w-0 gap-4">
       <div className="flex items-center justify-between">
         <SectionHeading id="recent-resumes">最近更新的简历</SectionHeading>
         <Button asChild variant="ghost" size="sm" className="mobile-control">
@@ -44,10 +45,12 @@ export function RecentResumes({ owner }: { owner: string }) {
                   </ItemMedia>
                   <ItemContent className="min-w-0">
                     <ItemTitle className="max-w-full">
-                      <span className="truncate">{draft.title || "未命名简历"}</span>
+                      <Text as="span" className="truncate">
+                        {draft.title || "未命名简历"}
+                      </Text>
                     </ItemTitle>
                     <ItemDescription className="flex flex-wrap gap-x-3 text-xs">
-                      <span>{getTemplatePreset(draft.template_id).name}</span>
+                      <Text as="span">{getTemplatePreset(draft.template_id).name}</Text>
                       <Timestamp value={draft.updated_at} />
                     </ItemDescription>
                   </ItemContent>

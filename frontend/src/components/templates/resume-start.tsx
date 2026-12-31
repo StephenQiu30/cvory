@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import BlurText from "@/components/react-bits/BlurText";
 import CardSwap, { Card } from "@/components/react-bits/CardSwap";
 import { RESUME_TEMPLATE_PRESETS } from "@/lib/templates/presets";
@@ -54,9 +55,9 @@ function HeroTitle({ starter, children }: { starter: Example; children: React.Re
                 stepDuration={0.32}
               />
             ) : (
-              <span key={text} className="block">
+              <Text as="span" key={text} className="block">
                 {text}
-              </span>
+              </Text>
             )
           )}
         </IntroHeading>

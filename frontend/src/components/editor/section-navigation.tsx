@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { withDraftWrite } from "@/lib/storage/draft-cache";
 import { ArrowRight, Eye, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,9 @@ export function SectionNavigation({
           className="mobile-control min-w-0 max-[821px]:flex-1 min-[821px]:ml-auto"
           onClick={editor.advance}
         >
-          <span className="truncate">填写{next.title}</span>
+          <Text as="span" className="truncate">
+            填写{next.title}
+          </Text>
           <ArrowRight data-icon="inline-end" />
         </Button>
       ) : (
@@ -67,7 +70,7 @@ export function AdditionActions({
   return (
     <div className={"flex shrink-0 flex-col gap-2 px-4 " + (compactHeight ? "py-1" : "py-3")}>
       {(editor.stale || !editor.canAdd) && (
-        <p className="text-muted-foreground text-xs" role="status">
+        <Text muted size="xs" role="status">
           {editor.stale ? (
             "其他页面更新了简历。载入最新稿会保留本次试填。"
           ) : pendingDateIssue ? (
@@ -83,7 +86,7 @@ export function AdditionActions({
           ) : (
             "请填写名称或正文"
           )}
-        </p>
+        </Text>
       )}
       <div className="flex gap-2">
         <Button variant="outline" className="mobile-control flex-1" onClick={editor.cancel}>

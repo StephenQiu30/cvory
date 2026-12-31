@@ -1,5 +1,6 @@
 "use client";
 
+import { Heading } from "@/components/ui/typeset";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { templateGrid, TemplateTile } from "./template-cover";
@@ -54,9 +55,9 @@ export function TemplateGallery() {
       className="min-w-0 scroll-mt-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="template-heading" className="sr-only">
+        <Heading as="h2" id="template-heading" className="sr-only">
           从模板新建
-        </h2>
+        </Heading>
         <ToggleGroup
           type="single"
           size="sm"

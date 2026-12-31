@@ -1,4 +1,5 @@
 "use client";
+import { Text } from "@/components/ui/typeset";
 import { IconButton } from "@/components/shared/icon-button";
 import { useRef } from "react";
 import { Link2Off } from "lucide-react";
@@ -121,16 +122,18 @@ export function ResumeManagement({ template, filter }: { template?: string; filt
               <TableRow key={resume.id}>
                 <TableCell className="w-full max-w-0 sm:w-1/3">
                   <div className="flex flex-col gap-0.5 py-0.5">
-                    <span className="font-medium break-all whitespace-normal">{resume.owner}</span>
-                    <span className="text-muted-foreground truncate text-xs" title={resume.id}>
+                    <Text as="span" medium className="break-all whitespace-normal">
+                      {resume.owner}
+                    </Text>
+                    <Text as="span" muted size="xs" className="truncate" title={resume.id}>
                       {resume.id}
-                    </span>
-                    <span className="text-muted-foreground text-xs sm:hidden">
+                    </Text>
+                    <Text as="span" muted size="xs" className="sm:hidden">
                       {templateName(resume.template_id)}
-                    </span>
-                    <span className="text-xs md:hidden">
+                    </Text>
+                    <Text as="span" size="xs" className="md:hidden">
                       <Timestamp value={resume.updated_at} />
-                    </span>
+                    </Text>
                   </div>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">

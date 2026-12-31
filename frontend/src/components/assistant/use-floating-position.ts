@@ -51,7 +51,7 @@ type Bounds = ReturnType<typeof bounds>;
 function positionPanel(el: HTMLElement, box: Bounds, point: Point) {
   const { size, w, h, left, top } = box;
   const { x, y } = point;
-  const width = Math.min(356, w + size);
+  const width = Math.min(400, w + size);
   const gap = 12;
   const above = y >= h - y;
   const beside = Math.max(y, h - y) < 390 && Math.max(x, w - x) >= width + gap;

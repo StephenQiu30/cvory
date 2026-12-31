@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/typeset";
 import { workFields } from "@/lib/contract/contract";
 import { useEffect, useRef, useState } from "react";
 import type { useEditorLayout } from "@/components/layout/editor-layout";
@@ -167,16 +168,20 @@ function SectionItems({
             return (
               <SidebarMenuSubItem key={item.id}>
                 <SidebarMenuSubButton asChild size="sm" isActive={current}>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     type="button"
-                    className="mobile-control w-full"
+                    className="mobile-control w-full justify-start"
                     aria-current={current || undefined}
                     title={name}
                     onClick={() => onSelect({ sectionId: id, itemId: item.id })}
                   >
-                    <span className="truncate">{name}</span>
+                    <Text as="span" className="truncate">
+                      {name}
+                    </Text>
                     {year && <time className="ml-auto shrink-0">{year}</time>}
-                  </button>
+                  </Button>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>
             );
@@ -192,9 +197,9 @@ function SectionItems({
               {(grip) => (
                 <>
                   {grip}
-                  <span className="min-w-0 flex-1 truncate" title={name}>
+                  <Text as="span" className="min-w-0 flex-1 truncate" title={name}>
                     {name}
-                  </span>
+                  </Text>
                   <StepButtons
                     name={name}
                     previous={items[index - 1]?.id}
@@ -244,9 +249,9 @@ function SectionRow({
           {manage ? (
             <div className="flex min-h-8 items-center">
               {grip}
-              <span className="min-w-0 flex-1 truncate" title={title}>
+              <Text as="span" className="min-w-0 flex-1 truncate" title={title}>
                 {title}
-              </span>
+              </Text>
               <StepButtons
                 name={title}
                 previous={sections[index - 1]?.id}
@@ -278,7 +283,7 @@ function SectionRow({
                 }
               >
                 <SectionIcon type={section.type} />
-                <span>{title}</span>
+                <Text as="span">{title}</Text>
               </SidebarMenuButton>
               {hasItems && (
                 <SidebarMenuBadge
@@ -386,7 +391,7 @@ export function SectionList({ template, onTrial, onAdd, ...navigation }: Section
                       onClick={() => onSelect({ sectionId: "basics" })}
                     >
                       <UserRound aria-hidden />
-                      <span>基本信息</span>
+                      <Text as="span">基本信息</Text>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   {visible.map((section, index) => (
@@ -406,12 +411,12 @@ export function SectionList({ template, onTrial, onAdd, ...navigation }: Section
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  className="mobile-control bg-muted hover:bg-accent h-9 justify-center font-medium"
+                  className="mobile-control h-9 justify-center"
                   tooltip="添加章节"
                   onClick={onAdd}
                 >
                   <Plus aria-hidden />
-                  <span>添加章节</span>
+                  <Text as="span">添加章节</Text>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -428,7 +433,9 @@ export function SectionList({ template, onTrial, onAdd, ...navigation }: Section
               onClick={onTrial}
             >
               <LayoutTemplate aria-hidden />
-              <span className="truncate">{template}</span>
+              <Text as="span" className="truncate">
+                {template}
+              </Text>
               {open && <ChevronsUpDown className="ml-auto" aria-hidden />}
             </SidebarMenuButton>
           </SidebarMenuItem>

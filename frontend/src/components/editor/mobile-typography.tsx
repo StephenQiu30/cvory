@@ -1,5 +1,6 @@
 "use client";
 
+import { Heading, Text } from "@/components/ui/typeset";
 import { LayoutTemplate, Minimize2, RotateCcw, Scan } from "lucide-react";
 import { paperSurface } from "@/components/layout/writing-surface";
 import { cn } from "@/lib/utils";
@@ -75,13 +76,15 @@ export function MobileTypography({
           </PaperFrame>
           <div className="flex shrink-0 flex-col items-start gap-2">
             <div>
-              <h3 className="text-sm font-medium">{getTemplatePreset(doc.template_id).name}</h3>
+              <Heading as="h3" className="text-sm font-medium">
+                {getTemplatePreset(doc.template_id).name}
+              </Heading>
               {hasContent ? (
                 <PaperNavigation {...navigation} />
               ) : (
-                <p className="text-foreground/75 text-xs" role="status">
+                <Text muted size="xs" role="status">
                   {example ? "版式示例 · 未写入" : "A4 · 空白简历"}
-                </p>
+                </Text>
               )}
             </div>
 
@@ -97,9 +100,9 @@ export function MobileTypography({
         </section>
         {multiple && (
           <div className="flex shrink-0 items-center justify-between gap-2">
-            <span className="text-muted-foreground min-w-0 text-sm wrap-anywhere">
+            <Text as="span" muted size="sm" className="min-w-0 wrap-anywhere">
               {metrics.nextSection ? `第 2 页 · ${metrics.nextSection}` : "内容超过一页"}
-            </span>
+            </Text>
             <Button variant="outline" className="mobile-control" onClick={() => onTrial(true)}>
               <Minimize2 data-icon="inline-start" />
               试试排成一页

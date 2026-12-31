@@ -1,5 +1,7 @@
 "use client";
 
+import { ListChecks, MessagesSquare, PenLine } from "lucide-react";
+import { Text } from "@/components/ui/typeset";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Assistance } from "@/components/career/assistance";
 import { Button } from "@/components/ui/button";
@@ -12,7 +14,12 @@ import { unsupportedNumbers } from "@/lib/storage/career";
 import type { useEditorDocument } from "./use-editor-document";
 import type { useAuthoring } from "./use-authoring";
 
-export type WritingTask = "rewrite" | "interview" | "evidence";
+const tasks = [
+  { goal: "rewrite", icon: PenLine },
+  { goal: "evidence", icon: ListChecks },
+  { goal: "interview", icon: MessagesSquare },
+] as const;
+export type WritingTask = (typeof tasks)[number]["goal"];
 export interface Editing {
   editor: ReturnType<typeof useAuthoring>;
   state: ReturnType<typeof useEditorDocument>;
@@ -21,7 +28,7 @@ export interface Editing {
 interface Props extends Editing {
   quote: NonNullable<ReturnType<typeof writingSelection>>;
   html: string;
-  task: WritingTask;
+  task?: WritingTask;
 }
 
 export function WritingAssistance({ editor, state, quote, html, task }: Props) {
@@ -42,6 +49,7 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
     quote.index,
     quote.range_start,
     quote.range_end,
+    task,
   ]);
   const lifetime = useRef<AbortSignal | null>(null);
   useLayoutEffect(() => {
@@ -62,11 +70,11 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
     (doc.owner_id && doc.owner_id !== owner) ||
     state.cloudSyncState === "conflict"
   )
-    return <p role="status">请先处理保存或版本冲突，再根据当前文字生成建议。</p>;
+    return <Text role="status">请先处理保存或版本冲突，再根据当前文字生成建议。</Text>;
   if (doc.pending_sync && !pending)
-    return <p role="status">正在等待本次修改同步，完成后即可预览选段。</p>;
+    return <Text role="status">正在等待本次修改同步，完成后即可预览选段。</Text>;
 
-  const input: API.AgentInput = { capability: task, source: quote.source, context: "" };
+  const input: API.AgentInput = { capability: "rewrite", source: quote.source, context: "" };
   const sectionId = section.id;
   const itemId = item?.id;
   async function prepareInput(): Promise<API.AgentInput> {
@@ -84,7 +92,7 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
   }
 
   async function replace({ suggestion }: API.AgentCandidate) {
-    if (task !== "rewrite" || !suggestion.trim() || suggestion === quote.source) return;
+    if (!suggestion.trim() || suggestion === quote.source) return;
     if (unsupportedNumbers(quote.source, suggestion).length) {
       toast.info("建议含有原文未提及的数字，请先核实。");
       return;
@@ -132,7 +140,7 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
     }
   }
   return (
-    <div className="grid min-w-0 justify-items-start gap-2">
+    <div className="grid min-w-0 gap-2">
       {pending && trialChange?.after === html && (
         <Button
           variant="ghost"
@@ -149,7 +157,8 @@ export function WritingAssistance({ editor, state, quote, html, task }: Props) {
         scope={scope}
         prepareInput={prepareInput}
         owner={owner}
-        onUse={task === "rewrite" ? replace : undefined}
+        choices={task ? tasks.filter(({ goal }) => goal === task) : tasks}
+        onUse={replace}
         useLabel={(candidate) =>
           candidate.suggestion === quote.source
             ? undefined

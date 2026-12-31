@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { LabeledInput } from "@/components/shared/form-controls";
+import { AvatarFileInput, LabeledInput } from "@/components/shared/form-controls";
 import { HEADER_FIELD_LABELS, OPTIONAL_BASIC_FIELDS } from "@/lib/contract/contract";
 import { dateIssue, emailIssue, entryLabels } from "@/lib/storage/authoring";
 import { ChoiceField, fields, jobStatuses } from "./basic-info-editor";
@@ -31,17 +31,7 @@ export function PaperCorrection({ editor, profile }: Props) {
     if (field === "avatar_url")
       return (
         <div className="flex items-center gap-2">
-          <input
-            ref={file}
-            hidden
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(e) => {
-              const photo = e.target.files?.[0];
-              if (photo) void profile.onUpload(photo);
-              e.target.value = "";
-            }}
-          />
+          <AvatarFileInput ref={file} onChoose={profile.onUpload} />
           <Button
             variant="outline"
             className="mobile-control"
@@ -51,7 +41,11 @@ export function PaperCorrection({ editor, profile }: Props) {
             {profile.uploading ? "处理中…" : basics.avatar_url ? "替换头像" : "上传头像"}
           </Button>
           {basics.avatar_url && (
-            <Button variant="ghost" className="mobile-control" onClick={profile.onRemoveAvatar}>
+            <Button
+              variant="destructive"
+              className="mobile-control"
+              onClick={profile.onRemoveAvatar}
+            >
               移除头像
             </Button>
           )}

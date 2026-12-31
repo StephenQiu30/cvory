@@ -1,3 +1,4 @@
+import { Heading } from "@/components/ui/typeset";
 import { motion } from "@/components/motion/presets";
 import FadeContent from "@/components/react-bits/FadeContent";
 import type { ComponentProps, ReactNode } from "react";
@@ -30,9 +31,14 @@ export function PageHeader({
       className="flex flex-wrap items-center justify-between gap-2"
     >
       <div className="flex items-center gap-2">
-        <h1 id={id} tabIndex={-1} className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <Heading
+          as="h1"
+          id={id}
+          tabIndex={-1}
+          className="text-2xl font-semibold tracking-tight sm:text-3xl"
+        >
           {title}
-        </h1>
+        </Heading>
         {count && <CountBadge count={count} />}
       </div>
       {children}
@@ -42,7 +48,8 @@ export function PageHeader({
 
 export function IntroHeading({ className, ...props }: ComponentProps<"h1">) {
   return (
-    <h1
+    <Heading
+      as="h1"
       className={cn(
         "text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl",
         className
@@ -63,5 +70,5 @@ export function SectionHeading({
   className,
   ...props
 }: ComponentProps<"h2"> & { size?: keyof typeof sectionSizes }) {
-  return <h2 className={cn(sectionSizes[size], className)} {...props} />;
+  return <Heading as="h2" className={cn(sectionSizes[size], className)} {...props} />;
 }

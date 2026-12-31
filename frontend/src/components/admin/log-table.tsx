@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/typeset";
 import { IconButton } from "@/components/shared/icon-button";
 import { ChevronRight } from "lucide-react";
 import { ManagementTable } from "@/components/layout/management-table";
@@ -71,7 +72,9 @@ export function LogTable({
           <TableHead className={timeColumn}>时间</TableHead>
           {!compact && <TableHead className="hidden xl:table-cell">耗时</TableHead>}
           <TableHead>
-            <span className="sr-only">详情</span>
+            <Text as="span" className="sr-only">
+              详情
+            </Text>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -84,18 +87,20 @@ export function LogTable({
                 className={cn("min-w-0 whitespace-normal", compact ? "sm:w-[25%]" : "md:w-[21%]")}
               >
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-medium">{label}</span>
-                  <span
-                    className={cn(
-                      "text-muted-foreground text-xs break-all",
-                      compact ? "sm:hidden" : "md:hidden"
-                    )}
+                  <Text as="span" medium>
+                    {label}
+                  </Text>
+                  <Text
+                    as="span"
+                    muted
+                    size="xs"
+                    className={cn("break-all", compact ? "sm:hidden" : "md:hidden")}
                   >
                     {actor}
-                  </span>
-                  <span className={cn("text-xs", compact ? "xl:hidden" : "lg:hidden")}>
+                  </Text>
+                  <Text as="span" size="xs" className={compact ? "xl:hidden" : "lg:hidden"}>
                     <Timestamp value={entry.created_at} />
-                  </span>
+                  </Text>
                 </div>
               </TableCell>
               {!compact && (

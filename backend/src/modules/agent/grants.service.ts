@@ -46,6 +46,7 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
       target,
       capability,
     } = body;
+    const selection = body.model === undefined ? {} : { model: body.model };
     const source = redact(body.source);
     // Keep job requirements out of the rewrite consent, queue and model prompt.
     const context = capability === 'rewrite' ? '' : redact(body.context);
@@ -101,13 +102,14 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
         capability,
         source,
         context,
+        ...selection,
         resume_id: id,
         expected_version: version,
         target,
         ...(hasRange ? { range_start: start, range_end: end } : {}),
       };
     }
-    return { capability, source, context };
+    return { capability, source, context, ...selection };
   }
 
   async preview(
@@ -116,6 +118,13 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
   ): Promise<ApiSchemas['AgentConsent']> {
     const input = await this.normalize(user.sub, body);
     const policy = await this.client.policy(user.sub);
+    if (
+      input.model &&
+      input.model !== policy.model &&
+      !policy.models?.includes(input.model)
+    ) {
+      throwHttpError(409, '模型不可用，请重新预览');
+    }
     const { source, context } = input;
     if (
       Buffer.byteLength(JSON.stringify({ source, context })) + 64 >
@@ -140,7 +149,7 @@ export class GrantsService implements OnApplicationBootstrap, OnModuleDestroy {
       consent_id: grant.id,
       expires_at: grant.expires_at.toISOString(),
       input,
-      policy,
+      policy: { ...policy, model: input.model ?? policy.model },
     };
   }
 

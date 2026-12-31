@@ -1,5 +1,6 @@
 "use client";
 
+import { Heading } from "@/components/ui/typeset";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
@@ -66,7 +67,9 @@ function SharedResume({ token }: { token: string }) {
         ) : null
       }
     >
-      <h1 className="sr-only">{resume?.title || "只读简历"}</h1>
+      <Heading as="h1" className="sr-only">
+        {resume?.title || "只读简历"}
+      </Heading>
       {result === "loading" ? (
         <LoadingState
           label="正在加载只读简历"

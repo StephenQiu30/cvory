@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { motion } from "@/components/motion/presets";
 import FadeContent from "@/components/react-bits/FadeContent";
 import { SectionHeading } from "@/components/layout/headings";
@@ -265,10 +266,16 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
             }}
           >
             <ToggleGroupItem value="original" className="mobile-control">
-              原稿<span className="max-[380px]:sr-only">{original?.pageCount ?? "…"} 页</span>
+              原稿
+              <Text as="span" className="max-[380px]:sr-only">
+                {original?.pageCount ?? "…"} 页
+              </Text>
             </ToggleGroupItem>
             <ToggleGroupItem value="trial" className="mobile-control">
-              试排<span className="max-[380px]:sr-only">{candidate?.pageCount ?? "…"} 页</span>
+              试排
+              <Text as="span" className="max-[380px]:sr-only">
+                {candidate?.pageCount ?? "…"} 页
+              </Text>
             </ToggleGroupItem>
           </ToggleGroup>
           {view === "original" ? (
@@ -280,7 +287,9 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
       </aside>
       <section className="flex min-h-0 min-w-0 flex-col" aria-label="同稿对比">
         {example && (
-          <p className="text-muted-foreground pt-2 text-center text-sm">版式示例 · 仅应用排版</p>
+          <Text muted size="sm" className="pt-2 text-center">
+            版式示例 · 仅应用排版
+          </Text>
         )}
         <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-3 px-3 min-[821px]:grid-cols-2 min-[821px]:px-5">
           {(["original", "trial"] as const).map((key) => {
@@ -349,9 +358,9 @@ export function TemplateTrial({ doc, onCancel, onApply, fit, initialPage }: Prop
         ) : (
           <>
             {busy && (
-              <span role="status" className="text-sm">
+              <Text as="span" role="status" size="sm">
                 正在试排…
-              </span>
+              </Text>
             )}
             {!busy && candidate && candidate.pageCount > 1 && (
               <Button variant="outline" className="mobile-control" onClick={fitPage}>

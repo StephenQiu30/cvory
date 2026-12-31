@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { useRef } from "react";
 import { manageUser, queryUsers } from "@/api/admin";
 import {
@@ -81,7 +82,9 @@ function UserRow({
         <div className="flex items-center gap-2 sm:gap-3">
           <AccountAvatar email={user.email} className="hidden min-[370px]:flex" />
           <div className="min-w-0">
-            <p className="font-medium break-all whitespace-normal">{user.email}</p>
+            <Text medium className="break-all whitespace-normal">
+              {user.email}
+            </Text>
             <div className="sm:hidden">
               <AccountMeta user={user} />
             </div>
@@ -102,7 +105,9 @@ function UserRow({
       </TableCell>
       <TableCell className="text-center">
         {owner === user.id ? (
-          <span className="text-muted-foreground text-xs">本人</span>
+          <Text as="span" muted size="xs">
+            本人
+          </Text>
         ) : (
           <UserMenu user={user} onSelect={onSelect} />
         )}

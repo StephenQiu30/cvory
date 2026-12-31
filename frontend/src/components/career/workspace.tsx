@@ -1,10 +1,14 @@
 "use client";
+import { Text } from "@/components/ui/typeset";
+import { Check } from "lucide-react";
+import { ChatPanel, ChatPanelGreeting } from "@/components/assistant-ui/elements/chat-panel";
 import { useRef, useState } from "react";
 import { AssistantLauncher } from "@/components/assistant/launcher";
 import { PageSection } from "@/components/layout/page-section";
 import { PageHeader } from "@/components/layout/headings";
 import { ViewTab, ViewTabs } from "@/components/shared/view-switcher";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/dialogs";
@@ -116,20 +120,20 @@ function Journey({
       <PageHeader title="求职准备">
         <div className="flex flex-wrap items-center gap-3">
           {owner && (
-            <label className="flex items-center gap-2 text-sm">
+            <Label>
               <Switch checked={enabled} onCheckedChange={setEnabled} />
               显示辅助
-            </label>
+            </Label>
           )}
           <Button className="mobile-control" variant="ghost" onClick={() => setClear(true)}>
             清空本页
           </Button>
         </div>
       </PageHeader>
-      <p className="text-muted-foreground text-sm">
+      <Text muted size="sm">
         {owner ? "每次调用模型前都需核对选段并确认。" : "可以直接手动准备，登录后可选用辅助。"}
         未保存内容在离开或刷新后清空。
-      </p>
+      </Text>
       <Tabs value={stage} onValueChange={chooseStage} className="min-w-0 gap-6">
         <ViewTabs
           ref={tabs}
@@ -144,7 +148,7 @@ function Journey({
         </ViewTabs>
         {paused ? (
           <div className="grid justify-items-start gap-3">
-            <p className="text-sm">已暂缓。已有稿件保持不变，未发送申请。</p>
+            <Text size="sm">已暂缓。已有稿件保持不变，未发送申请。</Text>
             <Button variant="outline" onClick={() => setPaused(false)}>
               继续准备
             </Button>
@@ -206,15 +210,17 @@ function Journey({
       {enabled && (
         <AssistantLauncher>
           {(minimize) => (
-            <div className="grid gap-3">
-              <p className="text-muted-foreground">求职准备 · {paused ? "已暂缓" : stage}</p>
-              <p>想先做哪一步？切换后会保留本页已填写的内容。</p>
+            <ChatPanel>
+              <ChatPanelGreeting title={paused ? "继续求职准备？" : "接下来想准备什么？"}>
+                切换阶段后，本页已填写的内容会保留。
+              </ChatPanelGreeting>
               <div className="grid grid-cols-2 gap-2">
                 {stages.map((name, position) => (
                   <Button
                     key={name}
-                    variant={stage === name && !paused ? "secondary" : "outline"}
-                    className="mobile-control"
+                    variant={stage === name && !paused ? "secondary" : "ghost"}
+                    className="h-11"
+                    aria-current={stage === name && !paused ? "step" : undefined}
                     aria-label={"转到" + name}
                     disabled={m.busy || store.busy}
                     onClick={() => {
@@ -226,11 +232,11 @@ function Journey({
                       tab?.scrollIntoView({ block: "center" });
                     }}
                   >
-                    {name}
+                    {stage === name && !paused && <Check aria-hidden />} {name}
                   </Button>
                 ))}
               </div>
-            </div>
+            </ChatPanel>
           )}
         </AssistantLauncher>
       )}

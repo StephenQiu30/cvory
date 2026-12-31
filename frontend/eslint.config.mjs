@@ -8,7 +8,7 @@ const sharedControls = [
   ["alert-dialog", "AlertDialogContent", "dialogs", "ConfirmDialog"],
   ["dropdown-menu", "DropdownMenuContent", "action-menu", "ActionMenuContent 或 MoreActions"],
   ["empty", "Empty", "feedback", "EmptyState"],
-  ["alert", "Alert", "feedback", "ErrorAlert 或 StatusAlert"],
+  ["alert", "Alert", "feedback", "StatusAlert"],
   ["select", "SelectTrigger", "form-controls", "FieldSelect"],
   ["input", "Input", "form-controls", "FieldInput 或 LabeledInput"],
 ];
@@ -36,6 +36,24 @@ const eslintConfig = defineConfig([
             importNames: [name],
             message: `请复用 @/components/shared/${module} 中的 ${replacement}。`,
           })),
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
+    ignores: [
+      "src/components/ui/**",
+      "src/components/preview/**",
+      "src/components/react-bits/**",
+      "src/components/assistant-ui/**",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^(p|h[1-6]|strong|small)$/]",
+          message: "请使用 ui/typeset 中的 Text、Heading 或 layout/headings 中的标题组件。",
         },
       ],
     },

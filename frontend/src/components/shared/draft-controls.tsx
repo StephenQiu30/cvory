@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/typeset";
 import { Copy, CloudCheck, Check } from "lucide-react";
 
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -27,9 +28,12 @@ export function DraftStatus({
           ? "已同步到云端"
           : "已保存到本机";
   return (
-    <span
+    <Text
+      as="span"
       role="status"
-      className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs"
+      muted
+      size="xs"
+      className="flex min-w-0 items-center gap-1"
       title={trial ? "确认添加后才会保存" : formatTimestamp(draft.updated_at, true)}
     >
       {saved &&
@@ -38,8 +42,10 @@ export function DraftStatus({
         ) : (
           <Check className="size-3.5 shrink-0" aria-hidden />
         ))}
-      <span className="truncate">{label}</span>
-    </span>
+      <Text as="span" className="truncate">
+        {label}
+      </Text>
+    </Text>
   );
 }
 

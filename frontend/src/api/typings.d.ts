@@ -124,6 +124,8 @@ declare namespace API {
   };
 
   type AgentInput = {
+    /** 预览时从服务端允许的模型中选择，确认时保持原值 */
+    model?: string;
     /** 选段内起点，按 UTF-16 代码单元计数 */
     range_start?: number;
     /** 选段内终点，不含该位置 */
@@ -146,6 +148,8 @@ declare namespace API {
   };
 
   type AgentPolicy = {
+    /** 可选模型，省略时仅允许当前模型 */
+    models?: string[];
     revision: string;
     recipient: string;
     model: string;

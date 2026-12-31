@@ -12,6 +12,7 @@ const key = randomBytes(32).toString('hex');
 const override = {
   AGENT_ENABLED: 'true',
   AGENT_MODEL: 'fixture',
+  AGENT_ALTERNATE_MODELS: '',
   AGENT_MODEL_BASE_URL: 'http://127.0.0.1:11434/v1',
   AGENT_INTERNAL_SECRET: randomBytes(32).toString('hex'),
   AGENT_PAYLOAD_KEY: key,
@@ -51,6 +52,19 @@ test('policy requires an explicit model, price and non-public credentials', () =
   }
   Object.assign(process.env, override, { AGENT_MODEL: 'changed' });
   assert.notEqual(modelConfig().policy.revision, current.policy.revision);
+});
+
+test('the allowlist is part of the consent policy and defaults to a single model', () => {
+  Object.assign(process.env, override);
+  const single = modelConfig().policy;
+  assert.equal(single.models, undefined);
+  process.env.AGENT_ALTERNATE_MODELS = 'second, fixture,second';
+  const multiple = modelConfig().policy;
+  assert.deepEqual(multiple.models, ['fixture', 'second']);
+  assert.notEqual(multiple.revision, single.revision);
+  process.env.AGENT_ALTERNATE_MODELS = 'not a model';
+  assert.equal(modelConfig(), null);
+  Object.assign(process.env, override);
 });
 
 test('payloads are not readable across runs or purposes', () => {

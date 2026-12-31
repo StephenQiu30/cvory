@@ -1,5 +1,6 @@
 "use client";
 
+import { ChatPanel, ChatPanelGreeting } from "@/components/assistant-ui/elements/chat-panel";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, BriefcaseBusiness, FilePenLine, LayoutTemplate } from "lucide-react";
@@ -19,20 +20,22 @@ export function SiteAssistant() {
   return (
     <AssistantLauncher>
       {(minimize) => (
-        <div className="grid gap-3">
-          <p>打开一份简历，我可以带你找到要改的地方，也能根据选中的经历改写或出面试题。</p>
+        <ChatPanel>
+          <ChatPanelGreeting title="今天想做什么？">
+            打开简历，选中一段经历，就能改写、核对事实或练习面试。
+          </ChatPanelGreeting>
           <div className="grid gap-1">
             {links.map(({ href, label, icon: Icon }) => (
-              <Button key={href} asChild variant="ghost" className="mobile-control justify-start">
+              <Button key={href} asChild variant="ghost" className="h-11 justify-start gap-3">
                 <Link href={href} onClick={minimize}>
                   <Icon aria-hidden />
                   {label}
-                  <ArrowUpRight aria-hidden className="ml-auto" />
+                  <ArrowUpRight aria-hidden className="text-muted-foreground ml-auto" />
                 </Link>
               </Button>
             ))}
           </div>
-        </div>
+        </ChatPanel>
       )}
     </AssistantLauncher>
   );

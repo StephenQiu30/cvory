@@ -1,5 +1,6 @@
 "use client";
 
+import { Heading, Text } from "@/components/ui/typeset";
 import { motion } from "@/components/motion/presets";
 import { IconButton } from "@/components/shared/icon-button";
 import AnimatedContent from "@/components/react-bits/AnimatedContent";
@@ -69,11 +70,13 @@ export function ReviewHeader({
       <IconButton label="返回编辑器" onClick={onClose}>
         <ArrowLeft />
       </IconButton>
-      <h1 className="shrink-0 text-lg font-semibold">{title}</h1>
+      <Heading as="h1" className="shrink-0 text-lg font-semibold">
+        {title}
+      </Heading>
       {doc.title !== "未命名简历" && (
-        <span className="text-muted-foreground hidden min-w-0 truncate text-sm min-[821px]:block">
+        <Text as="span" muted size="sm" className="hidden min-w-0 truncate min-[821px]:block">
           {doc.title}
-        </span>
+        </Text>
       )}
       <div className="ml-auto flex items-center gap-2">{children}</div>
     </>
@@ -141,7 +144,9 @@ export function PrintReview({
                 })
               }
             >
-              <span className="truncate">填写{first.title}</span>
+              <Text as="span" className="truncate">
+                填写{first.title}
+              </Text>
             </Button>
           )}
         </EmptyState>
@@ -158,18 +163,18 @@ export function PrintReview({
         ) : (
           <SectionHeading>校对清单</SectionHeading>
         )}
-        <p className="text-muted-foreground mt-2 text-sm">
+        <Text muted size="sm" className="mt-2">
           A4 · {metrics?.estimated ? "预计" : ""}
           {pages} 页 · {getTemplatePreset(doc.template_id).name} · {publicSectionCount(doc.content)}{" "}
           章
-        </p>
+        </Text>
       </div>
       <div className="flex flex-col gap-3 text-sm">
         {!issues.length && (
-          <span className="bg-muted/50 flex items-center gap-2 rounded-lg px-3 py-2.5">
+          <Text as="span" className="bg-muted/50 flex items-center gap-2 rounded-lg px-3 py-2.5">
             <CircleCheck className="size-4 shrink-0" aria-hidden />
             日期与邮箱格式正常
-          </span>
+          </Text>
         )}
         {issues.map((issue) => (
           <Button
@@ -179,7 +184,9 @@ export function PrintReview({
             onClick={() => onFix(issue)}
           >
             <CircleAlert data-icon="inline-start" />
-            <span className="text-left whitespace-normal">{issue.message}</span>
+            <Text as="span" className="text-left whitespace-normal">
+              {issue.message}
+            </Text>
             <ChevronRight data-icon="inline-end" className="ml-auto" />
           </Button>
         ))}
@@ -283,9 +290,12 @@ export function PrintReview({
             </InputGroup>
           </Field>
           <div className="flex flex-col gap-2">
-            <h3 className="hidden text-sm font-medium min-[821px]:block [@media(max-height:520px)]:hidden">
+            <Heading
+              as="h3"
+              className="hidden text-sm font-medium min-[821px]:block [@media(max-height:520px)]:hidden"
+            >
               导出格式
-            </h3>
+            </Heading>
             <ExportFormatPicker
               value={format}
               disabled={generating}
@@ -302,9 +312,9 @@ export function PrintReview({
             onGenerating={setGenerating}
           />
           {generating && (
-            <p role="status" className="text-muted-foreground text-center text-xs">
+            <Text muted size="xs" role="status" className="text-center">
               正在生成文件，离开校对页会取消下载
-            </p>
+            </Text>
           )}
         </div>
       </AnimatedContent>

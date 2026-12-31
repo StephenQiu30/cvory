@@ -1,4 +1,6 @@
 "use client";
+import { Disclosure } from "@/components/shared/disclosure";
+import { Text } from "@/components/ui/typeset";
 import { useCallback, useEffect, useState } from "react";
 import {
   deleteCareerRecord,
@@ -264,26 +266,29 @@ function RecordDetails({ row, store }: { row: Opportunity; store: Opportunities 
   }
   return (
     <div className="grid min-w-0 gap-4 pt-4 text-sm">
-      <p className="text-muted-foreground">
+      <Text muted>
         {new Date(row.created_at).toLocaleString()} ·{" "}
         {row.local
           ? "仅本页，刷新即清空"
           : "保留至 " + new Date(row.expires_at).toLocaleDateString()}
-      </p>
+      </Text>
       <PacketReview packet={packet} />
       {packet.jd && (
-        <details>
-          <summary className="cursor-pointer">当时的岗位描述</summary>
-          <p className="pt-2 wrap-anywhere whitespace-pre-wrap">{packet.jd}</p>
-        </details>
+        <Disclosure title="当时的岗位描述">
+          <Text preserve className="pt-2">
+            {packet.jd}
+          </Text>
+        </Disclosure>
       )}
       <div className="flex flex-wrap items-center gap-2">
         {row.has_attachment ? (
           <>
-            <span>当时附件 · v{packet.expected_version}</span>
+            <Text as="span">当时附件 · v{packet.expected_version}</Text>
             {attachment ? (
               <>
-                <span className="wrap-anywhere">{attachment.title}</span>
+                <Text as="span" className="wrap-anywhere">
+                  {attachment.title}
+                </Text>
                 <ResumeExportButton
                   snapshot={attachment}
                   fileName={attachment.title + "-v" + packet.expected_version}
@@ -299,9 +304,9 @@ function RecordDetails({ row, store }: { row: Opportunity; store: Opportunities 
             </Button>
           </>
         ) : (
-          <span className="text-muted-foreground">
+          <Text as="span" muted>
             {packet.resume_id ? "原附件已移除，不会替换为当前稿。" : "未留存附件。"}
-          </span>
+          </Text>
         )}
       </div>
       <ProgressFields value={progress} onChange={setProgress} />
@@ -355,7 +360,7 @@ export function Reminders({ store }: { store: Opportunities }) {
           key={row.record_id}
           className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-sm"
         >
-          <span className="min-w-0 wrap-anywhere">
+          <Text as="span" className="min-w-0 wrap-anywhere">
             {[
               row.packet.company,
               row.packet.team,
@@ -366,7 +371,7 @@ export function Reminders({ store }: { store: Opportunities }) {
             ]
               .filter(Boolean)
               .join(" · ")}
-          </span>
+          </Text>
           <Button
             variant="outline"
             size="sm"
@@ -414,27 +419,32 @@ export function History({ store, nextJob }: { store: Opportunities; nextJob: () 
           准备另一个岗位
         </Button>
       </div>
-      {store.failed && <p role="alert">暂时无法载入账号记录，请检查网络后刷新。</p>}
+      {store.failed && <Text role="alert">暂时无法载入账号记录，请检查网络后刷新。</Text>}
       {!rows.length && (
-        <p className="text-muted-foreground text-sm">
+        <Text muted size="sm">
           {query ? "没有符合条件的记录。" : "暂无记录。可以在投递准备里留存本次材料。"}
-        </p>
+        </Text>
       )}
       {rows.map((row) => (
         <Card key={row.record_id} className="min-w-0">
           <CardContent>
-            <details>
-              <summary className="cursor-pointer flex-wrap text-sm wrap-anywhere">
-                {[row.packet.company, row.packet.team, row.packet.role].filter(Boolean).join(" · ")}
-                　
-                <Badge variant="secondary">
-                  {row.channel_confirmed ? "渠道已确认" : states[row.status]}
-                </Badge>
-                　{row.local ? "本页临时" : ""}
-                {row.paused ? " 已暂停" : ""}
-              </summary>
+            <Disclosure
+              keepMounted
+              title={
+                <>
+                  {[row.packet.company, row.packet.team, row.packet.role]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  <Badge variant="secondary">
+                    {row.channel_confirmed ? "渠道已确认" : states[row.status]}
+                  </Badge>
+                  {row.local ? "本页临时" : ""}
+                  {row.paused ? " 已暂停" : ""}
+                </>
+              }
+            >
               <RecordDetails key={row.version} row={row} store={store} />
-            </details>
+            </Disclosure>
           </CardContent>
         </Card>
       ))}

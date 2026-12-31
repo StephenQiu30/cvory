@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { Eye } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/dialogs";
 import { NameDialog } from "@/components/shared/name-dialog";
@@ -94,10 +95,10 @@ export function StructureDialogs({
                 ) : (
                   <SectionIcon type={s.type} dataIcon="inline-start" />
                 )}
-                <span className="truncate">
+                <Text as="span" className="truncate">
                   {exists ? "恢复" : ""}
                   {s.title}
-                </span>
+                </Text>
               </Button>
             );
           })}

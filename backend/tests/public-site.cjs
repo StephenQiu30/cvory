@@ -61,6 +61,20 @@ module.exports = async function verifyPublicSite(browser, origin, templateIds) {
       assert.ok((await page.title()).includes(question));
       assert.ok(summary.includes(question) && summary.includes(target));
       assert.ok((await page.locator('article section').count()) >= 3);
+      // A missing stylesheet still leaves all the right tags in the HTML.
+      assert.ok(
+        await page
+          .locator('article section')
+          .first()
+          .evaluate((section) => {
+            const heading = getComputedStyle(section.querySelector('h2'));
+            const body = getComputedStyle(section.querySelector('p'));
+            return (
+              parseFloat(heading.fontSize) > parseFloat(body.fontSize) &&
+              parseFloat(body.marginBlockStart) > 0
+            );
+          })
+      );
     }
     assert.equal(
       (await page.goto(origin + '/guides/unknown-guide')).status(),

@@ -1,4 +1,5 @@
 "use client";
+import { Text } from "@/components/ui/typeset";
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group";
 import { ReviewExportMenu, type ExportFormat } from "@/components/export/resume-export-button";
 import { EditHistory } from "./writing-controls";
@@ -95,7 +96,9 @@ export function EditorToolbar({
         onClick={onBack}
       >
         <ArrowLeft />
-        <span className="hidden min-[1081px]:inline">我的简历</span>
+        <Text as="span" className="hidden min-[1081px]:inline">
+          我的简历
+        </Text>
       </Button>
       {showSectionTrigger && (
         <SheetTrigger asChild>
@@ -114,7 +117,9 @@ export function EditorToolbar({
           aria-label={"修改稿名，" + doc.title}
           onClick={() => guard(() => editor.openPrompt({ kind: "name", value: doc.title }))}
         >
-          <span className="truncate">{doc.title}</span>
+          <Text as="span" className="truncate">
+            {doc.title}
+          </Text>
           <Pencil className="text-muted-foreground" data-icon="inline-end" />
         </Button>
         <div className="max-w-full min-w-0 pl-2 min-[821px]:pl-0">

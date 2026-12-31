@@ -1,3 +1,4 @@
+import { Heading } from "@/components/ui/typeset";
 import Link from "next/link";
 import { ArrowUpRight, FileInput, GraduationCap, Scaling } from "lucide-react";
 import { guides } from "@/lib/site/guides";
@@ -100,7 +101,7 @@ export default async function HomePage() {
                       </ItemMedia>
                       <ItemContent>
                         <ItemTitle>
-                          <h3>{heading}</h3>
+                          <Heading as="h3">{heading}</Heading>
                         </ItemTitle>
                         <ItemDescription>{title}</ItemDescription>
                       </ItemContent>

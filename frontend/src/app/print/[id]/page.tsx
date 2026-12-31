@@ -1,5 +1,6 @@
 "use client";
 
+import { Heading } from "@/components/ui/typeset";
 import { EmptyState } from "@/components/shared/feedback";
 import { BasicLayout } from "@/components/layout/basic-layout";
 import { use, useSyncExternalStore } from "react";
@@ -35,7 +36,7 @@ export default function PrintDraftPage({ params }: PrintPageProps) {
         contentClassName="mx-auto grid max-w-xl justify-items-start gap-4 px-4 py-8"
       >
         <div data-testid="print-empty" className="w-full">
-          <EmptyState title={<h1>此设备上没有这份简历</h1>}>
+          <EmptyState title={<Heading as="h1">此设备上没有这份简历</Heading>}>
             <Button asChild variant="secondary" size="sm">
               <Link href="/resumes">返回我的简历</Link>
             </Button>

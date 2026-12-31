@@ -4162,6 +4162,12 @@
         "type": "object",
         "title": "AgentInput",
         "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "预览时从服务端允许的模型中选择，确认时保持原值"
+          },
           "range_start": {
             "type": "integer",
             "minimum": 0,
@@ -4225,6 +4231,16 @@
         "type": "object",
         "title": "AgentPolicy",
         "properties": {
+          "models": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "description": "可选模型，省略时仅允许当前模型"
+          },
           "revision": {
             "type": "string",
             "maxLength": 64,

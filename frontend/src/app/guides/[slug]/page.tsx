@@ -1,9 +1,10 @@
+import { Heading, Text, Typeset } from "@/components/ui/typeset";
 import { BackLink } from "@/components/layout/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { BasicLayout } from "@/components/layout/basic-layout";
-import { PageHeader, SectionHeading } from "@/components/layout/headings";
+import { PageHeader } from "@/components/layout/headings";
 import { StructuredData } from "@/components/layout/structured-data";
 import { ResumeImportDialog } from "@/components/templates/resume-import-dialog";
 import { Button } from "@/components/ui/button";
@@ -44,17 +45,21 @@ export default async function GuidePage({ params }: GuidePageProps) {
         <BackLink href="/#guides">简历制作指南</BackLink>
         <header className="grid gap-3">
           <PageHeader title={title} />
-          <p className="text-muted-foreground leading-relaxed">{summary}</p>
+          <Text muted className="leading-relaxed">
+            {summary}
+          </Text>
         </header>
         {sections.map(({ title, text }, index) => (
-          <section key={title} className="grid gap-2">
-            <SectionHeading>
+          <Typeset as="section" key={title}>
+            <Heading as="h2">
               {index + 1}. {title}
-            </SectionHeading>
-            <p className="leading-7">{text}</p>
-          </section>
+            </Heading>
+            <Text>{text}</Text>
+          </Typeset>
         ))}
-        <p className="text-muted-foreground text-sm leading-relaxed">{example}</p>
+        <Text muted size="sm" className="leading-relaxed">
+          {example}
+        </Text>
         {slug === "import-resume" ? (
           <ResumeImportDialog />
         ) : (

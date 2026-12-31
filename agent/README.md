@@ -27,6 +27,12 @@ pnpm start
 
 另一终端在相同目录执行 `pnpm worker`。API 默认监听 3002。按主后端与前端说明启动服务后，在浏览器进入 `/career`。未开启模型时，手动准备、原有编辑与导出仍可使用。
 
+## 可选模型
+
+`AGENT_MODEL` 是默认模型。可在 API 与 Worker 同时设置 `AGENT_ALTERNATE_MODELS`，用英文逗号分隔已部署的其他模型 ID。留空时沿用单模型配置。仅可列入使用相同接收方、接口、凭据、上下文窗口和输入输出单价的模型。配置清单不探测供应商的模型可用性。
+
+清单参与策略版本计算。更新前先等队列清空，变更后重新预览。API 和 Worker 均校验选择，Worker 按所选模型记录调用并交给 Pi，所有模型共用账号日限额。
+
 ## Compose
 
 根目录 [.env.example](../.env.example) 展示共享配置。容器访问宿主机使用 `host.docker.internal`，主后端通过 `http://cvory-agent:3002` 访问 API。两个 Agent 进程共享镜像，Worker 无监听端口，API 不映射宿主机端口。先初始化对应开发库，再按需构建和启动。

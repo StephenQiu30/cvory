@@ -1,7 +1,17 @@
 "use client";
+import { Disclosure } from "@/components/shared/disclosure";
+import { Text } from "@/components/ui/typeset";
+import {
+  ChatPanelAssistantMessage,
+  ChatPanelUserMessage,
+  ChatPanelTyping,
+} from "@/components/assistant-ui/elements/chat-panel";
+import { ModelPicker } from "@/components/assistant/model-picker";
 import axios from "axios";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import { BrandMark } from "@/components/layout/brand-mark";
+import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import {
   listAgentRuns,
   previewAgent,
@@ -30,6 +40,7 @@ const purposes: Record<Goal, string> = {
 };
 type Props = {
   input: API.AgentInput;
+  choices?: readonly { goal: Goal; icon: LucideIcon }[];
   owner?: string;
   onUse?: (candidate: API.AgentCandidate) => void | Promise<void>;
   useLabel?: string | ((candidate: API.AgentCandidate) => string | undefined);
@@ -51,10 +62,14 @@ function explanation(error: unknown) {
 
 function Authorization({
   consent,
+  busy,
+  onModelChange,
   onDismiss,
   onConfirm,
 }: {
   consent: API.AgentConsent;
+  busy: boolean;
+  onModelChange: (model: string) => void;
   onDismiss: () => void;
   onConfirm: () => void;
 }) {
@@ -62,7 +77,8 @@ function Authorization({
   return (
     <FormDialog
       title={purposes[input.capability]}
-      description="仅本次授权。请先删除不希望提供的姓名、公司或其他敏感信息。"
+      description="只发送下方内容。若包含姓名、公司等敏感信息，请取消并修改原文。"
+      busy={busy}
       submitLabel="确认并运行一次"
       onSubmit={onConfirm}
       onDismiss={onDismiss}
@@ -72,28 +88,34 @@ function Authorization({
         [input.capability === "navigate" ? "页面指令" : "背景资料", input.context],
       ].map(([name, text]) =>
         text ? (
-          <div key={name} className="grid gap-1 text-sm">
-            <strong>{name}</strong>
-            <p className="max-h-40 overflow-y-auto wrap-anywhere whitespace-pre-wrap">{text}</p>
-          </div>
+          <Item key={name} variant="muted">
+            <ItemContent>
+              <ItemTitle>{name}</ItemTitle>
+              <Text preserve className="max-h-36 overflow-y-auto">
+                {text}
+              </Text>
+            </ItemContent>
+          </Item>
         ) : null
       )}
-      <div className="text-muted-foreground grid gap-1 text-sm wrap-anywhere">
-        <p>
-          接收方 {policy.recipient} · {policy.model}
-        </p>
-        <p>
-          单次费用上限{" "}
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm wrap-anywhere">
+        <Text muted>模型</Text>
+        <div className="min-w-0">
+          <ModelPicker policy={policy} disabled={busy} onChange={onModelChange} />
+        </div>
+        <Text muted>接收方</Text>
+        <Text>{policy.recipient}</Text>
+        <Text muted>单次费用上限</Text>
+        <Text>
           {policy.max_cost_micros === 0
             ? "0 美元"
             : (policy.max_cost_micros / 1000000).toFixed(6) + " 美元"}
-        </p>
-        <p>
-          本站临时内容加密保存至 {new Date(expires).toLocaleTimeString()}
-          ，可随时撤回。已传给接收方的内容无法收回。
-        </p>
-        <p>建议需本人核实，不会自动改稿或投递。</p>
+        </Text>
       </div>
+      <Text muted size="xs" className="leading-relaxed">
+        本站加密保存至 {new Date(expires).toLocaleTimeString()}
+        ，可撤回授权并清理临时结果。已发送的内容无法收回。建议由你核实，不会自动改稿或投递。
+      </Text>
     </FormDialog>
   );
 }
@@ -218,17 +240,18 @@ function Result({
   return (
     <div className="grid min-w-0 gap-3 text-sm wrap-anywhere">
       {error ? (
-        <p role="alert">{error}</p>
+        <Text role="alert">{error}</Text>
       ) : item ? (
-        <div className="grid gap-2 whitespace-pre-wrap">
-          <p className="text-muted-foreground">{item.summary}</p>
-          <p data-career-suggestion="">{item.suggestion}</p>
-          <p>
-            <strong>待确认</strong>　{item.question}
-          </p>
-        </div>
+        <ChatPanelAssistantMessage role="status">
+          <Text medium>{item.summary}</Text>
+          <Text data-career-suggestion="">{item.suggestion}</Text>
+          <Text muted size="sm" className="border-l-2 pl-3">
+            {item.question}
+          </Text>
+        </ChatPanelAssistantMessage>
       ) : (
-        <p role="status">
+        <div className="flex items-center gap-1" role="status">
+          {run?.status === "running" && <ChatPanelTyping aria-hidden />}
           {!run || run.status === "queued"
             ? "任务已提交，等待处理…"
             : run.status === "running"
@@ -238,7 +261,7 @@ function Result({
                 : run.status === "cancelled"
                   ? "任务已取消。"
                   : "未取得可核实的结果，请保留原文。"}
-        </p>
+        </div>
       )}
       <div className="flex flex-wrap gap-2">
         {item && onUse && label && (
@@ -284,6 +307,7 @@ export function Assistance(props: Props) {
 
 function SingleRequest({
   input,
+  choices,
   prepareInput,
   owner,
   onUse,
@@ -292,8 +316,9 @@ function SingleRequest({
   draft,
 }: Props & { owner: string }) {
   const [preview, setPreview] = useState<API.AgentConsent>();
-  const [runId, setRunId] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [run, setRun] = useState<{ id: string; goal: Goal }>();
+  const [pending, setPending] = useState<Goal>();
+  const busy = !!pending;
   const [error, setError] = useState("");
   const current = useRef<string>("");
   const lifetime = useRef<AbortController | null>(null);
@@ -306,26 +331,39 @@ function SingleRequest({
         void revokeAgentRun({ run_id: current.current }).catch(() => undefined);
     };
   }, [owner]);
-  async function prepare() {
+  async function prepare(goal: Goal, model?: string) {
     if (getStoredAuthSession()?.user.id !== owner) return;
-    setBusy(true);
+    setPending(goal);
     setError("");
     try {
-      const selected = prepareInput ? await prepareInput() : input;
+      const selected = { ...(prepareInput ? await prepareInput() : input), capability: goal };
       if (lifetime.current?.signal.aborted || getStoredAuthSession()?.user.id !== owner) return;
-      const result = await previewAgent(selected, { signal: lifetime.current?.signal });
+      const result = await previewAgent(model ? { ...selected, model } : selected, {
+        signal: lifetime.current?.signal,
+      });
       if (lifetime.current?.signal.aborted) return;
+      const previous = current.current;
       current.current = result.consent_id;
-      if (prepareInput && input.capability === "rewrite" && result.input.source !== input.source) {
+      if (previous) void revokeAgentRun({ run_id: previous }).catch(() => undefined);
+      if (
+        result.input.capability !== goal ||
+        (model && (result.input.model !== model || result.policy.model !== model))
+      ) {
+        decline();
+        setError("模型已变化，请重新预览。");
+        return;
+      }
+      if (prepareInput && goal === "rewrite" && result.input.source !== input.source) {
         decline();
         setError("原句包含会被遮盖的资料，请另选一段不含联系方式的文字。");
         return;
       }
       setPreview(result);
     } catch (err) {
+      if (model) decline();
       setError(explanation(err));
     } finally {
-      setBusy(false);
+      setPending(undefined);
     }
   }
   function decline() {
@@ -335,8 +373,9 @@ function SingleRequest({
     if (id) void revokeAgentRun({ run_id: id }).catch(() => undefined);
   }
   async function confirm() {
-    if (!preview || getStoredAuthSession()?.user.id !== owner) return;
-    setBusy(true);
+    if (busy || !preview || getStoredAuthSession()?.user.id !== owner) return;
+    const goal = preview.input.capability;
+    setPending(goal);
     setPreview(undefined);
     const id = preview.consent_id;
     try {
@@ -344,50 +383,86 @@ function SingleRequest({
         { input: preview.input, confirmed: true, consent_id: id },
         { signal: lifetime.current?.signal }
       );
-      setRunId(id);
+      setRun({ id, goal });
     } catch (err) {
       if (!lifetime.current?.signal.aborted) {
         if (axios.isAxiosError(err) && [409, 410, 422, 429].includes(err.response?.status ?? 0)) {
           setError(explanation(err));
           decline();
-        } else setRunId(id);
+        } else setRun({ id, goal });
       }
     } finally {
-      setBusy(false);
+      setPending(undefined);
     }
   }
   return (
-    <div className="grid min-w-0 justify-items-start gap-3">
-      {runId ? (
-        <Result
-          id={runId}
-          owner={owner}
-          onUse={onUse}
-          useLabel={useLabel}
-          draft={draft}
-          disabled={disabled}
-          onClear={() => {
-            current.current = "";
-            setRunId("");
-          }}
-        />
+    <div className="grid min-w-0 gap-3">
+      {run ? (
+        <>
+          {choices && (
+            <ChatPanelUserMessage className="justify-self-end">
+              {purposes[run.goal]}
+            </ChatPanelUserMessage>
+          )}
+          <Result
+            id={run.id}
+            owner={owner}
+            onUse={run.goal === input.capability ? onUse : undefined}
+            useLabel={useLabel}
+            draft={draft}
+            disabled={disabled}
+            onClear={() => {
+              current.current = "";
+              setRun(undefined);
+            }}
+          />
+        </>
+      ) : choices ? (
+        <div className="grid gap-1" role="group" aria-label="写作任务">
+          <Text muted size="xs" className="mb-1">
+            选择任务，预览后再发送
+          </Text>
+          {choices.map(({ goal, icon: Icon }) => (
+            <PendingButton
+              key={goal}
+              aria-label={"预览 · " + purposes[goal]}
+              variant="ghost"
+              className="h-11 justify-start gap-3"
+              busy={pending === goal}
+              disabled={disabled || busy || !input.source.trim()}
+              onClick={() => prepare(goal)}
+              icon={<Icon aria-hidden />}
+            >
+              {purposes[goal]}
+              <ChevronRight className="text-muted-foreground ml-auto" aria-hidden />
+            </PendingButton>
+          ))}
+        </div>
       ) : (
         <PendingButton
           variant="outline"
-          className="mobile-control"
+          className="mobile-control justify-self-start"
           busy={busy}
           disabled={disabled || !(input.source.trim() || input.context.trim())}
-          onClick={prepare}
-          icon={<Sparkles data-icon="inline-start" />}
+          onClick={() => prepare(input.capability)}
+          icon={<BrandMark />}
         >
           预览 · {purposes[input.capability]}
         </PendingButton>
       )}
-      {preview && <Authorization consent={preview} onConfirm={confirm} onDismiss={decline} />}
+      {preview && (
+        <Authorization
+          busy={busy}
+          onModelChange={(model) => prepare(preview.input.capability, model)}
+          consent={preview}
+          onConfirm={confirm}
+          onDismiss={decline}
+        />
+      )}
       {error && (
-        <p role="alert" className="text-muted-foreground text-sm">
+        <Text muted size="sm" role="alert">
           {error}
-        </p>
+        </Text>
       )}
     </div>
   );
@@ -408,25 +483,28 @@ export function TemporaryRuns({ owner }: { owner: string }) {
     }
   }
   return (
-    <details className="grid gap-3 text-sm">
-      <summary className="cursor-pointer font-medium">找回或撤回临时任务</summary>
-      <p className="text-muted-foreground">只显示本人未过期的任务。找回的结果仅供核对。</p>
+    <Disclosure title="找回或撤回临时任务">
+      <Text muted>只显示本人未过期的任务。找回的结果仅供核对。</Text>
       <PendingButton variant="outline" busy={busy} onClick={load}>
         查询临时任务
       </PendingButton>
-      {runs?.length === 0 && <p>暂无未过期任务。</p>}
+      {runs?.length === 0 && <Text>暂无未过期任务。</Text>}
       {runs?.map((run) => (
-        <details key={run.run_id} className="grid gap-2 border-t py-2">
-          <summary className="cursor-pointer">
-            {purposes[run.capability]} · {new Date(run.expires_at).toLocaleTimeString()} 到期
-          </summary>
+        <Disclosure
+          key={run.run_id}
+          title={
+            <>
+              {purposes[run.capability]} · {new Date(run.expires_at).toLocaleTimeString()} 到期
+            </>
+          }
+        >
           <Result
             owner={owner}
             id={run.run_id}
             onClear={() => setRuns((old) => old?.filter((r) => r.run_id !== run.run_id))}
           />
-        </details>
+        </Disclosure>
       ))}
-    </details>
+    </Disclosure>
   );
 }

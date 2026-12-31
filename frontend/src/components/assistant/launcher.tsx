@@ -1,7 +1,9 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Crosshair, Minus, Sparkles } from "lucide-react";
+import { BrandMark } from "@/components/layout/brand-mark";
+import { Crosshair, Minus, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { IconButton } from "@/components/shared/icon-button";
 import { useFloatingPosition } from "./use-floating-position";
@@ -64,11 +66,11 @@ export function AssistantLauncher({ dock, children }: Props) {
           setOpen(true);
         }}
       >
-        <Sparkles aria-hidden className="size-5" />
+        {open ? <X aria-hidden className="size-5" /> : <BrandMark inverse />}
       </IconButton>
-      <span id={id + "-hint"} className="sr-only">
+      <Text as="span" id={id + "-hint"} className="sr-only">
         拖动或按方向键移动，Home 键复位，Esc 收起。
-      </span>
+      </Text>
       <div ref={panel} className="pointer-events-none fixed top-0 left-0 z-40 flex flex-col">
         {started && (
           <Card
@@ -76,17 +78,17 @@ export function AssistantLauncher({ dock, children }: Props) {
             role="region"
             aria-label="简序 AI 助手"
             hidden={!open}
-            className="pointer-events-auto max-h-[min(100%,37rem)] min-h-0 gap-3 shadow-xl [&[hidden]]:hidden"
+            className="pointer-events-auto max-h-[min(100%,38rem)] min-h-0 gap-3 rounded-2xl shadow-xl [&[hidden]]:hidden"
           >
-            <CardHeader className="flex shrink-0 items-center gap-2">
-              <Sparkles aria-hidden className="size-4" />
+            <CardHeader className="flex shrink-0 items-center gap-2 border-b">
+              <BrandMark />
               <CardTitle ref={heading} tabIndex={-1} className="mr-auto outline-none">
-                简序助手
+                简序 AI
               </CardTitle>
-              <IconButton label="复位悬浮球" onClick={reset}>
+              <IconButton compact label="复位悬浮球" onClick={reset}>
                 <Crosshair />
               </IconButton>
-              <IconButton label="收起助手" onClick={minimize}>
+              <IconButton compact label="收起助手" onClick={minimize}>
                 <Minus />
               </IconButton>
             </CardHeader>

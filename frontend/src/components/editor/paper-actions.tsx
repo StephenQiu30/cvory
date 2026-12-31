@@ -132,7 +132,7 @@ export function PaperActions({
       <IconButton
         size="icon-sm"
         label={hide ? "隐藏章节" : "删除" + name}
-        className={hide ? undefined : "hover:text-destructive"}
+        variant={hide ? "ghost" : "destructive"}
         onClick={() => {
           close();
           if (hide) list.toggle(section);

@@ -1,4 +1,5 @@
 "use client";
+import { Text } from "@/components/ui/typeset";
 import Link from "next/link";
 import { useSession } from "@/lib/client-state";
 
@@ -271,11 +272,11 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           </section>
         )}
         {hasDrafts && !creating && (
-          <div className="space-y-3">
+          <div className="grid min-w-0 gap-3">
             {visibleDrafts.length !== drafts.length && (
-              <span role="status" className="text-muted-foreground text-xs">
+              <Text as="span" role="status" muted size="xs">
                 找到 {visibleDrafts.length} 份
-              </span>
+              </Text>
             )}
             <ResumeToolbar
               showSources={showSources}
@@ -350,9 +351,9 @@ function AccountResumes({ session }: { session: AuthSession | null }) {
           title="确认删除简历？"
           description={
             <>
-              <span className="mb-2 block max-h-[25dvh] overflow-auto">
+              <Text as="span" className="mb-2 block max-h-[25dvh] overflow-auto">
                 「{deleteTarget.title}」
-              </span>
+              </Text>
               {deleteTarget.remote_id
                 ? "该稿将从账号及同步设备移除，分享链接和关联辅助授权会失效。独立岗位副本、已留存的机会附件和外部文件仍会保留。可在求职准备的「跟进」中移除历史附件。"
                 : "删除后该草稿将从当前设备移除，且无法恢复。"}

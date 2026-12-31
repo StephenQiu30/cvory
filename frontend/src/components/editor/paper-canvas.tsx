@@ -1,4 +1,5 @@
 "use client";
+import { Text } from "@/components/ui/typeset";
 import { PaperActions, paperTarget, type PaperCommands, type PaperTarget } from "./paper-actions";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
@@ -136,7 +137,9 @@ export function PaperCanvas({
       className="mobile-control min-w-0 shrink"
       onClick={() => locate(action.target)}
     >
-      <span className="truncate">{action.label}</span>
+      <Text as="span" className="truncate">
+        {action.label}
+      </Text>
       <ArrowRight data-icon="inline-end" />
     </Button>
   );
@@ -191,7 +194,7 @@ export function PaperCanvas({
       {hasContent ? (
         <PaperNavigation {...navigation} />
       ) : (
-        <span>{focusMode && sample ? "A4 · 版式示例" : "A4"}</span>
+        <Text as="span">{focusMode && sample ? "A4 · 版式示例" : "A4"}</Text>
       )}
       {zoomTools}
     </div>
@@ -222,7 +225,9 @@ export function PaperCanvas({
             ) : hasContent ? (
               <PaperNavigation {...navigation} />
             ) : (
-              <span className="text-muted-foreground text-xs">A4</span>
+              <Text as="span" muted size="xs">
+                A4
+              </Text>
             )}
           </div>
           <div className="flex items-center gap-1">
@@ -235,7 +240,9 @@ export function PaperCanvas({
               title="试换模板"
             >
               <LayoutTemplate />
-              <span className="hidden @min-[32rem]/sheet:inline">模板</span>
+              <Text as="span" className="hidden @min-[32rem]/sheet:inline">
+                模板
+              </Text>
             </Button>
             {example && (
               <Button variant="ghost" size="sm" onClick={onToggleExample}>
@@ -253,9 +260,9 @@ export function PaperCanvas({
                 onClick={toggleCorrection}
               >
                 <PencilLine data-icon="inline-start" />
-                <span className="hidden @min-[32rem]/sheet:inline">
+                <Text as="span" className="hidden @min-[32rem]/sheet:inline">
                   {editing ? "完成" : "纸面编辑"}
-                </span>
+                </Text>
               </Button>
             )}
             <Button
@@ -362,7 +369,9 @@ export function PaperCanvas({
           {focusMode ? (
             <SectionHeading size="compact">专注预览</SectionHeading>
           ) : compact && example ? (
-            <span className="text-sm font-medium">{sample ? "版式示例" : "我的简历"}</span>
+            <Text as="span" size="sm" medium>
+              {sample ? "版式示例" : "我的简历"}
+            </Text>
           ) : canCorrect ? (
             <Button
               variant={editing ? "secondary" : "ghost"}
@@ -375,9 +384,9 @@ export function PaperCanvas({
               {editing ? "完成编辑" : "纸面编辑"}
             </Button>
           ) : (
-            <span className="text-muted-foreground pl-1 text-xs">
+            <Text as="span" muted size="xs" className="pl-1">
               {hasContent ? "预览" : "空白简历"}
-            </span>
+            </Text>
           )}
           {compact && !focusMode && !example && suggestion}
           {compact && example && !focusMode ? (

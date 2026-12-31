@@ -15,7 +15,7 @@ import { AccountAvatar, accountName, ProviderLabel, RoleBadge } from "./account-
 import { PageHeader, SectionHeading } from "@/components/layout/headings";
 import { ThemePicker } from "@/components/layout/theme-menu";
 import { FormDialog } from "@/components/shared/dialogs";
-import { FieldInput } from "@/components/shared/form-controls";
+import { AvatarFileInput, FieldInput } from "@/components/shared/form-controls";
 import { EmptyState, LoadingState } from "@/components/shared/feedback";
 import { ReloadAction, useToast } from "@/components/shared/notifications";
 import { Field, FieldLabel, FieldDescription, FieldError } from "@/components/ui/field";
@@ -195,17 +195,7 @@ function EditProfile({
             name={name}
             className="size-14 [&_[data-slot=avatar-fallback]]:text-lg"
           />
-          <input
-            hidden
-            type="file"
-            ref={input}
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => {
-              const file = e.currentTarget.files?.[0];
-              e.currentTarget.value = "";
-              if (file) void choose(file);
-            }}
-          />
+          <AvatarFileInput ref={input} onChoose={choose} />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-1">
               <Button
@@ -222,9 +212,9 @@ function EditProfile({
               {src && (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="destructive"
                   aria-label="移除头像"
-                  className="mobile-control text-muted-foreground hover:text-destructive"
+                  className="mobile-control"
                   disabled={busy || reading}
                   onClick={() => {
                     setPhoto(user.avatar_url ? null : undefined);

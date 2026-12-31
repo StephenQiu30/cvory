@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { useRef, useState, type ComponentProps } from "react";
 import { ClipboardPaste, FileUp, FileText, Paperclip, X } from "lucide-react";
 import { DialogPanel } from "@/components/shared/dialogs";
@@ -60,9 +61,9 @@ function SelectedFile({
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full">
-          <span className="truncate" title={file.name}>
+          <Text as="span" className="truncate" title={file.name}>
             {file.name}
-          </span>
+          </Text>
         </ItemTitle>
         <ItemDescription>
           {file.size < 1024
@@ -167,7 +168,11 @@ export function ImportForm({
                     "松开以选择简历"
                   ) : (
                     <>
-                      {!file && <span className="block">拖放简历文件到这里</span>}
+                      {!file && (
+                        <Text as="span" className="block">
+                          拖放简历文件到这里
+                        </Text>
+                      )}
                       {resumeImportHint}
                     </>
                   )

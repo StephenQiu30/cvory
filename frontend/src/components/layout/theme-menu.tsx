@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { IconButton } from "@/components/shared/icon-button";
 import { connectAccount, useAppearance } from "@/lib/client-state";
 import * as React from "react";
@@ -104,7 +105,9 @@ export function ModeToggle({ submenu = false }: { submenu?: boolean }) {
         <IconButton size="icon-lg" label="切换主题" title="外观主题">
           <SunIcon className="scale-100 rotate-0 motion-safe:transition-transform dark:scale-0 dark:-rotate-90" />
           <MoonIcon className="absolute scale-0 rotate-90 motion-safe:transition-transform dark:scale-100 dark:rotate-0" />
-          <span className="sr-only">切换主题</span>
+          <Text as="span" className="sr-only">
+            切换主题
+          </Text>
         </IconButton>
       </DropdownMenuTrigger>
       <ActionMenuContent className="w-36">

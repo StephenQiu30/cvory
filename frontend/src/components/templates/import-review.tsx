@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,7 +22,8 @@ import { Button } from "@/components/ui/button";
 import { StatusAlert } from "@/components/shared/feedback";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { SelectItem } from "@/components/ui/select";
-import { ViewTabs, ViewTab, ViewGroup, ViewOption } from "@/components/shared/view-switcher";
+import { ViewTabs, ViewTab } from "@/components/shared/view-switcher";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 
 import { Textarea } from "@/components/ui/textarea";
@@ -99,7 +101,9 @@ export function ImportReview({
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full">
-                <span className="truncate">{candidate.summary.fullName || "未识别姓名"}</span>
+                <Text as="span" className="truncate">
+                  {candidate.summary.fullName || "未识别姓名"}
+                </Text>
               </ItemTitle>
               <ItemDescription>
                 {candidate.summary.sectionCount} 个章节 · {candidate.summary.itemCount} 条经历
@@ -111,7 +115,8 @@ export function ImportReview({
         {replacement && (
           <Field>
             <FieldLabel id="import-mode">导入到</FieldLabel>
-            <ViewGroup
+            <ToggleGroup
+              spacing={1}
               aria-labelledby="import-mode"
               type="single"
               className="w-full"
@@ -121,15 +126,19 @@ export function ImportReview({
               }}
               disabled={importer.opening}
             >
-              <ViewOption value="new" className="mobile-control flex-1">
+              <ToggleGroupItem value="new" className="mobile-control flex-1">
                 <FilePlus2 data-icon="inline-start" />
                 另存新稿
-              </ViewOption>
-              <ViewOption value="replace" className="mobile-control flex-1" disabled={disabled}>
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="replace"
+                className="mobile-control flex-1"
+                disabled={disabled}
+              >
                 <FilePenLine data-icon="inline-start" />
                 替换当前稿
-              </ViewOption>
-            </ViewGroup>
+              </ToggleGroupItem>
+            </ToggleGroup>
             {!replacing && <FieldDescription>{reviewDescription}</FieldDescription>}
           </Field>
         )}
@@ -237,7 +246,9 @@ export function ImportReview({
           aria-label="提取原文"
           className="min-h-0 flex-1 overscroll-contain p-3"
         >
-          <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">{raw}</p>
+          <Text preserve className="leading-relaxed">
+            {raw}
+          </Text>
         </Scroller>
       </TabsContent>
     </Tabs>

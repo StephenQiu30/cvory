@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { IconButton } from "@/components/shared/icon-button";
 import { useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
@@ -74,9 +75,13 @@ export function MonthPicker({
               }
             }}
           >
-            <span id={id + "-value"} className="truncate tabular-nums">
-              {display || <span className="text-muted-foreground">选择月份</span>}
-            </span>
+            <Text as="span" id={id + "-value"} className="truncate tabular-nums">
+              {display || (
+                <Text as="span" muted>
+                  选择月份
+                </Text>
+              )}
+            </Text>
             <CalendarDays data-icon="inline-end" className="@max-[18rem]/entry:hidden" />
           </Button>
         </PopoverTrigger>

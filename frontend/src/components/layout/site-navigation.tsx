@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/typeset";
 import { drafts, examples, library } from "./navigation-config";
 import { IconButton } from "@/components/shared/icon-button";
 import Link from "next/link";
@@ -141,7 +142,9 @@ function TemplateLinks() {
     <DropdownMenuGroup>
       {templates.slice(0, FEATURED_TEMPLATE_COUNT).map(({ id, name, scenario }) => {
         const description = (
-          <span className="text-muted-foreground ml-auto text-xs">{scenario.split(" · ")[0]}</span>
+          <Text as="span" muted size="xs" className="ml-auto">
+            {scenario.split(" · ")[0]}
+          </Text>
         );
         return tryTemplate ? (
           <DropdownMenuItem key={id} onSelect={() => tryTemplate(id)}>
