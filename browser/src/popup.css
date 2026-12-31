@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light dark;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+  --muted: light-dark(#57575c, #b5b5bd);
+}
+body {
+  width: 328px;
+  margin: 0;
+  padding: 18px;
+  background: Canvas;
+  color: CanvasText;
+}
+header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+strong {
+  font-size: 16px;
+}
+span,
+p {
+  color: var(--muted);
+}
+h1 {
+  font-size: 19px;
+  line-height: 1.4;
+  margin: 16px 0 8px;
+}
+p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
+#target {
+  color: CanvasText;
+  font-weight: 500;
+}
+#notice {
+  margin: 14px 0;
+}
+section {
+  display: grid;
+  gap: 6px;
+}
+button {
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 9px;
+  font: inherit;
+  font-weight: 500;
+  border-radius: 9px;
+  color: inherit;
+}
+button:hover {
+  background: light-dark(#f2f2f3, #303033);
+}
+#action {
+  background: CanvasText;
+  color: Canvas;
+}
+#clear {
+  color: var(--muted);
+  font-size: 12px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

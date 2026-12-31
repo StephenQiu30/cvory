@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "简序 · BOSS 单岗投递",
+  "description": "在当前标签页核对一个职位和一个会话。仅在本人确认后操作，不后台浏览。",
+  "version": "0.1.0",
+  "minimum_chrome_version": "112",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "简序 · 核对当前岗位"
+  },
+  "background": { "service_worker": "worker.js", "type": "module" }
+}

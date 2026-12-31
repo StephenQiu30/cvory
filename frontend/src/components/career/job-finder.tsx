@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import {
   type Group,
   emptyFilters,
+  MATCH_VERSION,
   publicQuery,
   threshold,
   type JobFilters,
@@ -314,6 +315,25 @@ export function JobFinder({
             </Button>
           </DialogTrigger>
         </div>
+      )}
+      {active && !open && (
+        <Disclosure title="浏览器单岗投递">
+          <div data-cvory-screening={JSON.stringify({ version: MATCH_VERSION, rules: filters })}>
+            <Text size="sm" preserve>
+              {fields
+                .filter(([key]) => filters[key])
+                .map(([key, label]) => label + " · " + filters[key])
+                .join("\n") || "尚未设置筛选条件。可先从候选中选择，填写并应用条件。"}
+            </Text>
+          </div>
+          <Text size="sm" muted>
+            用 Chrome 打开本机简序，点击「简序 · 单岗投递」扩展读取上方条件，包括屏蔽企业。 在 BOSS
+            直聘打开一个职位，再点击扩展核对。开聊和发送附件分别确认。
+          </Text>
+          <Text size="sm" muted>
+            条件只在本次浏览器会话中保留。修改条件后请重新读取。仅在平台允许的范围内使用。
+          </Text>
+        </Disclosure>
       )}
       <DialogPanel
         size="wide"

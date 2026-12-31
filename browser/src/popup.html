@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>简序 · 单岗投递</title>
+  </head>
+  <body>
+    <header><strong>简序</strong><span>单岗投递</span></header>
+    <main aria-live="polite">
+      <h1 id="heading">正在核对当前页…</h1>
+      <p id="target"></p>
+      <p id="details"></p>
+      <p id="notice"></p>
+    </main>
+    <section>
+      <button id="action" hidden></button>
+      <button id="pin" hidden>仅选定，去已有会话</button>
+      <button id="clear">清除本次选择和条件</button>
+    </section>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

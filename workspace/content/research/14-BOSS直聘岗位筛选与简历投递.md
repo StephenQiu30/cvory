@@ -2,11 +2,11 @@
 
 > **观察日期**　2026 年 12 月 31 日
 >
-> **研究对象**　求职者在简序设定关键词后，如何挑出值得联系的 BOSS 直聘岗位，并把指定版本的简历送到正确的招聘方。对照 11 个 GitHub 仓库（含一条衍生分支）、7 个问题案例、平台公开资料与简序 [942f468](https://github.com/StephenQiu30/cvory/commit/942f468647ce415de2d8d5b9f8d88a0cb0552b1e)。
+> **研究对象**　求职者在简序设定关键词后，如何挑出值得联系的 BOSS 直聘岗位，并把指定版本的简历送到正确的招聘方。首轮对照 11 个 GitHub 仓库（含一条衍生分支）、7 个问题案例、平台公开资料与简序 [942f468](https://github.com/StephenQiu30/cvory/commit/942f468647ce415de2d8d5b9f8d88a0cb0552b1e)。第二轮重点复核 8 个项目的开聊和附件流程（含首轮的 2 个项目），另查 2 个历史消息识别案例。
 >
 > **关联文档**　[需求 15](../requirement/15-求职全旅程辅助需求.md) · [产品设计 09](../design/09-求职者全旅程与Agent产品设计.md) · [技术设计 07](../design/07-Agent服务技术选型与架构设计.md) · [PRD 02](../prd/02-求职全旅程辅助PRD.md) · [计划 04](../plan/04-求职全旅程辅助实施计划.md)
 >
-> **适用边界**　本文是选型建议。GitHub 证据来自固定版本的文件、测试和讨论，未执行第三方代码。未登录 BOSS、取得合作方权限或测试真实发送。平台功能和协议可能变化，接入前应重新核对。
+> **适用边界**　GitHub 证据来自固定版本的源码、说明和问题讨论，未执行第三方代码。第二轮在真实站点只读走查了职位入口，未取得求职端合作权限，未发起沟通或发送简历。当前实施情况见[计划 06](../plan/06-BOSS直聘岗位筛选与投递实施计划.md#真实站点走查与单岗联验)。
 
 **建议先在 `/career` 验证“按规则挑岗位，按岗位准备材料”，同时向 BOSS 确认求职端合作权限。** 现阶段最大的缺口是有权取得新的职位数据，以及能确认附件实际发给了谁。简序已经有独立岗位稿、消息预览和跟进记录。用户提供一批有权使用的岗位摘要，就能检验筛选是否省时、是否漏掉好岗位。只有关键词、没有岗位来源时，产品只能给出可复制的搜索词，不能生成一批看似在招的职位。
 
@@ -72,7 +72,31 @@
 
 这些案例用于设计测试。Issue 关闭、测试通过和真实平台送达是不同证据，不能据此估算误投率。
 
+## 从开聊到指定附件的证据
+
+第二轮从招聘方实际会收到什么反查实现。检索时增加“发送附件简历”“官方授权”“开放平台”。部分项目把猎聘授权、模型服务 API 或招聘方功能写在同一页，需要核实具体平台和调用身份。以下代码只说明作者如何判断结果。没有一个样本能据此证明简序获得了 BOSS 求职端许可。
+
+| 关键动作 | 固定版本中的实现或说明 | 能证明到哪一步 |
+| --- | --- | --- |
+| 在职位详情开聊 | [job-auto-apply](https://github.com/2060861791/job-auto-apply/blob/0611ead65ecdac3d56be4924e8a847ffad459819/src/content/content.ts#L1045-L1065) 点击沟通后检查弹窗并累计处理数 | 页面进入沟通流程。没有附件标识或文件回执 |
+| 发送文字 | [auto-resume-sender](https://github.com/flowersoul999/auto-resume-sender/blob/48bfa610693a63dab258ffdbe0bcef77ffc89607/src/content/boss-zhipin.js#L220-L264) 点击发送或按回车后记日志。[Boss-Claw](https://github.com/YanQuan-dozzy/Boss-Claw/blob/c8c6b72c62e4d056838c522dfe4b24cd41ceec7f/desktop-app/electron/preload/webview.cjs#L1184-L1194) 还要求会话不变、输入清空、新增本人消息与全文一致 | 后者能排除部分草稿和旧消息误判。两者均不能用文字证明文件已发 |
+| 从开聊转入附件操作 | [jobpilot](https://github.com/handsomekai924/jobpilot/blob/37b33f433de6955b65470d53a6098408189e6245/apps/server/src/jobpilot_server/orchestration/flow.py#L260-L301) 分别判断投递开关和触发时点。[BossDeliveryAssistant](https://github.com/acc-c/BossDeliveryAssistant/blob/04de1f7cbe651f69bbbfe5557d0533f6b79d9291/content.js#L1206-L1250) 分开处理索要卡片与普通回复，按招聘方跳过历史操作 | 普通回复不足以证明同意接收。招聘方可能同时负责多个岗位，需要继续核对岗位与附件版本 |
+| 判断附件去向 | [Ghost Job 说明](https://github.com/InfernalAzazel/ghost-job/blob/0dbc63a719c66fa69ec6adf932bdbb69eaf56a47/README.md#L439-L444) 区分同意对方索要与主动申请。[JobCourier 说明](https://github.com/FKudosC/JobCourier/blob/6607ce1637483bf56f31eda4cf58453959c2e666/README.md#L240-L244) 把请求提示作为发出依据。两者操作的都是已上传到平台的附件 | 要先确认操作会立即递交还是等待同意。简序导出的 PDF、供模型参考的简历和平台附件不能凭文件名推定为同一版 |
+| 确认结果与恢复 | [BossJob-Helper](https://github.com/h1077/BossJob-Helper/blob/321a49f026de28a1b10e6024d3cda6334d67acd5/boss-extension/src/content-chat.js#L412-L428) 对比新增的己方消息并[逐步记录进度](https://github.com/h1077/BossJob-Helper/blob/321a49f026de28a1b10e6024d3cda6334d67acd5/boss-extension/src/background.js#L2168-L2225)。其附件判断还接受宽泛的文字和图片特征 | 新卡片可能只是请求或另一张图片。恢复时保留原操作编号，缺证据只查证，不能重新触发发送 |
+
+[BossHunter #248](https://github.com/shengjidaguai-china/BossHunter/issues/248) 描述请求卡片因后续对话移出末条消息。[#555](https://github.com/shengjidaguai-china/BossHunter/issues/555) 指出手动发出的 PDF 可能显示成预览卡片。这两条是用户报告，尚未在目标账号复现。只看最后一条消息容易漏判，扫描到历史附件又可能误判成本次操作。
+
+### 真实接入还缺什么
+
+简序 [d0d0b5f 的接入客户端](https://github.com/StephenQiu30/cvory/blob/d0d0b5f26de4a0a5535278f5ddc706b29eab4d36/backend/src/modules/career/boss/adapter.ts) 调用的是简序定义的接入服务协议。公开站点地址不能充当服务地址。正式接入还需获许可的服务实现账号绑定、职位查询、动作预检、执行和查证。本轮从公开资料和仓库配置均未找到可直接使用的求职端服务，不能排除定向合作。
+
+1. **平台能力**　通过[官方联系入口](https://www.zhipin.com/aboutContact)询问合作受理渠道，确认可申请的求职端能力、适用的客户端、测试账号、费用和使用时段。[求职方技术支持](https://www.zhipin.com/faq/contact/)注明仅排查软件故障。单岗在场、定时查询和后台批次分别确认。只获查询许可时不启用写入。
+2. **文件对应**　[预检](https://github.com/StephenQiu30/cvory/blob/d0d0b5f26de4a0a5535278f5ddc706b29eab4d36/backend/src/modules/career/boss/review.service.ts#L119-L143)中的摘要来自简序可见稿。接入方要能独立证明该稿对应的平台附件和版本。原样返回请求中的摘要不能证明平台上存在该文件。
+3. **实发凭证**　按[回执核对逻辑](https://github.com/StephenQiu30/cvory/blob/d0d0b5f26de4a0a5535278f5ddc706b29eab4d36/backend/src/modules/career/boss/receipt.service.ts#L16-L53)查验账号、原操作、岗位及版本、接收方、附件及版本和时间。仅沟通、申请已受理、对方已回复或记录为已读时，均不计附件发出。真实账号复核与沙箱结果分开记录。
+
 ## 简序现有能力和缺口
+
+以下是首轮调研所用的历史基线，供追溯当时的选型。后续版本已经加入规则试算、清单和渠道调度。线上能力要按[单岗联验记录](../plan/06-BOSS直聘岗位筛选与投递实施计划.md#真实站点走查与单岗联验)核实。
 
 [设计 09](../design/09-求职者全旅程与Agent产品设计.md) 的 A03、A04 已提出中英文别名、排除词和硬条件，C02 至 C08 涵盖候选比较、同公司多岗与排序。FR-JS-03 和 FR-JS-05 分别定义了岗位对照与对外材料。**设计提供了方向，已提交代码还缺少批量候选和规则试算。** [PRD 02 已提交版本](https://github.com/StephenQiu30/cvory/blob/942f468647ce415de2d8d5b9f8d88a0cb0552b1e/workspace/content/prd/02-求职全旅程辅助PRD.md#L20-L40)暂未包含自动发送和批量申请，AC-JS-05 的平台回执只做模拟验证。
 
@@ -86,7 +110,7 @@
 | [内部回执方法](https://github.com/StephenQiu30/cvory/blob/942f468647ce415de2d8d5b9f8d88a0cb0552b1e/backend/src/modules/career/records.service.ts#L138-L205)与[测试夹具](https://github.com/StephenQiu30/cvory/blob/942f468647ce415de2d8d5b9f8d88a0cb0552b1e/backend/tests/career.cjs#L471-L523) | 一次尝试绑定一个不可变材料包，核对渠道、公司、团队、职位与收件人，并按渠道和引用去重 | 调用者必须已通过认证。没有 BOSS 渠道入口。前端传 `channel_confirmed` 不能生成回执，首聊回执也不能覆盖附件结果 |
 | [Pi 辅助能力](https://github.com/StephenQiu30/cvory/blob/942f468647ce415de2d8d5b9f8d88a0cb0552b1e/agent/src/modules/resume/career.ts#L9-L49)与[项目规范](https://github.com/StephenQiu30/cvory/blob/942f468647ce415de2d8d5b9f8d88a0cb0552b1e/PROJECT.md#L237-L251) | `direction`、`match`、`greeting`、`followup` 可用于方向建议、单项证据、开场白和跟进 | 目前没有全职位评分器。模型不操作平台、不决定是否发出。无需再引入一个 Agent 框架 |
 
-工作树中另有尚未提交的岗位共写、保密标注和跟进调整。以上映射只依赖已提交基线。进入开发时先对齐并行改动，尤其检查切换候选是否清空了原有输入、暴露了保密内容或沿用上一个岗位的消息。
+首轮调研时的并行改动包括岗位共写、保密标注和跟进调整。以上映射只依赖当时已提交的基线。回归时尤其检查切换候选是否清空了原有输入、暴露了保密内容或沿用上一个岗位的消息。
 
 ## 用户如何完成一次筛选
 
