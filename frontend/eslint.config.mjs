@@ -42,12 +42,7 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
-    ignores: [
-      "src/components/ui/**",
-      "src/components/preview/**",
-      "src/components/react-bits/**",
-      "src/components/assistant-ui/**",
-    ],
+    ignores: ["src/components/ui/**", "src/components/preview/**", "src/components/react-bits/**"],
     rules: {
       "no-restricted-syntax": [
         "error",

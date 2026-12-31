@@ -675,6 +675,7 @@ export function ResumeEditorWorkspace({
       )}
       {screen === "edit" && (
         <EditorAssistant
+          key={JSON.stringify([state.authSession?.user.id, state.doc.id])}
           mobile={mobile}
           editor={editor}
           state={state}

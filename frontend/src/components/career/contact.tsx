@@ -179,7 +179,7 @@ export function ContactPanel({
         useLabel="替换联系草稿"
         onUse={(candidate) => change({ message: candidate.suggestion })}
       />
-      <div className="grid min-w-0 gap-3 border-y py-5">
+      <div className="grid min-w-0 gap-3 py-5">
         <SectionHeading>联系前核对</SectionHeading>
         <PacketReview packet={packet} />
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -236,7 +236,7 @@ export function ContactPanel({
                 href={`mailto:${encodeURIComponent(value.recipient.trim())}?subject=${encodeURIComponent(job.role.replace(/[\r\n]/g, ""))}&body=${encodeURIComponent(draft)}`}
               >
                 <Mail />
-                打开邮件草稿
+                <Text as="span">打开邮件草稿</Text>
               </a>
             </Button>
           )}

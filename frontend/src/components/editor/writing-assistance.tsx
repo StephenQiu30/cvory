@@ -76,7 +76,7 @@ export function WritingAssistance({
   if (!section) return null;
   if (!owner)
     return (
-      <Button variant="outline" className="mobile-control" onClick={state.login}>
+      <Button variant="secondary" className="mobile-control" onClick={state.login}>
         登录后使用写作辅助
       </Button>
     );

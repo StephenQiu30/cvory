@@ -35,20 +35,23 @@ export function StatusAlert({
 
 export function EmptyState({
   icon: Icon,
+  media,
   title,
   description,
   onRetry,
   children,
-}: {
+  ...props
+}: Omit<React.ComponentProps<typeof Empty>, "title"> & {
   icon?: LucideIcon;
+  media?: ReactNode;
   title: ReactNode;
   onRetry?: () => void;
   description?: ReactNode;
-  children?: ReactNode;
 }) {
   return (
-    <Empty>
+    <Empty {...props}>
       <EmptyHeader>
+        {media && <EmptyMedia>{media}</EmptyMedia>}
         {Icon && (
           <EmptyMedia variant="icon">
             <Icon aria-hidden />

@@ -243,6 +243,7 @@ test('browser import, sign in, claim, edit, share, revoke and download', async (
           const options = { browser, origin, base, session, width };
           await require('./career-browser.cjs')(options);
           await require('./assistant-browser.cjs')(options);
+          await require('./model-picker-browser.cjs')(options);
         }
       } finally {
         if (previous === undefined) delete process.env.CAREER_RETENTION_DAYS;

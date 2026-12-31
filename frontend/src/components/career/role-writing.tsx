@@ -119,7 +119,7 @@ function WritingBrief({
             </Label>
           )}
           <Text muted size="sm">
-            对照岗位整理原句、联系草稿和面试题。可以先跳过补充，再根据追问完善事实。
+            生成改写建议、打招呼用语和面试题。
           </Text>
           {blocked && <Text role="alert">输入包含已标记的保密内容，请移除后继续。</Text>}
           {long && (

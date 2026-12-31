@@ -50,7 +50,7 @@ function Navbar({ mode, toolbar, accountBusy }: Omit<LayoutProps, "children">) {
     return toolbar ? (
       <header
         data-slot="navbar"
-        className="bg-background flex h-14 w-full shrink-0 items-center gap-1 px-2 max-[820px]:border-b min-[821px]:gap-3 min-[821px]:px-4 xl:px-5"
+        className="bg-background flex h-(--navbar-height) w-full shrink-0 items-center gap-1 px-2 min-[821px]:gap-3 min-[821px]:px-4 xl:px-5"
       >
         <div className="mx-auto flex w-full max-w-[112rem] items-center gap-1 min-[821px]:gap-2">
           {toolbar}
@@ -114,7 +114,7 @@ function Footer({ mode, footer }: Pick<LayoutProps, "mode" | "footer">) {
     return footer ? (
       <footer
         data-slot="footer"
-        className="shrink-0 border-t px-3 pt-1 pb-[max(.375rem,env(safe-area-inset-bottom))]"
+        className="shrink-0 px-3 pt-1 pb-[max(.375rem,env(safe-area-inset-bottom))]"
       >
         {footer}
       </footer>
@@ -147,9 +147,8 @@ export function BasicLayout({ mode = "site", children, notice, ...props }: Layou
       data-layout={mode}
       className={cn(
         "bg-background text-foreground flex min-w-0 flex-col",
-        mode === "editor"
-          ? "h-full min-h-0 flex-1 overflow-hidden"
-          : "min-h-dvh [--navbar-height:3.5rem] min-[821px]:[--navbar-height:4rem]"
+        (mode === "editor" || mode === "site") && "mr-(--assistant-inset) print:mr-0",
+        mode === "editor" ? "h-full min-h-0 flex-1 overflow-hidden" : "min-h-dvh"
       )}
     >
       <Button

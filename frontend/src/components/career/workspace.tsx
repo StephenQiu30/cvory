@@ -1,6 +1,6 @@
 "use client";
 import { Text } from "@/components/ui/typeset";
-import { Check } from "lucide-react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChatPanel, ChatPanelGreeting } from "@/components/assistant-ui/elements/chat-panel";
 import { useRef, useState } from "react";
 import { AssistantLauncher } from "@/components/assistant/launcher";
@@ -223,31 +223,37 @@ function Journey({
         <AssistantLauncher>
           {(minimize) => (
             <ChatPanel>
-              <ChatPanelGreeting title={paused ? "继续求职准备？" : "接下来想准备什么？"}>
-                切换阶段后，本页已填写的内容会保留。
+              <ChatPanelGreeting title={paused ? "继续求职准备？" : "想先准备哪一步？"}>
+                <ToggleGroup
+                  type="single"
+                  aria-label="求职阶段"
+                  value={paused ? "" : stage}
+                  className="grid w-full grid-cols-2"
+                  disabled={m.busy || store.busy}
+                  onValueChange={(value) => {
+                    const target = value || stage;
+                    minimize();
+                    chooseStage(target);
+                    const tab =
+                      tabs.current?.querySelectorAll<HTMLElement>('[role="tab"]')[
+                        stages.indexOf(target)
+                      ];
+                    tab?.focus({ preventScroll: true });
+                    tab?.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  {stages.map((name) => (
+                    <ToggleGroupItem
+                      key={name}
+                      value={name}
+                      className="min-h-11"
+                      aria-label={"转到" + name}
+                    >
+                      {name}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
               </ChatPanelGreeting>
-              <div className="grid grid-cols-2 gap-2">
-                {stages.map((name, position) => (
-                  <Button
-                    key={name}
-                    variant={stage === name && !paused ? "secondary" : "ghost"}
-                    className="h-11"
-                    aria-current={stage === name && !paused ? "step" : undefined}
-                    aria-label={"转到" + name}
-                    disabled={m.busy || store.busy}
-                    onClick={() => {
-                      minimize();
-                      chooseStage(name);
-                      const tab =
-                        tabs.current?.querySelectorAll<HTMLElement>('[role="tab"]')[position];
-                      tab?.focus({ preventScroll: true });
-                      tab?.scrollIntoView({ block: "center" });
-                    }}
-                  >
-                    {stage === name && !paused && <Check aria-hidden />} {name}
-                  </Button>
-                ))}
-              </div>
             </ChatPanel>
           )}
         </AssistantLauncher>

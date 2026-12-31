@@ -107,7 +107,7 @@ export function CopyButton({
   }
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       className="mobile-control"
       disabled={disabled || !text.trim()}
       onClick={copy}

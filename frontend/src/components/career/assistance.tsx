@@ -10,7 +10,7 @@ import { ModelPicker } from "@/components/assistant/model-picker";
 import axios from "axios";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
-import { BrandMark } from "@/components/layout/brand-mark";
+import { AssistantMark } from "@/components/assistant/assistant-mark";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 import {
   listAgentRuns,
@@ -288,16 +288,20 @@ function Result({
       ) : item ? (
         <ChatPanelAssistantMessage role="status">
           {item.assessment && <Text medium>建议判断 · {assessmentLabels[item.assessment]}</Text>}
-          <Text medium>{item.summary}</Text>
-          <Text data-career-suggestion="">{item.suggestion}</Text>
+          <Text medium preserve>
+            {item.summary}
+          </Text>
+          <Text data-career-suggestion="" preserve>
+            {item.suggestion}
+          </Text>
           {item.question !== item.suggestion && (
-            <Text data-career-question="" muted size="sm" className="border-l-2 pl-3">
+            <Text data-career-question="" muted size="sm" preserve>
               {item.question}
             </Text>
           )}
         </ChatPanelAssistantMessage>
       ) : (
-        <div className="flex items-center gap-1" role="status">
+        <Text className="flex items-center gap-1" role="status">
           {run?.status === "running" && <ChatPanelTyping aria-hidden />}
           {!run || run.status === "queued"
             ? "任务已提交，等待处理…"
@@ -310,7 +314,7 @@ function Result({
                   : run.error_code === "invalid_response"
                     ? "模型回复未通过校验。请撤回并清理后，精简材料再试。"
                     : "未取得可核实的结果，请保留原文。"}
-        </div>
+        </Text>
       )}
       {item?.interview_question && <PreparationNotes key={id} {...item} />}
       <div className="flex flex-wrap gap-2">
@@ -326,7 +330,7 @@ function Result({
         )}
         {item && !item.action && <CopyButton text={item.suggestion} label="复制建议" />}
         {error && (
-          <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>
+          <Button variant="secondary" onClick={() => setRetry((n) => n + 1)}>
             重新查询
           </Button>
         )}
@@ -462,9 +466,7 @@ function SingleRequest({
       {run ? (
         <>
           {choices && (
-            <ChatPanelUserMessage className="justify-self-end">
-              {run.prompt || purposes[run.goal]}
-            </ChatPanelUserMessage>
+            <ChatPanelUserMessage>{run.prompt || purposes[run.goal]}</ChatPanelUserMessage>
           )}
           <Result
             id={run.id}
@@ -482,9 +484,6 @@ function SingleRequest({
         </>
       ) : choices ? (
         <div className="grid gap-1" role="group" aria-label="写作任务">
-          <Text muted size="xs" className="mb-1">
-            选择任务，预览后再发送
-          </Text>
           {choices.map(({ goal, icon: Icon }) => (
             <PendingButton
               key={goal}
@@ -497,18 +496,18 @@ function SingleRequest({
               icon={<Icon aria-hidden />}
             >
               {purposes[goal]}
-              <ChevronRight className="text-muted-foreground ml-auto" aria-hidden />
+              <ChevronRight data-icon="inline-end" className="ml-auto" aria-hidden />
             </PendingButton>
           ))}
         </div>
       ) : (
         <PendingButton
-          variant="outline"
+          variant="secondary"
           className="mobile-control justify-self-start"
           busy={busy}
           disabled={disabled || !(input.source.trim() || input.context.trim())}
           onClick={() => prepare(input.capability)}
-          icon={<BrandMark />}
+          icon={<AssistantMark className="size-4" />}
         >
           预览 · {purposes[input.capability]}
         </PendingButton>
@@ -548,7 +547,7 @@ export function TemporaryRuns({ owner }: { owner: string }) {
   return (
     <Disclosure title="找回或撤回临时任务">
       <Text muted>只显示本人未过期的任务。找回的结果仅供核对。</Text>
-      <PendingButton variant="outline" busy={busy} onClick={load}>
+      <PendingButton variant="secondary" busy={busy} onClick={load}>
         查询临时任务
       </PendingButton>
       {runs?.length === 0 && <Text>暂无未过期任务。</Text>}

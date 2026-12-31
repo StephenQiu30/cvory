@@ -139,9 +139,9 @@ function Sources({ m }: { m: Materials }) {
       )}
       {m.fact && (
         <>
-          <blockquote className="border-l-2 pl-3 text-sm wrap-anywhere whitespace-pre-wrap">
+          <Text size="sm" preserve>
             {m.fact}
-          </blockquote>
+          </Text>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <TextField
               label="我具体做了什么"

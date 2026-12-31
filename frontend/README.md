@@ -56,11 +56,26 @@
 
 根布局在全局样式后加载 [shadcn Typeset](https://ui.shadcn.com/docs/typeset) 的 [样式表](src/app/typeset.css)。产品文案复用 [Text、Heading 和 Typeset](src/components/ui/typeset.tsx)。指南章节按默认间距排版，助手回复用紧凑间距。简历正文和建议均按各自的数据格式展示，模型输出只按纯文本处理。
 
-[Chat Panel](https://www.assistant-ui.com/elements/chat-panel)、[Composer](https://www.assistant-ui.com/elements/composer) 和[模型选择](https://www.assistant-ui.com/elements/composer-model-picker) 采用 assistant-ui 的独立组件，保留本项目使用的部分。更新前在 `frontend/` 使用 `pnpm dlx shadcn@latest add @assistant-ui/elements-chat-panel @assistant-ui/elements-composer --dry-run` 查看依赖，核对中文输入、焦点、Radix 菜单和授权流程。
+助手使用 assistant-ui 的独立 [Chat Panel](https://www.assistant-ui.com/elements/chat-panel)、[Composer](https://www.assistant-ui.com/elements/composer) 和 [Model Selector](https://www.assistant-ui.com/elements/model-selector)。[本地组件](src/components/assistant-ui/elements/)保留产品用到的部分。对话滚动、消息和气泡分别复用 shadcn 的 `MessageScroller`、`Message` 和 `Bubble`。表单与选区可以出现在同一消息区，默认从顶部阅读，用户可跳到末尾。输入栏复用多行 `InputGroupTextarea` 和 `InputGroupAddon`。页面命令、授权、任务状态和撤回仍复用现有接口，推理由 Agent 服务中的 Pi 执行。
+
+模型列表来自本次授权预览的 `policy.models`。只返回一个模型时显示名称。多个模型时可用键盘或触屏选择，切换会撤回旧预览、重新展示接收方和费用。必须另行确认才能运行，不在前端添加模型选项。
+
+更新前在 `frontend/` 核对官方注册项、依赖和本地差异，保留中文输入法、键盘焦点、单次授权及现有控件的改动。
+
+```sh
+pnpm dlx shadcn@latest add @assistant-ui/elements-chat-panel @assistant-ui/elements-composer @assistant-ui/elements-model-selector --dry-run
+pnpm dlx shadcn@latest add @shadcn/message-scroller @shadcn/message @shadcn/bubble --dry-run
+```
 
 ## 悬浮助手
 
-各页共用简序标志，展开后入口变为收起按钮。首页、模板、指南和我的简历提供站内跳转。求职准备页可切换阶段。编辑器右下角的「简序 AI 助手」可拖动，聚焦后也能用方向键移动、Home 复位、Esc 收起。手机默认停靠在底栏右侧，拖走后底栏标签会占回空间。本机只记住相对位置，收起保留当前页面的临时任务。校对、试排、分享和打印不显示入口。
+首页、模板、指南和我的简历提供站内跳转。求职准备页可切换阶段，编辑器支持定位和选段求助。校对、试排、分享和打印不显示助手。
+
+- **打开与收起**　点悬浮球打开助手，展开时隐藏球。拖动球或聚焦后用方向键移动，Home 复位。手机编辑器默认将球放在底栏右侧，拖走后底栏标签占回空间。点「收起助手」或在助手内按 Esc 收起。
+- **侧栏与浮窗**　可视宽度达到 1180 像素时，侧栏默认占右侧 380 像素，拖动左缘调宽，页面至少保留 821 像素。窄屏贴右覆盖，手机小屏全宽显示。要使用页面工具栏的撤销，先收起遮住它的面板。点「切换为悬浮窗」后可拖顶栏移动、拖底边调高、拖左下角同时调整宽高。键盘聚焦移动区域或调节处后可用方向键操作。点「停靠到右侧」返回侧栏。
+- **恢复布局**　「助手布局」中的「恢复默认布局」可复位面板和球。同页切换布局或收起时保留输入和当前有效任务。刷新后助手默认收起。浏览器中 `cvory:v1:assistant-position` 保存球的位置，`cvory:v1:assistant-layout` 保存展开方式、侧栏宽度、浮窗尺寸及相对位置，两者都不保存指令和简历。
+
+### 在编辑器中使用
 
 - 问候、帮助、明确的选段任务和采纳提示在本机处理。输入「把这段话写得更精炼一些」「这段经历有哪些地方需要核实」可直接进入对应任务。建议显示时继续提问会提示先处理当前建议，不会自动改稿、清掉结果或再次调用模型。
 - 输入区底部可以切换章节，从「更多助手操作」打开预览、排版、校对或试换模板。Enter 执行指令，Shift+Enter 换行，中文输入法选字时不执行。

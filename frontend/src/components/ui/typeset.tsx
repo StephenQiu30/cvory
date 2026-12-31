@@ -30,7 +30,7 @@ export function Text({
   className,
   ...props
 }: ComponentProps<"p"> & {
-  as?: "p" | "span" | "strong";
+  as?: "p" | "span" | "strong" | "dt" | "dd";
   muted?: boolean;
   size?: keyof typeof sizes;
   medium?: boolean;

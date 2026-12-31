@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="zh-CN"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
+      <body className="flex min-h-full flex-col [--navbar-height:3.5rem] min-[821px]:[--navbar-height:4rem]">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

@@ -169,13 +169,16 @@ export function StartPreview({
       <CardContent
         className={cn(
           writingColumns,
-          "gap-y-3 min-[1081px]:grid-cols-[12rem_minmax(0,1.15fr)_minmax(0,1fr)]"
+          "gap-y-3",
+          wide && "min-[821px]:grid-cols-[12rem_minmax(0,1.15fr)_minmax(0,1fr)]"
         )}
       >
-        <div className="bg-sidebar rounded-lg max-[1080px]:col-span-full max-[1080px]:bg-transparent">
-          <div className="text-muted-foreground hidden min-h-14 items-center px-4 text-xs font-medium min-[1081px]:flex">
-            简历章节
-          </div>
+        <div className={cn("rounded-lg", wide ? "bg-sidebar" : "col-span-full")}>
+          {wide && (
+            <div className="text-muted-foreground flex min-h-14 items-center px-4 text-xs font-medium">
+              简历章节
+            </div>
+          )}
           <ToggleGroup
             aria-label="试写章节"
             type="single"
@@ -185,13 +188,16 @@ export function StartPreview({
             onValueChange={(id) => {
               if (id) locate(id);
             }}
-            className="grid w-full grid-cols-3 content-start self-stretch min-[640px]:max-[1080px]:grid-cols-6 min-[1081px]:grid-cols-1 min-[1081px]:px-2"
+            className={cn(
+              "grid w-full content-start self-stretch",
+              wide ? "grid-cols-1 px-2" : "grid-cols-3 sm:grid-cols-6"
+            )}
           >
             {nav.map((s) => (
               <ToggleGroupItem
                 key={s.id}
                 value={s.id}
-                className="mobile-control min-[1081px]:justify-start"
+                className={cn("mobile-control", wide && "justify-start")}
               >
                 <SectionIcon type={s.type} dataIcon="inline-start" className="max-[380px]:hidden" />
                 {s.title}

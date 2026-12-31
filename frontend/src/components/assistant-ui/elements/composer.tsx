@@ -2,15 +2,24 @@
 
 // assistant-ui elements-composer. Use the shared shadcn input group for multiline commands.
 import type { ComponentProps } from "react";
-import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
-import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
+import { ArrowUpIcon } from "lucide-react";
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group";
 import { IconButton } from "@/components/shared/icon-button";
-import { Button } from "@/components/ui/button";
-import { Text } from "@/components/ui/typeset";
 import { cn } from "@/lib/utils";
 
 export function Composer({ className, ...props }: ComponentProps<typeof InputGroup>) {
-  return <InputGroup aria-label="助手指令" className={cn("shrink-0", className)} {...props} />;
+  return (
+    <InputGroup
+      data-slot="composer"
+      aria-label="助手指令"
+      className={cn("bg-muted/70 shrink-0 rounded-2xl border-0", className)}
+      {...props}
+    />
+  );
+}
+
+export function ComposerToolbar(props: ComponentProps<typeof InputGroupAddon>) {
+  return <InputGroupAddon align="block-end" data-slot="composer-toolbar" {...props} />;
 }
 
 export function ComposerInput({
@@ -62,29 +71,5 @@ export function ComposerSend({
     >
       <ArrowUpIcon />
     </IconButton>
-  );
-}
-
-export function ComposerModelTrigger({
-  model,
-  className,
-  ...props
-}: Omit<ComponentProps<"button">, "children"> & {
-  model: string;
-}) {
-  return (
-    <Button
-      variant="secondary"
-      size="sm"
-      type="button"
-      data-slot="composer-model-trigger"
-      className={cn("mobile-control max-w-full", className)}
-      {...props}
-    >
-      <Text as="span" className="truncate">
-        {model}
-      </Text>
-      <ChevronDownIcon data-icon="inline-end" />
-    </Button>
   );
 }

@@ -162,9 +162,10 @@ export function EditorLayout({
       )}
     </BasicLayout>
   );
-  if (layout === "compact") {
+  // Keep the editor mounted when opening or resizing the assistant collapses the chapter rail.
+  if (desktop) {
     return (
-      <Sheet open={rail} onOpenChange={setRail}>
+      <Sheet open={!wide && rail} onOpenChange={wide ? undefined : setRail}>
         {view}
       </Sheet>
     );

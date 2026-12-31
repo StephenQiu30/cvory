@@ -314,21 +314,31 @@ export function ProgressFields({
 export function PacketReview({ packet }: { packet: API.CareerPacket }) {
   return (
     <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm wrap-anywhere whitespace-pre-wrap">
-      <dt className="text-muted-foreground">目标</dt>
-      <dd>
+      <Text as="dt" muted>
+        目标
+      </Text>
+      <Text as="dd">
         {[packet.company, packet.team, packet.role].filter(Boolean).join(" · ") ||
           "未填写公司和岗位"}
-      </dd>
-      <dt className="text-muted-foreground">收件方</dt>
-      <dd>{packet.recipient || "待核实"}</dd>
-      <dt className="text-muted-foreground">渠道</dt>
-      <dd>{packet.channel || "待核实"}</dd>
-      <dt className="text-muted-foreground">正文</dt>
-      <dd>{packet.message || "尚未填写"}</dd>
+      </Text>
+      <Text as="dt" muted>
+        收件方
+      </Text>
+      <Text as="dd">{packet.recipient || "待核实"}</Text>
+      <Text as="dt" muted>
+        渠道
+      </Text>
+      <Text as="dd">{packet.channel || "待核实"}</Text>
+      <Text as="dt" muted>
+        正文
+      </Text>
+      <Text as="dd">{packet.message || "尚未填写"}</Text>
       {packet.excerpt && (
         <>
-          <dt className="text-muted-foreground">经历依据</dt>
-          <dd>{packet.excerpt}</dd>
+          <Text as="dt" muted>
+            经历依据
+          </Text>
+          <Text as="dd">{packet.excerpt}</Text>
         </>
       )}
     </dl>

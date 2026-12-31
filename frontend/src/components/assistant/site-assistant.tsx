@@ -22,19 +22,21 @@ export function SiteAssistant() {
       {(minimize) => (
         <ChatPanel>
           <ChatPanelGreeting title="今天想做什么？">
-            打开简历，选中一段经历，就能改写、核对事实或练习面试。
-          </ChatPanelGreeting>
-          <div className="grid gap-1">
             {links.map(({ href, label, icon: Icon }) => (
-              <Button key={href} asChild variant="ghost" className="h-11 justify-start gap-3">
+              <Button
+                key={href}
+                asChild
+                variant="ghost"
+                className="h-12 justify-start gap-3 rounded-xl"
+              >
                 <Link href={href} onClick={minimize}>
-                  <Icon aria-hidden />
+                  <Icon aria-hidden data-icon="inline-start" />
                   {label}
-                  <ArrowUpRight aria-hidden className="text-muted-foreground ml-auto" />
+                  <ArrowUpRight aria-hidden data-icon="inline-end" className="ml-auto" />
                 </Link>
               </Button>
             ))}
-          </div>
+          </ChatPanelGreeting>
         </ChatPanel>
       )}
     </AssistantLauncher>

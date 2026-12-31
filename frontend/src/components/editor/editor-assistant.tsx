@@ -19,7 +19,7 @@ import { AssistantLauncher } from "@/components/assistant/launcher";
 import { Assistance } from "@/components/career/assistance";
 import { FieldSelect } from "@/components/shared/form-controls";
 import { MoreActions } from "@/components/shared/action-menu";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DropdownMenuGroup, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/shared/icon-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,8 +29,12 @@ import {
   ChatPanelAssistantMessage,
   ChatPanelUserMessage,
 } from "@/components/assistant-ui/elements/chat-panel";
-import { Composer, ComposerInput, ComposerSend } from "@/components/assistant-ui/elements/composer";
-import { InputGroupAddon } from "@/components/ui/input-group";
+import {
+  Composer,
+  ComposerInput,
+  ComposerSend,
+  ComposerToolbar,
+} from "@/components/assistant-ui/elements/composer";
 import { SelectItem } from "@/components/ui/select";
 import {
   nextPaperAction,
@@ -52,6 +56,10 @@ import { SectionIcon } from "./section-list";
 import { useWritingCursor } from "./use-writing-cursor";
 import { WritingAssistance, type Editing, type WritingTask } from "./writing-assistance";
 
+function switchesView(command: AssistantCommand) {
+  return command.type === "action" && ["edit", "preview", "style"].includes(command.action);
+}
+
 interface Props extends Editing {
   mobile: boolean;
   locate: (target: Selection) => void;
@@ -60,16 +68,13 @@ interface Props extends Editing {
 }
 
 export function EditorAssistant(props: Props) {
-  const { editor, state } = props;
+  const { editor } = props;
   const { item, section } = editor;
   const html = item?.content_html ?? section?.rich_text_html ?? "";
-  const scope = JSON.stringify([
-    state.authSession?.user.id,
-    state.doc.id,
-    section?.id,
-    item?.id,
-    editor.markdown !== null,
-  ]);
+  // Keep an unsent command for this document. Sent requests and selections
+  // are scoped more narrowly so a suggestion cannot follow a section switch.
+  const [text, setText] = useState("");
+  const scope = JSON.stringify([section?.id, item?.id, editor.markdown !== null]);
   const [cursor, choose] = useWritingCursor(html, scope);
   return (
     <AssistantLauncher dock={props.mobile ? "assistant-dock" : undefined}>
@@ -77,6 +82,8 @@ export function EditorAssistant(props: Props) {
         <EditorPanel
           key={scope}
           {...props}
+          text={text}
+          setText={setText}
           html={html}
           cursor={cursor}
           choose={choose}
@@ -88,6 +95,8 @@ export function EditorAssistant(props: Props) {
 }
 
 type PanelProps = Props & {
+  text: string;
+  setText: (value: string) => void;
   html: string;
   cursor: Cursor | number;
   choose: ReturnType<typeof useWritingCursor>[1];
@@ -95,6 +104,8 @@ type PanelProps = Props & {
 };
 
 function EditorPanel({
+  text,
+  setText,
   editor,
   state,
   view,
@@ -105,7 +116,6 @@ function EditorPanel({
   show,
   locate,
 }: PanelProps) {
-  const [text, setText] = useState("");
   const [request, setRequest] = useState("");
   const [message, setMessage] = useState("");
   const [task, setTask] = useState<WritingTask>();
@@ -137,7 +147,9 @@ function EditorPanel({
     )
       return setMessage("当前任务仍在面板中。请先处理建议或撤回并清理，再开始新任务。");
     setMessage("");
-    setTask(undefined);
+    // A view change leaves the selection intact. Keep the unsubmitted job brief
+    // and let WritingAssistance invalidate it if its actual source changes.
+    if (!switchesView(command)) setTask(undefined);
     setRequest("");
     if (command.type === "request") return setRequest(command.text);
     if (command.type === "locate") {
@@ -218,7 +230,7 @@ function EditorPanel({
   function send() {
     if (!text.trim()) return;
     const command = editorCommand(text, visible, section);
-    setSent(text.trim());
+    if (!switchesView(command)) setSent(text.trim());
     setText("");
     run(command);
   }
@@ -240,7 +252,7 @@ function EditorPanel({
           <div className="flex min-w-0 flex-col gap-2">
             <ChatPanelUserMessage>{request}</ChatPanelUserMessage>
             <ChatPanelAssistantMessage>
-              需要模型帮忙识别。只发送这条指令，识别后由你决定是否执行。
+              仅把这条指令发给模型，识别后由你确认执行。
             </ChatPanelAssistantMessage>
             {owner ? (
               <Assistance
@@ -261,7 +273,7 @@ function EditorPanel({
                 }}
               />
             ) : (
-              <Button variant="outline" className="mobile-control" onClick={state.login}>
+              <Button variant="secondary" className="mobile-control" onClick={state.login}>
                 登录后识别指令
               </Button>
             )}
@@ -275,7 +287,7 @@ function EditorPanel({
           </div>
         ) : writing && quote ? (
           <div className="grid min-w-0 gap-3">
-            <div className="grid min-w-0 gap-2 border-l-2 pl-3">
+            <div className="bg-muted/60 grid min-w-0 gap-2 rounded-xl p-3">
               <div className="flex items-center gap-1">
                 <Text as="span" size="xs" medium className="mr-auto">
                   {quote.selected ? "已选文字" : "当前片段"} · {quote.index + 1} /{" "}
@@ -326,7 +338,7 @@ function EditorPanel({
             {owner && !task && !active && (
               <Button
                 className="mobile-control"
-                variant="outline"
+                variant="secondary"
                 onClick={() => run({ type: "action", action: "tailor" })}
               >
                 针对岗位共写
@@ -344,40 +356,73 @@ function EditorPanel({
             )}
           </div>
         ) : (
-          <div className="grid justify-items-start gap-3">
-            <ChatPanelGreeting title={!section ? "想从哪里开始？" : "先选一段经历"}>
-              {markdown !== null
-                ? "回到表单后，可以选择经历原文进行改写。"
+          <ChatPanelGreeting
+            title={
+              markdown !== null
+                ? "继续编辑简历？"
                 : !section
-                  ? "切换到工作或项目经历，选一句话就能改写、核对事实或练习面试。"
+                  ? "想先改哪里？"
                   : body.fragments.length
-                    ? "请在同一段、同一格式的正文中选择文字，或从第一个片段开始。"
-                    : "写下你做了什么、怎么做的，以及有哪些结果。选中正文后可以改写或练习面试。"}
-            </ChatPanelGreeting>
+                    ? "选一段文字"
+                    : "写下你的经历"
+            }
+            hint={
+              markdown !== null
+                ? "回到表单，选中原文即可改写。"
+                : !section
+                  ? undefined
+                  : body.fragments.length
+                    ? "选中正文，试试改写或面试练习。"
+                    : "做了什么，怎么做的，结果如何？"
+            }
+          >
+            {markdown === null &&
+              !section &&
+              visible
+                .filter((s) => s.type === "work" || s.type === "projects")
+                .map((s) => (
+                  <Button
+                    key={s.id}
+                    variant="ghost"
+                    className="h-12 min-w-0 justify-start gap-3 rounded-xl"
+                    onClick={() => run(locateSection(s))}
+                  >
+                    <SectionIcon type={s.type} dataIcon="inline-start" />
+                    <Text as="span" className="truncate">
+                      {s.title}
+                    </Text>
+                    <ArrowUpRight aria-hidden data-icon="inline-end" className="ml-auto" />
+                  </Button>
+                ))}
             {writing && body.fragments.length ? (
-              <Button variant="secondary" className="mobile-control" onClick={() => choose(0)}>
+              <Button
+                variant="secondary"
+                className="mobile-control justify-self-center"
+                onClick={() => choose(0)}
+              >
                 查看第一个片段
+              </Button>
+            ) : markdown !== null || section ? (
+              <Button
+                variant="secondary"
+                className="mobile-control justify-self-center"
+                onClick={() => run({ type: "action", action: markdown !== null ? "edit" : "body" })}
+              >
+                <ArrowUpRight data-icon="inline-start" />
+                {markdown !== null ? "返回表单填写" : "去写正文"}
               </Button>
             ) : (
               <Button
-                variant="secondary"
-                className="mobile-control"
-                onClick={() =>
-                  run({
-                    type: "action",
-                    action: markdown !== null ? "edit" : section ? "body" : next ? "next" : "proof",
-                  })
-                }
+                variant="ghost"
+                className="h-12 justify-start gap-3 rounded-xl"
+                onClick={() => run({ type: "action", action: "proof" })}
               >
-                <ArrowUpRight data-icon="inline-start" />
-                {markdown !== null
-                  ? "返回表单填写"
-                  : section
-                    ? "去写正文"
-                    : (next?.label ?? "检查成稿")}
+                <FileCheck2 aria-hidden data-icon="inline-start" />
+                检查成稿
+                <ArrowUpRight aria-hidden data-icon="inline-end" className="ml-auto" />
               </Button>
             )}
-          </div>
+          </ChatPanelGreeting>
         )}
       </ChatPanelMessages>
       <Composer>
@@ -389,10 +434,10 @@ function EditorPanel({
           onChange={(event) => setText(event.currentTarget.value)}
           onSubmit={send}
         />
-        <InputGroupAddon align="block-end">
+        <ComposerToolbar>
           <FieldSelect
             label="定位简历章节"
-            className="w-fit max-w-[65%] min-w-0"
+            className="w-fit max-w-[65%] min-w-0 border-0"
             icon={<SectionIcon type={section?.type ?? "basics"} className="size-4" />}
             displayValue={
               (pending ? "试填 · " : "") +
@@ -412,51 +457,55 @@ function EditorPanel({
             ))}
           </FieldSelect>
           <MoreActions label="更多助手操作" compact={false}>
-            <DropdownMenuItem
-              onSelect={() =>
-                run({ type: "action", action: view === "预览中" ? "edit" : "preview" })
-              }
-            >
-              <Eye />
-              {view === "预览中" ? "继续填写" : "预览"}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => run({ type: "action", action: view === "排版中" ? "edit" : "style" })}
-            >
-              <Settings2 />
-              {view === "排版中" ? "继续填写" : "排版"}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => run({ type: "action", action: "proof" })}>
-              <FileCheck2 />
-              校对
-            </DropdownMenuItem>
-            {writing && (
-              <DropdownMenuItem onSelect={() => run({ type: "action", action: "body" })}>
-                <PenLine />
-                回到正文
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                onSelect={() =>
+                  run({ type: "action", action: view === "预览中" ? "edit" : "preview" })
+                }
+              >
+                <Eye />
+                {view === "预览中" ? "继续填写" : "预览"}
               </DropdownMenuItem>
-            )}
-            {next && (
-              <DropdownMenuItem onSelect={() => run({ type: "action", action: "next" })}>
-                <ListChecks />
-                下一处待补充
+              <DropdownMenuItem
+                onSelect={() =>
+                  run({ type: "action", action: view === "排版中" ? "edit" : "style" })
+                }
+              >
+                <Settings2 />
+                {view === "排版中" ? "继续填写" : "排版"}
               </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onSelect={() => run({ type: "action", action: "add" })}>
-              <Plus />
-              添加章节
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => run({ type: "action", action: "trial" })}>
-              <LayoutTemplate />
-              试换模板
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => run({ type: "action", action: "fit" })}>
-              <ScanLine />
-              一页试排
-            </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => run({ type: "action", action: "proof" })}>
+                <FileCheck2 />
+                校对
+              </DropdownMenuItem>
+              {writing && (
+                <DropdownMenuItem onSelect={() => run({ type: "action", action: "body" })}>
+                  <PenLine />
+                  回到正文
+                </DropdownMenuItem>
+              )}
+              {next && (
+                <DropdownMenuItem onSelect={() => run({ type: "action", action: "next" })}>
+                  <ListChecks />
+                  下一处待补充
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => run({ type: "action", action: "add" })}>
+                <Plus />
+                添加章节
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => run({ type: "action", action: "trial" })}>
+                <LayoutTemplate />
+                试换模板
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => run({ type: "action", action: "fit" })}>
+                <ScanLine />
+                一页试排
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </MoreActions>
           <ComposerSend label="执行指令" idle={!text.trim()} onClick={send} />
-        </InputGroupAddon>
+        </ComposerToolbar>
       </Composer>
     </ChatPanel>
   );

@@ -1,7 +1,19 @@
 "use client";
 
-import type { ComponentProps } from "react";
-// assistant-ui elements-chat-panel, adapted to the existing floating panel and Typeset.
+// @assistant-ui/elements-chat-panel and elements-empty-state, Radix Nova.
+import { Children, type ComponentProps, type ReactNode } from "react";
+import { EmptyState } from "@/components/shared/feedback";
+import { Message, MessageContent } from "@/components/ui/message";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller";
+import { AssistantMark } from "@/components/assistant/assistant-mark";
 import { Heading, Text, Typeset } from "@/components/ui/typeset";
 import { cn } from "@/lib/utils";
 
@@ -9,73 +21,102 @@ export function ChatPanel({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="chat-panel"
-      className={cn("flex min-h-0 w-full min-w-0 flex-col gap-3 text-sm", className)}
+      className={cn("flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 text-sm", className)}
       {...props}
     />
   );
 }
 
-// The assistant-ui empty-state greeting shares the panel's spacing and typography.
 export function ChatPanelGreeting({
   title,
+  hint,
   children,
 }: {
   title: string;
-  children: React.ReactNode;
+  hint?: string;
+  children: ReactNode;
 }) {
   return (
-    <div data-slot="empty-state" className="grid gap-1.5">
-      <Heading as="h2" data-slot="empty-state-greeting" className="text-base font-medium">
-        {title}
-      </Heading>
-      <Text muted size="sm" className="leading-relaxed">
+    <EmptyState
+      data-slot="empty-state"
+      className="m-auto max-w-xs gap-5 px-0 py-4"
+      media={<AssistantMark className="size-14 drop-shadow-md" />}
+      title={
+        <Heading as="h2" data-slot="empty-state-greeting" className="text-xl">
+          {title}
+        </Heading>
+      }
+      description={
+        hint && (
+          <Text size="sm" muted>
+            {hint}
+          </Text>
+        )
+      }
+    >
+      <div data-slot="empty-state-suggestions" className="grid w-full min-w-0 gap-1">
         {children}
-      </Text>
-    </div>
+      </div>
+    </EmptyState>
   );
 }
 
-export function ChatPanelMessages({ className, ...props }: ComponentProps<"div">) {
+export function ChatPanelMessages({ children }: { children: ReactNode }) {
   return (
-    <div
-      data-slot="chat-panel-messages"
-      className={cn(
-        "flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain [&>*]:shrink-0",
-        className
-      )}
-      {...props}
-    />
+    <MessageScrollerProvider defaultScrollPosition="start" autoScroll={false}>
+      <MessageScroller className="h-auto flex-1">
+        <MessageScrollerViewport aria-label="助手对话">
+          <MessageScrollerContent className="gap-3">
+            {Children.map(
+              children,
+              (child) =>
+                child !== null && (
+                  <MessageScrollerItem className="has-[[data-slot=empty-state]]:my-auto">
+                    {child}
+                  </MessageScrollerItem>
+                )
+            )}
+          </MessageScrollerContent>
+        </MessageScrollerViewport>
+        <MessageScrollerButton aria-label="转到对话末尾" />
+      </MessageScroller>
+    </MessageScrollerProvider>
   );
 }
 
-export function ChatPanelUserMessage({ className, ...props }: ComponentProps<"div">) {
+export function ChatPanelUserMessage({ children }: { children: ReactNode }) {
   return (
-    <div
-      data-slot="chat-panel-user-message"
-      className={cn(
-        "bg-muted",
-        "fade-in slide-in-from-bottom-1 animate-in max-w-[90%] self-end rounded-2xl px-3 py-1.5 text-sm wrap-anywhere whitespace-pre-wrap duration-300 motion-reduce:animate-none",
-        className
-      )}
-      {...props}
-    />
+    <Message align="end">
+      <MessageContent>
+        <Bubble align="end" variant="muted">
+          <BubbleContent asChild>
+            <Text preserve>{children}</Text>
+          </BubbleContent>
+        </Bubble>
+      </MessageContent>
+    </Message>
   );
 }
 
-export function ChatPanelAssistantMessage({ className, ...props }: ComponentProps<typeof Typeset>) {
+export function ChatPanelAssistantMessage({ children, ...props }: ComponentProps<typeof Typeset>) {
   return (
-    <Typeset
-      compact
-      data-slot="chat-panel-assistant-message"
-      className={cn("max-w-full self-start wrap-anywhere whitespace-pre-wrap", className)}
-      {...props}
-    />
+    <Message>
+      <MessageContent>
+        <Bubble variant="ghost" className="max-w-full">
+          <BubbleContent asChild>
+            <Typeset compact {...props}>
+              {typeof children === "string" ? <Text preserve>{children}</Text> : children}
+            </Typeset>
+          </BubbleContent>
+        </Bubble>
+      </MessageContent>
+    </Message>
   );
 }
 
-export function ChatPanelTyping({ className, ...props }: Omit<ComponentProps<"div">, "children">) {
+export function ChatPanelTyping({ className, ...props }: Omit<ComponentProps<"span">, "children">) {
   return (
-    <div
+    <span
       data-slot="chat-panel-typing"
       className={cn(
         "fade-in animate-in flex gap-1 self-start px-1 duration-300 motion-reduce:animate-none",
@@ -91,6 +132,6 @@ export function ChatPanelTyping({ className, ...props }: Omit<ComponentProps<"di
           style={{ animationDelay: delay, animationDuration: "1.1s" }}
         />
       ))}
-    </div>
+    </span>
   );
 }

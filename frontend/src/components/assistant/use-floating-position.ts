@@ -39,40 +39,14 @@ function bounds(size: number, dockId?: string) {
     home: anchor?.width
       ? { x: anchor.x - left, y: anchor.y - y }
       : { x: w - 8, y: h - (mobile ? 64 : 16) },
-    viewTop: (view?.offsetTop ?? 0) + 12,
-    available: height - 24,
     size,
   };
 }
 
 type Bounds = ReturnType<typeof bounds>;
 
-// Anchor the panel in the larger free space. A short keyboard viewport still needs room for commands.
-function positionPanel(el: HTMLElement, box: Bounds, point: Point) {
-  const { size, w, h, left, top } = box;
-  const { x, y } = point;
-  const width = Math.min(400, w + size);
-  const gap = 12;
-  const above = y >= h - y;
-  const beside = Math.max(y, h - y) < 390 && Math.max(x, w - x) >= width + gap;
-  const px = beside
-    ? x >= width + gap
-      ? x - width - gap
-      : x + size + gap
-    : clamp(x + size - width, w + size - width);
-  const room = Math.max(y, h - y) - gap;
-  const compact = !beside && room < 320;
-  const py = compact ? box.viewTop : beside || above ? top : top + y + size + gap;
-  const height = compact ? box.available : beside ? h + size : room;
-  el.style.transform = "translate3d(" + (left + px) + "px," + py + "px,0)";
-  el.style.width = width + "px";
-  el.style.height = Math.max(0, height) + "px";
-  el.style.justifyContent = beside || compact ? "center" : above ? "flex-end" : "flex-start";
-}
-
-export function useFloatingPosition(dockId?: string) {
+export function useFloatingPosition(open: boolean, dockId?: string) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
   const box = useRef<Bounds | null>(null);
   const relative = useRef<Point | null>(null);
   const point = useRef<Point>({ x: 0, y: 0 });
@@ -81,20 +55,23 @@ export function useFloatingPosition(dockId?: string) {
 
   function paint(next?: Point) {
     const b = box.current;
-    if (!b || !trigger.current || !panel.current) return;
+    if (!b || !trigger.current) return;
     const saved = relative.current;
     const x = clamp(next?.x ?? (saved ? saved.x * b.w : b.home.x), b.w);
     const y = clamp(next?.y ?? (saved ? saved.y * b.h : b.home.y), b.h);
     point.current = { x, y };
     trigger.current.style.transform = "translate3d(" + (b.left + x) + "px," + (b.top + y) + "px,0)";
     trigger.current.style.visibility = "visible";
-    positionPanel(panel.current, b, point.current);
   }
 
   useLayoutEffect(() => {
     relative.current = savedPoint();
+  }, []);
+
+  useLayoutEffect(() => {
     const dock = dockId ? document.getElementById(dockId) : null;
-    if (dock) dock.hidden = !!relative.current;
+    if (dock) dock.hidden = open || !!relative.current;
+    if (open) return;
     function resize() {
       if (!trigger.current) return;
       drag.current = null;
@@ -118,7 +95,7 @@ export function useFloatingPosition(dockId?: string) {
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
     };
-  }, [dockId]);
+  }, [open, dockId]);
 
   function remember(reset = false) {
     const b = box.current;
@@ -127,8 +104,8 @@ export function useFloatingPosition(dockId?: string) {
     relative.current = reset ? null : { x: x / (b.w || 1), y: y / (b.h || 1) };
     // A detached ball gives the full row back to the editor tabs.
     const dock = dockId ? document.getElementById(dockId) : null;
-    if (dock) dock.hidden = !reset;
-    if (reset) {
+    if (dock) dock.hidden = open || !reset;
+    if (reset && !open) {
       box.current = bounds(b.size, dockId);
       paint();
     }
@@ -155,7 +132,6 @@ export function useFloatingPosition(dockId?: string) {
   }
   return {
     trigger,
-    panel,
     moved,
     reset: () => remember(true),
     handlers: {
